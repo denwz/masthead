@@ -1,12 +1,10 @@
 import { Image } from "expo-image";
 import { Link, useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { articleMeasure, fonts, maxTextScale, space, typeScale, usePalette } from "@/design/Tokens";
 import { findStory, imageUri, sampleEdition } from "@/edition/SampleEdition";
-import { finishArticleTiming, TapTiming } from "@/spike/TapTimer";
 
 export default function ArticleScreen(): React.JSX.Element {
   const palette = usePalette();
@@ -15,7 +13,6 @@ export default function ArticleScreen(): React.JSX.Element {
   const { id } = useLocalSearchParams<{ id: string }>();
   const story = findStory(id);
   const section = sampleEdition.sections.find((candidate) => candidate.id === story?.sectionId);
-  const [timing, setTiming] = useState<TapTiming | null>(null);
 
   const backToPaper = (
     <Pressable
@@ -44,19 +41,11 @@ export default function ArticleScreen(): React.JSX.Element {
 
   return (
     <ScrollView
-      onLayout={() => finishArticleTiming(setTiming)}
       style={[styles.screen, { backgroundColor: palette.paper }]}
       contentContainerStyle={[styles.content, { paddingTop: insets.top, paddingBottom: insets.bottom + space.xxl }]}
     >
       <View style={styles.measure}>
         {backToPaper}
-        {timing ? (
-          <Text style={[styles.timing, { color: palette.muted }]}>
-            Tap to article {Math.round(timing.totalMs)} ms
-            {timing.fromTouch ? ` (touch reached JS after ${Math.round(timing.deliveryMs)} ms)` : " (from JS press, touch clock unavailable)"}
-            {`. Median of ${timing.count}: ${Math.round(timing.medianMs)} ms`}
-          </Text>
-        ) : null}
         <View style={[styles.thinRule, { backgroundColor: palette.ink }]} />
         {section ? <Text style={[styles.section, { color: palette.accent }]}>{section.title}</Text> : null}
         <Text
@@ -129,12 +118,6 @@ const styles = StyleSheet.create({
   backText: {
     fontFamily: fonts.masthead,
     fontSize: 24,
-  },
-  timing: {
-    fontFamily: fonts.utility,
-    fontSize: typeScale.caption,
-    textAlign: "center",
-    marginBottom: space.s,
   },
   thinRule: {
     height: StyleSheet.hairlineWidth * 2,
