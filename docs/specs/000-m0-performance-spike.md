@@ -1,6 +1,6 @@
 # 000 — M0 spike: newspaper typography and scrolling in Expo
 
-Status: Verdict drafted (ADR 0002: keep Expo, with conditions). Remaining: P1–P3 on an iPhone at least 3 years old.
+Status: Done. ADR 0002 accepted: keep Expo, with conditions. No older iPhone was available, so older iPhones are measured during M1 through TestFlight (ADR 0002, condition 1).
 Milestone: M0
 Timebox: **5 working days.** At the end, write the result into ADR 0002 (confirm) or ADR 0003 (switch to SwiftUI).
 Design: none yet; use the type and colour choices in docs/04-design-direction.md as a first pass.
