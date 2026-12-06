@@ -1,0 +1,51 @@
+import { describe, expect, it } from "@jest/globals";
+
+import { editionFontFaces } from "../fonts/EditionFonts";
+import { resolveTypeRole, typeRoleNames, typeRoles } from "./TypeRoles";
+
+const displayRoles = ["masthead", "sectionTitle", "headlineLead"] as const;
+const headlineRoles = ["headline", "headlineBrief", "standfirst"] as const;
+const readingRoles = ["body", "summary", "caption"] as const;
+
+describe("type roles", () => {
+  it.each(typeRoleNames)("%s uses a font the app loads", (role) => {
+    expect(Object.keys(editionFontFaces)).toContain(typeRoles[role].font);
+  });
+
+  it.each(typeRoleNames)("%s has a line height no smaller than its size", (role) => {
+    const { size, lineHeight } = typeRoles[role];
+    expect(lineHeight ?? size).toBeGreaterThanOrEqual(size);
+  });
+
+  it.each(displayRoles)("%s grows to at most 1.5 times its size", (role) => {
+    expect(typeRoles[role].maxScale).toBeLessThanOrEqual(1.5);
+  });
+
+  it.each(headlineRoles)("%s grows to at most 2 times its size", (role) => {
+    expect(typeRoles[role].maxScale).toBe(2);
+  });
+
+  it.each(readingRoles)("%s follows Dynamic Type without a limit", (role) => {
+    expect(typeRoles[role].maxScale).toBeUndefined();
+  });
+});
+
+describe("resolveTypeRole", () => {
+  it("turns a role into a text style and its scale limit", () => {
+    expect(resolveTypeRole("headlineLead")).toEqual({
+      style: { fontFamily: "Newsreader_700Bold", fontSize: 32, lineHeight: 36, letterSpacing: -0.5 },
+      maxFontSizeMultiplier: 1.5,
+    });
+  });
+
+  it("leaves out settings a role does not have", () => {
+    expect(resolveTypeRole("body")).toEqual({
+      style: { fontFamily: "SourceSerif4_400Regular", fontSize: 17, lineHeight: 28 },
+      maxFontSizeMultiplier: undefined,
+    });
+  });
+
+  it("passes figure styles through", () => {
+    expect(resolveTypeRole("dateline").style.fontVariant).toEqual(["oldstyle-nums"]);
+  });
+});
