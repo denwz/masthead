@@ -119,7 +119,7 @@ Conventions:
 - **Small commits** that each build; the PR is squash-merged with a clean title.
 - **PRs are small** (aim < 400 changed lines excl. generated). Each PR links its spec, lists acceptance criteria ticked, includes screenshots for UI, and explains any new dependency.
 - **Releases**: tag `vX.Y.Z` on main → EAS build → TestFlight. JS-only fixes may ship via EAS Update; native changes always via a store build.
-- Agents never push to `main`, never force-push shared branches, never merge their own PRs.
+- Agents never push to `main`, never force-push shared branches, and merge only a branch the user names in chat.
 
 ## 6. Claude Code setup for this repo
 

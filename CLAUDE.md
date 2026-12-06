@@ -31,7 +31,7 @@ Paper, Edition, Section, Source, Story, Article, Rule, Starter Paper, Clipping, 
 - Read the feature spec in docs/specs/ before changing code. If code and spec disagree, stop and ask.
 - Plan mode for anything touching > 3 files. Tests first for logic in packages/core.
 - Finish with `/verify` and include evidence (test output, simulator screenshots light/dark, largest Dynamic Type).
-- Conventional Commits; branch per spec (feat/NNN-name). Never push to main, never force-push, never merge.
+- Conventional Commits; branch per spec (feat/NNN-name). Never push to main, never force-push. Never merge on your own initiative: merge only a branch the user names in chat.
 
 ## No slop (full list: docs/05-agentic-development.md §3)
 No speculative abstractions, no comments restating code, no swallowed errors, no `any`, no hard-coded styles, no placeholder copy, no gradients/emoji/glass UI, every screen has loading/empty/error/offline.
