@@ -1,6 +1,6 @@
 # 001 — Monorepo, CI and the type system package
 
-Status: Building
+Status: Shipped (denwx/masthead#1, merged 6 Dec 2026)
 Milestone: M0
 Design: docs/04-design-direction.md; tokens and type roles as proven in the M0 spike (docs/spikes/000-results.md, "Patterns worth carrying into packages/ui")
 
@@ -30,17 +30,17 @@ Every M1 feature needs somewhere to live and a check that tells an agent whether
 10. **Claude Code hooks** from docs/05-agentic-development.md §6: Prettier and ESLint on each file an edit changes, and a workspace typecheck when Claude stops.
 
 ## Acceptance criteria
-- [ ] Given a fresh clone with Node 24 and pnpm, when I run `pnpm install` then `pnpm check`, then both succeed.
-- [ ] Given `apps/reader`, when I run `pnpm reader:ios`, then the type specimen opens on the iPhone simulator, and `pnpm reader:web` opens it in a browser.
-- [ ] Given the type specimen, when the simulator switches between light and dark, then every role uses the matching palette with no screen-level colour code.
-- [ ] Given the largest accessibility text size, when the type specimen is shown, then body text scales fully, display roles stop at their `maxTextScale`, and no glyph is clipped.
-- [ ] Given a file in `apps/reader` with `color: "#000"`, `fontSize: 17` or `fontFamily: "Newsreader_700Bold"`, when I run `pnpm check`, then lint fails and names the rule.
-- [ ] Given a file in `packages/ui` that imports from `apps/` or `spikes/`, when I run `pnpm check`, then lint fails.
-- [ ] Given `apps/reader`, when I run `pnpm budget`, then it prints the Hermes bytecode size and passes under 3 MB; given a bundle over 3 MB, it fails.
-- [ ] Given a pull request, when CI runs, then install, `pnpm check`, `pnpm budget` and the web export all run and the workflow is green.
-- [ ] Given the iPhone simulator, when I run `pnpm e2e`, then the Maestro flow passes.
-- [ ] Given `packages/ui`, when tests run, then role resolution and scale limits are covered for every role.
-- [ ] Given the spike, when I search `apps/` and `packages/`, then nothing imports from `spikes/`, and the spike still builds on its own.
+- [x] Given a fresh clone with Node 24 and pnpm, when I run `pnpm install` then `pnpm check`, then both succeed.
+- [x] Given `apps/reader`, when I run `pnpm reader:ios`, then the type specimen opens on the iPhone simulator, and `pnpm reader:web` opens it in a browser.
+- [x] Given the type specimen, when the simulator switches between light and dark, then every role uses the matching palette with no screen-level colour code.
+- [x] Given the largest accessibility text size, when the type specimen is shown, then body text scales fully, display roles stop at their `maxTextScale`, and no glyph is clipped.
+- [x] Given a file in `apps/reader` with `color: "#000"`, `fontSize: 17` or `fontFamily: "Newsreader_700Bold"`, when I run `pnpm check`, then lint fails and names the rule.
+- [x] Given a file in `packages/ui` that imports from `apps/` or `spikes/`, when I run `pnpm check`, then lint fails.
+- [x] Given `apps/reader`, when I run `pnpm budget`, then it prints the Hermes bytecode size and passes under 3 MB; given a bundle over 3 MB, it fails.
+- [x] Given a pull request, when CI runs, then install, `pnpm check`, `pnpm budget` and the web export all run and the workflow is green.
+- [x] Given the iPhone simulator, when I run `pnpm e2e`, then the Maestro flow passes.
+- [x] Given `packages/ui`, when tests run, then role resolution and scale limits are covered for every role.
+- [x] Given the spike, when I search `apps/` and `packages/`, then nothing imports from `spikes/`, and the spike still builds on its own.
 
 ## States
 The type specimen is a developer screen, but it follows the rules:
