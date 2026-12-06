@@ -1,0 +1,43 @@
+// Fails when the reader's iOS JavaScript bundle (Hermes bytecode) is over budget: ADR 0002, condition 5.
+// Usage: node scripts/check-bundle-budget.mjs [--limit <MiB>]
+import { spawnSync } from "node:child_process";
+import { readdirSync, rmSync, statSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+
+const mebibyte = 1024 * 1024;
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const appDir = path.join(repoRoot, "apps", "reader");
+const outputDir = path.join(repoRoot, "dist-budget");
+const bundleDir = path.join(outputDir, "_expo", "static", "js", "ios");
+
+const { values } = parseArgs({ options: { limit: { type: "string", default: "3" } } });
+const limitMiB = Number(values.limit);
+if (!Number.isFinite(limitMiB) || limitMiB <= 0) {
+  console.error(`--limit must be a positive number of MiB, not "${values.limit}".`);
+  process.exit(2);
+}
+
+rmSync(outputDir, { recursive: true, force: true });
+const exportRun = spawnSync("pnpm", ["exec", "expo", "export", "--platform", "ios", "--output-dir", outputDir], {
+  cwd: appDir,
+  stdio: "inherit",
+});
+if (exportRun.status !== 0) {
+  console.error("expo export failed, so the bundle could not be measured. See the output above.");
+  process.exit(exportRun.status ?? 1);
+}
+
+const bundles = readdirSync(bundleDir).filter((file) => file.endsWith(".hbc"));
+if (bundles.length === 0) {
+  console.error(`No Hermes bytecode (.hbc) found in ${bundleDir}.`);
+  process.exit(1);
+}
+
+const sizeMiB = bundles.reduce((sum, file) => sum + statSync(path.join(bundleDir, file)).size, 0) / mebibyte;
+console.log(`iOS JavaScript bundle (Hermes bytecode): ${sizeMiB.toFixed(2)} MiB of ${limitMiB} MiB allowed.`);
+if (sizeMiB > limitMiB) {
+  console.error(`Over budget by ${(sizeMiB - limitMiB).toFixed(2)} MiB. See ADR 0002, condition 5.`);
+  process.exit(1);
+}
