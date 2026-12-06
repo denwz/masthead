@@ -1,6 +1,6 @@
 # 001 — Monorepo, CI and the type system package
 
-Status: Ready
+Status: Building
 Milestone: M0
 Design: docs/04-design-direction.md; tokens and type roles as proven in the M0 spike (docs/spikes/000-results.md, "Patterns worth carrying into packages/ui")
 

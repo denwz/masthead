@@ -16,6 +16,17 @@ Start here:
 
 ## Prerequisites
 - **Xcode** (latest, from the App Store), then `sudo xcode-select -s /Applications/Xcode.app` and open it once to install the iOS simulator. Needed for simulator, Instruments and builds.
-- **Node.js LTS** (22 or 24; avoid odd-numbered releases), **pnpm**, **watchman** (`brew install watchman`).
+- **Node.js 24** (the version in `.nvmrc`), **pnpm 11**, **watchman** (`brew install watchman`), **CocoaPods** (`brew install cocoapods`).
+- **Maestro** for end-to-end flows: `brew tap mobile-dev-inc/tap`, `brew trust --formula mobile-dev-inc/tap/maestro`, then `brew install mobile-dev-inc/tap/maestro`. Use the full name: plain `brew install maestro` installs an unrelated app.
 - A physical iPhone (and an iPad) for performance measurements. Older iPhones are covered by TestFlight testers (ADR 0002).
 - A paid Apple Developer Program membership and an Expo account before the first TestFlight build (the free team cannot upload to TestFlight).
+
+## Getting started
+```bash
+pnpm install
+pnpm check        # typecheck, lint and test every package
+pnpm reader:ios   # build the reader and open it on the iOS simulator
+```
+The reader opens on the type specimen, every type role from `packages/ui`, until M1's edition replaces it. `pnpm reader:web` runs it in a browser, `pnpm budget` checks the iOS bundle size, and `pnpm e2e` runs the Maestro flows against a simulator build.
+
+If `pod install` fails with `Unicode Normalization not appropriate for ASCII-8BIT`, the shell isn't using UTF-8: run `export LANG=en_US.UTF-8` first.

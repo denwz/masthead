@@ -17,15 +17,18 @@ Paper, Edition, Section, Source, Story, Article, Rule, Starter Paper, Clipping, 
 
 ## Layout
 - apps/reader — Expo app (Expo Router routes in app/, logic in features/)
-- services/{api,ingest,edition} — backend
-- packages/core — domain + pure edition logic, no I/O
 - packages/ui — design tokens and components (only source of colours/fonts/sizes)
-- packages/db — Drizzle schema + migrations
+- packages/config — shared TypeScript, ESLint and Prettier config
+- Not created yet; each arrives with the first spec that needs it: services/{api,ingest,edition} (backend), packages/core (domain + pure edition logic, no I/O), packages/db (Drizzle schema + migrations)
 - docs/ — vision, principles, spec, architecture, design, adr/, specs/
 - spikes/ — throwaway prototypes; never imported by apps/ or services/
 
 ## Commands
-(fill in once scaffolded) pnpm install · pnpm check (typecheck+lint+test) · pnpm reader:ios · pnpm e2e
+- `pnpm install` — Node 24 (`.nvmrc`) and pnpm 11
+- `pnpm check` — typecheck, lint and test every package (Turborepo)
+- `pnpm reader:ios` / `pnpm reader:web` — run the reader on the iOS simulator / in a browser
+- `pnpm budget` — iOS JS bundle must stay under 3 MiB (ADR 0002)
+- `pnpm e2e` — Maestro flows in apps/reader/e2e, on a running simulator build
 
 ## How we work
 - Read the feature spec in docs/specs/ before changing code. If code and spec disagree, stop and ask.
