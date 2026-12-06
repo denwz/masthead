@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "Masthead",
+    "slug": "masthead",
+    "version": "0.1.0",
+    "orientation": "default",
+    "scheme": "masthead",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "app.masthead.reader",
+      "appleTeamId": "4BB5PGXCP3",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "app.masthead.reader"
+    },
+    "web": {
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-status-bar",
+      "./plugins/withPaperLaunchScreen",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#ECEAE3",
+          "dark": {
+            "backgroundColor": "#1B1B19"
+          }
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
