@@ -6,3 +6,5 @@ dist-budget/
 .expo/
 apps/reader/ios/
 apps/reader/android/
+**/*.md
+apps/reader/expo-env.d.ts
