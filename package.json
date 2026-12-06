@@ -1,0 +1,20 @@
+{
+  "name": "masthead",
+  "private": true,
+  "packageManager": "pnpm@11.3.0",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "check": "turbo run typecheck lint test",
+    "reader:ios": "pnpm --filter @masthead/reader ios",
+    "reader:web": "pnpm --filter @masthead/reader web",
+    "budget": "node scripts/check-bundle-budget.mjs",
+    "e2e": "pnpm --filter @masthead/reader e2e",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2",
+    "turbo": "^2.11.14"
+  }
+}

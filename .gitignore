@@ -4,6 +4,12 @@ dist/
 build/
 .turbo/
 *.tsbuildinfo
+dist-budget/
+
+# Expo
+.expo/
+apps/reader/ios/
+apps/reader/android/
 
 # Xcode
 DerivedData/

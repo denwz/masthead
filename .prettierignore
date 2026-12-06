@@ -1,0 +1,8 @@
+spikes/
+docs/
+pnpm-lock.yaml
+dist/
+dist-budget/
+.expo/
+apps/reader/ios/
+apps/reader/android/
