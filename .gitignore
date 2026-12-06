@@ -1,0 +1,23 @@
+# Dependencies and build output
+node_modules/
+dist/
+build/
+.turbo/
+*.tsbuildinfo
+
+# Xcode
+DerivedData/
+xcuserdata/
+*.xcuserstate
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.mobileprovision
+.claude/settings.local.json
+
+# macOS
+.DS_Store
