@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   check:
-    name: Check, migrations, bundle budget and web export
+    name: Check, migrations, benchmark, bundle budget and web export
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -52,6 +52,9 @@ jobs:
         run: pnpm --filter @masthead/db db:migrate
         env:
           INGEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+
+      - name: Edition build benchmark (spec 003, fails at twice the target)
+        run: pnpm --filter @masthead/core bench --check
 
       - name: iOS bundle budget (ADR 0002, condition 5)
         run: pnpm budget
