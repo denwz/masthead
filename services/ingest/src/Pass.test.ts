@@ -1,0 +1,254 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterEach, beforeEach, describe, it } from "node:test";
+
+import { article, fetchLog, openDatabase, source, type OpenDatabase } from "@masthead/db";
+import { asc, eq } from "drizzle-orm";
+
+import type { CatalogueSource } from "./Catalogue.ts";
+import { politeLimits } from "./FetchFeed.ts";
+import { createHostQueue, type Clock } from "./HostQueue.ts";
+import { runPass, type PassOptions, type PassSummary } from "./Pass.ts";
+import { createRobotsCheck } from "./Robots.ts";
+
+type Route = (request: IncomingMessage, response: ServerResponse) => void;
+
+const rss = readFileSync(new URL("../fixtures/rss.xml", import.meta.url), "utf8");
+const gapMs = 10_000;
+
+function serve(body: string, headers: Record<string, string> = {}): Route {
+  return (_request, response) => {
+    response.writeHead(200, { "content-type": "application/rss+xml; charset=utf-8", ...headers });
+    response.end(body);
+  };
+}
+
+describe("ingest pass", () => {
+  let server: Server;
+  let origin: string;
+  let routes: Map<string, Route>;
+  let requests: { path: string; headers: IncomingMessage["headers"] }[];
+  let database: OpenDatabase;
+  let now: number;
+  let log: string[];
+
+  const clock: Clock = {
+    now: () => now,
+    sleep: async (ms) => {
+      now += ms;
+    },
+  };
+
+  function entry(id: string, path: string): CatalogueSource {
+    return {
+      id,
+      publisher: `Publisher ${id}`,
+      homepage: origin,
+      feedUrl: `${origin}${path}`,
+      papers: ["morning-brief"],
+      language: "en",
+      licenceMode: "link_only",
+      licenceEvidence: `${origin}/terms`,
+    };
+  }
+
+  function pass(catalogue: CatalogueSource[], overrides: Partial<PassOptions> = {}): Promise<PassSummary> {
+    const queue = createHostQueue({ gapMs, clock });
+    return runPass({
+      db: database.db,
+      catalogue,
+      queue,
+      robots: createRobotsCheck(queue),
+      clock,
+      log: (line) => log.push(line),
+      ...overrides,
+    });
+  }
+
+  function feedRequests(path: string): number {
+    return requests.filter((request) => request.path === path).length;
+  }
+
+  beforeEach(async () => {
+    routes = new Map();
+    requests = [];
+    log = [];
+    now = Date.parse("2026-12-13T08:00:00Z");
+    server = createServer((request, response) => {
+      const path = request.url ?? "/";
+      requests.push({ path, headers: request.headers });
+      const route = routes.get(path);
+      if (route === undefined) {
+        response.writeHead(404).end();
+        return;
+      }
+      route(request, response);
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    database = await openDatabase();
+    await database.migrate();
+  });
+
+  afterEach(async () => {
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await database.close();
+  });
+
+  it("stores the feed's article and sends its validators next time, so an unchanged feed costs a 304", async () => {
+    routes.set("/feed.xml", (request, response) => {
+      if (request.headers["if-none-match"] === '"v1"') {
+        response.writeHead(304).end();
+        return;
+      }
+      serve(rss, { etag: '"v1"', "last-modified": "Sun, 13 Dec 2026 07:00:00 GMT" })(request, response);
+    });
+    const catalogue = [entry("courier", "/feed.xml")];
+
+    const first = await pass(catalogue);
+    assert.equal(first.outcomes.fetched, 1);
+    assert.equal(first.newArticles, 1);
+
+    now += 60 * 60 * 1000;
+    const second = await pass(catalogue);
+    assert.equal(second.outcomes.not_modified, 1);
+    const conditional = requests.filter((request) => request.path === "/feed.xml")[1];
+    assert.equal(conditional?.headers["if-none-match"], '"v1"');
+    assert.equal(conditional?.headers["if-modified-since"], "Sun, 13 Dec 2026 07:00:00 GMT");
+    assert.equal(conditional?.headers["user-agent"], "Masthead-FeedFetcher/0.1");
+  });
+
+  it("stores an article once when a feed without validators sends it again, keeping when it was first seen", async () => {
+    routes.set("/feed.xml", serve(rss));
+    const catalogue = [entry("courier", "/feed.xml")];
+    await pass(catalogue);
+    const [firstSighting] = await database.db.select().from(article);
+    now += 60 * 60 * 1000;
+    const second = await pass(catalogue);
+
+    assert.equal(second.newArticles, 0);
+    const stored = await database.db.select().from(article);
+    assert.equal(stored.length, 1);
+    assert.deepEqual(stored[0]?.firstSeenAt, firstSighting?.firstSeenAt);
+    assert.ok((stored[0]?.fetchedAt.getTime() ?? 0) > (firstSighting?.fetchedAt.getTime() ?? 0));
+  });
+
+  it("keeps only the word count of a full article from a link-only source", async () => {
+    routes.set("/feed.xml", serve(rss));
+    await pass([entry("courier", "/feed.xml")]);
+    const [stored] = await database.db.select().from(article);
+    assert.equal(stored?.fullTextWords, 19);
+    assert.equal(stored?.standfirst?.startsWith("Fishing boats returned"), true);
+  });
+
+  it("never has two requests in flight to one host, and spaces them at least the gap apart", async () => {
+    routes.set("/one.xml", serve(rss));
+    routes.set("/two.xml", serve(rss.replaceAll("courier-2026-0412", "courier-2026-0413")));
+    await pass([entry("one", "/one.xml"), entry("two", "/two.xml")]);
+
+    const starts = (await database.db.select().from(fetchLog).orderBy(asc(fetchLog.startedAt))).map((row) =>
+      row.startedAt.getTime(),
+    );
+    assert.equal(starts.length, 2);
+    const [first, second] = starts;
+    assert.ok(first !== undefined && second !== undefined && second - first >= gapMs);
+  });
+
+  it("waits as long as a 429 asks before trying again", async () => {
+    routes.set("/feed.xml", (_request, response) => {
+      response.writeHead(429, { "retry-after": "7200" }).end();
+    });
+    const catalogue = [entry("courier", "/feed.xml")];
+    const first = await pass(catalogue);
+    assert.equal(first.outcomes.error, 1);
+
+    now += 60 * 60 * 1000;
+    const second = await pass(catalogue);
+    assert.equal(second.outcomes.skipped_backoff, 1);
+    assert.equal(feedRequests("/feed.xml"), 1);
+  });
+
+  it("stops fetching a feed that answers 410 Gone", async () => {
+    routes.set("/feed.xml", (_request, response) => {
+      response.writeHead(410).end();
+    });
+    const catalogue = [entry("courier", "/feed.xml")];
+    await pass(catalogue);
+    const [row] = await database.db.select().from(source);
+    assert.equal(row?.status, "gone");
+
+    now += 60 * 60 * 1000;
+    await pass(catalogue);
+    assert.equal(feedRequests("/feed.xml"), 1);
+  });
+
+  it("logs a timeout, an oversized feed and malformed XML, and still fetches the healthy feed", async () => {
+    routes.set("/slow.xml", (request, response) => {
+      setTimeout(() => serve(rss)(request, response), 500);
+    });
+    routes.set("/huge.xml", serve(`${rss}${" ".repeat(5_000)}`));
+    routes.set("/broken.xml", serve("<rss><channel><item>"));
+    routes.set("/healthy.xml", serve(rss));
+
+    const summary = await pass(
+      [
+        entry("slow", "/slow.xml"),
+        entry("huge", "/huge.xml"),
+        entry("broken", "/broken.xml"),
+        entry("healthy", "/healthy.xml"),
+      ],
+      { limits: { ...politeLimits, timeoutMs: 100, maxBytes: 4_000 } },
+    );
+
+    assert.equal(summary.outcomes.fetched, 1);
+    assert.equal(summary.outcomes.error, 3);
+    const errors = Object.fromEntries(
+      (await database.db.select().from(fetchLog)).map((row) => [row.sourceId, row.error]),
+    );
+    assert.equal(errors.slow, "Timed out");
+    assert.equal(errors.huge, "Larger than 4000 bytes");
+    assert.match(errors.broken ?? "", /^Not a readable feed/);
+    assert.equal(errors.healthy, null);
+  });
+
+  it("skips a feed that robots.txt disallows without requesting it", async () => {
+    routes.set("/robots.txt", (_request, response) => {
+      response.writeHead(200, { "content-type": "text/plain" }).end("User-agent: *\nDisallow: /private/\n");
+    });
+    routes.set("/private/feed.xml", serve(rss));
+    const summary = await pass([entry("courier", "/private/feed.xml")]);
+    assert.equal(summary.outcomes.skipped_robots, 1);
+    assert.equal(feedRequests("/private/feed.xml"), 0);
+  });
+
+  it("pauses a source that leaves the catalogue", async () => {
+    routes.set("/feed.xml", serve(rss));
+    await pass([entry("courier", "/feed.xml"), entry("other", "/other.xml")]);
+    await pass([entry("courier", "/feed.xml")]);
+    const other = await database.db.select().from(source).where(eq(source.id, "other"));
+    assert.equal(other[0]?.status, "paused");
+  });
+
+  it("deletes articles first seen more than 30 days ago", async () => {
+    routes.set("/feed.xml", serve(rss));
+    await pass([entry("courier", "/feed.xml")]);
+    now += 31 * 24 * 60 * 60 * 1000;
+    routes.set(
+      "/feed.xml",
+      serve(rss.replaceAll("courier-2026-0412", "courier-2027-0001").replace("harbour-reopens", "harbour-two")),
+    );
+    const later = await pass([entry("courier", "/feed.xml")]);
+    assert.equal(later.deletedArticles, 1);
+    assert.equal((await database.db.select().from(article)).length, 1);
+  });
+
+  it("stops the pass when the database cannot be written", async () => {
+    routes.set("/feed.xml", serve(rss));
+    await database.close();
+    await assert.rejects(pass([entry("courier", "/feed.xml")]));
+    database = await openDatabase();
+  });
+});
