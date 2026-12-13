@@ -4,6 +4,7 @@ packages:
   - "services/*"
 allowBuilds:
   "@parcel/watcher": false
+  esbuild: false
 minimumReleaseAgeExclude:
   - "@turbo/darwin-64@2.11.14"
   - "@turbo/darwin-arm64@2.11.14"
