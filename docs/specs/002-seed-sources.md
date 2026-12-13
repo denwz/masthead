@@ -1,6 +1,6 @@
 # 002 — Seed sources, ingestion and feed quality
 
-Status: Ready
+Status: Building
 Milestone: M0
 Design: none; this spec has no reader-facing screen.
 
@@ -12,7 +12,7 @@ M0 ends with "ingestion of 50 seed sources" (docs/02-product-spec.md §9). Two o
 The Starter Papers in J1 ("first launch to first story in 5 seconds") are only as good as the feeds behind them. If the feeds are thin, we need to know before M1 builds the edition on them. This spec ingests a curated catalogue of 50 sources politely for a measurement week, scores each one, and decides which sources make each Starter Paper. The ingestion service and database it builds are the ones M1 keeps.
 
 ## What to build
-1. **Seed catalogue.** `services/ingest/seed/sources.ts`: 50 sources, English-language and international, about 10 for each of the five Starter Papers available at launch. Those are The Morning Brief, The Technology Ledger, The World Desk, The Sports Pages and The Culture Review. The Local Gazette waits, because it needs the reader's location. Each source has:
+1. **Seed catalogue.** `services/ingest/seed/Sources.ts`: 50 sources, English-language and international, about 10 for each of the five Starter Papers available at launch. Those are The Morning Brief, The Technology Ledger, The World Desk, The Sports Pages and The Culture Review. The Local Gazette waits, because it needs the reader's location. Each source has:
    - publisher and homepage;
    - feed URL;
    - Starter Paper(s);
@@ -121,3 +121,4 @@ There is no reader-facing screen, so loading, empty, offline and Dynamic Type st
 2. **Measurement week:** a hosted Supabase Postgres, written to by an hourly scheduled GitHub Actions run. Tests and local runs use PGlite.
 3. **Licensing stance for v1:** link-only by default; full text only where the feed itself publishes it (licence mode `feed_full_text`), as docs/02-product-spec.md §5 proposes. Recorded in ADR 0003.
 4. **The list:** Claude drafts the 50 sources against the criteria above; you review them before the first fetch.
+5. **Test runner for backend packages:** Node's built-in runner (`node --test`), not Jest. Node 24 runs the TypeScript directly, so `packages/db` and `services/ingest` need no build step. This amends spec 001, decision 3, which now covers the app and `packages/ui`.
