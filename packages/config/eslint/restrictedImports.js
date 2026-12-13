@@ -14,8 +14,8 @@ const apps = {
 };
 
 /** no-restricted-imports keeps only its last configuration, so every config passes the full list. */
-function restrictedImports(patterns) {
-  return ["error", { patterns }];
+function restrictedImports(patterns, paths = []) {
+  return ["error", { paths, patterns }];
 }
 
 module.exports = { apps, spikes, appsAndServices, restrictedImports };
