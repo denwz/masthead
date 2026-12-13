@@ -1,6 +1,6 @@
 # 003 — Edition assembly in packages/core
 
-Status: Building
+Status: Shipped (denwx/masthead#6, merged 13 Dec 2026)
 Milestone: M1
 Design: none; this spec has no reader-facing screen. It produces the data the M1 edition screens render.
 
@@ -47,22 +47,22 @@ This spec needs no results from the spec 002 measurement week: it works on artic
 12. **Checks.** `packages/core` joins `pnpm check`, tested with Node's test runner (spec 002, decision 5) and **100% branch coverage enforced** (docs/05 §7). Clustering quality is tested on a hand-labelled fixture of made-up articles: no false merges, and at least 70% of same-event pairs found.
 
 ## Acceptance criteria
-- [ ] **Purity.** Given `packages/core`, when lint runs, then importing `packages/db`, `services/`, `apps/`, analytics code or a Node built-in fails, and the rule tests prove it.
-- [ ] **Determinism.** Given the same Paper, stories, previous Edition and cutoff, when `assembleEdition` runs twice, or with the stories and articles shuffled, then the two Editions are deep-equal.
-- [ ] **Duplicates.** Given two articles with the same canonical URL, or headlines and standfirsts within the SimHash distance, then they count as one article, and the higher-trust source's copy is kept.
-- [ ] **Clustering.** Given the labelled fixture, when clustered, then no two different events share a Story and at least 70% of same-event pairs do. Given a new article about an existing Story, then it joins that Story and the Story keeps its key.
-- [ ] **Own sources only.** Given a Story covered by 5 sources of which 2 are the Paper's, then its coverage is 2, and no article, count or reason mentions the other 3.
-- [ ] **Window.** Given a previous Edition, then only Stories with an article first seen after its cutoff are candidates. Given no previous Edition, then the last 24 hours are used.
-- [ ] **Rules.** Given a muted source or an exclude keyword, then no article from that source, and no Story whose only articles match the keyword, appears.
-- [ ] **Scoring.** Given Stories that differ in one factor only (trust, age, coverage or match), then they rank in the expected order, and the constants come from the one table.
-- [ ] **Budgets and diversity.** Given a Section with budget 6 and 10 candidates, 5 of them from one source, then the Section (with its Front Page stories) holds 6 Stories and no more than 2 from that source.
-- [ ] **Front Page.** Given a full Edition, then the Front Page has 1 lead and at most 4 secondary Stories, at most 2 from one Section and 1 from one source, and none of them is repeated in its Section.
-- [ ] **Once only.** Given a Story matching two Sections, then it appears once, in the Section where it scores highest.
-- [ ] **Empty.** Given a quiet day with no candidates, then the Edition is still built, with empty Sections and a story count of 0. Given one empty Section, then it is present with no items.
-- [ ] **Next delivery.** Given delivery at 06:30 Europe/London, then an Edition cut off on 27 March 2027 says the next one comes at 06:30 BST on 28 March, the day the clocks go forward, and the same holds across the October change.
-- [ ] **Reasons.** Given any Edition, then every item has a Section reason, and every reason can be checked against the Paper or the Story's articles alone.
-- [ ] **Benchmark.** Given the seeded catalogue, when the benchmark runs, then it prints the three measurements, `docs/spikes/003-results.md` records them with the core count needed for the target, and CI fails above twice the target.
-- [ ] **Checks.** `pnpm check` covers `packages/core`, with 100% branch coverage enforced.
+- [x] **Purity.** Given `packages/core`, when lint runs, then importing `packages/db`, `services/`, `apps/`, analytics code or a Node built-in fails, and the rule tests prove it.
+- [x] **Determinism.** Given the same Paper, stories, previous Edition and cutoff, when `assembleEdition` runs twice, or with the stories and articles shuffled, then the two Editions are deep-equal.
+- [x] **Duplicates.** Given two articles with the same canonical URL, or headlines and standfirsts within the SimHash distance, then they count as one article, and the higher-trust source's copy is kept.
+- [x] **Clustering.** Given the labelled fixture, when clustered, then no two different events share a Story and at least 70% of same-event pairs do. Given a new article about an existing Story, then it joins that Story and the Story keeps its key.
+- [x] **Own sources only.** Given a Story covered by 5 sources of which 2 are the Paper's, then its coverage is 2, and no article, count or reason mentions the other 3.
+- [x] **Window.** Given a previous Edition, then only Stories with an article first seen after its cutoff are candidates. Given no previous Edition, then the last 24 hours are used.
+- [x] **Rules.** Given a muted source or an exclude keyword, then no article from that source, and no Story whose only articles match the keyword, appears.
+- [x] **Scoring.** Given Stories that differ in one factor only (trust, age, coverage or match), then they rank in the expected order, and the constants come from the one table.
+- [x] **Budgets and diversity.** Given a Section with budget 6 and 10 candidates, 5 of them from one source, then the Section (with its Front Page stories) holds 6 Stories and no more than 2 from that source.
+- [x] **Front Page.** Given a full Edition, then the Front Page has 1 lead and at most 4 secondary Stories, at most 2 from one Section and 1 from one source, and none of them is repeated in its Section.
+- [x] **Once only.** Given a Story matching two Sections, then it appears once, in the Section where it scores highest.
+- [x] **Empty.** Given a quiet day with no candidates, then the Edition is still built, with empty Sections and a story count of 0. Given one empty Section, then it is present with no items.
+- [x] **Next delivery.** Given delivery at 06:30 Europe/London, then an Edition cut off on 27 March 2027 says the next one comes at 06:30 BST on 28 March, the day the clocks go forward, and the same holds across the October change.
+- [x] **Reasons.** Given any Edition, then every item has a Section reason, and every reason can be checked against the Paper or the Story's articles alone.
+- [x] **Benchmark.** Given the seeded catalogue, when the benchmark runs, then it prints the three measurements, `docs/spikes/003-results.md` records them with the core count needed for the target, and CI fails above twice the target.
+- [x] **Checks.** `pnpm check` covers `packages/core`, with 100% branch coverage enforced.
 
 ## States
 There is no screen, so Loading, Offline, Dynamic Type, Dark and VoiceOver do not apply. The Edition carries what the M1 screens need to design their states:
