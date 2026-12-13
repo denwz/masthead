@@ -210,6 +210,9 @@ importers:
       '@masthead/db':
         specifier: workspace:*
         version: link:../../packages/db
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(@electric-sql/pglite@0.6.3)(postgres@4.3.0)
       entities:
         specifier: ^7.0.1
         version: 7.0.1
