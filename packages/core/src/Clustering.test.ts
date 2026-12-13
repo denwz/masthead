@@ -94,6 +94,21 @@ describe("incremental clustering", () => {
     assert.deepEqual(clusterArticles([first, later, later], [story]), [{ key: "100", articles: [first, later] }]);
   });
 
+  it("never joins two articles from the same source by their words alone", () => {
+    const template = "Latest travel advice, including safety and security, entry requirements and travel warnings.";
+    const georgia = article({ id: "300", title: "Georgia travel advice", standfirst: template });
+    const serbia = article({
+      id: "301",
+      title: "Serbia travel advice",
+      standfirst: template,
+      firstSeenAt: start + hour,
+    });
+    assert.deepEqual(
+      clusterArticles([georgia, serbia], []).map((story) => story.key),
+      ["300", "301"],
+    );
+  });
+
   it("gives an article with no significant words a Story of its own", () => {
     const empty = article({ id: "103", title: "It is", firstSeenAt: start + hour });
     assert.deepEqual(
@@ -111,6 +126,7 @@ describe("incremental clustering", () => {
     ];
     const joining = article({
       id: "202",
+      sourceId: "source-c",
       title: "Brennholt tram airport extension vote",
       firstSeenAt: start + hour,
     });
