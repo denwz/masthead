@@ -8,9 +8,14 @@ const appsAndServices = {
   message: "Packages are shared building blocks and must not depend on apps or services.",
 };
 
+const apps = {
+  group: ["**/apps/**", "@masthead/reader"],
+  message: "Services run on the server and must not depend on apps.",
+};
+
 /** no-restricted-imports keeps only its last configuration, so every config passes the full list. */
 function restrictedImports(patterns) {
   return ["error", { patterns }];
 }
 
-module.exports = { spikes, appsAndServices, restrictedImports };
+module.exports = { apps, spikes, appsAndServices, restrictedImports };
