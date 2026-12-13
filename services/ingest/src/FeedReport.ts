@@ -55,9 +55,10 @@ function utcDays(from: Date, to: Date): string[] {
 }
 
 /**
- * The UTC days the measurement covers in full: a pass in the first and in the last hour of the day,
- * judged from the first and last pass overall. A local run of a pass or two covers no full day; then
- * every day with data is used and the window is marked incomplete.
+ * The UTC days the measurement covers in full: passes began before the day and ran into its last
+ * hour. The day of the very first pass never counts, because that pass picks up every item already
+ * in the feeds, which would inflate new articles and delays. A local run of a pass or two covers no
+ * full day; then every day with data is used and the window is marked incomplete.
  */
 export function reportWindow(passStarts: Date[]): ReportWindow {
   if (passStarts.length === 0) {
@@ -68,7 +69,7 @@ export function reportWindow(passStarts: Date[]): ReportWindow {
   const last = new Date(Math.max(...times));
   const full = utcDays(first, last).filter((day) => {
     const start = Date.parse(`${day}T00:00:00Z`);
-    return first.getTime() < start + hourMs && last.getTime() >= start + 23 * hourMs;
+    return first.getTime() < start && last.getTime() >= start + 23 * hourMs;
   });
   const days = full.length > 0 ? full : utcDays(first, last);
   const windowStart = Date.parse(`${days[0]}T00:00:00Z`);
@@ -203,7 +204,7 @@ export function renderFeedReport(report: FeedReport): string {
   const span = `${window.days[0]} to ${window.days.at(-1)}`;
   const coverage = window.complete
     ? `${window.days.length} full ${window.days.length === 1 ? "day" : "days"}, ${span} (UTC). Passes ran in ${window.hoursWithPass} of ${window.hoursInWindow} hours.`
-    : `No full day is covered yet, so these figures use every day with data, ${span} (UTC), from ${window.hoursWithPass} passes. They are not a measurement week.`;
+    : `No full day is covered yet, so these figures use every day with data, ${span} (UTC), from passes in ${window.hoursWithPass} ${window.hoursWithPass === 1 ? "hour" : "hours"}. They are not a measurement week.`;
 
   const papers = table(
     ["Paper", "Usable sources", "Stories a day (median)", "With a usable image", "Verdict"],
