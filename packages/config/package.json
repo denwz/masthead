@@ -4,6 +4,7 @@
   "private": true,
   "files": [
     "tsconfig.base.json",
+    "tsconfig.node.json",
     "eslint",
     "prettier.config.js"
   ],

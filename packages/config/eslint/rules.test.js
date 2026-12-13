@@ -4,6 +4,7 @@ const { ESLint } = require("eslint");
 
 const base = require("./base");
 const packageBoundaries = require("./packageBoundaries");
+const serviceBoundaries = require("./serviceBoundaries");
 const styles = require("./styles");
 
 const repoRoot = path.resolve(__dirname, "../../..");
@@ -20,6 +21,8 @@ const appConfig = [...base, ...styles];
 const packageConfig = [...base, ...packageBoundaries];
 const appFile = "apps/reader/features/example/Example.tsx";
 const packageFile = "packages/ui/src/Example.tsx";
+const serviceConfig = [...base, ...serviceBoundaries];
+const serviceFile = "services/ingest/src/Example.ts";
 
 describe("style rules for apps", () => {
   it.each([
@@ -49,6 +52,18 @@ describe("import boundaries", () => {
     ["a spike", 'import { thing } from "../../../spikes/edition-spike/src/design/Tokens";'],
   ])("rejects a package importing from %s", async (_case, code) => {
     expect(await ruleIdsFor(packageConfig, packageFile, code)).toContain("no-restricted-imports");
+  });
+
+  it.each([
+    ["an app", 'import { thing } from "../../../apps/reader/thing";'],
+    ["a spike", 'import { thing } from "../../../spikes/edition-spike/src/design/Tokens";'],
+  ])("rejects a service importing from %s", async (_case, code) => {
+    expect(await ruleIdsFor(serviceConfig, serviceFile, code)).toContain("no-restricted-imports");
+  });
+
+  it("lets a service import a shared package", async () => {
+    const code = 'import { thing } from "@masthead/db";';
+    expect(await ruleIdsFor(serviceConfig, serviceFile, code)).not.toContain("no-restricted-imports");
   });
 
   it("rejects an app importing from a spike", async () => {
