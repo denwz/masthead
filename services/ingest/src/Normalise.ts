@@ -1,6 +1,6 @@
 import { decodeHTML } from "entities";
 
-import type { FeedItem } from "./ParseFeed.ts";
+import type { FeedImage, FeedItem } from "./ParseFeed.ts";
 
 /** An article as we store it: only what the feed gave, cleaned of markup, never reworded or shortened. */
 export type NormalisedArticle = {
@@ -98,8 +98,14 @@ export function normaliseItem(item: FeedItem, { feedUrl, seenAt }: NormaliseCont
 
   const { standfirst, bodyWords } = excerptFrom(item.summaryHtml);
   const contentWords = item.contentHtml === undefined ? null : wordCount(cleanText(item.contentHtml));
-  const image = item.images
-    .map((candidate) => ({ url: canonicalImageUrl(candidate.url, feedUrl), width: candidate.width ?? null }))
+  const image = [
+    ...item.images.map((candidate) => ({ ...candidate, base: feedUrl })),
+    ...[...inlineImages(item.contentHtml), ...inlineImages(item.summaryHtml)].map((candidate) => ({
+      ...candidate,
+      base: url,
+    })),
+  ]
+    .map((candidate) => ({ url: canonicalImageUrl(candidate.url, candidate.base), width: candidate.width ?? null }))
     .find((candidate) => candidate.url !== null);
   const { publishedAt, estimated } = publishedDate(item.published, seenAt);
   const guid = item.guid?.trim();
@@ -117,6 +123,41 @@ export function normaliseItem(item: FeedItem, { feedUrl, seenAt }: NormaliseCont
     publishedAtEstimated: estimated,
     fullTextWords: contentWords ?? bodyWords,
   };
+}
+
+/** Below this declared width or height, an image in the HTML is a tracking pixel or an icon. */
+const smallestInlineImagePx = 100;
+const imageTag = /<img\b[^>]*>/gi;
+
+function attribute(tag: string, name: string): string | undefined {
+  const match = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i").exec(tag);
+  const value = match?.[1] ?? match?.[2] ?? match?.[3];
+  return value === undefined ? undefined : decodeHTML(value);
+}
+
+function declaredSize(tag: string, name: string): number | undefined {
+  const size = Number.parseInt(attribute(tag, name) ?? "", 10);
+  return Number.isNaN(size) ? undefined : size;
+}
+
+/** Images in the feed's own HTML, in order, used when the feed has no media tags for the item. */
+function inlineImages(html: string | undefined): FeedImage[] {
+  if (html === undefined) {
+    return [];
+  }
+  return [...html.matchAll(imageTag)].flatMap(([tag]) => {
+    const src = attribute(tag, "src");
+    const width = declaredSize(tag, "width");
+    const height = declaredSize(tag, "height");
+    if (
+      src === undefined ||
+      (width ?? Infinity) < smallestInlineImagePx ||
+      (height ?? Infinity) < smallestInlineImagePx
+    ) {
+      return [];
+    }
+    return [width === undefined ? { url: src } : { url: src, width }];
+  });
 }
 
 /** Image URLs keep their query, which often selects the size; only the fragment goes. */

@@ -80,6 +80,45 @@ describe("normaliseItem", () => {
     assert.equal(article.imageWidth, 1200);
   });
 
+  it("falls back to the first image in the content, then the description, when the feed has no media tags", () => {
+    const fromContent = normalised({
+      contentHtml:
+        '<p>Text</p><img src="/images/boats.jpg?w=1200&amp;q=80" width="1200" height="800"><img src="/b.jpg">',
+      summaryHtml: '<img src="https://courier.example/summary.jpg">',
+    });
+    assert.equal(fromContent.imageUrl, "https://courier.example/images/boats.jpg?w=1200&q=80");
+    assert.equal(fromContent.imageWidth, 1200);
+
+    const fromSummary = normalised({ summaryHtml: "<p><IMG alt='Boats' SRC='https://courier.example/boats.jpg'></p>" });
+    assert.equal(fromSummary.imageUrl, "https://courier.example/boats.jpg");
+    assert.equal(fromSummary.imageWidth, null);
+  });
+
+  it("prefers the feed's media tags to an image in the HTML", () => {
+    const article = normalised({
+      images: [{ url: "https://courier.example/media.jpg" }],
+      contentHtml: '<img src="https://courier.example/inline.jpg">',
+    });
+    assert.equal(article.imageUrl, "https://courier.example/media.jpg");
+  });
+
+  it("skips tracking pixels, icons and inline data in the HTML", () => {
+    const article = normalised({
+      contentHtml: [
+        '<img src="https://counter.courier.example/pixel.gif" width="1" height="1">',
+        '<img src="https://courier.example/emoji.png" width="72" height="72">',
+        '<img src="data:image/png;base64,iVBORw0KGgo=">',
+        '<img src="https://courier.example/photo.jpg" width="900">',
+      ].join(""),
+    });
+    assert.equal(article.imageUrl, "https://courier.example/photo.jpg");
+    assert.equal(article.imageWidth, 900);
+    assert.equal(
+      normalised({ contentHtml: '<img src="https://c.example/p.gif" width="1" height="1">' }).imageUrl,
+      null,
+    );
+  });
+
   it("joins several bylines and drops email-only authors", () => {
     assert.equal(normalised({ authors: ["Ida Pell", "Ed Pike"] }).byline, "Ida Pell, Ed Pike");
     assert.equal(normalised({ authors: ["desk@courier.example"] }).byline, null);
