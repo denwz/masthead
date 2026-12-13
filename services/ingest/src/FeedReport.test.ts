@@ -22,11 +22,15 @@ describe("report window", () => {
   });
 
   it("counts the hours GitHub skipped", () => {
-    const passes = hourly("2026-12-15T00:07:00Z", 24).filter((_, index) => index !== 5 && index !== 6);
+    const passes = hourly("2026-12-14T23:07:00Z", 25).filter((_, index) => index !== 6 && index !== 7);
     const window = reportWindow(passes);
     assert.deepEqual(window.days, ["2026-12-15"]);
     assert.equal(window.hoursWithPass, 22);
     assert.equal(window.hoursInWindow, 24);
+  });
+
+  it("does not count the day of the first pass, which picks up the feeds' backlog", () => {
+    assert.deepEqual(reportWindow(hourly("2026-12-15T00:07:00Z", 48)).days, ["2026-12-16"]);
   });
 
   it("falls back to the days with data, marked incomplete, when no day is covered in full", () => {
@@ -65,7 +69,7 @@ describe("feed-quality report", () => {
       licenceMode: "link_only",
       licenceEvidence: "https://courier.example/licence",
     });
-    const passes = hourly("2026-12-15T00:07:00Z", 24);
+    const passes = hourly("2026-12-14T23:07:00Z", 25);
     await db
       .insert(fetchLog)
       .values(
