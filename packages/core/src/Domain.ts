@@ -66,7 +66,10 @@ export type Reason =
   | { kind: "section"; sectionId: string; via: "keyword"; keyword: string }
   | { kind: "trust"; sourceId: string; tier: TrustTier }
   | { kind: "coverage"; sources: number }
+  /** The newest article's time, never later than when it was first seen. */
   | { kind: "recency"; newestPublishedAt: number }
+  /** The best source already had its 2 Stories in this Section, so another source's article is shown. */
+  | { kind: "source_cap"; sourceId: string }
   | { kind: "front_page"; rank: number };
 
 export type EditionItem = {

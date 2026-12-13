@@ -5,19 +5,22 @@ const { appsAndServices, restrictedImports, spikes } = require("./restrictedImpo
 const purity =
   "packages/core is pure, so it runs the same on the server and in the app: no I/O, no clock, no randomness.";
 
+/** Core is the base of the workspace: it imports no other workspace package, so none can carry engagement data in. */
 const serverOnly = {
   group: [
-    "@masthead/db",
+    "@masthead/*",
     "**/packages/db/**",
     "drizzle-orm",
     "drizzle-orm/*",
     "postgres",
     "@electric-sql/*",
     "**/analytics/**",
+    "*analytics*",
+    "**/*analytics*",
     "posthog*",
     "node:*",
   ],
-  message: `${purity} Edition assembly must never reach the database or analytics.`,
+  message: `${purity} Edition assembly must never reach the database, analytics or another workspace package.`,
 };
 
 /** Exact names, not patterns: a pattern such as "path" would also catch a local ./path module. */
@@ -25,7 +28,7 @@ const builtins = builtinModules
   .filter((name) => !name.startsWith("_"))
   .map((name) => ({ name, message: `${purity} Node built-ins are not available in the app.` }));
 
-/** For code in packages/core. Its tests and benchmark may use Node, but still not apps or services. */
+/** For code in packages/core. Its tests, benchmark and lint config may use Node, but still not apps or services. */
 module.exports = [
   {
     rules: {
@@ -46,7 +49,7 @@ module.exports = [
     },
   },
   {
-    files: ["**/*.test.ts", "bench/**"],
+    files: ["**/*.test.ts", "**/bench/**", "**/eslint.config.js"],
     rules: {
       "no-restricted-imports": restrictedImports([spikes, appsAndServices]),
       "no-restricted-globals": "off",

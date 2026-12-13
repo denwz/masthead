@@ -13,15 +13,15 @@ type SectionMatch = { section: Section; via: StoryFactors["via"]; reason: Sectio
 /** A Story that can go in this Edition, seen through the Paper's own sources. */
 type Candidate = {
   key: string;
-  /** One copy of each of the Paper's articles about the Story, highest trust first. */
-  articles: Article[];
+  /** One copy of each of the Paper's articles about the Story, in the order they would be shown. */
+  shownOrder: Article[];
   section: Section;
   score: number;
   newestPublishedAt: number;
   reasons: Reason[];
 };
 
-type Placed = { candidate: Candidate; article: Article };
+type Placed = { candidate: Candidate; article: Article; extra: Reason[] };
 
 /** Highest score first, then the newest article, then the Story key, so the order is total. */
 function ranked(a: Candidate, b: Candidate): number {
@@ -48,6 +48,16 @@ export function assembleEdition(
   const sourceOf = (article: Article): PaperSource => sources.get(article.sourceId) as PaperSource;
   const trustOf = (sourceId: string): PaperSource["trust"] => (sources.get(sourceId) as PaperSource).trust;
   const windowStart = previousEdition?.cutoff ?? cutoff - constants.firstEditionLookbackMs;
+
+  /** The article shown: highest trust, then a usable standfirst, then an image, then the earliest. */
+  const shownFirst = (a: Article, b: Article): number =>
+    trustTiers.indexOf(trustOf(a.sourceId)) - trustTiers.indexOf(trustOf(b.sourceId)) ||
+    Number(isUsableStandfirst(b)) - Number(isUsableStandfirst(a)) ||
+    Number(b.imageUrl !== null) - Number(a.imageUrl !== null) ||
+    a.publishedAt - b.publishedAt ||
+    compareText(a.id, b.id);
+  /** A feed's own date, but never later than when the article was first seen, so a future date earns nothing. */
+  const datedAt = (article: Article): number => Math.min(article.publishedAt, article.firstSeenAt);
 
   const matchIn = (section: Section, articles: Article[]): SectionMatch | null => {
     const bySource = articles.find((article) => sourceOf(article).sectionId === section.id);
@@ -93,7 +103,7 @@ export function assembleEdition(
     if (!own.some((article) => article.firstSeenAt > windowStart)) {
       return [];
     }
-    const articles = distinctArticles(own, trustOf);
+    const articles = distinctArticles(own, trustOf).sort(shownFirst);
     const match = bestSection(articles);
     if (match === null) {
       return [];
@@ -102,13 +112,13 @@ export function assembleEdition(
     const factors: StoryFactors = {
       via: match.via,
       trust: sourceOf(best).trust,
-      newestPublishedAt: Math.max(...articles.map((article) => article.publishedAt)),
+      newestPublishedAt: Math.max(...articles.map(datedAt)),
       sources: new Set(articles.map((article) => article.sourceId)).size,
     };
     return [
       {
         key: story.key,
-        articles,
+        shownOrder: articles,
         section: match.section,
         score: scoreStory(factors, cutoff),
         newestPublishedAt: factors.newestPublishedAt,
@@ -122,29 +132,20 @@ export function assembleEdition(
     ];
   });
 
-  /** The article shown: highest trust, then a usable standfirst, then an image, then the earliest. */
-  const shownFirst = (a: Article, b: Article): number =>
-    trustTiers.indexOf(trustOf(a.sourceId)) - trustTiers.indexOf(trustOf(b.sourceId)) ||
-    Number(isUsableStandfirst(b)) - Number(isUsableStandfirst(a)) ||
-    Number(b.imageUrl !== null) - Number(a.imageUrl !== null) ||
-    a.publishedAt - b.publishedAt ||
-    compareText(a.id, b.id);
-
   const placed = new Map<string, Placed[]>(paper.sections.map((section) => [section.id, []]));
   for (const candidate of candidates.sort(ranked)) {
     const items = placed.get(candidate.section.id) as Placed[];
     if (items.length >= candidate.section.budget) {
       continue;
     }
-    const article = [...candidate.articles]
-      .sort(shownFirst)
-      .find(
-        (option) =>
-          items.filter((item) => item.article.sourceId === option.sourceId).length <
-          constants.storiesPerSourcePerSection,
-      );
+    const article = candidate.shownOrder.find(
+      (option) =>
+        items.filter((item) => item.article.sourceId === option.sourceId).length < constants.storiesPerSourcePerSection,
+    );
     if (article !== undefined) {
-      items.push({ candidate, article });
+      const first = candidate.shownOrder[0] as Article;
+      const extra: Reason[] = article === first ? [] : [{ kind: "source_cap", sourceId: first.sourceId }];
+      items.push({ candidate, article, extra });
     }
   }
 
@@ -164,7 +165,7 @@ export function assembleEdition(
     storyKey: entry.candidate.key,
     article: entry.article,
     score: entry.candidate.score,
-    reasons: [...entry.candidate.reasons, ...extra],
+    reasons: [...entry.candidate.reasons, ...entry.extra, ...extra],
   });
   const onFrontPage = new Set(frontPage);
   const front = frontPage.map((entry, index) => itemOf(entry, [{ kind: "front_page", rank: index + 1 }]));

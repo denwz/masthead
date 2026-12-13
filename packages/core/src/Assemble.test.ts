@@ -179,6 +179,24 @@ describe("assembleEdition", () => {
     });
   });
 
+  it("dates an article no later than when it was first seen, so a future date earns no extra recency", () => {
+    const future = fresh("future", "trusted-world", {
+      publishedAt: cutoff + 48 * hour,
+      firstSeenAt: cutoff - 2 * hour,
+    });
+    const honest = fresh("honest", "normal-world", { publishedAt: cutoff - hour, firstSeenAt: cutoff - hour });
+    const edition = assembleEdition(paper(), [story("f", [future]), story("h", [honest])], null, cutoff);
+    const futureItem = allItems(edition).find((item) => item.storyKey === "f");
+    assert.deepEqual(
+      futureItem?.reasons.find((reason) => reason.kind === "recency"),
+      {
+        kind: "recency",
+        newestPublishedAt: cutoff - 2 * hour,
+      },
+    );
+    assert.equal(futureItem?.score, 1.5 * 0.5 ** (2 / 12));
+  });
+
   describe("Sections", () => {
     it("places a Story matching two Sections once, where it scores highest", () => {
       const rules: Paper["rules"] = [{ kind: "section_keyword", sectionId: "tech", keyword: "tram" }];
@@ -253,6 +271,28 @@ describe("assembleEdition", () => {
       const shownFor = new Map(allItems(result).map((item) => [item.storyKey, item.article.sourceId]));
       assert.equal(shownFor.get("shared"), "late");
       assert.equal(shownFor.size, 3);
+      const sharedItem = allItems(result).find((item) => item.storyKey === "shared");
+      assert.deepEqual(
+        sharedItem?.reasons.find((reason) => reason.kind === "trust"),
+        {
+          kind: "trust",
+          sourceId: "busy",
+          tier: "trusted",
+        },
+      );
+      assert.deepEqual(
+        sharedItem?.reasons.find((reason) => reason.kind === "source_cap"),
+        {
+          kind: "source_cap",
+          sourceId: "busy",
+        },
+      );
+      for (const item of allItems(result).filter((candidate) => candidate.storyKey !== "shared")) {
+        assert.equal(
+          item.reasons.find((reason) => reason.kind === "source_cap"),
+          undefined,
+        );
+      }
     });
   });
 
@@ -285,6 +325,23 @@ describe("assembleEdition", () => {
       assert.equal(shown([standfirstOnly, both]), "both");
       assert.equal(shown([both, bothEarlier]), "both-earlier");
       assert.equal(shown([fresh("second", "n1"), fresh("first", "n2")]), "first");
+    });
+
+    it("names the shown article's source in the trust reason when trust is equal", () => {
+      const imageOnly = fresh("image", "n1", { imageUrl: "https://img.example/1.jpg" });
+      const standfirstOnly = fresh("standfirst", "n2", { standfirst: usableStandfirst });
+      const [item] = allItems(
+        assembleEdition(paper({ sources }), [story("s", [imageOnly, standfirstOnly])], null, cutoff),
+      );
+      assert.equal(item?.article.sourceId, "n2");
+      assert.deepEqual(
+        item?.reasons.find((reason) => reason.kind === "trust"),
+        {
+          kind: "trust",
+          sourceId: "n2",
+          tier: "normal",
+        },
+      );
     });
 
     it("is one copy of syndicated text, which counts as one source", () => {
@@ -372,7 +429,14 @@ describe("assembleEdition", () => {
               assert.equal(reason.sources, new Set(own.map((candidate) => candidate.sourceId)).size);
               break;
             case "recency":
-              assert.equal(reason.newestPublishedAt, Math.max(...own.map((candidate) => candidate.publishedAt)));
+              assert.equal(
+                reason.newestPublishedAt,
+                Math.max(...own.map((candidate) => Math.min(candidate.publishedAt, candidate.firstSeenAt))),
+              );
+              break;
+            case "source_cap":
+              assert.ok(own.some((candidate) => candidate.sourceId === reason.sourceId));
+              assert.notEqual(item.article.sourceId, reason.sourceId);
               break;
             case "front_page":
               assert.ok(edition.frontPage.includes(item));

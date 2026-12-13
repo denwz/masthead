@@ -86,7 +86,11 @@ describe("purity of packages/core", () => {
   it.each([
     ["the database package", 'import { thing } from "@masthead/db";'],
     ["a database driver", 'import postgres from "postgres";'],
-    ["analytics code", 'import { track } from "../../../services/api/analytics/track";'],
+    ["analytics code by path", 'import { track } from "../../shared/analytics/track";'],
+    ["an analytics package", 'import { track } from "@masthead/analytics";'],
+    ["a vendor analytics package", 'import { track } from "@vendor/analytics-sdk";'],
+    ["a service package", 'import { runPass } from "@masthead/ingest";'],
+    ["any other workspace package", 'import { palette } from "@masthead/ui";'],
     ["a service", 'import { thing } from "../../../services/edition/thing";'],
     ["a node: built-in", 'import { readFileSync } from "node:fs";'],
     ["a bare built-in", 'import { readFileSync } from "fs";'],
@@ -118,6 +122,11 @@ describe("purity of packages/core", () => {
     const ids = await ruleIdsFor(coreConfig, coreTestFile, code);
     expect(ids).not.toContain("no-restricted-imports");
     expect(ids).not.toContain("no-restricted-properties");
+  });
+
+  it("lets core's lint config import the shared config", async () => {
+    const code = 'import base from "@masthead/config/eslint/base.js";\nexport default [...base];';
+    expect(await ruleIdsFor(coreConfig, "packages/core/eslint.config.js", code)).not.toContain("no-restricted-imports");
   });
 
   it("still keeps apps and services out of core's tests", async () => {
