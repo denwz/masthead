@@ -30,3 +30,15 @@ pnpm reader:ios   # build the reader and open it on the iOS simulator
 The reader opens on the type specimen, every type role from `packages/ui`, until M1's edition replaces it. `pnpm reader:web` runs it in a browser, `pnpm budget` checks the iOS bundle size, and `pnpm e2e` runs the Maestro flows against a simulator build.
 
 If `pod install` fails with `Unicode Normalization not appropriate for ASCII-8BIT`, the shell isn't using UTF-8: run `export LANG=en_US.UTF-8` first.
+
+## Measurement database (spec 002)
+`pnpm ingest` and `pnpm feed-report` use a local database in `services/ingest/.pglite` unless `INGEST_DATABASE_URL` is set. The measurement week writes to a hosted Postgres instead:
+
+1. Create a Supabase project; the free tier is enough.
+2. Under **Connect**, copy the **Session pooler** connection string. The direct connection is IPv6-only, and GitHub's hosted runners have no IPv6.
+3. Save it as the repository secret `INGEST_DATABASE_URL` (Settings → Secrets and variables → Actions).
+4. Start the week from Actions → **Hourly ingest** → Run workflow, or `gh workflow run ingest.yml`. After that it runs at 7 minutes past every hour.
+5. Read the results without leaving the connection string in your shell history:
+   ```bash
+   read -rs INGEST_DATABASE_URL && export INGEST_DATABASE_URL && pnpm feed-report
+   ```

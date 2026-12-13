@@ -41,7 +41,7 @@ The arrow that is **missing** matters most: the edition service has no route to 
 | Server state | TanStack Query | Caching, retries, background refresh. |
 | UI state | Zustand (small, explicit stores) | Minimal ceremony. |
 | Typography | Licensed / open serif families (e.g. Newsreader, Source Serif 4, a display face for the masthead) | The newspaper identity rests on type. |
-| Testing | Jest + React Native Testing Library; Maestro for end-to-end flows on simulator | Maestro flows are readable YAML that agents can write and run. |
+| Testing | Jest + React Native Testing Library for the app and `packages/ui`; Maestro for end-to-end flows on simulator | Maestro flows are readable YAML that agents can write and run. |
 | Builds/releases | EAS Build + EAS Submit → TestFlight; EAS Update for JS-only fixes | |
 
 **Decided in [ADR 0002](adr/0002-use-expo-react-native.md)**, on condition that the [M0 spike](specs/000-m0-performance-spike.md) passes. Fallback: native SwiftUI for iOS.
@@ -61,6 +61,7 @@ The arrow that is **missing** matters most: the edition service has no route to 
 | Hosting | Supabase (DB/auth/storage) + Fly.io or Railway for workers/API | Keep it small; revisit at scale. |
 | Observability | Sentry (client + server), structured logs, uptime checks on delivery | Delivery-on-time is our core SLO. |
 | Product analytics | PostHog (self-host or EU cloud), aggregate, opt-out | Separate store, never read by edition builder. |
+| Testing | Node's built-in test runner (`node --test`); PGlite for the database in tests, Postgres 17 in CI | Node 24 runs TypeScript directly, so backend packages need no build step or test framework. |
 
 ## 4. Shared domain package
 

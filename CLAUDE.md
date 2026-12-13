@@ -19,7 +19,9 @@ Paper, Edition, Section, Source, Story, Article, Rule, Starter Paper, Clipping, 
 - apps/reader — Expo app (Expo Router routes in app/, logic in features/)
 - packages/ui — design tokens and components (only source of colours/fonts/sizes)
 - packages/config — shared TypeScript, ESLint and Prettier config
-- Not created yet; each arrives with the first spec that needs it: services/{api,ingest,edition} (backend), packages/core (domain + pure edition logic, no I/O), packages/db (Drizzle schema + migrations)
+- packages/db — Drizzle schema and migrations (Postgres; PGlite in tests and local runs)
+- services/ingest — feed fetching, normalisation and the feed-quality report (spec 002)
+- Not created yet; each arrives with the first spec that needs it: services/{api,edition} (backend), packages/core (domain + pure edition logic, no I/O)
 - docs/ — vision, principles, spec, architecture, design, adr/, specs/
 - spikes/ — throwaway prototypes; never imported by apps/ or services/
 
@@ -29,6 +31,8 @@ Paper, Edition, Section, Source, Story, Article, Rule, Starter Paper, Clipping, 
 - `pnpm reader:ios` / `pnpm reader:web` — run the reader on the iOS simulator / in a browser
 - `pnpm budget` — iOS JS bundle must stay under 3 MiB (ADR 0002)
 - `pnpm e2e` — Maestro flows in apps/reader/e2e, on a running simulator build
+- `pnpm ingest` / `pnpm feed-report` — one ingest pass / the feed-quality report; local PGlite unless `INGEST_DATABASE_URL` is set
+- Backend packages run TypeScript directly on Node 24 and test with `node --test`; the app and packages/ui use Jest
 
 ## How we work
 - Read the feature spec in docs/specs/ before changing code. If code and spec disagree, stop and ask.
