@@ -1,0 +1,22 @@
+{
+  "name": "@masthead/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "lint": "eslint .",
+    "test": "node --test --experimental-test-coverage --test-coverage-branches=100 --test-coverage-include=\"src/**/*.ts\" --test-coverage-exclude=\"src/**/*.test.ts\" \"src/**/*.test.ts\"",
+    "bench": "node bench/Bench.ts"
+  },
+  "devDependencies": {
+    "@masthead/config": "workspace:*",
+    "@types/node": "^24.19.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
+    "typescript": "~6.0.3"
+  }
+}

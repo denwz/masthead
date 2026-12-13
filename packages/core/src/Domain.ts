@@ -1,0 +1,96 @@
+/**
+ * The domain of a Paper and its Editions (docs/02-product-spec.md §1). Times are epoch milliseconds.
+ * Nothing here records what readers clicked, read or shared, or any sponsor: those signals must never
+ * reach edition assembly (§4), so there is no field to put them in.
+ */
+
+export const trustTiers = ["trusted", "normal", "occasional"] as const;
+export type TrustTier = (typeof trustTiers)[number];
+
+/** One of the reader's sources, with the trust they gave it and, optionally, the Section it feeds. */
+export type PaperSource = {
+  sourceId: string;
+  trust: TrustTier;
+  sectionId: string | null;
+};
+
+/** A part of the Paper. Its position is its place in `Paper.sections`. */
+export type Section = {
+  id: string;
+  name: string;
+  /** Most stories the Section holds, Front Page stories included. */
+  budget: number;
+};
+
+export type Rule =
+  | { kind: "exclude_keyword"; keyword: string }
+  | { kind: "mute_source"; sourceId: string }
+  | { kind: "section_keyword"; sectionId: string; keyword: string };
+
+export type Paper = {
+  id: string;
+  name: string;
+  sections: Section[];
+  sources: PaperSource[];
+  rules: Rule[];
+  /** Local time of day, "HH:MM". */
+  deliveryTime: string;
+  /** IANA time zone, such as "Europe/London". */
+  timezone: string;
+};
+
+/** One publisher's piece, as services/ingest stores it. */
+export type Article = {
+  id: string;
+  sourceId: string;
+  canonicalUrl: string;
+  title: string;
+  standfirst: string | null;
+  excerptTruncated: boolean;
+  byline: string | null;
+  imageUrl: string | null;
+  imageWidth: number | null;
+  publishedAt: number;
+  firstSeenAt: number;
+};
+
+/** A single news event and the Articles that cover it. Its key is its earliest Article's id. */
+export type Story = {
+  key: string;
+  articles: Article[];
+};
+
+/** Why an item is in the Edition. Structured, so the client writes the words. */
+export type Reason =
+  | { kind: "section"; sectionId: string; via: "source"; sourceId: string }
+  | { kind: "section"; sectionId: string; via: "keyword"; keyword: string }
+  | { kind: "trust"; sourceId: string; tier: TrustTier }
+  | { kind: "coverage"; sources: number }
+  | { kind: "recency"; newestPublishedAt: number }
+  | { kind: "front_page"; rank: number };
+
+export type EditionItem = {
+  storyKey: string;
+  /** The Article shown for the Story, chosen by the reader's trust and the Article's quality. */
+  article: Article;
+  score: number;
+  reasons: Reason[];
+};
+
+export type EditionSection = {
+  sectionId: string;
+  items: EditionItem[];
+};
+
+/** One dated, finite issue of a Paper. */
+export type Edition = {
+  paperId: string;
+  /** Articles first seen after this and up to the cutoff were candidates. */
+  windowStart: number;
+  cutoff: number;
+  frontPage: EditionItem[];
+  sections: EditionSection[];
+  storyCount: number;
+  /** When the next Edition is delivered, for the end of the Edition. */
+  nextDelivery: number;
+};

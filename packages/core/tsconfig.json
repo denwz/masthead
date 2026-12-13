@@ -1,0 +1,4 @@
+{
+  "extends": "@masthead/config/tsconfig.node.json",
+  "include": ["src/**/*.ts", "bench/**/*.ts", "fixtures/**/*.ts"]
+}
