@@ -1,0 +1,123 @@
+# 002 — Seed sources, ingestion and feed quality
+
+Status: Ready
+Milestone: M0
+Design: none; this spec has no reader-facing screen.
+
+## Why
+M0 ends with "ingestion of 50 seed sources" (docs/02-product-spec.md §9). Two of the four early risks in docs/03-architecture.md §7 are still open:
+- **Feed quality:** how many good sources give usable excerpts and images.
+- **Licensing:** what we may store and show from each source.
+
+The Starter Papers in J1 ("first launch to first story in 5 seconds") are only as good as the feeds behind them. If the feeds are thin, we need to know before M1 builds the edition on them. This spec ingests a curated catalogue of 50 sources politely for a measurement week, scores each one, and decides which sources make each Starter Paper. The ingestion service and database it builds are the ones M1 keeps.
+
+## What to build
+1. **Seed catalogue.** `services/ingest/seed/sources.ts`: 50 sources, English-language and international, about 10 for each of the five Starter Papers available at launch. Those are The Morning Brief, The Technology Ledger, The World Desk, The Sports Pages and The Culture Review. The Local Gazette waits, because it needs the reader's location. Each source has:
+   - publisher and homepage;
+   - feed URL;
+   - Starter Paper(s);
+   - language;
+   - **licence mode**, with a link to the evidence (see below).
+
+   Claude drafts the list, checking each feed and its licence evidence, and you review it before the first fetch.
+2. **Licence modes.** Each source has one of three:
+   - `link_only` is the default. We store and show only what the feed provides: headline, excerpt, byline, image URL and link.
+   - `feed_full_text` applies when the feed itself publishes the full article. Reader mode is allowed in M1.
+   - `agreement` applies when a publisher agreement allows more. None exist yet.
+
+   For `link_only` sources, full article text is never stored, only its word count, so the report can say which feeds carry it.
+3. **`packages/db`.** Postgres schema and migrations with Drizzle (docs/03-architecture.md §3). It holds the tables this spec needs, nothing more:
+   - `source`, matching the catalogue;
+   - `article`, the first-cut columns from §5 minus `simhash` and `topics`, plus `guid`, `fetched_at`, `excerpt_truncated` and `full_text_words`;
+   - `fetch_log`: one row per fetch, with status, ETag, Last-Modified, duration, item count and error.
+
+   Tests and local runs use PGlite (Postgres compiled to WebAssembly, so no Docker or Postgres install is needed). The measurement week runs against a hosted Supabase Postgres.
+4. **`services/ingest`.** A TypeScript worker. `pnpm ingest` makes one polite pass over every active source.
+   - **Conditional GET:** it sends the stored ETag and Last-Modified, and a 304 response is logged without parsing.
+   - **Per host:** one request in flight at a time, at least 10 seconds apart. Each request has a 15-second timeout, a 5 MB response cap, and follows at most 5 redirects.
+   - **Respect:** robots.txt rules for the feed path are honoured. 429 and 503 responses with Retry-After are honoured. 410 Gone marks the source `gone`. Repeated failures back off, doubling up to 24 hours.
+   - **Identity:** a User-Agent naming Masthead's feed fetcher.
+   - **Formats:** RSS 2.0, Atom 1.0 and JSON Feed 1.1 are parsed into one Article shape.
+   - **Normalisation never rewrites a publisher's words:**
+     - the canonical URL drops tracking parameters (`utm_*`, `fbclid`, `gclid`, `mc_*`) and the fragment;
+     - text is decoded from entities, stripped of markup, and has its whitespace collapsed;
+     - an excerpt ending in "…", "[…]" or "Read more" is flagged `excerpt_truncated`, not shortened further;
+     - the image is the first of `media:content`, `media:thumbnail`, an image `enclosure`, or the JSON Feed `image`.
+   - **Idempotent:** an article seen again, by guid or canonical URL within the same source, updates its row rather than duplicating it.
+   - Article pages are never fetched. Readability and og:image extraction wait for a licence decision per source.
+5. **Measurement week.** A scheduled GitHub Actions workflow runs `pnpm ingest` hourly for 7 consecutive days against the Supabase database, whose connection string is a repository secret. GitHub can start scheduled runs late or skip them under load; gaps are listed in the results. Articles older than 30 days are deleted.
+6. **Feed-quality report.** `pnpm feed-report` reads the database and prints a Markdown table per source and per Starter Paper:
+   - fetch success rate;
+   - median new articles per day;
+   - median delay from published to first seen;
+   - share of articles with a usable excerpt (at least 80 characters, not equal to the headline, not truncated);
+   - share with a byline;
+   - share with a usable image (feed-provided, https, at least 600 px wide). Width is taken from the feed when given. Otherwise it is read from the image header of a sample of up to 5 images per source.
+7. **Results.** The report for the week goes into `docs/spikes/002-results.md`, with:
+   - a recommendation of which sources make each Starter Paper, and which are dropped and why;
+   - an ADR (0003) recording the licensing stance for v1 (Decision 3) and anything the week showed that changes it;
+   - an ADR (0004) recording the backend data stack this spec puts in place (Postgres, Drizzle, PGlite for tests, Supabase for hosting).
+8. **Checks.** `services/ingest` and `packages/db` join `pnpm check`. Migrations apply to an empty database in CI.
+
+### A usable source
+A source is usable when, over the measurement week, all of these hold:
+- at least 95% of fetches succeed;
+- at least one new article on a median day;
+- at least 80% of articles have a usable excerpt;
+- at least 50% have a usable image. Text-only sources, such as wire briefs, are allowed in the Morning Brief if the paper as a whole still meets its image target.
+
+### A usable Starter Paper
+A Starter Paper is usable when, over the week:
+- at least 6 of its sources are usable;
+- together they give at least 25 new stories on a median day, enough for a Standard, 20-minute edition;
+- at least half of the stories have a usable image.
+
+## Acceptance criteria
+- [ ] **Catalogue.** Given the seed catalogue, when tests run, then:
+  - every source has a publisher, homepage, feed URL, at least one Starter Paper, a language and a licence mode with an evidence link;
+  - feed URLs are unique;
+  - each of the five Starter Papers has at least 8 sources.
+- [ ] **Conditional GET.** Given a source fetched before with an ETag and Last-Modified, when `pnpm ingest` runs again, then it sends both headers, and a 304 is logged as not modified with no items parsed.
+- [ ] **One request per host.** Given two sources on the same host, when ingest runs, then their requests never overlap and are at least 10 seconds apart.
+- [ ] **Errors.** Given a 429 or 503 with Retry-After, then the source is skipped until that time. Given a 410, then the source is marked `gone` and not fetched again. Given a timeout, malformed XML or a response over 5 MB, then the error is logged and the rest of the pass continues.
+- [ ] **Formats.** Given an RSS 2.0, an Atom 1.0 and a JSON Feed 1.1 fixture describing the same article, when each is normalised, then the results are equal.
+- [ ] **Normalisation.** Given article links with tracking parameters and a fragment, when normalised, then they share one canonical URL. Given the same article on two passes, then it is stored once.
+- [ ] **Truncation.** Given an excerpt ending in "…" or "Read more", when normalised, then it is stored as the feed gave it, without the markup, and flagged `excerpt_truncated`.
+- [ ] **Licence.** Given a `link_only` source whose feed carries full article text, when ingested, then no article body is stored and `full_text_words` records its length.
+- [ ] **Migrations.** Given an empty Postgres (PGlite in tests, Postgres in CI), when migrations run, then they apply cleanly. `pnpm check` covers `packages/db` and `services/ingest`.
+- [ ] **Measurement week.** Given the measurement week, when it ends, then 168 hourly passes have run (or the gaps are listed in the results) and `pnpm feed-report` prints the tables above.
+- [ ] **Results.** `docs/spikes/002-results.md` names the usable sources for each Starter Paper, and ADRs 0003 and 0004 are written.
+- [ ] **Outcome.** At least 40 of the 50 sources are usable, and all five Starter Papers are usable. If not, the results say what is missing and propose replacements before M1 starts.
+
+## Failure modes
+There is no reader-facing screen, so loading, empty, offline and Dynamic Type states do not apply. Instead:
+- **Feed down, slow or malformed:** logged per fetch and counted in the report; never stops the pass.
+- **Moved feed (301 or 308):** followed and logged. The catalogue is updated by hand, not automatically.
+- **Wrong or missing dates:** `published_at` falls back to first seen and is flagged, so freshness is not overstated.
+- **Odd encodings:** the declared charset is honoured, and undeclared feeds are decoded as UTF-8. Replacement characters are counted in the report.
+
+## Out of scope
+- Clustering stories across sources, deduplicating near-identical text, and topic tagging. These come with M1's edition spec, in `packages/core`.
+- Building editions and the edition build-time risk (docs/03-architecture.md §7, risk 4).
+- Fetching article pages: Readability, og:image, reader mode.
+- Image proxying, resizing and the CDN.
+- Sources added by readers: feed discovery from a URL, OPML import, the source directory (J3).
+- The API, auth, analytics and any reader data.
+- The Local Gazette Starter Paper.
+
+## Tenet check
+- **Does anything here use engagement for selection?** No. Sources are chosen by a human against published criteria; there are no readers yet.
+- **Does it add a notification, badge or infinite surface?** No.
+- **Does it delay the first story?** No; it runs entirely server-side.
+- **Performance risk?** None for the app. For publishers: one request per host at least 10 seconds apart, conditional GET, and backoff. Respect the publisher (tenet 7): nothing is stored beyond what the licence mode allows, and nothing is rewritten.
+- **Private by design?** No reader data exists in this spec.
+
+## Needs from you before the measurement week
+- A Supabase project (the free tier is enough) and its Postgres connection string, saved as the repository secret `INGEST_DATABASE_URL` on denwx/masthead. Claude does not create accounts or handle the credential.
+- Review of the 50 drafted sources.
+
+## Decisions (13 Dec 2026)
+1. **Sources:** English-language and international (UK, US and global publishers).
+2. **Measurement week:** a hosted Supabase Postgres, written to by an hourly scheduled GitHub Actions run. Tests and local runs use PGlite.
+3. **Licensing stance for v1:** link-only by default; full text only where the feed itself publishes it (licence mode `feed_full_text`), as docs/02-product-spec.md §5 proposes. Recorded in ADR 0003.
+4. **The list:** Claude drafts the 50 sources against the criteria above; you review them before the first fetch.
