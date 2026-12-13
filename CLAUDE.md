@@ -20,8 +20,9 @@ Paper, Edition, Section, Source, Story, Article, Rule, Starter Paper, Clipping, 
 - packages/ui — design tokens and components (only source of colours/fonts/sizes)
 - packages/config — shared TypeScript, ESLint and Prettier config
 - packages/db — Drizzle schema and migrations (Postgres; PGlite in tests and local runs)
+- packages/core — domain types and pure edition assembly: clustering, scoring, Sections, Front Page, reasons (spec 003); no I/O, enforced by lint
 - services/ingest — feed fetching, normalisation and the feed-quality report (spec 002)
-- Not created yet; each arrives with the first spec that needs it: services/{api,edition} (backend), packages/core (domain + pure edition logic, no I/O)
+- Not created yet; each arrives with the first spec that needs it: services/{api,edition} (backend)
 - docs/ — vision, principles, spec, architecture, design, adr/, specs/
 - spikes/ — throwaway prototypes; never imported by apps/ or services/
 
@@ -32,6 +33,7 @@ Paper, Edition, Section, Source, Story, Article, Rule, Starter Paper, Clipping, 
 - `pnpm budget` — iOS JS bundle must stay under 3 MiB (ADR 0002)
 - `pnpm e2e` — Maestro flows in apps/reader/e2e, on a running simulator build
 - `pnpm ingest` / `pnpm feed-report` — one ingest pass / the feed-quality report; local PGlite unless `INGEST_DATABASE_URL` is set
+- `pnpm --filter @masthead/core bench` — edition build benchmark; `--check` fails at twice the target (CI runs it)
 - Backend packages run TypeScript directly on Node 24 and test with `node --test`; the app and packages/ui use Jest
 
 ## How we work
