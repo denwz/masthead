@@ -8,6 +8,9 @@ export const systemClock: Clock = {
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 };
 
+/** The pause between two requests to one publisher host (docs/specs/002-seed-sources.md). */
+export const politeGapMs = 10_000;
+
 export type HostQueue = {
   /** Runs the request once every earlier request to this host has finished and the gap has passed. */
   run: <T>(host: string, request: () => Promise<T>) => Promise<T>;
