@@ -1,0 +1,27 @@
+{
+  "name": "@masthead/ingest",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc",
+    "lint": "eslint .",
+    "test": "node --test \"src/**/*.test.ts\" \"seed/**/*.test.ts\"",
+    "ingest": "node src/Cli.ts",
+    "feed-report": "node src/Report.ts"
+  },
+  "dependencies": {
+    "@masthead/db": "workspace:*",
+    "entities": "^7.0.1",
+    "feedsmith": "^3.1.0",
+    "image-size": "^2.3.0",
+    "robots-parser": "^3.1.2"
+  },
+  "devDependencies": {
+    "@masthead/config": "workspace:*",
+    "@types/node": "^24.19.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
+    "typescript": "~6.0.3"
+  }
+}

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">
+  <title>The Example Courier</title>
+  <id>https://courier.example/</id>
+  <updated>2026-12-13T07:00:00Z</updated>
+  <entry>
+    <title type="html">Harbour reopens after storm repairs &amp;amp; dredging</title>
+    <link rel="alternate" href="https://courier.example/news/harbour-reopens?utm_source=rss&amp;utm_medium=feed#comments" />
+    <id>courier-2026-0412</id>
+    <published>2026-12-13T07:00:00Z</published>
+    <updated>2026-12-13T07:30:00Z</updated>
+    <author><name>Ida Pell</name></author>
+    <summary type="html">&lt;p&gt;Fishing boats returned to the  inner harbour on Sunday, eight weeks after the October storm closed it to all traffic.&lt;/p&gt;</summary>
+    <content type="html">&lt;p&gt;Fishing boats returned to the inner harbour on Sunday.&lt;/p&gt;&lt;p&gt;The harbour master said the dredging finished two days early.&lt;/p&gt;</content>
+    <media:thumbnail url="https://courier.example/images/harbour.jpg" />
+  </entry>
+</feed>

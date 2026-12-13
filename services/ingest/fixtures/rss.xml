@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:media="http://search.yahoo.com/mrss/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>The Example Courier</title>
+    <link>https://courier.example/</link>
+    <description>Made-up news for tests.</description>
+    <item>
+      <title>Harbour reopens after storm repairs &amp; dredging</title>
+      <link>https://courier.example/news/harbour-reopens?utm_source=rss&amp;utm_medium=feed#comments</link>
+      <guid isPermaLink="false">courier-2026-0412</guid>
+      <pubDate>Sun, 13 Dec 2026 07:00:00 GMT</pubDate>
+      <dc:creator>Ida Pell</dc:creator>
+      <description><![CDATA[<p>Fishing boats returned to the  inner harbour on Sunday, eight weeks after the October storm closed it to all traffic.</p>]]></description>
+      <content:encoded><![CDATA[<p>Fishing boats returned to the inner harbour on Sunday.</p><p>The harbour master said the dredging finished two days early.</p>]]></content:encoded>
+      <media:content url="https://courier.example/images/harbour.jpg" medium="image" />
+    </item>
+  </channel>
+</rss>
