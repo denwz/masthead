@@ -1,0 +1,17 @@
+{
+  "version": "https://jsonfeed.org/version/1.1",
+  "title": "The Example Courier",
+  "home_page_url": "https://courier.example/",
+  "items": [
+    {
+      "id": "courier-2026-0412",
+      "url": "https://courier.example/news/harbour-reopens?utm_source=rss&utm_medium=feed#comments",
+      "title": "Harbour reopens after storm repairs &amp; dredging",
+      "summary": "<p>Fishing boats returned to the  inner harbour on Sunday, eight weeks after the October storm closed it to all traffic.</p>",
+      "content_html": "<p>Fishing boats returned to the inner harbour on Sunday.</p><p>The harbour master said the dredging finished two days early.</p>",
+      "image": "https://courier.example/images/harbour.jpg",
+      "date_published": "2026-12-13T07:00:00Z",
+      "authors": [{ "name": "Ida Pell" }]
+    }
+  ]
+}
