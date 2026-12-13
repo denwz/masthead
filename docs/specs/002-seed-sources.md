@@ -9,10 +9,10 @@ M0 ends with "ingestion of 50 seed sources" (docs/02-product-spec.md §9). Two o
 - **Feed quality:** how many good sources give usable excerpts and images.
 - **Licensing:** what we may store and show from each source.
 
-The Starter Papers in J1 ("first launch to first story in 5 seconds") are only as good as the feeds behind them. If the feeds are thin, we need to know before M1 builds the edition on them. This spec ingests a curated catalogue of 50 sources politely for a measurement week, scores each one, and decides which sources make each Starter Paper. The ingestion service and database it builds are the ones M1 keeps.
+The Starter Papers in J1 ("first launch to first story in 5 seconds") are only as good as the feeds behind them. If the feeds are thin, we need to know before M1 builds the edition on them. This spec ingests a curated catalogue of permitted sources (31 after review; decision 6) politely for a measurement week, scores each one, and decides which sources make each Starter Paper. The ingestion service and database it builds are the ones M1 keeps.
 
 ## What to build
-1. **Seed catalogue.** `services/ingest/seed/Sources.ts`: 50 sources, English-language and international, about 10 for each of the five Starter Papers available at launch. Those are The Morning Brief, The Technology Ledger, The World Desk, The Sports Pages and The Culture Review. The Local Gazette waits, because it needs the reader's location. Each source has:
+1. **Seed catalogue.** `services/ingest/seed/Sources.ts`: sources whose terms permit Masthead's use (decision 6), English-language and international, at least 4 for each of the five Starter Papers available at launch. Those are The Morning Brief, The Technology Ledger, The World Desk, The Sports Pages and The Culture Review. The Local Gazette waits, because it needs the reader's location. Each source has:
    - publisher and homepage;
    - feed URL;
    - Starter Paper(s);
@@ -55,7 +55,7 @@ The Starter Papers in J1 ("first launch to first story in 5 seconds") are only a
    - share with a usable image (feed-provided, https, at least 600 px wide). Width is taken from the feed when given. Otherwise it is read from the image header of a sample of up to 5 images per source.
 7. **Results.** The report for the week goes into `docs/spikes/002-results.md`, with:
    - a recommendation of which sources make each Starter Paper, and which are dropped and why;
-   - an ADR (0003) recording the licensing stance for v1 (Decision 3) and anything the week showed that changes it;
+   - an ADR (0003) recording the licensing stance for v1 (decisions 3 and 6) and anything the week showed that changes it;
    - an ADR (0004) recording the backend data stack this spec puts in place (Postgres, Drizzle, PGlite for tests, Supabase for hosting).
 8. **Checks.** `services/ingest` and `packages/db` join `pnpm check`. Migrations apply to an empty database in CI.
 
@@ -76,7 +76,7 @@ A Starter Paper is usable when, over the week:
 - [ ] **Catalogue.** Given the seed catalogue, when tests run, then:
   - every source has a publisher, homepage, feed URL, at least one Starter Paper, a language and a licence mode with an evidence link;
   - feed URLs are unique;
-  - each of the five Starter Papers has at least 8 sources.
+  - each of the five Starter Papers has at least 4 sources.
 - [ ] **Conditional GET.** Given a source fetched before with an ETag and Last-Modified, when `pnpm ingest` runs again, then it sends both headers, and a 304 is logged as not modified with no items parsed.
 - [ ] **One request per host.** Given two sources on the same host, when ingest runs, then their requests never overlap and are at least 10 seconds apart.
 - [ ] **Errors.** Given a 429 or 503 with Retry-After, then the source is skipped until that time. Given a 410, then the source is marked `gone` and not fetched again. Given a timeout, malformed XML or a response over 5 MB, then the error is logged and the rest of the pass continues.
@@ -87,7 +87,7 @@ A Starter Paper is usable when, over the week:
 - [ ] **Migrations.** Given an empty Postgres (PGlite in tests, Postgres in CI), when migrations run, then they apply cleanly. `pnpm check` covers `packages/db` and `services/ingest`.
 - [ ] **Measurement week.** Given the measurement week, when it ends, then 168 hourly passes have run (or the gaps are listed in the results) and `pnpm feed-report` prints the tables above.
 - [ ] **Results.** `docs/spikes/002-results.md` names the usable sources for each Starter Paper, and ADRs 0003 and 0004 are written.
-- [ ] **Outcome.** At least 40 of the 50 sources are usable, and all five Starter Papers are usable. If not, the results say what is missing and propose replacements before M1 starts.
+- [ ] **Outcome.** The results say which Starter Papers are usable on permitted sources alone. For each that is not, they say what is missing, and ADR 0003 decides whether it launches thinner, waits for publisher agreements, or stays out of the launch.
 
 ## Failure modes
 There is no reader-facing screen, so loading, empty, offline and Dynamic Type states do not apply. Instead:
@@ -114,7 +114,7 @@ There is no reader-facing screen, so loading, empty, offline and Dynamic Type st
 
 ## Needs from you before the measurement week
 - A Supabase project (the free tier is enough) and its Postgres connection string, saved as the repository secret `INGEST_DATABASE_URL` on denwx/masthead. Claude does not create accounts or handle the credential.
-- Review of the 50 drafted sources.
+- Review of the drafted sources (done 13 Dec 2026: 31 permitted sources).
 
 ## Decisions (13 Dec 2026)
 1. **Sources:** English-language and international (UK, US and global publishers).
@@ -122,3 +122,4 @@ There is no reader-facing screen, so loading, empty, offline and Dynamic Type st
 3. **Licensing stance for v1:** link-only by default; full text only where the feed itself publishes it (licence mode `feed_full_text`), as docs/02-product-spec.md §5 proposes. Recorded in ADR 0003.
 4. **The list:** Claude drafts the 50 sources against the criteria above; you review them before the first fetch.
 5. **Test runner for backend packages:** Node's built-in runner (`node --test`), not Jest. Node 24 runs the TypeScript directly, so `packages/db` and `services/ingest` need no build step. This amends spec 001, decision 3, which now covers the app and `packages/ui`.
+6. **Permitted sources only** (after the first draft): a source enters the catalogue only if its terms permit a commercial reader app to show its headline, excerpt, image and link. That means public domain or an open government licence, a Creative Commons licence without NC, or an explicit feed grant for third-party apps. The first draft of 50 found almost every major publisher limits its feeds to personal or non-commercial use, and BBC, ESPN and Variety's feed grants do not cover commercial apps. The permitted catalogue has 31 sources. Sports Pages (4 sources, mostly analysis) and Culture Review (7, low volume) are not expected to meet the usable-paper bar; the week measures how far they fall short. Images are covered source by source at best, which ADR 0003 must address before any thumbnail ships. Wisconsin Watch (asks not to be stored as a database) and Wikipedia (its User-Agent policy needs contact details) were left out.
