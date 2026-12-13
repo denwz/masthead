@@ -9,7 +9,6 @@ import {
   assessSource,
   dailyCounts,
   imageVerdict,
-  isUsableExcerpt,
   median,
   type ArticleFacts,
   type SourceQuality,
@@ -53,20 +52,6 @@ function fetches(succeeded: number, failed: number): { outcome: FetchOutcome }[]
 function assess(articles: ArticleFacts[], succeeded = 168, failed = 0): SourceQuality {
   return assessSource({ fetches: fetches(succeeded, failed), articles, days, sampledImagePassRate: null });
 }
-
-describe("usable excerpt", () => {
-  it("needs 80 characters", () => {
-    assert.equal(isUsableExcerpt(good({ standfirst: "x".repeat(80) })), true);
-    assert.equal(isUsableExcerpt(good({ standfirst: "x".repeat(79) })), false);
-  });
-
-  it("is not the headline again, not cut short and not missing", () => {
-    const title = "y".repeat(90);
-    assert.equal(isUsableExcerpt(good({ title, standfirst: title.toUpperCase() })), false);
-    assert.equal(isUsableExcerpt(good({ excerptTruncated: true })), false);
-    assert.equal(isUsableExcerpt(good({ standfirst: null })), false);
-  });
-});
 
 describe("usable image", () => {
   it("is https and at least 600 pixels wide", () => {

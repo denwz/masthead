@@ -225,6 +225,9 @@ importers:
 
   services/ingest:
     dependencies:
+      '@masthead/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@masthead/db':
         specifier: workspace:*
         version: link:../../packages/db

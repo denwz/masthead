@@ -77,6 +77,12 @@ export function hamming(a: Fingerprint, b: Fingerprint): number {
   return popcount((a[0] ^ b[0]) >>> 0) + popcount((a[1] ^ b[1]) >>> 0);
 }
 
+/** Whether the phrase's words appear together in the text, ignoring case, punctuation and simple plurals. */
+export function containsPhrase(text: string, phrase: string): boolean {
+  const wanted = tokens(phrase).map(folded);
+  return wanted.length > 0 && ` ${tokens(text).map(folded).join(" ")} `.includes(` ${wanted.join(" ")} `);
+}
+
 /** Shared terms over all terms; 0 when both sets are empty. */
 export function jaccard(a: ReadonlySet<string>, b: ReadonlySet<string>): number {
   let shared = 0;

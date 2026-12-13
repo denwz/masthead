@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { hamming, isUsableStandfirst, jaccard, simhash, terms } from "./Text.ts";
+import { containsPhrase, hamming, isUsableStandfirst, jaccard, simhash, terms } from "./Text.ts";
 
 describe("terms", () => {
   it("keeps the significant words, lowercased, without punctuation or stopwords", () => {
@@ -75,5 +75,23 @@ describe("usable standfirst", () => {
     const long = "y".repeat(90);
     assert.equal(isUsableStandfirst({ title: long, standfirst: long.toUpperCase(), excerptTruncated: false }), false);
     assert.equal(isUsableStandfirst({ title, standfirst, excerptTruncated: false }), true);
+  });
+});
+
+describe("containsPhrase", () => {
+  it("matches whole words, ignoring case and simple plurals", () => {
+    assert.equal(containsPhrase("Elections called in Varnia", "election"), true);
+    assert.equal(containsPhrase("A new tram line", "Tram Line"), true);
+    assert.equal(containsPhrase("Trains delayed by rain", "rain"), true);
+    assert.equal(containsPhrase("Trains delayed", "rain"), false);
+    assert.equal(containsPhrase("Line of trams", "tram line"), false);
+  });
+
+  it("keeps short words such as AI", () => {
+    assert.equal(containsPhrase("New AI rules agreed", "AI"), true);
+  });
+
+  it("never matches an empty phrase", () => {
+    assert.equal(containsPhrase("Anything at all", " ... "), false);
   });
 });

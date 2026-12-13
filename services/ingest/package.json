@@ -11,6 +11,7 @@
     "feed-report": "node src/Report.ts"
   },
   "dependencies": {
+    "@masthead/core": "workspace:*",
     "@masthead/db": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "entities": "^7.0.1",

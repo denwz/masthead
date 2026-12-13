@@ -1,10 +1,10 @@
+import { isUsableStandfirst } from "@masthead/core";
 import type { FetchOutcome } from "@masthead/db";
 
 import type { StarterPaper } from "./Catalogue.ts";
 
 /** Thresholds from docs/specs/002-seed-sources.md, "A usable source" and "A usable Starter Paper". */
 export const thresholds = {
-  excerptMinCharacters: 80,
   imageMinWidth: 600,
   fetchSuccessRate: 0.95,
   medianNewPerDay: 1,
@@ -57,16 +57,6 @@ export type PaperQuality = {
   usable: boolean;
   reasons: string[];
 };
-
-export function isUsableExcerpt(article: ArticleFacts): boolean {
-  const standfirst = article.standfirst;
-  return (
-    standfirst !== null &&
-    standfirst.length >= thresholds.excerptMinCharacters &&
-    standfirst.toLowerCase() !== article.title.toLowerCase() &&
-    !article.excerptTruncated
-  );
-}
 
 export function imageVerdict(article: ArticleFacts): ImageVerdict {
   if (article.imageUrl === null || !article.imageUrl.startsWith("https://")) {
@@ -146,7 +136,7 @@ export function assessSource({
   const delays = articles
     .filter((article) => !article.publishedAtEstimated)
     .map((article) => Math.max(0, (article.firstSeenAt.getTime() - article.publishedAt.getTime()) / 60_000));
-  const excerptShare = share(articles.filter(isUsableExcerpt).length, articles.length);
+  const excerptShare = share(articles.filter(isUsableStandfirst).length, articles.length);
   const imageShare = usableImageShare(articles, sampledImagePassRate);
   const replacementCharacters = articles.reduce(
     (sum, article) => sum + `${article.title}${article.standfirst ?? ""}`.split("�").length - 1,
