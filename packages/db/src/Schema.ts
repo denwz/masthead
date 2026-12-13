@@ -1,0 +1,90 @@
+import { sql } from "drizzle-orm";
+import { bigint, boolean, check, index, integer, pgTable, text, timestamp, unique } from "drizzle-orm/pg-core";
+
+/** What we may store and show from a source (docs/specs/002-seed-sources.md, "Licence modes"). */
+export const licenceModes = ["link_only", "feed_full_text", "agreement"] as const;
+export type LicenceMode = (typeof licenceModes)[number];
+
+export const sourceStatuses = ["active", "gone", "paused"] as const;
+export type SourceStatus = (typeof sourceStatuses)[number];
+
+export const fetchOutcomes = ["fetched", "not_modified", "skipped_robots", "skipped_backoff", "gone", "error"] as const;
+export type FetchOutcome = (typeof fetchOutcomes)[number];
+
+function oneOf(values: readonly string[]): ReturnType<typeof sql.raw> {
+  return sql.raw(`(${values.map((value) => `'${value}'`).join(", ")})`);
+}
+
+const withZone = { withTimezone: true, mode: "date" } as const;
+
+export const source = pgTable(
+  "source",
+  {
+    id: text().primaryKey(),
+    publisher: text().notNull(),
+    homepage: text().notNull(),
+    feedUrl: text().notNull().unique(),
+    papers: text().array().notNull(),
+    language: text().notNull(),
+    licenceMode: text().$type<LicenceMode>().notNull(),
+    licenceEvidence: text().notNull(),
+    status: text().$type<SourceStatus>().notNull().default("active"),
+    etag: text(),
+    lastModified: text(),
+    nextFetchAfter: timestamp(withZone),
+    consecutiveFailures: integer().notNull().default(0),
+  },
+  (table) => [
+    check("source_licence_mode", sql`${table.licenceMode} in ${oneOf(licenceModes)}`),
+    check("source_status", sql`${table.status} in ${oneOf(sourceStatuses)}`),
+  ],
+);
+
+export const article = pgTable(
+  "article",
+  {
+    id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    sourceId: text()
+      .notNull()
+      .references(() => source.id, { onDelete: "cascade" }),
+    guid: text().notNull(),
+    canonicalUrl: text().notNull(),
+    title: text().notNull(),
+    standfirst: text(),
+    excerptTruncated: boolean().notNull().default(false),
+    byline: text(),
+    imageUrl: text(),
+    imageWidth: integer(),
+    publishedAt: timestamp(withZone).notNull(),
+    publishedAtEstimated: boolean().notNull().default(false),
+    firstSeenAt: timestamp(withZone).notNull().defaultNow(),
+    fetchedAt: timestamp(withZone).notNull(),
+    fullTextWords: integer(),
+  },
+  (table) => [
+    unique("article_source_guid").on(table.sourceId, table.guid),
+    unique("article_source_canonical_url").on(table.sourceId, table.canonicalUrl),
+    index("article_first_seen_at").on(table.firstSeenAt),
+  ],
+);
+
+export const fetchLog = pgTable(
+  "fetch_log",
+  {
+    id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    sourceId: text()
+      .notNull()
+      .references(() => source.id, { onDelete: "cascade" }),
+    startedAt: timestamp(withZone).notNull(),
+    durationMs: integer().notNull(),
+    httpStatus: integer(),
+    outcome: text().$type<FetchOutcome>().notNull(),
+    itemCount: integer().notNull().default(0),
+    newCount: integer().notNull().default(0),
+    error: text(),
+  },
+  (table) => [
+    check("fetch_log_outcome", sql`${table.outcome} in ${oneOf(fetchOutcomes)}`),
+    index("fetch_log_source_started_at").on(table.sourceId, table.startedAt),
+  ],
+);
