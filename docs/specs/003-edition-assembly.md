@@ -1,6 +1,6 @@
 # 003 — Edition assembly in packages/core
 
-Status: Ready
+Status: Building
 Milestone: M1
 Design: none; this spec has no reader-facing screen. It produces the data the M1 edition screens render.
 
@@ -24,18 +24,19 @@ This spec needs no results from the spec 002 measurement week: it works on artic
    - **Duplicates:** articles with the same canonical URL, or near-identical text (SimHash of headline plus standfirst, Hamming distance ≤ 3 of 64 bits), are one article; the copy from the higher-trust source, then the earliest, is kept.
    - **Clustering:** articles from different sources about the same event join one Story when their headline-and-standfirst terms overlap enough (proposed: Jaccard similarity of significant terms ≥ 0.4, published within 36 hours of each other). Clustering is incremental: new articles join an existing recent Story or start one, so a Story keeps its identity across passes. A Story's key is its earliest article's id.
    - Clustering runs once per ingest pass for the whole catalogue, not per reader. Merging two different events is worse than missing a match, so the thresholds favour precision.
+   - As built: an article is compared with each recent Story's **first** article, not with every member, so one borderline article cannot chain two events together; and words only join it to a Story with **no article from its own source** yet, so one source's template headlines (travel advice for two countries) stay apart. The same canonical URL always joins. Both came from testing: the labelled fixture and the 832 articles from the spec 002 run (see docs/spikes/003-results.md).
 4. **Candidates.** For one Paper and a cutoff time: Stories with at least one article from the Paper's sources first seen since the previous Edition's cutoff (or in the last 24 hours for a first Edition), minus muted sources and articles matching an exclude rule. Only the Paper's own sources count anywhere in its Edition: coverage, article choice and reasons.
-5. **Section matching** (decision 3). A Story belongs to a Section through its articles' sources (a source assigned to that Section) or a section keyword rule matched in the headline or standfirst. A Story matching several Sections goes to the one where it scores highest, then the earlier Section.
+5. **Section matching** (decision 3). A Story belongs to a Section through its articles' sources (a source assigned to that Section) or a section keyword rule matched in the headline or standfirst (whole words, ignoring case and simple plurals; exclude keywords match the same way). A Story matching several Sections goes to the one where it scores highest, then the earlier Section.
 6. **Scoring**, per §4, with every constant in one exported table and recorded here (starting values; decision 5):
    - **section match:** 1.0 by source, 0.8 by keyword only;
    - **trust:** trusted 1.5, normal 1.0, occasional 0.5, taken from the best source covering the Story;
    - **recency:** halves every 12 hours before the cutoff, from the Story's newest article;
-   - **coverage breadth:** 1 + log2(number of the Paper's sources covering the Story).
+   - **coverage breadth:** 1 + log2(number of the Paper's sources covering the Story), counted after duplicates, so syndicated copy counts once.
 
    Score = product of the four. Ties break on newest article, then Story key, so the order is total.
 7. **Filling sections.** Each Section takes its highest-scoring Stories up to its budget, with **source diversity**: at most 2 Stories per source per Section, where a Story counts against the source of the article shown for it. The article shown is the one from the highest-trust source, then with a usable standfirst, then with an image, then the earliest; if that source is at its cap, the next article from another source is used, and if none is left the Story is skipped.
 8. **Front Page** (decision 2). After the sections are filled: the lead and up to 4 secondary Stories, highest scores first, at most 2 from one Section and 1 from one source. They move to the Front Page and are not repeated in their Section, so an Edition's length is the sum of its Section budgets.
-9. **Edition.** `assembleEdition(paper, stories, previousEdition, cutoff)` returns the Front Page, the Sections in order (an empty Section stays, with no items, so the screen can say so), the story count, and the end: the next delivery time in the Paper's timezone, correct across daylight-saving changes. The same inputs give a deep-equal Edition whatever order the stories and articles arrive in.
+9. **Edition.** `assembleEdition(paper, stories, previousEdition, cutoff)` returns the Front Page, the Sections in order (an empty Section stays, with no items, so the screen can say so), the story count, and the end: the next delivery time in the Paper's timezone, correct across daylight-saving changes. An Edition is delivered at the first delivery time at or after its cutoff; the next one comes at the same local time the following day. The same inputs give a deep-equal Edition whatever order the stories and articles arrive in.
 10. **Reasons.** Every `EditionItem` carries structured reasons, not prose: the Section and how it matched (source or keyword, with the keyword), the source's trust tier, the coverage ("covered by 3 of your sources"), the newest article's time, and its Front Page rank. Copy is written by the client. Every reason refers only to the Paper's settings or the articles, so "Why is this here?" is exact, as `edition_item.reasons` in docs/03-architecture.md §5 expects.
 11. **Benchmark** (`pnpm --filter @masthead/core bench`), on a synthetic catalogue from a seeded generator so the numbers repeat:
     - clustering an hour of articles (2,000) into the last 48 hours of Stories (50,000 articles);

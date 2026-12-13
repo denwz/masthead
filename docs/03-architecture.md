@@ -101,4 +101,4 @@ letter(id, reader_id?, body, rating?, app_version, device, screenshot_url?, crea
 1. **Typography & scroll performance** in React Native on an older iPhone (decides Expo vs native).
 2. **Feed quality**: how many good sources give usable excerpts and images.
 3. **Licensing** for images and reader mode.
-4. **Edition build time** for N readers within delivery windows.
+4. **Edition build time** for N readers within delivery windows. Measured in spec 003: [results](spikes/003-results.md).
