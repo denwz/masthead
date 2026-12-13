@@ -1,4 +1,4 @@
-import type { Article } from "../Domain.ts";
+import type { Article, Paper, Story } from "../Domain.ts";
 
 export const hour = 60 * 60 * 1000;
 export const start = Date.UTC(2027, 2, 27, 5, 0);
@@ -35,4 +35,31 @@ export function shuffled<T>(items: readonly T[], seed: number): T[] {
     [result[index], result[other]] = [result[other] as T, result[index] as T];
   }
   return result;
+}
+
+/** A Paper with three Sections and plain sources; tests override only what they are about. */
+export function paper(overrides: Partial<Paper> = {}): Paper {
+  return {
+    id: "paper-1",
+    name: "The Test Paper",
+    sections: [
+      { id: "world", name: "World", budget: 6 },
+      { id: "tech", name: "Technology", budget: 3 },
+      { id: "quiet", name: "Quiet", budget: 2 },
+    ],
+    sources: [
+      { sourceId: "trusted-world", trust: "trusted", sectionId: "world" },
+      { sourceId: "normal-world", trust: "normal", sectionId: "world" },
+      { sourceId: "occasional-tech", trust: "occasional", sectionId: "tech" },
+      { sourceId: "unassigned", trust: "normal", sectionId: null },
+    ],
+    rules: [],
+    deliveryTime: "06:30",
+    timezone: "Europe/London",
+    ...overrides,
+  };
+}
+
+export function story(key: string, articles: Article[]): Story {
+  return { key, articles };
 }
