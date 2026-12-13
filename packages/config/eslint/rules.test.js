@@ -3,6 +3,7 @@ const { describe, expect, it } = require("@jest/globals");
 const { ESLint } = require("eslint");
 
 const base = require("./base");
+const coreBoundaries = require("./coreBoundaries");
 const packageBoundaries = require("./packageBoundaries");
 const serviceBoundaries = require("./serviceBoundaries");
 const styles = require("./styles");
@@ -23,6 +24,9 @@ const appFile = "apps/reader/features/example/Example.tsx";
 const packageFile = "packages/ui/src/Example.tsx";
 const serviceConfig = [...base, ...serviceBoundaries];
 const serviceFile = "services/ingest/src/Example.ts";
+const coreConfig = [...base, ...coreBoundaries];
+const coreFile = "packages/core/src/Example.ts";
+const coreTestFile = "packages/core/src/Example.test.ts";
 
 describe("style rules for apps", () => {
   it.each([
@@ -75,5 +79,49 @@ describe("import boundaries", () => {
     expect(await ruleIdsFor(appConfig, appFile, "export const value: any = 1;")).toContain(
       "@typescript-eslint/no-explicit-any",
     );
+  });
+});
+
+describe("purity of packages/core", () => {
+  it.each([
+    ["the database package", 'import { thing } from "@masthead/db";'],
+    ["a database driver", 'import postgres from "postgres";'],
+    ["analytics code", 'import { track } from "../../../services/api/analytics/track";'],
+    ["a service", 'import { thing } from "../../../services/edition/thing";'],
+    ["a node: built-in", 'import { readFileSync } from "node:fs";'],
+    ["a bare built-in", 'import { readFileSync } from "fs";'],
+  ])("rejects importing %s", async (_case, code) => {
+    expect(await ruleIdsFor(coreConfig, coreFile, code)).toContain("no-restricted-imports");
+  });
+
+  it("lets core import its own modules, even ones named like built-ins", async () => {
+    const code = 'import { thing } from "./path.ts";';
+    expect(await ruleIdsFor(coreConfig, coreFile, code)).not.toContain("no-restricted-imports");
+  });
+
+  it.each([
+    ["reading the clock", "export const now = Date.now();", "no-restricted-properties"],
+    ["randomness", "export const roll = Math.random();", "no-restricted-properties"],
+    ["a date for now", "export const today = new Date();", "no-restricted-syntax"],
+    ["the process", "export const env = process.env;", "no-restricted-globals"],
+  ])("rejects %s", async (_case, code, rule) => {
+    expect(await ruleIdsFor(coreConfig, coreFile, code)).toContain(rule);
+  });
+
+  it("allows a date built from a given time", async () => {
+    const ids = await ruleIdsFor(coreConfig, coreFile, "export const epoch = new Date(0);");
+    expect(ids).not.toContain("no-restricted-syntax");
+  });
+
+  it("lets tests use Node's test runner and the clock", async () => {
+    const code = 'import { it } from "node:test";\nexport const started = Date.now();\nit("runs", () => undefined);';
+    const ids = await ruleIdsFor(coreConfig, coreTestFile, code);
+    expect(ids).not.toContain("no-restricted-imports");
+    expect(ids).not.toContain("no-restricted-properties");
+  });
+
+  it("still keeps apps and services out of core's tests", async () => {
+    const code = 'import { thing } from "../../../services/edition/thing";';
+    expect(await ruleIdsFor(coreConfig, coreTestFile, code)).toContain("no-restricted-imports");
   });
 });
