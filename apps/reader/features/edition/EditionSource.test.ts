@@ -14,15 +14,35 @@ describe("fetchEditionJson", () => {
     expect(fetched).toEqual({ kind: "fetched", json: { version: 1 } });
   });
 
-  it("calls a request that never reaches a server offline", async () => {
-    const cause = new TypeError("Network request failed");
-    const fetched = await fetchEditionJson(
-      url,
-      jest.fn<Fetcher>(async () => {
-        throw cause;
-      }),
+  const cause = new TypeError("Network request failed");
+  const failing = jest.fn<Fetcher>(async () => {
+    throw cause;
+  });
+  const noNetwork = async (): Promise<boolean> => false;
+  const network = async (): Promise<boolean> => true;
+
+  it("calls a failed request offline when the device has no network", async () => {
+    expect(await fetchEditionJson(url, failing, noNetwork)).toEqual({ kind: "offline", cause });
+  });
+
+  it("does not call a failed request offline when the device has a network", async () => {
+    expect(await fetchEditionJson(url, failing, network)).toEqual({
+      kind: "failed",
+      reason: `${url} could not be reached: TypeError: Network request failed`,
+    });
+  });
+
+  it("gives up on a server that does not answer in time", async () => {
+    const hanging = jest.fn<Fetcher>(
+      (_url, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init.signal?.addEventListener("abort", () => reject(new Error("Aborted")));
+        }),
     );
-    expect(fetched).toEqual({ kind: "offline", cause });
+    expect(await fetchEditionJson(url, hanging, network, 10)).toEqual({
+      kind: "failed",
+      reason: `${url} did not answer within 10 ms`,
+    });
   });
 
   it("calls an error status a failure, with the status", async () => {
