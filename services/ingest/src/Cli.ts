@@ -1,5 +1,6 @@
+import { openConfiguredDatabase } from "@masthead/db";
+
 import { seedSources } from "../seed/Sources.ts";
-import { openConfiguredDatabase } from "./Environment.ts";
 import { createHostQueue, politeGapMs, systemClock } from "./HostQueue.ts";
 import { runPass } from "./Pass.ts";
 import { createRobotsCheck } from "./Robots.ts";

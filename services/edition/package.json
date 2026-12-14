@@ -1,0 +1,25 @@
+{
+  "name": "@masthead/edition",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc",
+    "lint": "eslint .",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "edition": "node src/Cli.ts",
+    "edition:serve": "node src/Serve.ts"
+  },
+  "dependencies": {
+    "@masthead/core": "workspace:*",
+    "@masthead/db": "workspace:*",
+    "drizzle-orm": "^0.45.4"
+  },
+  "devDependencies": {
+    "@masthead/config": "workspace:*",
+    "@types/node": "^24.19.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
+    "typescript": "~6.0.3"
+  }
+}

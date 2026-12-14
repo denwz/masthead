@@ -4,6 +4,7 @@ const { ESLint } = require("eslint");
 
 const base = require("./base");
 const coreBoundaries = require("./coreBoundaries");
+const editionBoundaries = require("./editionBoundaries");
 const packageBoundaries = require("./packageBoundaries");
 const serviceBoundaries = require("./serviceBoundaries");
 const styles = require("./styles");
@@ -24,6 +25,8 @@ const appFile = "apps/reader/features/example/Example.tsx";
 const packageFile = "packages/ui/src/Example.tsx";
 const serviceConfig = [...base, ...serviceBoundaries];
 const serviceFile = "services/ingest/src/Example.ts";
+const editionConfig = [...base, ...editionBoundaries];
+const editionFile = "services/edition/src/Example.ts";
 const coreConfig = [...base, ...coreBoundaries];
 const coreFile = "packages/core/src/Example.ts";
 const coreTestFile = "packages/core/src/Example.test.ts";
@@ -79,6 +82,27 @@ describe("import boundaries", () => {
     expect(await ruleIdsFor(appConfig, appFile, "export const value: any = 1;")).toContain(
       "@typescript-eslint/no-explicit-any",
     );
+  });
+});
+
+describe("services/edition stays clear of analytics", () => {
+  it.each([
+    ["analytics code by path", 'import { track } from "../../shared/analytics/track";'],
+    ["an analytics package", 'import { track } from "@masthead/analytics";'],
+    ["a vendor analytics package", 'import { track } from "@vendor/analytics-sdk";'],
+    ["a product analytics client", 'import { PostHog } from "posthog-node";'],
+    ["an app", 'import { thing } from "../../../apps/reader/thing";'],
+    ["a spike", 'import { thing } from "../../../spikes/edition-spike/src/design/Tokens";'],
+  ])("rejects importing %s", async (_case, code) => {
+    expect(await ruleIdsFor(editionConfig, editionFile, code)).toContain("no-restricted-imports");
+  });
+
+  it.each([
+    ["edition assembly", 'import { assembleEdition } from "@masthead/core";'],
+    ["the database", 'import { openConfiguredDatabase } from "@masthead/db";'],
+    ["a Node built-in", 'import { createServer } from "node:http";'],
+  ])("lets it import %s", async (_case, code) => {
+    expect(await ruleIdsFor(editionConfig, editionFile, code)).not.toContain("no-restricted-imports");
   });
 });
 

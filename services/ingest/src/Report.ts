@@ -1,5 +1,6 @@
+import { openConfiguredDatabase } from "@masthead/db";
+
 import { buildFeedReport, renderFeedReport } from "./FeedReport.ts";
-import { openConfiguredDatabase } from "./Environment.ts";
 import { createHostQueue, politeGapMs, systemClock } from "./HostQueue.ts";
 import { probeImageWidth } from "./ImageProbe.ts";
 
