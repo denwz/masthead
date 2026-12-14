@@ -1,8 +1,8 @@
 import { fileURLToPath } from "node:url";
 
-import { openDatabase, type OpenDatabase } from "@masthead/db";
+import { openDatabase, type OpenDatabase } from "./Database.ts";
 
-/** Local runs keep their data here, inside this package and ignored by git. */
+/** Local runs of every service keep their data here, inside this package and ignored by git. */
 export const localDataDir = fileURLToPath(new URL("../.pglite", import.meta.url));
 
 /**

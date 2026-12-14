@@ -28,3 +28,4 @@ xcuserdata/
 # macOS
 .DS_Store
 .pglite/
+.editions/
