@@ -3,9 +3,10 @@ import { describe, expect, it } from "@jest/globals";
 import { editionFontFaces } from "../fonts/EditionFonts";
 import { resolveTypeRole, typeRoleNames, typeRoles } from "./TypeRoles";
 
-const displayRoles = ["masthead", "sectionTitle", "headlineLead"] as const;
-const headlineRoles = ["headline", "headlineBrief", "standfirst"] as const;
-const readingRoles = ["body", "summary", "caption"] as const;
+const displayRoles = ["masthead", "mastheadSmall", "sectionTitle", "headlineLead"] as const;
+const storyRoles = ["headline", "headlineBrief", "standfirst", "summary"] as const;
+const labelRoles = ["dateline", "sectionLabel", "byline", "credit"] as const;
+const articleRoles = ["body", "caption"] as const;
 
 describe("type roles", () => {
   it.each(typeRoleNames)("%s uses a font the app loads", (role) => {
@@ -21,11 +22,15 @@ describe("type roles", () => {
     expect(typeRoles[role].maxScale).toBeLessThanOrEqual(1.5);
   });
 
-  it.each(headlineRoles)("%s grows to at most 2 times its size", (role) => {
+  it.each(storyRoles)("%s grows to at most 2 times its size", (role) => {
     expect(typeRoles[role].maxScale).toBe(2);
   });
 
-  it.each(readingRoles)("%s follows Dynamic Type without a limit", (role) => {
+  it.each(labelRoles)("%s grows to at most 2 times its size, so a label never reaches headline size", (role) => {
+    expect(typeRoles[role].maxScale).toBe(2);
+  });
+
+  it.each(articleRoles)("%s follows Dynamic Type without a limit", (role) => {
     expect(typeRoles[role].maxScale).toBeUndefined();
   });
 });
