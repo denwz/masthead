@@ -2,6 +2,7 @@ import { space, Type, usePalette } from "@masthead/ui";
 import type { ReactNode } from "react";
 import { useRef } from "react";
 import { ScrollView, type ScrollViewInstance, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { allStories, type DesignEdition, designEdition } from "./Fixture";
 import {
@@ -18,15 +19,14 @@ import {
 
 function Paper({ children, scrollRef }: { children: ReactNode; scrollRef?: React.Ref<ScrollViewInstance> }): React.JSX.Element {
   const palette = usePalette();
+  const insets = useSafeAreaInsets();
   return (
-    <ScrollView
-      ref={scrollRef}
-      contentInsetAdjustmentBehavior="automatic"
-      style={{ backgroundColor: palette.paper }}
-      contentContainerStyle={styles.content}
-    >
-      {children}
-    </ScrollView>
+    <View style={[styles.fill, { backgroundColor: palette.paper }]}>
+      <ScrollView ref={scrollRef} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
+        {children}
+      </ScrollView>
+      <View style={[styles.statusBar, { height: insets.top, backgroundColor: palette.paper }]} />
+    </View>
   );
 }
 
@@ -40,11 +40,12 @@ export function EditionDesign(): React.JSX.Element {
   const edition = designEdition;
   const scrollRef = useRef<ScrollViewInstance>(null);
   const sectionOffsets = useRef(new Map<string, number>());
+  const insets = useSafeAreaInsets();
 
   function openSection(sectionId: string): void {
     const y = sectionOffsets.current.get(sectionId);
     if (y !== undefined) {
-      scrollRef.current?.scrollTo({ y, animated: true });
+      scrollRef.current?.scrollTo({ y: y - insets.top - space.m, animated: true });
     }
   }
 
@@ -153,6 +154,8 @@ export function NotArrivedDesign(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  statusBar: { position: "absolute", top: 0, left: 0, right: 0 },
   content: { alignItems: "center", paddingBottom: space.xxl },
   fullWidth: { width: "100%", alignItems: "center" },
   lead: { paddingTop: space.l, paddingBottom: space.l },

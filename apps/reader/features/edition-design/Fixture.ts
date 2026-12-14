@@ -211,7 +211,7 @@ const sections: DesignSection[] = [
 export const designEdition: DesignEdition = {
   paperName: "The Masthead Daily",
   date: "Monday, 14 December 2026",
-  shortDate: "Monday, 14 December",
+  shortDate: "Monday, 14\u00a0December",
   pageCount: 6,
   nextEdition: "06:30",
   lead,

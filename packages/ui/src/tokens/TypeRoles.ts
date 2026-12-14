@@ -18,18 +18,18 @@ export type TypeRole = {
 /** Sizes in points. Values come from the M0 spike and its SwiftUI reference (docs/spikes/000-results.md). */
 const roles = {
   masthead: { font: "UnifrakturMaguntia_400Regular", size: 46, maxScale: 1.2 },
-  dateline: { font: "LibreFranklin_500Medium", size: 13, fontVariant: ["oldstyle-nums"] },
+  dateline: { font: "LibreFranklin_500Medium", size: 13, fontVariant: ["oldstyle-nums"], maxScale: 2 },
   sectionTitle: { font: "Newsreader_700Bold", size: 26, maxScale: 1.5 },
-  sectionLabel: { font: "LibreFranklin_600SemiBold", size: 13 },
+  sectionLabel: { font: "LibreFranklin_600SemiBold", size: 13, maxScale: 2 },
   headlineLead: { font: "Newsreader_700Bold", size: 32, lineHeight: 36, letterSpacing: -0.5, maxScale: 1.5 },
   headline: { font: "Newsreader_600SemiBold", size: 21, lineHeight: 25, letterSpacing: -0.2, maxScale: 2 },
   headlineBrief: { font: "Newsreader_600SemiBold", size: 17, lineHeight: 21, maxScale: 2 },
   standfirst: { font: "Newsreader_400Regular_Italic", size: 19, lineHeight: 27, maxScale: 2 },
   summary: { font: "SourceSerif4_400Regular", size: 15, lineHeight: 21 },
   body: { font: "SourceSerif4_400Regular", size: 17, lineHeight: 28 },
-  byline: { font: "LibreFranklin_500Medium", size: 13 },
+  byline: { font: "LibreFranklin_500Medium", size: 13, maxScale: 2 },
   caption: { font: "SourceSerif4_400Regular_Italic", size: 12, lineHeight: 16 },
-  credit: { font: "LibreFranklin_500Medium", size: 12, fontVariant: ["oldstyle-nums"] },
+  credit: { font: "LibreFranklin_500Medium", size: 12, fontVariant: ["oldstyle-nums"], maxScale: 2 },
 } satisfies Record<string, TypeRole>;
 
 export type TypeRoleName = keyof typeof roles;
