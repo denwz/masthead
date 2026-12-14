@@ -66,7 +66,7 @@ It needs nothing from the spec 002 measurement week. The Starter Paper definitio
 - [ ] **Loading.** Given the bundle is on its way, then the screen shows the paper colour and the masthead, with no spinner and no placeholder story shapes.
 - [ ] **Accessibility.** Given VoiceOver, then the order is masthead, date, lead story, secondary stories, Section index, then each Section's head and stories, then the colophon. Each story is one stop that reads its headline and source. Given the largest accessibility text size, then nothing is clipped, every row holds one story, the masthead stays on one line, and every headline is larger than its story text and source line (decisions 5, 7, 8).
 - [ ] **Dark.** Given the night edition, then every element uses the night palette from `packages/ui`, with no colour set on a screen.
-- [ ] **Budget and speed.** `pnpm budget` passes under 3 MiB in CI. Given a Release build on the iPhone 18 Pro, a front-page scroll with fast flicks shows a hitch ratio of at most 1% (`xctrace`, Animation Hitches).
+- [ ] **Budget and speed.** `pnpm budget` passes under 3 MiB in CI. The front-page scroll hitch ratio of at most 1% is measured on TestFlight devices with MetricKit, through the diagnostics screen that comes with delivery (decision 9).
 - [ ] **Checks.** `pnpm check` and `pnpm e2e` pass, and `packages/core`'s bundle and layout code have 100% branch coverage.
 
 ## States
@@ -105,3 +105,4 @@ It needs nothing from the spec 002 measurement week. The Starter Paper definitio
 6. **An empty Section says why it is empty**: nothing arrived from its sources, or its stories are on the Front Page.
 7. **The masthead stays on one line**, shrinking to fit a long Paper name (down to 0.75 of its size) rather than wrapping.
 8. **Label roles stop growing at 2×.** `dateline`, `sectionLabel`, `byline` and `credit` get `maxScale: 2`, so a source line never grows to headline size. Found on the device, where an uncapped source line reached about 40 pt.
+9. **Scroll hitches are measured on TestFlight, not in this spec.** Instruments cannot record Animation Hitches on the simulator, so the hitch ratio is read with MetricKit on TestFlight devices, through the diagnostics screen ADR 0002 plans, which comes with the delivery spec. Here a Release build is checked by eye on the simulator.
