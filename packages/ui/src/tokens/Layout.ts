@@ -15,3 +15,12 @@ export const tabletBreakpoint = 700;
 
 /** Text scale from which multi-column rows collapse to a single column. */
 export const singleColumnFontScale = 1.5;
+
+/** Smallest height of anything the reader taps, in points (Apple's minimum hit target). */
+export const touchTarget = 44;
+
+/** Opacity of a story, Section or button while it is held down. */
+export const pressedOpacity = 0.6;
+
+/** Corner radius of a button: square enough to read as print. */
+export const buttonCornerRadius = 2;

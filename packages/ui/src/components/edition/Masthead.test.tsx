@@ -1,0 +1,93 @@
+import { describe, expect, it } from "@jest/globals";
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
+
+import { printNightEdition } from "../../testing/NightEdition";
+import { nightEdition } from "../../tokens/Palette";
+import { resolveTypeRole, typeRoles } from "../../tokens/TypeRoles";
+import { Masthead } from "./Masthead";
+
+const paperName = "The Masthead Daily";
+const mastheadSize = typeRoles.masthead.size;
+
+function layout(width: number): { nativeEvent: { layout: { x: number; y: number; width: number; height: number } } } {
+  return { nativeEvent: { layout: { x: 0, y: 0, width, height: 0 } } };
+}
+
+type NameSetting = { fontSize: number | undefined; shrinksToFit: boolean; ellipsizeMode: string | undefined };
+
+async function setName(widths: { available?: number; name?: number }): Promise<NameSetting> {
+  await render(<Masthead paperName={paperName} dateLine="Monday, 14 December 2026" />);
+  const [measuring, name] = screen.getAllByText(paperName, { includeHiddenElements: true });
+  const nameBox = name?.parent;
+  if (measuring === undefined || !nameBox) {
+    throw new Error("Masthead drew no measuring copy or no name");
+  }
+  if (widths.name !== undefined) {
+    await fireEvent(measuring, "layout", layout(widths.name));
+  }
+  if (widths.available !== undefined) {
+    await fireEvent(nameBox, "layout", layout(widths.available));
+  }
+  const header = screen.getByRole("header", { name: paperName });
+  return {
+    fontSize: StyleSheet.flatten(header.props.style).fontSize,
+    shrinksToFit: header.props.adjustsFontSizeToFit === true,
+    ellipsizeMode: header.props.ellipsizeMode,
+  };
+}
+
+describe("Masthead", () => {
+  it("sets the Paper's name as the page header in blackletter, on one line", async () => {
+    await render(<Masthead paperName={paperName} dateLine="Monday, 14 December 2026" />);
+    const name = screen.getByRole("header", { name: paperName });
+
+    expect(name.props.numberOfLines).toBe(1);
+    expect(StyleSheet.flatten(name.props.style).fontFamily).toBe(resolveTypeRole("masthead").style.fontFamily);
+  });
+
+  it("lets the name shrink to fit until it has measured it, so a late measurement never cuts it short", async () => {
+    expect(await setName({})).toMatchObject({ fontSize: mastheadSize, shrinksToFit: true });
+    expect(await setName({ available: 360 })).toMatchObject({ fontSize: mastheadSize, shrinksToFit: true });
+  });
+
+  it("lets a name that fits at three quarters of its size or more shrink to fit", async () => {
+    expect(await setName({ available: 360, name: 300 })).toMatchObject({ fontSize: mastheadSize, shrinksToFit: true });
+    expect(await setName({ available: 360, name: 480 })).toMatchObject({ fontSize: mastheadSize, shrinksToFit: true });
+  });
+
+  it("sets a longer name at three quarters of its size and cuts it short with an ellipsis", async () => {
+    const setting = await setName({ available: 360, name: 900 });
+
+    expect(setting.fontSize).toBeCloseTo(mastheadSize * 0.75);
+    expect(setting.shrinksToFit).toBe(false);
+    expect(setting.ellipsizeMode).toBe("tail");
+  });
+
+  it("keeps the measuring copy of the name away from VoiceOver", async () => {
+    await render(<Masthead paperName={paperName} dateLine="Monday, 14 December 2026" />);
+    expect(screen.getAllByText(paperName)).toHaveLength(1);
+  });
+
+  it("shows the date line, and the page line when there is one", async () => {
+    await render(<Masthead paperName={paperName} dateLine="Monday, 14 December 2026" pageLine="Page 1 of 6" />);
+
+    expect(screen.getByText("Monday, 14 December 2026")).toBeOnTheScreen();
+    expect(screen.getByText("Page 1 of 6")).toBeOnTheScreen();
+  });
+
+  it("leaves the page line out when it is not given", async () => {
+    await render(<Masthead paperName={paperName} dateLine="Monday, 14 December 2026" />);
+    expect(screen.queryByText(/Page/)).toBeNull();
+  });
+
+  it("prints in night ink in the night edition", async () => {
+    printNightEdition();
+    await render(<Masthead paperName={paperName} dateLine="Monday" pageLine="Page 1 of 6" />);
+
+    expect(StyleSheet.flatten(screen.getByRole("header", { name: paperName }).props.style).color).toBe(
+      nightEdition.ink,
+    );
+    expect(StyleSheet.flatten(screen.getByText("Page 1 of 6").props.style).color).toBe(nightEdition.muted);
+  });
+});
