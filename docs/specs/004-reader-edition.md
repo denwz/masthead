@@ -1,6 +1,6 @@
 # 004 — The reader's Edition: Front Page, Sections and the end
 
-Status: Ready (designs signed off 14 Dec 2026)
+Status: In progress (designs signed off 14 Dec 2026; build on feat/004-reader-edition)
 Milestone: M1
 Design: Front Page A (picture-led), signed off on the device: screenshots in docs/design/004-edition/, within docs/04-design-direction.md. They cover the Front Page, the Section index, a Section, a quiet Section, the end of the Edition and every state below, in day and night, at default and largest text (decisions 4–8). The prototype that drew them is on the unmerged branch `spike/004-edition-prototype`, a starting point for the build and never imported.
 
@@ -34,7 +34,7 @@ It needs nothing from the spec 002 measurement week. The Starter Paper definitio
    - for each Section, a head and then its stories;
    - the end.
 
-   A story's template follows what it has: an image and a usable standfirst make a picture story; a usable standfirst alone makes a text story; neither makes a brief. Tested to 100% of branches.
+   A story's template follows what it has: an image makes a picture story, with its standfirst where usable; a usable standfirst alone makes a text story; neither makes a brief. A picture story without a usable standfirst is drawn as a brief with its image, as the designs show (screenshot 02, Culture). Tested to 100% of branches.
 6. **The Edition screen** (`apps/reader`, replacing the type specimen as the home route; the specimen moves to a development-only route). It is one FlashList of the layout's rows, with components built in `packages/ui` from its tokens and drawn as the designs show:
    - Masthead with the Paper's name and the Edition's date, in the Paper's timezone.
    - Lead story, secondary story, picture story, text story and brief. Each story shows its headline, standfirst where usable, source name and image where there is one. Each story is one link element for VoiceOver.

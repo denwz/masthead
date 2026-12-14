@@ -22,7 +22,8 @@ Paper, Edition, Section, Source, Story, Article, Rule, Starter Paper, Clipping, 
 - packages/db — Drizzle schema and migrations (Postgres; PGlite in tests and local runs)
 - packages/core — domain types and pure edition assembly: clustering, scoring, Sections, Front Page, reasons (spec 003); no I/O, enforced by lint
 - services/ingest — feed fetching, normalisation and the feed-quality report (spec 002)
-- Not created yet; each arrives with the first spec that needs it: services/{api,edition} (backend)
+- services/edition — builds an Edition bundle for a Paper from ingested articles and serves the latest locally (spec 004); never imports analytics, enforced by lint
+- Not created yet; each arrives with the first spec that needs it: services/api (backend)
 - docs/ — vision, principles, spec, architecture, design, adr/, specs/
 - spikes/ — throwaway prototypes; never imported by apps/ or services/
 
@@ -33,6 +34,7 @@ Paper, Edition, Section, Source, Story, Article, Rule, Starter Paper, Clipping, 
 - `pnpm budget` — iOS JS bundle must stay under 3 MiB (ADR 0002)
 - `pnpm e2e` — Maestro flows in apps/reader/e2e, on a running simulator build
 - `pnpm ingest` / `pnpm feed-report` — one ingest pass / the feed-quality report; local PGlite unless `INGEST_DATABASE_URL` is set
+- `pnpm edition --paper masthead-daily` / `pnpm edition:serve` — build today's Edition bundle / serve it at http://localhost:8090/edition.json; run the reader with `EXPO_PUBLIC_EDITION_URL` set to that address, or without it to print the fixture Edition
 - `pnpm --filter @masthead/core bench` — edition build benchmark; `--check` fails at twice the target (CI runs it)
 - Backend packages run TypeScript directly on Node 24 and test with `node --test`; the app and packages/ui use Jest
 
