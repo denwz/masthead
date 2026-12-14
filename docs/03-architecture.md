@@ -37,7 +37,7 @@ The arrow that is **missing** matters most: the edition service has no route to 
 | Lists | FlashList | Recycling lists; editions stay at 60/120 fps. |
 | Animation / gestures | Reanimated 4 + Gesture Handler | Native-thread animation for page settles and swipes. |
 | Images | expo-image | Disk cache, blurhash placeholders, prefetch at delivery. |
-| Local data | expo-sqlite + a thin repository layer | Editions are stored locally and read offline. |
+| Local data | expo-sqlite + a thin repository layer | Editions are stored locally and read offline. Until Back Issues need more than one, the last Edition is a single JSON file (expo-file-system, `features/edition/SavedEdition.ts`, spec 004). |
 | Server state | TanStack Query | Caching, retries, background refresh. |
 | UI state | Zustand (small, explicit stores) | Minimal ceremony. |
 | Typography | Licensed / open serif families (e.g. Newsreader, Source Serif 4, a display face for the masthead) | The newspaper identity rests on type. |
