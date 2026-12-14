@@ -1,0 +1,757 @@
+{
+  "version": 1,
+  "date": "2026-12-14",
+  "paper": {
+    "id": "masthead-daily",
+    "name": "The Masthead Daily",
+    "timezone": "Europe/London",
+    "sections": [
+      {
+        "id": "news",
+        "name": "News"
+      },
+      {
+        "id": "world",
+        "name": "World"
+      },
+      {
+        "id": "technology",
+        "name": "Technology"
+      },
+      {
+        "id": "sport",
+        "name": "Sport"
+      },
+      {
+        "id": "culture",
+        "name": "Culture"
+      }
+    ]
+  },
+  "sources": {
+    "harbour-courier": "The Harbour Courier",
+    "northgate-review": "Northgate Review",
+    "meridian-weekly": "Meridian Weekly",
+    "field-and-stand": "Field and Stand",
+    "lantern-arts": "Lantern Arts",
+    "valley-post": "Valley Post",
+    "atlas-dispatch": "Atlas Dispatch",
+    "gridline": "Gridline",
+    "open-streets-journal": "Open Streets Journal"
+  },
+  "edition": {
+    "paperId": "masthead-daily",
+    "windowStart": 1797143400000,
+    "cutoff": 1797229800000,
+    "frontPage": [
+      {
+        "storyKey": "lead",
+        "article": {
+          "id": "lead",
+          "sourceId": "harbour-courier",
+          "canonicalUrl": "https://example.org/harbour-courier/lead",
+          "title": "Coastal towns agree a shared plan to hold back winter storms",
+          "standfirst": "Eleven councils will pool their sea-defence budgets for the first time, after three storms in a month broke through walls from Saltmere to Hollin Bay.",
+          "excerptTruncated": false,
+          "byline": null,
+          "imageUrl": "https://images.masthead.invalid/lead.jpg",
+          "imageWidth": 1200,
+          "publishedAt": 1797194220000,
+          "firstSeenAt": 1797194220000
+        },
+        "score": 1.982,
+        "reasons": [
+          {
+            "kind": "section",
+            "sectionId": "news",
+            "via": "source",
+            "sourceId": "harbour-courier"
+          },
+          {
+            "kind": "trust",
+            "sourceId": "harbour-courier",
+            "tier": "normal"
+          },
+          {
+            "kind": "front_page",
+            "rank": 1
+          }
+        ]
+      },
+      {
+        "storyKey": "front-world",
+        "article": {
+          "id": "front-world",
+          "sourceId": "northgate-review",
+          "canonicalUrl": "https://example.org/northgate-review/front-world",
+          "title": "Varnia and Ostria reopen the river border after nine years",
+          "standfirst": "Ferries will cross twice a day from March. Traders on both banks say the paperwork is still the hard part.",
+          "excerptTruncated": false,
+          "byline": null,
+          "imageUrl": "https://images.masthead.invalid/front-world.jpg",
+          "imageWidth": 1200,
+          "publishedAt": 1797194640000,
+          "firstSeenAt": 1797194640000
+        },
+        "score": 1.965,
+        "reasons": [
+          {
+            "kind": "section",
+            "sectionId": "world",
+            "via": "source",
+            "sourceId": "northgate-review"
+          },
+          {
+            "kind": "trust",
+            "sourceId": "northgate-review",
+            "tier": "normal"
+          },
+          {
+            "kind": "front_page",
+            "rank": 2
+          }
+        ]
+      },
+      {
+        "storyKey": "front-technology",
+        "article": {
+          "id": "front-technology",
+          "sourceId": "meridian-weekly",
+          "canonicalUrl": "https://example.org/meridian-weekly/front-technology",
+          "title": "A town library now lends out soldering irons",
+          "standfirst": "Kellam's repair shelf has forty tools and a waiting list. Volunteers teach a class every Thursday evening.",
+          "excerptTruncated": false,
+          "byline": null,
+          "imageUrl": "https://images.masthead.invalid/front-technology.jpg",
+          "imageWidth": 1200,
+          "publishedAt": 1797195060000,
+          "firstSeenAt": 1797195060000
+        },
+        "score": 1.948,
+        "reasons": [
+          {
+            "kind": "section",
+            "sectionId": "technology",
+            "via": "source",
+            "sourceId": "meridian-weekly"
+          },
+          {
+            "kind": "trust",
+            "sourceId": "meridian-weekly",
+            "tier": "normal"
+          },
+          {
+            "kind": "front_page",
+            "rank": 3
+          }
+        ]
+      },
+      {
+        "storyKey": "front-sport",
+        "article": {
+          "id": "front-sport",
+          "sourceId": "field-and-stand",
+          "canonicalUrl": "https://example.org/field-and-stand/front-sport",
+          "title": "Hollin Bay women reach their first cup final",
+          "standfirst": "A late header from Ada Moreau settled a tense semi-final in front of a record home crowd on Sunday afternoon.",
+          "excerptTruncated": false,
+          "byline": null,
+          "imageUrl": null,
+          "imageWidth": null,
+          "publishedAt": 1797195480000,
+          "firstSeenAt": 1797195480000
+        },
+        "score": 1.93,
+        "reasons": [
+          {
+            "kind": "section",
+            "sectionId": "sport",
+            "via": "source",
+            "sourceId": "field-and-stand"
+          },
+          {
+            "kind": "trust",
+            "sourceId": "field-and-stand",
+            "tier": "normal"
+          },
+          {
+            "kind": "front_page",
+            "rank": 4
+          }
+        ]
+      },
+      {
+        "storyKey": "front-culture",
+        "article": {
+          "id": "front-culture",
+          "sourceId": "lantern-arts",
+          "canonicalUrl": "https://example.org/lantern-arts/front-culture",
+          "title": "The last letterpress printer on Quay Street takes an apprentice",
+          "standfirst": null,
+          "excerptTruncated": false,
+          "byline": null,
+          "imageUrl": "https://images.masthead.invalid/front-culture.jpg",
+          "imageWidth": 1200,
+          "publishedAt": 1797195900000,
+          "firstSeenAt": 1797195900000
+        },
+        "score": 1.913,
+        "reasons": [
+          {
+            "kind": "section",
+            "sectionId": "culture",
+            "via": "source",
+            "sourceId": "lantern-arts"
+          },
+          {
+            "kind": "trust",
+            "sourceId": "lantern-arts",
+            "tier": "normal"
+          },
+          {
+            "kind": "front_page",
+            "rank": 5
+          }
+        ]
+      }
+    ],
+    "sections": [
+      {
+        "sectionId": "news",
+        "items": [
+          {
+            "storyKey": "news-1",
+            "article": {
+              "id": "news-1",
+              "sourceId": "harbour-courier",
+              "canonicalUrl": "https://example.org/harbour-courier/news-1",
+              "title": "Night buses return to the Kellam valley routes",
+              "standfirst": "Three routes cut in the spring are back from Friday, after a petition gathered six thousand names.",
+              "excerptTruncated": false,
+              "byline": null,
+              "imageUrl": "https://images.masthead.invalid/news-1.jpg",
+              "imageWidth": 1200,
+              "publishedAt": 1797196320000,
+              "firstSeenAt": 1797196320000
+            },
+            "score": 1.895,
+            "reasons": [
+              {
+                "kind": "section",
+                "sectionId": "news",
+                "via": "source",
+                "sourceId": "harbour-courier"
+              },
+              {
+                "kind": "trust",
+                "sourceId": "harbour-courier",
+                "tier": "normal"
+              }
+            ]
+          },
+          {
+            "storyKey": "news-2",
+            "article": {
+              "id": "news-2",
+              "sourceId": "valley-post",
+              "canonicalUrl": "https://example.org/valley-post/news-2",
+              "title": "Saltmere's new health centre opens a month early",
+              "standfirst": "It brings two surgeries and a pharmacy under one roof, and keeps the old clinic for blood tests.",
+              "excerptTruncated": false,
+              "byline": null,
+              "imageUrl": null,
+              "imageWidth": null,
+              "publishedAt": 1797196740000,
+              "firstSeenAt": 1797196740000
+            },
+            "score": 1.877,
+            "reasons": [
+              {
+                "kind": "section",
+                "sectionId": "news",
+                "via": "source",
+                "sourceId": "valley-post"
+              },
+              {
+                "kind": "trust",
+                "sourceId": "valley-post",
+                "tier": "normal"
+              }
+            ]
+          },
+          {
+            "storyKey": "news-3",
+            "article": {
+              "id": "news-3",
+              "sourceId": "northgate-review",
+              "canonicalUrl": "https://example.org/northgate-review/news-3",
+              "title": "Water bills to rise less than expected next year",
+              "standfirst": "The regulator trimmed the increase after the utility missed two of its leakage targets.",
+              "excerptTruncated": false,
+              "byline": null,
+              "imageUrl": null,
+              "imageWidth": null,
+              "publishedAt": 1797197160000,
+              "firstSeenAt": 1797197160000
+            },
+            "score": 1.86,
+            "reasons": [
+              {
+                "kind": "section",
+                "sectionId": "news",
+                "via": "source",
+                "sourceId": "northgate-review"
+              },
+              {
+                "kind": "trust",
+                "sourceId": "northgate-review",
+                "tier": "normal"
+              }
+            ]
+          },
+          {
+            "storyKey": "news-4",
+            "article": {
+              "id": "news-4",
+              "sourceId": "valley-post",
+              "canonicalUrl": "https://example.org/valley-post/news-4",
+              "title": "Ferry timetable changes for the holidays",
+              "standfirst": null,
+              "excerptTruncated": false,
+              "byline": null,
+              "imageUrl": null,
+              "imageWidth": null,
+              "publishedAt": 1797197580000,
+              "firstSeenAt": 1797197580000
+            },
+            "score": 1.843,
+            "reasons": [
+              {
+                "kind": "section",
+                "sectionId": "news",
+                "via": "source",
+                "sourceId": "valley-post"
+              },
+              {
+                "kind": "trust",
+                "sourceId": "valley-post",
+                "tier": "normal"
+              }
+            ]
+          },
+          {
+            "storyKey": "news-5",
+            "article": {
+              "id": "news-5",
+              "sourceId": "harbour-courier",
+              "canonicalUrl": "https://example.org/harbour-courier/news-5",
+              "title": "Council opens its budget consultation",
+              "standfirst": null,
+              "excerptTruncated": false,
+              "byline": null,
+              "imageUrl": null,
+              "imageWidth": null,
+              "publishedAt": 1797198000000,
+              "firstSeenAt": 1797198000000
+            },
+            "score": 1.825,
+            "reasons": [
+              {
+                "kind": "section",
+                "sectionId": "news",
+                "via": "source",
+                "sourceId": "harbour-courier"
+              },
+              {
+                "kind": "trust",
+                "sourceId": "harbour-courier",
+                "tier": "normal"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "sectionId": "world",
+        "items": [
+          {
+            "storyKey": "world-1",
+            "article": {
+              "id": "world-1",
+              "sourceId": "northgate-review",
+              "canonicalUrl": "https://example.org/northgate-review/world-1",
+              "title": "Ostrian farmers try a four-day market week",
+              "standfirst": "Stallholders say fewer, busier days sell more and leave them time to work the land in between.",
+              "excerptTruncated": false,
+              "byline": null,
+              "imageUrl": "https://images.masthead.invalid/world-1.jpg",
+              "imageWidth": 1200,
+              "publishedAt": 1797198420000,
+              "firstSeenAt": 1797198420000
+            },
+            "score": 1.808,
+            "reasons": [
+              {
+                "kind": "section",
+                "sectionId": "world",
+                "via": "source",
+                "sourceId": "northgate-review"
+              },
+              {
+                "kind": "trust",
+                "sourceId": "northgate-review",
+                "tier": "normal"
+              }
+            ]
+          },
+          {
+            "storyKey": "world-2",
+            "article": {
+              "id": "world-2",
+              "sourceId": "atlas-dispatch",
+              "canonicalUrl": "https://example.org/atlas-dispatch/world-2",
+              "title": "Island states sign a shared plan for fishing quotas",
+              "standfirst": "The agreement sets limits by season rather than by boat, and will be reviewed in two years.",
+              "excerptTruncated": false,
+              "byline": null,
+              "imageUrl": null,
+              "imageWidth": null,
+              "publishedAt": 1797198840000,
+              "firstSeenAt": 1797198840000
+            },
+            "score": 1.79,
+            "reasons": [
+              {
+                "kind": "section",
+                "sectionId": "world",
+                "via": "source",
+                "sourceId": "atlas-dispatch"
+              },
+              {
+                "kind": "trust",
+                "sourceId": "atlas-dispatch",
+                "tier": "normal"
+              }
+            ]
+          },
+          {
+            "storyKey": "world-3",
+            "article": {
+              "id": "world-3",
+              "sourceId": "atlas-dispatch",
+              "canonicalUrl": "https://example.org/atlas-dispatch/world-3",
+              "title": "A new rail link halves the journey across the Varnian plain",
+              "standfirst": "The line took eleven years and runs four trains a day, all of them full in the first week.",
+              "excerptTruncated": false,
+              "byline": null,
+              "imageUrl": null,
+              "imageWidth": null,
+              "publishedAt": 1797199260000,
+              "firstSeenAt": 1797199260000
+            },
+            "score": 1.772,
+            "reasons": [
+              {
+                "kind": "section",
+                "sectionId": "world",
+                "via": "source",
+                "sourceId": "atlas-dispatch"
+              },
+              {
+                "kind": "trust",
+                "sourceId": "atlas-dispatch",
+                "tier": "normal"
+              }
+            ]
+          },
+          {
+            "storyKey": "world-4",
+            "article": {
+              "id": "world-4",
+              "sourceId": "northgate-review",
+              "canonicalUrl": "https://example.org/northgate-review/world-4",
+              "title": "Elections called early in Ludmere",
+              "standfirst": null,
+              "excerptTruncated": false,
+              "byline": null,
+              "imageUrl": null,
+              "imageWidth": null,
+              "publishedAt": 1797199680000,
+              "firstSeenAt": 1797199680000
+            },
+            "score": 1.755,
+            "reasons": [
+              {
+                "kind": "section",
+                "sectionId": "world",
+                "via": "source",
+                "sourceId": "northgate-review"
+              },
+              {
+                "kind": "trust",
+                "sourceId": "northgate-review",
+                "tier": "normal"
+              }
+            ]
+          },
+          {
+            "storyKey": "world-5",
+            "article": {
+              "id": "world-5",
+              "sourceId": "atlas-dispatch",
+              "canonicalUrl": "https://example.org/atlas-dispatch/world-5",
+              "title": "Border museum reopens after restoration",
+              "standfirst": null,
+              "excerptTruncated": false,
+              "byline": null,
+              "imageUrl": null,
+              "imageWidth": null,
+              "publishedAt": 1797200100000,
+              "firstSeenAt": 1797200100000
+            },
+            "score": 1.738,
+            "reasons": [
+              {
+                "kind": "section",
+                "sectionId": "world",
+                "via": "source",
+                "sourceId": "atlas-dispatch"
+              },
+              {
+                "kind": "trust",
+                "sourceId": "atlas-dispatch",
+                "tier": "normal"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "sectionId": "technology",
+        "items": [
+          {
+            "storyKey": "technology-1",
+            "article": {
+              "id": "technology-1",
+              "sourceId": "meridian-weekly",
+              "canonicalUrl": "https://example.org/meridian-weekly/technology-1",
+              "title": "Solar canopies over car parks come through their first winter",
+              "standfirst": "Snow slid off the panels as designed, and the three sites still met two thirds of their December target. The council will decide on six more in spring.",
+              "excerptTruncated": false,
+              "byline": null,
+              "imageUrl": "https://images.masthead.invalid/technology-1.jpg",
+              "imageWidth": 1200,
+              "publishedAt": 1797200520000,
+              "firstSeenAt": 1797200520000
+            },
+            "score": 1.72,
+            "reasons": [
+              {
+                "kind": "section",
+                "sectionId": "technology",
+                "via": "source",
+                "sourceId": "meridian-weekly"
+              },
+              {
+                "kind": "trust",
+                "sourceId": "meridian-weekly",
+                "tier": "normal"
+              }
+            ]
+          },
+          {
+            "storyKey": "technology-2",
+            "article": {
+              "id": "technology-2",
+              "sourceId": "gridline",
+              "canonicalUrl": "https://example.org/gridline/technology-2",
+              "title": "Why your phone's battery estimate is so often wrong",
+              "standfirst": "The number is a forecast built on the last few hours of use, and cold weather alone can knock a fifth off it.",
+              "excerptTruncated": false,
+              "byline": null,
+              "imageUrl": null,
+              "imageWidth": null,
+              "publishedAt": 1797200940000,
+              "firstSeenAt": 1797200940000
+            },
+            "score": 1.703,
+            "reasons": [
+              {
+                "kind": "section",
+                "sectionId": "technology",
+                "via": "source",
+                "sourceId": "gridline"
+              },
+              {
+                "kind": "trust",
+                "sourceId": "gridline",
+                "tier": "normal"
+              }
+            ]
+          },
+          {
+            "storyKey": "technology-3",
+            "article": {
+              "id": "technology-3",
+              "sourceId": "open-streets-journal",
+              "canonicalUrl": "https://example.org/open-streets-journal/technology-3",
+              "title": "An open map of every public bench in Kellam",
+              "standfirst": null,
+              "excerptTruncated": false,
+              "byline": null,
+              "imageUrl": null,
+              "imageWidth": null,
+              "publishedAt": 1797201360000,
+              "firstSeenAt": 1797201360000
+            },
+            "score": 1.685,
+            "reasons": [
+              {
+                "kind": "section",
+                "sectionId": "technology",
+                "via": "source",
+                "sourceId": "open-streets-journal"
+              },
+              {
+                "kind": "trust",
+                "sourceId": "open-streets-journal",
+                "tier": "normal"
+              }
+            ]
+          },
+          {
+            "storyKey": "technology-4",
+            "article": {
+              "id": "technology-4",
+              "sourceId": "gridline",
+              "canonicalUrl": "https://example.org/gridline/technology-4",
+              "title": "Rail app shows platform numbers ten minutes earlier",
+              "standfirst": null,
+              "excerptTruncated": false,
+              "byline": null,
+              "imageUrl": null,
+              "imageWidth": null,
+              "publishedAt": 1797201780000,
+              "firstSeenAt": 1797201780000
+            },
+            "score": 1.667,
+            "reasons": [
+              {
+                "kind": "section",
+                "sectionId": "technology",
+                "via": "source",
+                "sourceId": "gridline"
+              },
+              {
+                "kind": "trust",
+                "sourceId": "gridline",
+                "tier": "normal"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "sectionId": "sport",
+        "items": []
+      },
+      {
+        "sectionId": "culture",
+        "items": [
+          {
+            "storyKey": "culture-1",
+            "article": {
+              "id": "culture-1",
+              "sourceId": "lantern-arts",
+              "canonicalUrl": "https://example.org/lantern-arts/culture-1",
+              "title": "A choir of three hundred sings the harbour lights on",
+              "standfirst": "The annual lighting moved indoors for the first time in twenty years, and nobody seemed to mind.",
+              "excerptTruncated": false,
+              "byline": null,
+              "imageUrl": "https://images.masthead.invalid/culture-1.jpg",
+              "imageWidth": 1200,
+              "publishedAt": 1797202200000,
+              "firstSeenAt": 1797202200000
+            },
+            "score": 1.65,
+            "reasons": [
+              {
+                "kind": "section",
+                "sectionId": "culture",
+                "via": "source",
+                "sourceId": "lantern-arts"
+              },
+              {
+                "kind": "trust",
+                "sourceId": "lantern-arts",
+                "tier": "normal"
+              }
+            ]
+          },
+          {
+            "storyKey": "culture-2",
+            "article": {
+              "id": "culture-2",
+              "sourceId": "lantern-arts",
+              "canonicalUrl": "https://example.org/lantern-arts/culture-2",
+              "title": "Quay Street bookshop turns its window over to local poets",
+              "standfirst": "A new poem goes up every Monday, typed on a card and signed by whoever wrote it.",
+              "excerptTruncated": false,
+              "byline": null,
+              "imageUrl": null,
+              "imageWidth": null,
+              "publishedAt": 1797202620000,
+              "firstSeenAt": 1797202620000
+            },
+            "score": 1.633,
+            "reasons": [
+              {
+                "kind": "section",
+                "sectionId": "culture",
+                "via": "source",
+                "sourceId": "lantern-arts"
+              },
+              {
+                "kind": "trust",
+                "sourceId": "lantern-arts",
+                "tier": "normal"
+              }
+            ]
+          },
+          {
+            "storyKey": "culture-3",
+            "article": {
+              "id": "culture-3",
+              "sourceId": "lantern-arts",
+              "canonicalUrl": "https://example.org/lantern-arts/culture-3",
+              "title": "Winter lectures at the Assembly Rooms open on Thursday",
+              "standfirst": null,
+              "excerptTruncated": false,
+              "byline": null,
+              "imageUrl": null,
+              "imageWidth": null,
+              "publishedAt": 1797203040000,
+              "firstSeenAt": 1797203040000
+            },
+            "score": 1.615,
+            "reasons": [
+              {
+                "kind": "section",
+                "sectionId": "culture",
+                "via": "source",
+                "sourceId": "lantern-arts"
+              },
+              {
+                "kind": "trust",
+                "sourceId": "lantern-arts",
+                "tier": "normal"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "storyCount": 22,
+    "nextDelivery": 1797316200000
+  }
+}
