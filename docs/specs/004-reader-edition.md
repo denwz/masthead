@@ -1,8 +1,8 @@
 # 004 — The reader's Edition: Front Page, Sections and the end
 
-Status: Ready (building waits for the designs, decision 4)
+Status: Ready (designs signed off 14 Dec 2026)
 Milestone: M1
-Design: hi-fi designs to come (decision 4), within docs/04-design-direction.md. They cover the Front Page, a Section, the end of the Edition and every state below, in day and night, at default and largest text.
+Design: Front Page A (picture-led), signed off on the device: screenshots in docs/design/004-edition/, within docs/04-design-direction.md. They cover the Front Page, the Section index, a Section, a quiet Section, the end of the Edition and every state below, in day and night, at default and largest text (decisions 4–8). The prototype that drew them is on the unmerged branch `spike/004-edition-prototype`, a starting point for the build and never imported.
 
 ## Why
 J2 is the daily read. The reader opens the app, sees today's Edition's front page, reads headlines and standfirsts, moves through the Sections and reaches an end: "That's the paper for today." Spec 003 builds that Edition as data, but the app still opens on a type specimen. This spec puts a real Edition on screen, assembled by `packages/core` from articles `services/ingest` fetched. It also settles the format an Edition travels in, so the delivery work later in M1 (scheduled builds, storage, CDN) has a contract to meet.
@@ -40,7 +40,7 @@ It needs nothing from the spec 002 measurement week. The Starter Paper definitio
    - Lead story, secondary story, picture story, text story and brief. Each story shows its headline, standfirst where usable, source name and image where there is one. Each story is one link element for VoiceOver.
    - Section index: tapping a Section moves to its head.
    - Section heads, each with a page number. Page 1 is the Front Page and each Section is a page ("Page 3 of 6").
-   - An empty Section is still shown, with its own line in the paper's voice ("Quiet day in Sport. Nothing from your sources since yesterday.").
+   - An empty Section is still shown, with its own line in the paper's voice saying why it is empty: "Quiet day in Sport. Nothing from your sources since yesterday.", or, when its stories are on the Front Page, "Quiet day in Sport. Its one story today is on the front page." (decision 6).
    - The end of the Edition: a colophon reading "That's the paper for Monday, 14 December. Next edition 06:30." It takes its times from the bundle, in the Paper's timezone, and nothing follows it.
 7. **Opening a story**: tapping a story opens the publisher's page in the in-app browser (`expo-web-browser`, a Safari view on iOS). Every seed source is link-only, so this is how its articles are read. The Article view with reader-friendly chrome and the tap-to-article budget is its own M1 spec (ADR 0002, condition 2; decision 2).
 8. **Images** through `expo-image`, sized for their slot, with the paper colour behind them while they load. A story whose image fails to load keeps its layout and shows no broken image. Image licensing is still open (product spec §5), so builds with feed images stay internal until ADR 0003.
@@ -61,10 +61,10 @@ It needs nothing from the spec 002 measurement week. The Starter Paper definitio
 - [ ] **End.** Given the end of any Edition, then the colophon shows the Edition's date and the next delivery time in the Paper's timezone, and nothing follows it.
 - [ ] **Opening a story.** Given any story, when it is tapped, then the publisher's page opens in the in-app browser, and closing it returns to the same place in the Edition.
 - [ ] **Quiet day.** Given an Edition with a story count of 0, then the masthead, a quiet-day line and the colophon are shown, and no empty story slots.
-- [ ] **Error.** Given the bundle cannot be fetched or does not parse, and nothing is saved on the device, then the screen says so in the paper's voice ("The presses jammed. Try again?") with a retry. The cause is logged, not swallowed.
+- [ ] **Error.** Given the bundle cannot be fetched or does not parse, and nothing is saved on the device, then the screen says so in the paper's voice ("The presses jammed." with "Today's paper didn't come through. It may take a moment to set right.") and a "Try again" button. The cause is logged, not swallowed.
 - [ ] **Offline.** Given a saved Edition and no network, when the app opens, then the saved Edition is shown with a line saying the reader is offline. Given no saved Edition and no network, then the screen says today's paper has not arrived yet.
 - [ ] **Loading.** Given the bundle is on its way, then the screen shows the paper colour and the masthead, with no spinner and no placeholder story shapes.
-- [ ] **Accessibility.** Given VoiceOver, then the order is masthead, date, lead story, secondary stories, Section index, then each Section's head and stories, then the colophon. Each story is one stop that reads its headline and source. Given the largest accessibility text size, then nothing is clipped and every row holds one story.
+- [ ] **Accessibility.** Given VoiceOver, then the order is masthead, date, lead story, secondary stories, Section index, then each Section's head and stories, then the colophon. Each story is one stop that reads its headline and source. Given the largest accessibility text size, then nothing is clipped, every row holds one story, the masthead stays on one line, and every headline is larger than its story text and source line (decisions 5, 7, 8).
 - [ ] **Dark.** Given the night edition, then every element uses the night palette from `packages/ui`, with no colour set on a screen.
 - [ ] **Budget and speed.** `pnpm budget` passes under 3 MiB in CI. Given a Release build on the iPhone 18 Pro, a front-page scroll with fast flicks shows a hitch ratio of at most 1% (`xctrace`, Animation Hitches).
 - [ ] **Checks.** `pnpm check` and `pnpm e2e` pass, and `packages/core`'s bundle and layout code have 100% branch coverage.
@@ -72,9 +72,9 @@ It needs nothing from the spec 002 measurement week. The Starter Paper definitio
 ## States
 - **Loading:** paper colour and masthead; no spinner and no skeleton shapes.
 - **Empty:** a quiet day shows the masthead, a quiet-day line and the colophon. An empty Section keeps its head and its own quiet-day line.
-- **Error:** "The presses jammed. Try again?" with a retry, when nothing saved can be shown.
+- **Error:** "The presses jammed." with a line explaining it and a "Try again" button, when nothing saved can be shown.
 - **Offline:** the saved Edition with an offline line; without one, a line saying today's paper has not arrived yet.
-- **Largest Dynamic Type:** single-column rows, display roles capped by their `maxScale`, and no clipping.
+- **Largest Dynamic Type:** single-column rows, display roles capped by their `maxScale`, story text and label roles capped at 2× (decisions 5 and 8), and no clipping.
 - **Dark:** the night palette from tokens.
 - **VoiceOver order:** as in the acceptance criteria.
 
@@ -100,4 +100,8 @@ It needs nothing from the spec 002 measurement week. The Starter Paper definitio
 1. **Editions reach the app as a locally built bundle in development:** `pnpm edition` builds it from the ingest database and `pnpm edition:serve` serves it on localhost. Tests and the Maestro flow use a made-up fixture. The delivery spec replaces localhost with the CDN.
 2. **Tapping a story opens the publisher's page in the in-app browser.** Every seed source is link-only. The Article view spec adds reader-friendly chrome and the tap-to-article budget.
 3. **The last Edition that parsed is kept on the device**, so the offline state is real. Prefetching images for offline comes with delivery.
-4. **Design first:** hi-fi designs for these screens and states come before building (docs/04-design-direction.md §8, step 3). The M0 spike is a starting point for them, not the reference.
+4. **Design first:** hi-fi designs for these screens and states come before building (docs/04-design-direction.md §8, step 3). The M0 spike is a starting point for them, not the reference. Front Page A (picture-led) was chosen on the HTML design board and signed off on the device; docs/design/004-edition/ is the reference.
+5. **Story text stops growing at 2×.** `summary` gets `maxScale: 2`, like headlines, so a headline is never smaller than the text under it at the largest sizes. Article `body` and `caption` still follow Dynamic Type without a limit. The build updates `TypeRoles.test.ts` to match.
+6. **An empty Section says why it is empty**: nothing arrived from its sources, or its stories are on the Front Page.
+7. **The masthead stays on one line**, shrinking to fit a long Paper name (down to 0.75 of its size) rather than wrapping.
+8. **Label roles stop growing at 2×.** `dateline`, `sectionLabel`, `byline` and `credit` get `maxScale: 2`, so a source line never grows to headline size. Found on the device, where an uncapped source line reached about 40 pt.
