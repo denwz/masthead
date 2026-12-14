@@ -2,6 +2,11 @@ appId: app.masthead.reader
 name: The type specimen shows every role
 ---
 - launchApp
+- openLink: "masthead://specimen"
+# A fresh simulator asks before opening the app's link.
+- tapOn:
+    text: "Open"
+    optional: true
 - assertVisible: "Masthead\\. The Morning Ledger"
 - assertVisible: "Lead headline\\. Coastal towns agree.*"
 - scrollUntilVisible:

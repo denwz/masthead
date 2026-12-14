@@ -30,7 +30,9 @@
             "backgroundColor": "#1B1B19"
           }
         }
-      ]
+      ],
+      "expo-image",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,

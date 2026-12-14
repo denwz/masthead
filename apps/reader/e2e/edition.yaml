@@ -1,0 +1,23 @@
+appId: app.masthead.reader
+name: The Edition reads from the masthead to its end, and the index jumps to a Section
+# Needs a development build with no EXPO_PUBLIC_EDITION_URL, so it prints the fixture Edition.
+---
+- launchApp
+# A fresh simulator asks before the development client opens the app's link.
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: "The Masthead Daily"
+- assertVisible: "Monday, 14 December 2026"
+- assertVisible: "Coastal towns agree a shared plan to hold back winter storms.*"
+- scrollUntilVisible:
+    element: "In this edition"
+    direction: DOWN
+- tapOn: "Technology.*page 4"
+- assertVisible: "Page 4 of 6"
+- scrollUntilVisible:
+    element: "That.s the paper for Monday, 14.December\\."
+    direction: DOWN
+    timeout: 30000
+- assertVisible: "Next edition 06:30\\."
+- assertVisible: "22 stories from 9 of your sources, in 6 pages\\."

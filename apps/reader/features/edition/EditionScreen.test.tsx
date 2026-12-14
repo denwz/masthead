@@ -1,0 +1,130 @@
+import { afterEach, describe, expect, it, jest } from "@jest/globals";
+import fixture from "@masthead/core/fixtures/EditionBundle.json";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import * as WebBrowser from "expo-web-browser";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+import { EditionScreen } from "./EditionScreen";
+import type { FetchedEdition } from "./EditionSource";
+import type { EditionDependencies } from "./OpenEdition";
+import { notArrivedRetryMs } from "./useEdition";
+
+jest.mock("expo-web-browser", () => ({ openBrowserAsync: jest.fn(async () => ({ type: "dismiss" })) }));
+
+/** An iPhone 18 Pro's screen and safe area, so the paper strip over the status bar has a height. */
+const phone = {
+  frame: { x: 0, y: 0, width: 402, height: 874 },
+  insets: { top: 62, left: 0, right: 0, bottom: 34 },
+};
+
+async function print(dependencies: () => EditionDependencies): Promise<void> {
+  await render(
+    <SafeAreaProvider initialMetrics={phone}>
+      <EditionScreen dependencies={dependencies} />
+    </SafeAreaProvider>,
+  );
+}
+
+const duringToday = Date.UTC(2026, 11, 14, 9, 0);
+
+function source(
+  fetched: FetchedEdition | (() => Promise<FetchedEdition>),
+  saved: string | null = null,
+): () => EditionDependencies {
+  const dependencies: EditionDependencies = {
+    store: { read: async () => saved, write: async () => undefined },
+    fetchEdition: typeof fetched === "function" ? fetched : async () => fetched,
+    now: duringToday,
+    log: () => undefined,
+    note: () => undefined,
+  };
+  return () => dependencies;
+}
+
+const today = source({ kind: "fetched", json: fixture });
+const offlineWithNothing = source({ kind: "offline", cause: new TypeError("Network request failed") });
+
+describe("EditionScreen", () => {
+  afterEach(async () => {
+    jest.useRealTimers();
+    // FlashList measures and re-renders after the last assertion; let that finish before the screen unmounts.
+    await act(async () => {
+      await new Promise<void>((resolve) => {
+        setImmediate(resolve);
+      });
+    });
+  });
+
+  it("prints the masthead, the date, the page and the lead story", async () => {
+    await print(today);
+    expect(await screen.findByRole("header", { name: "The Masthead Daily" })).toBeOnTheScreen();
+    expect(screen.getByText("Monday, 14 December 2026")).toBeOnTheScreen();
+    expect(screen.getByText("Page 1 of 6")).toBeOnTheScreen();
+    expect(
+      screen.getByRole("link", {
+        name: "Coastal towns agree a shared plan to hold back winter storms. The Harbour Courier",
+      }),
+    ).toBeOnTheScreen();
+  });
+
+  it("opens a story's page in the in-app browser", async () => {
+    await print(today);
+    await fireEvent.press(await screen.findByRole("link", { name: /^Coastal towns agree/ }));
+    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith("https://example.org/harbour-courier/lead");
+  });
+
+  it("shows only the masthead while the paper is on its way", async () => {
+    await print(source(() => new Promise<FetchedEdition>(() => undefined)));
+    expect(screen.getByRole("header", { name: "The Masthead Daily" })).toBeOnTheScreen();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+  });
+
+  it("says the presses jammed when nothing can be shown, and tries again", async () => {
+    const fetchEdition = jest.fn(async (): Promise<FetchedEdition> => ({ kind: "failed", reason: "answered 503" }));
+    await print(source(fetchEdition));
+    expect(await screen.findByText("The presses jammed.")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(fetchEdition).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("The presses jammed.")).toBeOnTheScreen();
+  });
+
+  it("says today's paper has not arrived when offline with nothing saved", async () => {
+    await print(offlineWithNothing);
+    expect(await screen.findByText("Today’s paper hasn’t arrived.")).toBeOnTheScreen();
+  });
+
+  it("brings today's paper in once the reader is back online, without being asked", async () => {
+    jest.useFakeTimers();
+    const answers: FetchedEdition[] = [
+      { kind: "offline", cause: new TypeError("Network request failed") },
+      { kind: "fetched", json: fixture },
+    ];
+    await print(source(async () => answers.shift() ?? { kind: "fetched", json: fixture }));
+    expect(await screen.findByText("Today’s paper hasn’t arrived.")).toBeOnTheScreen();
+    await act(() => jest.advanceTimersByTimeAsync(notArrivedRetryMs));
+    expect(await screen.findByText("Page 1 of 6")).toBeOnTheScreen();
+  });
+
+  it("shows a saved paper offline, with a line saying so", async () => {
+    const yesterday = JSON.stringify({
+      ...fixture,
+      date: "2026-12-13",
+      edition: { ...fixture.edition, nextDelivery: fixture.edition.cutoff },
+    });
+    await print(source({ kind: "offline", cause: new TypeError("Network request failed") }, yesterday));
+    expect(await screen.findByText("You’re offline. This is the paper for Sunday, 13 December.")).toBeOnTheScreen();
+  });
+
+  it("prints a quiet day as the masthead, a quiet line and the end", async () => {
+    const quiet = {
+      ...fixture,
+      sources: {},
+      edition: { ...fixture.edition, frontPage: [], sections: [], storyCount: 0 },
+    };
+    await print(source({ kind: "fetched", json: quiet }));
+    expect(await screen.findByText("A quiet day.")).toBeOnTheScreen();
+    expect(screen.getByText("That’s the paper for Monday, 14 December.")).toBeOnTheScreen();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+});
