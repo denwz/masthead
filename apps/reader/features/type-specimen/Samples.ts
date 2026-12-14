@@ -10,6 +10,7 @@ export type SpecimenSample = {
 /** One sample per type role, in the voice of a real edition. Papers, places and people are fictional. */
 export const specimenSamples: SpecimenSample[] = [
   { role: "masthead", name: "Masthead", text: "The Morning Ledger" },
+  { role: "mastheadSmall", name: "Masthead, small", text: "The Masthead Daily" },
   { role: "dateline", name: "Dateline", text: "Sunday 6 December 2026", tone: "muted" },
   { role: "sectionTitle", name: "Section title", text: "World & Nation", tone: "accent" },
   { role: "sectionLabel", name: "Section label", text: "Transport", tone: "accent" },
