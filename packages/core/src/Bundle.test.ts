@@ -1,0 +1,268 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import { editionDate, parseEditionBundle, toEditionBundle } from "./Bundle.ts";
+import type { Edition, EditionItem, Reason } from "./Domain.ts";
+import { article, hour, paper, start } from "./testing/Builders.ts";
+
+const everyReason: Reason[] = [
+  { kind: "section", sectionId: "world", via: "source", sourceId: "trusted-world" },
+  { kind: "section", sectionId: "world", via: "keyword", keyword: "harbour" },
+  { kind: "trust", sourceId: "trusted-world", tier: "trusted" },
+  { kind: "coverage", sources: 2 },
+  { kind: "recency", newestPublishedAt: start },
+  { kind: "source_cap", sourceId: "normal-world" },
+  { kind: "front_page", rank: 1 },
+];
+
+function item(id: string, sourceId: string, reasons: Reason[] = []): EditionItem {
+  return { storyKey: id, article: article({ id, sourceId }), score: 1.5, reasons };
+}
+
+function edition(): Edition {
+  return {
+    paperId: "paper-1",
+    windowStart: start - 24 * hour,
+    cutoff: start,
+    frontPage: [
+      {
+        ...item("a1", "trusted-world", everyReason),
+        article: article({
+          id: "a1",
+          sourceId: "trusted-world",
+          standfirst: "A standfirst.",
+          byline: "Ida Pell",
+          imageUrl: "https://images.example/a1.jpg",
+          imageWidth: 1200,
+          excerptTruncated: true,
+        }),
+      },
+    ],
+    sections: [
+      { sectionId: "world", items: [item("a2", "normal-world")] },
+      { sectionId: "tech", items: [item("a3", "occasional-tech")] },
+      { sectionId: "quiet", items: [] },
+    ],
+    storyCount: 3,
+    nextDelivery: start + 24 * hour,
+  };
+}
+
+const names = {
+  "trusted-world": "The Harbour Courier",
+  "normal-world": "Northgate Review",
+  "occasional-tech": "Gridline",
+  unassigned: "Valley Post",
+};
+
+function validJson(): Record<string, unknown> {
+  return JSON.parse(JSON.stringify(toEditionBundle(paper(), edition(), names))) as Record<string, unknown>;
+}
+
+/** A valid bundle with one value replaced, or removed when the value is undefined. */
+function withValue(path: (string | number)[], value: unknown): unknown {
+  const json = validJson();
+  let parent: Record<string | number, unknown> = json;
+  for (const step of path.slice(0, -1)) {
+    parent = parent[step] as Record<string | number, unknown>;
+  }
+  const last = path.at(-1) as string | number;
+  if (value === undefined) {
+    delete parent[last];
+  } else {
+    parent[last] = value;
+  }
+  return json;
+}
+
+function reasonOf(json: unknown): string {
+  const result = parseEditionBundle(json);
+  assert.equal(result.ok, false);
+  return result.ok ? "" : result.reason;
+}
+
+describe("toEditionBundle", () => {
+  it("carries the Paper's name, timezone and Sections, and the Edition's date", () => {
+    const bundle = toEditionBundle(paper(), edition(), names);
+    assert.equal(bundle.version, 1);
+    assert.equal(bundle.date, "2027-03-27");
+    assert.deepEqual(bundle.paper, {
+      id: "paper-1",
+      name: "The Test Paper",
+      timezone: "Europe/London",
+      sections: [
+        { id: "world", name: "World" },
+        { id: "tech", name: "Technology" },
+        { id: "quiet", name: "Quiet" },
+      ],
+    });
+  });
+
+  it("keeps only the names of sources the Edition prints", () => {
+    assert.deepEqual(toEditionBundle(paper(), edition(), names).sources, {
+      "trusted-world": "The Harbour Courier",
+      "normal-world": "Northgate Review",
+      "occasional-tech": "Gridline",
+    });
+  });
+
+  it("refuses an Edition with a source that has no name", () => {
+    assert.throws(() => toEditionBundle(paper(), edition(), { "trusted-world": "The Harbour Courier" }), {
+      message: "No display name for source normal-world.",
+    });
+  });
+});
+
+describe("editionDate", () => {
+  it("is the cutoff's date in the Paper's timezone", () => {
+    assert.equal(editionDate(Date.UTC(2026, 11, 14, 6, 30), "Europe/London"), "2026-12-14");
+    assert.equal(editionDate(Date.UTC(2026, 11, 13, 17, 30), "Pacific/Auckland"), "2026-12-14");
+  });
+});
+
+describe("parseEditionBundle", () => {
+  it("gives back a deep-equal bundle after a trip through JSON", () => {
+    const bundle = toEditionBundle(paper(), edition(), names);
+    const result = parseEditionBundle(JSON.parse(JSON.stringify(bundle)));
+    assert.deepEqual(result, { ok: true, bundle });
+  });
+
+  it("drops fields it does not know", () => {
+    const result = parseEditionBundle(withValue(["edition", "readerClicks"], 12));
+    assert.equal(result.ok, true);
+    assert.equal(result.ok && "readerClicks" in result.bundle.edition, false);
+  });
+
+  it("refuses anything that is not a bundle", () => {
+    assert.equal(reasonOf(null), "bundle is not an object");
+    assert.equal(reasonOf([]), "bundle is not an object");
+    assert.equal(reasonOf("edition"), "bundle is not an object");
+  });
+
+  it("refuses a version it does not know", () => {
+    assert.equal(reasonOf(withValue(["version"], 2)), "bundle.version 2 is not a version this app reads");
+  });
+
+  const refusals: [string, (string | number)[], unknown, string][] = [
+    ["a missing date", ["date"], undefined, "bundle.date is not a date"],
+    ["a date in another format", ["date"], "14/12/2026", "bundle.date is not a date"],
+    ["a missing Paper", ["paper"], undefined, "bundle.paper is not an object"],
+    ["an empty Paper name", ["paper", "name"], "", "bundle.paper.name is not text"],
+    ["Sections that are not a list", ["paper", "sections"], {}, "bundle.paper.sections is not a list"],
+    ["a Section without a name", ["paper", "sections", 0, "name"], 7, "bundle.paper.sections[0].name is not text"],
+    ["sources that are not an object", ["sources"], ["Gridline"], "bundle.sources is not an object"],
+    ["a source name that is not text", ["sources", "normal-world"], 3, "bundle.sources.normal-world is not text"],
+    ["a missing Edition", ["edition"], undefined, "bundle.edition is not an object"],
+    ["a cutoff that is not a number", ["edition", "cutoff"], "06:30", "bundle.edition.cutoff is not a number"],
+    ["a cutoff of null", ["edition", "cutoff"], null, "bundle.edition.cutoff is not a number"],
+    ["a front page that is not a list", ["edition", "frontPage"], null, "bundle.edition.frontPage is not a list"],
+    ["an item that is not an object", ["edition", "frontPage", 0], 1, "bundle.edition.frontPage[0] is not an object"],
+    [
+      "an article without a title",
+      ["edition", "frontPage", 0, "article", "title"],
+      undefined,
+      "bundle.edition.frontPage[0].article.title is not text",
+    ],
+    [
+      "a standfirst that is neither text nor null",
+      ["edition", "frontPage", 0, "article", "standfirst"],
+      false,
+      "bundle.edition.frontPage[0].article.standfirst is not text",
+    ],
+    [
+      "an image width that is neither a number nor null",
+      ["edition", "frontPage", 0, "article", "imageWidth"],
+      "wide",
+      "bundle.edition.frontPage[0].article.imageWidth is not a number",
+    ],
+    [
+      "a truncation flag that is not true or false",
+      ["edition", "frontPage", 0, "article", "excerptTruncated"],
+      "yes",
+      "bundle.edition.frontPage[0].article.excerptTruncated is not true or false",
+    ],
+    [
+      "reasons that are not a list",
+      ["edition", "frontPage", 0, "reasons"],
+      {},
+      "bundle.edition.frontPage[0].reasons is not a list",
+    ],
+    [
+      "a reason of a kind it does not know",
+      ["edition", "frontPage", 0, "reasons", 0, "kind"],
+      "popular",
+      "bundle.edition.frontPage[0].reasons[0].kind popular is not a reason this app reads",
+    ],
+    [
+      "a section reason matched some other way",
+      ["edition", "frontPage", 0, "reasons", 0, "via"],
+      "clicks",
+      "bundle.edition.frontPage[0].reasons[0].via clicks is not a way a Section matches",
+    ],
+    [
+      "a trust tier it does not know",
+      ["edition", "frontPage", 0, "reasons", 2, "tier"],
+      "sponsored",
+      "bundle.edition.frontPage[0].reasons[2].tier sponsored is not a trust tier",
+    ],
+    [
+      "a coverage reason without a count",
+      ["edition", "frontPage", 0, "reasons", 3, "sources"],
+      undefined,
+      "bundle.edition.frontPage[0].reasons[3].sources is not a number",
+    ],
+    ["Edition sections that are not a list", ["edition", "sections"], 1, "bundle.edition.sections is not a list"],
+    [
+      "a Section's items that are not a list",
+      ["edition", "sections", 0, "items"],
+      undefined,
+      "bundle.edition.sections[0].items is not a list",
+    ],
+    [
+      "an Edition for another Paper",
+      ["edition", "paperId"],
+      "paper-2",
+      "bundle.edition.paperId paper-2 is not the Paper paper-1",
+    ],
+    [
+      "a story in a Section the Paper does not have",
+      ["edition", "sections", 1, "sectionId"],
+      "sport",
+      "bundle.edition.sections[1].sectionId sport is not a Section of the Paper",
+    ],
+    [
+      "a story whose source has no name",
+      ["sources", "normal-world"],
+      undefined,
+      "bundle.edition.sections[0].items[0].article.sourceId normal-world has no name in bundle.sources",
+    ],
+    [
+      "a story count that does not match the stories",
+      ["edition", "storyCount"],
+      4,
+      "bundle.edition.storyCount 4 is not the 3 stories in the Edition",
+    ],
+  ];
+
+  for (const [what, path, value, reason] of refusals) {
+    it(`refuses ${what}`, () => {
+      assert.equal(reasonOf(withValue(path, value)), reason);
+    });
+  }
+
+  it("lets an error that is not about the bundle through", () => {
+    const broken = {
+      get version(): number {
+        throw new RangeError("a getter failed");
+      },
+    };
+    assert.throws(() => parseEditionBundle(broken), RangeError);
+  });
+
+  it("does not throw on a bundle it cannot read", () => {
+    const parsed: unknown[] = [undefined, 0, true, { version: 1 }];
+    for (const value of parsed) {
+      assert.doesNotThrow(() => parseEditionBundle(value));
+    }
+  });
+});
