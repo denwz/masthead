@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from "react";
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { pressedOpacity, space } from "../../tokens/Layout";
 
@@ -21,7 +21,11 @@ export type StoryLinkProps = Omit<StoryOpening, "wrapZoomSource"> & {
   children: ReactNode;
 };
 
-/** A whole story as one link, which VoiceOver reads as its headline and source in a single stop. */
+/**
+ * A whole story as one link, which VoiceOver reads as its headline and source in a single stop.
+ * The pressed state dims an inner view: a router link merges the pressable's style as an object, which would drop
+ * a style function.
+ */
 export function StoryLink({
   headline,
   source,
@@ -36,9 +40,8 @@ export function StoryLink({
       accessibilityLabel={`${headline}. ${source}`}
       onPress={onPress}
       onPressIn={onPressIn === undefined ? undefined : (event) => onPressIn(event.nativeEvent.timestamp)}
-      style={({ pressed }) => [styles.story, pressed && styles.pressed]}
     >
-      {children}
+      {({ pressed }) => <View style={[styles.story, pressed && styles.pressed]}>{children}</View>}
     </Pressable>
   );
   return <>{wrapLink === undefined ? pressable : wrapLink(pressable)}</>;

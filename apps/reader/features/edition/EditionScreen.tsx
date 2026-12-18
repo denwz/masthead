@@ -20,14 +20,15 @@ import {
 } from "@masthead/ui";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { Image } from "expo-image";
-import { router } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
-import type { ReactNode } from "react";
-import { useRef, useState } from "react";
+import { type Href, Link, router } from "expo-router";
+import type { ReactElement, ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useReduceMotion } from "../app-shell/useReduceMotion";
 import { diagnosticsEnabled } from "../diagnostics/Diagnostics";
+import { rememberEdition } from "./CurrentEdition";
 import type { EditionDependencies, EditionNotice } from "./OpenEdition";
 import { useEdition } from "./useEdition";
 import {
@@ -53,26 +54,45 @@ function localDate(now: number): string {
   return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
 }
 
-async function openStory(story: PrintedStory): Promise<void> {
-  try {
-    await WebBrowser.openBrowserAsync(story.url);
-  } catch (cause) {
-    console.error(`Could not open ${story.url}`, cause);
-  }
+function storyHref(story: PrintedStory): Href {
+  return { pathname: "/story/[key]", params: { key: story.key } };
+}
+
+/** Starts drawing the story's Article view as the finger lands, so the tap only has to show it (spec 006, item 4). */
+function prepareStory(story: PrintedStory): void {
+  router.prefetch(storyHref(story));
 }
 
 function Picture({ uri }: { uri: string }): React.JSX.Element {
   return <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />;
 }
 
-/** A story in the template its content earned. An image without a usable standfirst prints as a brief. */
-function Story({ story, lead = false }: { story: PrintedStory; lead?: boolean }): React.JSX.Element {
-  const onPress = (): void => {
-    openStory(story);
-  };
+/**
+ * A story in the template its content earned. An image without a usable standfirst prints as a brief.
+ * A tap opens its Article view, which grows out of its picture or headline unless the reader asked for less motion.
+ */
+function Story({
+  story,
+  reduceMotion,
+  lead = false,
+}: {
+  story: PrintedStory;
+  reduceMotion: boolean;
+  lead?: boolean;
+}): React.JSX.Element {
   const image = story.imageUrl;
   const renderImage = image === null ? undefined : (): ReactNode => <Picture uri={image} />;
-  const common = { headline: story.headline, source: story.source, onPress };
+  const common = {
+    headline: story.headline,
+    source: story.source,
+    onPressIn: () => prepareStory(story),
+    wrapLink: (pressable: ReactElement) => (
+      <Link href={storyHref(story)} asChild>
+        {pressable}
+      </Link>
+    ),
+    wrapZoomSource: reduceMotion ? undefined : (source: ReactElement) => <Link.AppleZoom>{source}</Link.AppleZoom>,
+  };
   if (lead) {
     return <LeadStory {...common} standfirst={story.standfirst ?? undefined} renderImage={renderImage} />;
   }
@@ -106,6 +126,7 @@ function DiagnosticsDoor({ children }: { children: ReactNode }): React.JSX.Eleme
 
 type RowContext = {
   notice: EditionNotice;
+  reduceMotion: boolean;
   columns: 1 | 2;
   onOpenSection: (sectionId: string) => void;
 };
@@ -133,7 +154,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
       return (
         <Column>
           <View style={styles.lead}>
-            <Story story={row.story} lead />
+            <Story story={row.story} reduceMotion={context.reduceMotion} lead />
           </View>
         </Column>
       );
@@ -143,7 +164,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
           {row.key === "front:0" ? null : <Rule />}
           <StoryRow columns={context.columns === 1 || row.stories.length === 1 ? 1 : 2}>
             {row.stories.map((story) => (
-              <Story key={story.key} story={story} />
+              <Story key={story.key} story={story} reduceMotion={context.reduceMotion} />
             ))}
           </StoryRow>
         </Column>
@@ -173,7 +194,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
         <Column>
           {row.first ? null : <Rule />}
           <View style={styles.sectionStory}>
-            <Story story={row.story} />
+            <Story story={row.story} reduceMotion={context.reduceMotion} />
           </View>
         </Column>
       );
@@ -209,6 +230,7 @@ function PrintedEdition({ bundle, notice }: { bundle: EditionBundle; notice: Edi
   const { fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const list = useRef<FlashListRef<LayoutRow>>(null);
+  const reduceMotion = useReduceMotion();
   const columns = 2;
   const rows = layoutEdition(bundle, { columns, fontScale, singleColumnFontScale });
 
@@ -219,7 +241,11 @@ function PrintedEdition({ bundle, notice }: { bundle: EditionBundle; notice: Edi
       list.current?.scrollToIndex({ index, animated: true, viewOffset: -(insets.top + space.m) });
     }
   };
-  const context: RowContext = { notice, columns, onOpenSection };
+  const context: RowContext = { notice, reduceMotion, columns, onOpenSection };
+
+  useEffect(() => {
+    rememberEdition(bundle);
+  }, [bundle]);
 
   return (
     <PaperScreen>
