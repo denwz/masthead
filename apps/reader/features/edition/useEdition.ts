@@ -1,23 +1,32 @@
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
 
-import { editionSource } from "./EditionSource";
+import type { EditionBundle } from "@masthead/core";
+
+import { liveDependencies } from "./LiveDependencies";
 import { type EditionDependencies, type EditionState, openEdition, refreshSaved } from "./OpenEdition";
-import { savedEditionStore } from "./SavedEdition";
+import { prefetchImages } from "./PrefetchImages";
 
-function log(message: string, cause?: unknown): void {
-  console.error(message, ...(cause === undefined ? [] : [cause]));
-}
-
-function note(message: string, cause?: unknown): void {
-  console.info(message, ...(cause === undefined ? [] : [cause]));
-}
-
-/** How often a reader waiting for today's paper offline is checked on, while the app is open. */
+/** How often a reader waiting for today's paper, offline or because it is late, is checked on. */
 export const notArrivedRetryMs = 30_000;
 
-function liveDependencies(): EditionDependencies {
-  return { store: savedEditionStore, fetchEdition: editionSource(), now: Date.now(), log, note };
+/** Runs once the screen is idle; where there is no idle callback (Safari, tests), after the current frame. */
+function whenIdle(work: () => void): () => void {
+  if (typeof requestIdleCallback === "function") {
+    const handle = requestIdleCallback(work);
+    return () => cancelIdleCallback(handle);
+  }
+  const timer = setTimeout(work, 0);
+  return () => clearTimeout(timer);
+}
+
+/** Keeps an Edition's images for offline once the screen is idle, so it never competes with the first frame. */
+function prefetchWhenIdle(bundle: EditionBundle, deps: EditionDependencies): () => void {
+  return whenIdle(() => {
+    prefetchImages(bundle, deps.prefetch, deps.note).catch((cause: unknown) => {
+      deps.log("Keeping the Edition's images for offline failed", cause);
+    });
+  });
 }
 
 /** Today's Edition for the screen, and a way to try again after the presses jam. */
@@ -30,6 +39,7 @@ export function useEdition(dependencies: () => EditionDependencies = liveDepende
 
   useEffect(() => {
     let isCurrent = true;
+    const cancels: (() => void)[] = [];
     async function load(): Promise<void> {
       const deps = dependencies();
       try {
@@ -38,11 +48,20 @@ export function useEdition(dependencies: () => EditionDependencies = liveDepende
           return;
         }
         setState(opened.state);
+        if (opened.state.kind === "ready") {
+          cancels.push(prefetchWhenIdle(opened.state.bundle, deps));
+        }
         if (opened.refreshAfter !== null) {
           const shown = opened.refreshAfter;
-          const network = await refreshSaved(deps, shown);
-          if (isCurrent && network === "offline") {
-            setState({ kind: "ready", bundle: shown, offline: "current" });
+          const refreshed = await refreshSaved(deps, shown);
+          if (!isCurrent) {
+            return;
+          }
+          if (refreshed.network === "offline") {
+            setState({ kind: "ready", bundle: shown, notice: "offline" });
+          }
+          if (refreshed.saved !== null) {
+            cancels.push(prefetchWhenIdle(refreshed.saved, deps));
           }
         }
       } catch (cause) {
@@ -55,12 +74,13 @@ export function useEdition(dependencies: () => EditionDependencies = liveDepende
     load();
     return () => {
       isCurrent = false;
+      cancels.forEach((cancel) => cancel());
     };
   }, [attempt, dependencies]);
 
-  // "It will come through as soon as you're back online": while today's paper has not arrived, look again
-  // when the app comes back to the foreground and every so often, without flashing the loading state.
-  const isWaiting = state.kind === "notArrived";
+  // While today's paper has not arrived, offline or because it is late, look again when the app comes
+  // back to the foreground and every so often, without flashing the loading state.
+  const isWaiting = state.kind === "notArrived" || (state.kind === "ready" && state.notice === "late");
   useEffect(() => {
     if (!isWaiting) {
       return undefined;

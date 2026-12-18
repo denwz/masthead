@@ -1,6 +1,7 @@
 appId: app.masthead.reader
 name: The Edition reads from the masthead to its end, and the index jumps to a Section
-# Needs a development build with no EXPO_PUBLIC_EDITION_URL, so it prints the fixture Edition.
+# Needs a development build with no EXPO_PUBLIC_EDITION_URL, so it prints the fixture Edition. The fixture
+# is the paper for 14 December 2026, long past its next delivery, so it carries the late line (spec 005).
 ---
 - launchApp
 # A fresh simulator asks before the development client opens the app's link.
@@ -9,6 +10,7 @@ name: The Edition reads from the masthead to its end, and the index jumps to a S
     optional: true
 - assertVisible: "The Masthead Daily"
 - assertVisible: "Monday, 14 December 2026"
+- assertVisible: "Today.s paper is running late\\. This is the paper for Monday, 14.December\\."
 - assertVisible: "Coastal towns agree a shared plan to hold back winter storms.*"
 - scrollUntilVisible:
     element: "In this edition"

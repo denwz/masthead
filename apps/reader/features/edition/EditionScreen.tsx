@@ -26,7 +26,7 @@ import { useRef, useState } from "react";
 import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import type { EditionDependencies, EditionState } from "./OpenEdition";
+import type { EditionDependencies, EditionNotice } from "./OpenEdition";
 import { useEdition } from "./useEdition";
 import {
   colophon,
@@ -34,6 +34,7 @@ import {
   indexLabel,
   longDate,
   notArrived,
+  lateLine,
   offlineLine,
   pageLine,
   pressesJammed,
@@ -87,7 +88,7 @@ function Column({ children }: { children: ReactNode }): React.JSX.Element {
 }
 
 type RowContext = {
-  offline: Extract<EditionState, { kind: "ready" }>["offline"];
+  notice: EditionNotice;
   columns: 1 | 2;
   onOpenSection: (sectionId: string) => void;
 };
@@ -102,9 +103,9 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
             dateLine={longDate(row.date)}
             pageLine={row.pageCount === null ? undefined : pageLine(1, row.pageCount)}
           />
-          {context.offline === null ? null : (
-            <Type role="credit" tone="muted" style={styles.offline}>
-              {offlineLine(row.date, context.offline === "current")}
+          {context.notice === null ? null : (
+            <Type role="credit" tone="muted" style={styles.notice}>
+              {context.notice === "late" ? lateLine(row.date) : offlineLine(row.date, context.notice === "offline")}
             </Type>
           )}
         </Column>
@@ -185,13 +186,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
   }
 }
 
-function PrintedEdition({
-  bundle,
-  offline,
-}: {
-  bundle: EditionBundle;
-  offline: RowContext["offline"];
-}): React.JSX.Element {
+function PrintedEdition({ bundle, notice }: { bundle: EditionBundle; notice: EditionNotice }): React.JSX.Element {
   const { fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const list = useRef<FlashListRef<LayoutRow>>(null);
@@ -205,7 +200,7 @@ function PrintedEdition({
       list.current?.scrollToIndex({ index, animated: true, viewOffset: -(insets.top + space.m) });
     }
   };
-  const context: RowContext = { offline, columns, onOpenSection };
+  const context: RowContext = { notice, columns, onOpenSection };
 
   return (
     <PaperScreen>
@@ -256,7 +251,7 @@ export function EditionScreen({
     case "loading":
       return <Notice title="" body="" />;
     case "ready":
-      return <PrintedEdition bundle={state.bundle} offline={state.offline} />;
+      return <PrintedEdition bundle={state.bundle} notice={state.notice} />;
     case "error":
       return (
         <Notice
@@ -273,7 +268,7 @@ export function EditionScreen({
 const styles = StyleSheet.create({
   content: { paddingBottom: space.xxl },
   column: { width: "100%", maxWidth: articleMeasure, alignSelf: "center", paddingHorizontal: space.l },
-  offline: { textAlign: "center", marginTop: space.m },
+  notice: { textAlign: "center", marginTop: space.m },
   lead: { paddingVertical: space.l },
   sectionStory: { paddingVertical: space.l },
 });

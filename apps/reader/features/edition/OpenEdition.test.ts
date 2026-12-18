@@ -3,7 +3,7 @@ import { type EditionBundle, parseEditionBundle } from "@masthead/core";
 import fixture from "@masthead/core/fixtures/EditionBundle.json";
 
 import type { FetchedEdition } from "./EditionSource";
-import { type EditionDependencies, openEdition, refreshSaved } from "./OpenEdition";
+import { downloadEdition, type EditionDependencies, openEdition, refreshSaved } from "./OpenEdition";
 
 const parsed = parseEditionBundle(fixture);
 if (!parsed.ok) {
@@ -36,6 +36,7 @@ function dependencies(saved: EditionBundle | string | null, fetched: FetchedEdit
     note: (message) => {
       noted.push(message);
     },
+    prefetch: async () => true,
   };
   return { deps, written, logged, noted };
 }
@@ -48,7 +49,7 @@ describe("openEdition", () => {
   it("fetches today's Edition, shows it and saves it for offline", async () => {
     const { deps, written } = dependencies(null, fetchedToday);
     const opened = await openEdition(deps);
-    expect(opened).toEqual({ state: { kind: "ready", bundle: today, offline: null }, refreshAfter: null });
+    expect(opened).toEqual({ state: { kind: "ready", bundle: today, notice: null }, refreshAfter: null });
     expect(written).toHaveLength(1);
     expect(parseEditionBundle(JSON.parse(written[0] as string))).toEqual({ ok: true, bundle: today });
   });
@@ -57,13 +58,13 @@ describe("openEdition", () => {
     const fetchEdition = jest.fn(async () => fetchedToday);
     const { deps } = dependencies(today, fetchedToday);
     const opened = await openEdition({ ...deps, fetchEdition });
-    expect(opened).toEqual({ state: { kind: "ready", bundle: today, offline: null }, refreshAfter: today });
+    expect(opened).toEqual({ state: { kind: "ready", bundle: today, notice: null }, refreshAfter: today });
     expect(fetchEdition).not.toHaveBeenCalled();
   });
 
   it("shows yesterday's saved Edition with the offline line when there is no network", async () => {
     const { deps } = dependencies(yesterday, offline);
-    expect((await openEdition(deps)).state).toEqual({ kind: "ready", bundle: yesterday, offline: "older" });
+    expect((await openEdition(deps)).state).toEqual({ kind: "ready", bundle: yesterday, notice: "offlineOlder" });
   });
 
   it("says today's paper has not arrived when offline with nothing saved", async () => {
@@ -85,9 +86,23 @@ describe("openEdition", () => {
     expect(logged).toEqual(["Today's Edition is unusable: bundle.version 9 is not a version this app reads"]);
   });
 
-  it("shows the saved Edition rather than an error when the server fails", async () => {
+  it("shows the saved Edition, marked late, rather than an error when the server fails", async () => {
     const { deps } = dependencies(yesterday, failed);
-    expect((await openEdition(deps)).state).toEqual({ kind: "ready", bundle: yesterday, offline: null });
+    expect((await openEdition(deps)).state).toEqual({ kind: "ready", bundle: yesterday, notice: "late" });
+  });
+
+  it("marks yesterday's Edition late when the server still has it after the delivery time", async () => {
+    const { deps, written } = dependencies(null, { kind: "fetched", json: yesterday });
+    expect((await openEdition(deps)).state).toEqual({ kind: "ready", bundle: yesterday, notice: "late" });
+    expect(written).toHaveLength(1);
+  });
+
+  it("keeps a newer saved Edition when a cache still serves an older one", async () => {
+    const afterToday = today.edition.nextDelivery + 3_600_000;
+    const { deps, written } = dependencies(today, { kind: "fetched", json: yesterday });
+    const opened = await openEdition({ ...deps, now: afterToday });
+    expect(opened.state).toEqual({ kind: "ready", bundle: today, notice: "late" });
+    expect(written).toHaveLength(0);
   });
 
   it("treats a saved Edition it cannot read as nothing saved, and logs why", async () => {
@@ -111,7 +126,7 @@ describe("openEdition", () => {
         throw new Error("disk full");
       },
     };
-    expect((await openEdition({ ...deps, store })).state).toEqual({ kind: "ready", bundle: today, offline: null });
+    expect((await openEdition({ ...deps, store })).state).toEqual({ kind: "ready", bundle: today, notice: null });
     expect(logged).toEqual([
       "The saved Edition could not be read",
       "Today's Edition could not be saved for offline reading",
@@ -120,20 +135,54 @@ describe("openEdition", () => {
 });
 
 describe("refreshSaved", () => {
-  it("saves a different build for the next open, without touching the one on screen", async () => {
+  it("saves a newer build for the next open, without touching the one on screen", async () => {
     const { deps, written } = dependencies(yesterday, fetchedToday);
-    expect(await refreshSaved(deps, yesterday)).toBe("online");
+    expect(await refreshSaved(deps, yesterday)).toEqual({ network: "online", saved: today });
     expect(written).toHaveLength(1);
   });
 
-  it("saves nothing when the server has the same build", async () => {
-    const { deps, written } = dependencies(today, fetchedToday);
-    expect(await refreshSaved(deps, today)).toBe("online");
-    expect(written).toHaveLength(0);
+  it("saves nothing when the server has the same build, or an older one", async () => {
+    for (const json of [fixture, yesterday]) {
+      const { deps, written } = dependencies(today, { kind: "fetched", json });
+      expect(await refreshSaved(deps, today)).toEqual({ network: "online", saved: null });
+      expect(written).toHaveLength(0);
+    }
   });
 
   it("reports offline, so the screen can say so", async () => {
     const { deps } = dependencies(today, offline);
-    expect(await refreshSaved(deps, today)).toBe("offline");
+    expect(await refreshSaved(deps, today)).toEqual({ network: "offline", saved: null });
+  });
+});
+
+describe("downloadEdition", () => {
+  it("fetches nothing while the saved Edition is today's", async () => {
+    const fetchEdition = jest.fn(async () => fetchedToday);
+    const { deps } = dependencies(today, fetchedToday);
+    expect(await downloadEdition({ ...deps, fetchEdition })).toEqual({ outcome: "current" });
+    expect(fetchEdition).not.toHaveBeenCalled();
+  });
+
+  it("saves today's Edition after the delivery time, for the next open", async () => {
+    for (const saved of [yesterday, null]) {
+      const { deps, written } = dependencies(saved, fetchedToday);
+      expect(await downloadEdition(deps)).toEqual({ outcome: "saved", bundle: today });
+      expect(written).toHaveLength(1);
+    }
+  });
+
+  it("saves nothing when the server has nothing newer, and says so", async () => {
+    const { deps, written } = dependencies(yesterday, { kind: "fetched", json: yesterday });
+    expect(await downloadEdition(deps)).toEqual({ outcome: "unchanged" });
+    const older = dependencies(today, { kind: "fetched", json: yesterday });
+    expect(await downloadEdition({ ...older.deps, now: today.edition.nextDelivery })).toEqual({
+      outcome: "unchanged",
+    });
+    expect([...written, ...older.written]).toHaveLength(0);
+  });
+
+  it("reports being offline, or a server that failed", async () => {
+    expect(await downloadEdition(dependencies(yesterday, offline).deps)).toEqual({ outcome: "offline" });
+    expect(await downloadEdition(dependencies(yesterday, failed).deps)).toEqual({ outcome: "failed" });
   });
 });
