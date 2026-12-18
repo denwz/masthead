@@ -95,6 +95,25 @@ export function jaccard(a: ReadonlySet<string>, b: ReadonlySet<string>): number 
   return union === 0 ? 0 : shared / union;
 }
 
+/** The mark a feed puts at the end of an excerpt it cut short: an ellipsis, "[…]", "Read more" and the like. */
+export const truncationMark = /(…|\.\.\.|\[…\]|\[\.\.\.\]|read more|continue reading)\W*$/i;
+
+/**
+ * The standfirst as the Article view prints it: the feed's own words, and when the feed cut them short,
+ * one ellipsis in place of whatever marks it left (spec 006).
+ */
+export function articleStandfirst(article: Pick<Article, "standfirst" | "excerptTruncated">): string | null {
+  const { standfirst } = article;
+  if (standfirst === null || !article.excerptTruncated) {
+    return standfirst;
+  }
+  let text = standfirst.trimEnd();
+  while (truncationMark.test(text)) {
+    text = text.replace(truncationMark, "").trimEnd();
+  }
+  return `${text}…`;
+}
+
 /** A standfirst worth printing: long enough, not the headline again, and not cut short by the feed. */
 export function isUsableStandfirst(article: Pick<Article, "title" | "standfirst" | "excerptTruncated">): boolean {
   const { standfirst } = article;

@@ -42,6 +42,11 @@ function itemsOf(edition: Edition): EditionItem[] {
   return [...edition.frontPage, ...edition.sections.flatMap((section) => section.items)];
 }
 
+/** The story the Edition holds under this key, from the Front Page or any Section; null when it holds none. */
+export function findEditionItem(bundle: EditionBundle, storyKey: string): EditionItem | null {
+  return itemsOf(bundle.edition).find((item) => item.storyKey === storyKey) ?? null;
+}
+
 /** Packs an Edition for the app. Every source it prints must have a display name. */
 export function toEditionBundle(
   paper: Paper,

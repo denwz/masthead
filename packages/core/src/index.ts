@@ -14,12 +14,14 @@ export type {
 export { trustTiers } from "./Domain.ts";
 export type { Fingerprint } from "./Text.ts";
 export {
+  articleStandfirst,
   containsPhrase,
   hamming,
   isUsableStandfirst,
   jaccard,
   simhash,
   terms,
+  truncationMark,
   usableStandfirstMinCharacters,
 } from "./Text.ts";
 export { clusterArticles } from "./Clustering.ts";
@@ -32,6 +34,6 @@ export type { StoryFactors } from "./Scoring.ts";
 export { scoreStory } from "./Scoring.ts";
 export { indexStoriesBySource, storiesForPaper } from "./StoryIndex.ts";
 export type { EditionBundle, ParsedEditionBundle } from "./Bundle.ts";
-export { editionBundleVersion, editionDate, parseEditionBundle, toEditionBundle } from "./Bundle.ts";
+export { editionBundleVersion, editionDate, findEditionItem, parseEditionBundle, toEditionBundle } from "./Bundle.ts";
 export type { IndexedSection, LayoutOptions, LayoutRow, PrintedStory, StoryTemplate } from "./Layout.ts";
 export { layoutEdition } from "./Layout.ts";
