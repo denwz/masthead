@@ -27,7 +27,7 @@ export { constants } from "./Constants.ts";
 export type { TrustOf } from "./Duplicates.ts";
 export { distinctArticles } from "./Duplicates.ts";
 export { assembleEdition } from "./Assemble.ts";
-export { nextDelivery } from "./Delivery.ts";
+export { deliveryOn, nextDelivery } from "./Delivery.ts";
 export type { StoryFactors } from "./Scoring.ts";
 export { scoreStory } from "./Scoring.ts";
 export { indexStoriesBySource, storiesForPaper } from "./StoryIndex.ts";

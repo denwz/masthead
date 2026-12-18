@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { nextDelivery } from "./Delivery.ts";
+import { deliveryOn, nextDelivery } from "./Delivery.ts";
 import { paper } from "./testing/Builders.ts";
 
 const london = paper({ deliveryTime: "06:30", timezone: "Europe/London" });
@@ -36,5 +36,31 @@ describe("nextDelivery", () => {
   it("rejects a delivery time that is not HH:MM", () => {
     assert.throws(() => nextDelivery(paper({ deliveryTime: "6.30am" }), 0), /HH:MM/);
     assert.throws(() => nextDelivery(paper({ deliveryTime: "24:00" }), 0), /HH:MM/);
+  });
+});
+
+describe("deliveryOn", () => {
+  it("gives the delivery time on the local day of the instant", () => {
+    assert.equal(deliveryOn(london, Date.UTC(2027, 0, 10, 0, 1)), Date.UTC(2027, 0, 10, 6, 30));
+    assert.equal(deliveryOn(london, Date.UTC(2027, 0, 10, 23, 59)), Date.UTC(2027, 0, 10, 6, 30));
+  });
+
+  it("uses the local day, not the UTC day", () => {
+    // 00:30 BST on 1 June is still 31 May in UTC.
+    assert.equal(deliveryOn(london, Date.UTC(2027, 4, 31, 23, 30)), Date.UTC(2027, 5, 1, 5, 30));
+  });
+
+  it("holds on the days the clocks change", () => {
+    assert.equal(deliveryOn(london, Date.UTC(2027, 2, 28, 3, 0)), Date.UTC(2027, 2, 28, 5, 30));
+    assert.equal(deliveryOn(london, Date.UTC(2027, 9, 31, 3, 0)), Date.UTC(2027, 9, 31, 6, 30));
+  });
+
+  it("moves a delivery time the clocks skip forward by the hour skipped", () => {
+    const early = paper({ deliveryTime: "01:30", timezone: "Europe/London" });
+    assert.equal(deliveryOn(early, Date.UTC(2027, 2, 28, 12, 0)), Date.UTC(2027, 2, 28, 1, 30));
+  });
+
+  it("rejects a delivery time that is not HH:MM", () => {
+    assert.throws(() => deliveryOn(paper({ deliveryTime: "7" }), 0), /HH:MM/);
   });
 });

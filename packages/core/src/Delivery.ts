@@ -42,16 +42,13 @@ function followingDay(date: LocalDate): LocalDate {
   return { year: next.getUTCFullYear(), month: next.getUTCMonth() + 1, day: next.getUTCDate() };
 }
 
-/**
- * When the Edition after this one is delivered. This Edition is delivered at the first delivery time at
- * or after its cutoff; the next one comes at the same local time the following day.
- */
-export function nextDelivery(paper: Pick<Paper, "deliveryTime" | "timezone">, cutoff: number): number {
+type Clock = { formatter: Intl.DateTimeFormat; hour: number; minute: number };
+
+function clockOf(paper: Pick<Paper, "deliveryTime" | "timezone">): Clock {
   const match = deliveryTimePattern.exec(paper.deliveryTime);
   if (match === null) {
     throw new Error(`Delivery time must be HH:MM, got "${paper.deliveryTime}"`);
   }
-  const [hour, minute] = [Number(match[1]), Number(match[2])];
   const formatter = new Intl.DateTimeFormat("en-US", {
     timeZone: paper.timezone,
     hourCycle: "h23",
@@ -62,8 +59,27 @@ export function nextDelivery(paper: Pick<Paper, "deliveryTime" | "timezone">, cu
     minute: "numeric",
     second: "numeric",
   });
-  const local = partsIn(formatter, cutoff);
-  const cutoffDay = { year: local.year as number, month: local.month as number, day: local.day as number };
+  return { formatter, hour: Number(match[1]), minute: Number(match[2]) };
+}
+
+function localDayOf(formatter: Intl.DateTimeFormat, instant: number): LocalDate {
+  const local = partsIn(formatter, instant);
+  return { year: local.year as number, month: local.month as number, day: local.day as number };
+}
+
+/** The Paper's delivery time on the day the instant falls on, where the Paper is read. */
+export function deliveryOn(paper: Pick<Paper, "deliveryTime" | "timezone">, instant: number): number {
+  const { formatter, hour, minute } = clockOf(paper);
+  return instantOf(formatter, localDayOf(formatter, instant), hour, minute);
+}
+
+/**
+ * When the Edition after this one is delivered. This Edition is delivered at the first delivery time at
+ * or after its cutoff; the next one comes at the same local time the following day.
+ */
+export function nextDelivery(paper: Pick<Paper, "deliveryTime" | "timezone">, cutoff: number): number {
+  const { formatter, hour, minute } = clockOf(paper);
+  const cutoffDay = localDayOf(formatter, cutoff);
   const ownDay = instantOf(formatter, cutoffDay, hour, minute) >= cutoff ? cutoffDay : followingDay(cutoffDay);
   return instantOf(formatter, followingDay(ownDay), hour, minute);
 }
