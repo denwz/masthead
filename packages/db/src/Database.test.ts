@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
+import { sql } from "drizzle-orm";
+
 import { openDatabase, type OpenDatabase } from "./Database.ts";
 import { article, edition, fetchLog, source, type FetchOutcome, type LicenceMode } from "./Schema.ts";
 
@@ -24,6 +26,14 @@ const exampleArticle: typeof article.$inferInsert = {
   fetchedAt: new Date("2026-12-13T07:05:00Z"),
 };
 
+/** The rows of a raw query on PGlite, which the shared Database type leaves unknown. */
+function rowsOf(result: unknown): unknown[] {
+  if (typeof result === "object" && result !== null && "rows" in result && Array.isArray(result.rows)) {
+    return result.rows;
+  }
+  throw new Error("The query result has no rows");
+}
+
 describe("database", () => {
   let database: OpenDatabase;
 
@@ -41,6 +51,19 @@ describe("database", () => {
     assert.deepEqual(await database.db.select().from(article), []);
     assert.deepEqual(await database.db.select().from(fetchLog), []);
     assert.deepEqual(await database.db.select().from(edition), []);
+  });
+
+  it("turns on row level security for every table, so Supabase's public Data API reads and writes nothing", async () => {
+    const result = await database.db.execute(
+      sql`select relname, relrowsecurity from pg_class
+          where relnamespace = 'public'::regnamespace and relkind = 'r' order by relname`,
+    );
+    assert.deepEqual(rowsOf(result), [
+      { relname: "article", relrowsecurity: true },
+      { relname: "edition", relrowsecurity: true },
+      { relname: "fetch_log", relrowsecurity: true },
+      { relname: "source", relrowsecurity: true },
+    ]);
   });
 
   it("starts a new source as active with no failures", async () => {
