@@ -35,7 +35,7 @@ Paper, Edition, Section, Source, Story, Article, Rule, Starter Paper, Clipping, 
 - `pnpm e2e` — Maestro flows in apps/reader/e2e, on a running simulator build
 - `pnpm ingest` / `pnpm feed-report` — one ingest pass / the feed-quality report; local PGlite unless `INGEST_DATABASE_URL` is set
 - `pnpm edition --paper masthead-daily` / `pnpm edition:serve` — build today's Edition bundle / serve it at http://localhost:8090/edition.json; run the reader with `EXPO_PUBLIC_EDITION_URL` set to that address, or without it to print the fixture Edition
-- `pnpm edition:deliver [--at <time>]` — publish every Paper's Edition that is due (spec 005); a local folder unless the Supabase storage variables are set (README, "Switching delivery on")
+- `pnpm edition:deliver [--at <time>]` — publish every Paper's Edition that is due (spec 005); a local folder unless the Supabase storage variables are set (README, "Delivery")
 - `pnpm --filter @masthead/core bench` — edition build benchmark; `--check` fails at twice the target (CI runs it)
 - Backend packages run TypeScript directly on Node 24 and test with `node --test`; the app and packages/ui use Jest
 

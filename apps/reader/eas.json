@@ -12,12 +12,16 @@
       "distribution": "store",
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_DIAGNOSTICS": "1"
+        "EXPO_PUBLIC_DIAGNOSTICS": "1",
+        "EXPO_PUBLIC_EDITION_URL": "https://keidmryjlpelyxdnudyq.supabase.co/storage/v1/object/public/editions/papers/masthead-daily/latest.json"
       }
     },
     "production": {
       "distribution": "store",
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_EDITION_URL": "https://keidmryjlpelyxdnudyq.supabase.co/storage/v1/object/public/editions/papers/masthead-daily/latest.json"
+      }
     }
   },
   "submit": {
