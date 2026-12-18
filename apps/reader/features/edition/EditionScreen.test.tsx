@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import fixture from "@masthead/core/fixtures/EditionBundle.json";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -10,6 +11,7 @@ import type { EditionDependencies } from "./OpenEdition";
 import { notArrivedRetryMs } from "./useEdition";
 
 jest.mock("expo-web-browser", () => ({ openBrowserAsync: jest.fn(async () => ({ type: "dismiss" })) }));
+jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 
 /** An iPhone 18 Pro's screen and safe area, so the paper strip over the status bar has a height. */
 const phone = {
@@ -66,6 +68,12 @@ describe("EditionScreen", () => {
         name: "Coastal towns agree a shared plan to hold back winter storms. The Harbour Courier",
       }),
     ).toBeOnTheScreen();
+  });
+
+  it("opens the diagnostics screen on a long press of the masthead, in development builds", async () => {
+    await print(today);
+    await fireEvent(await screen.findByTestId("diagnostics-door"), "longPress");
+    expect(router.push).toHaveBeenCalledWith("/diagnostics");
   });
 
   it("opens a story's page in the in-app browser", async () => {

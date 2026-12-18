@@ -1,0 +1,14 @@
+appId: app.masthead.reader
+name: A long press on the masthead opens the diagnostics screen in development builds
+# Needs a development build. A simulator has no MetricKit readings, so the screen shows its empty state (spec 005).
+---
+- launchApp
+# A fresh simulator asks before the development client opens the app's link.
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: "The Masthead Daily"
+- longPressOn: "The Masthead Daily"
+- assertVisible: "Diagnostics"
+- assertVisible: "No readings yet\\."
+- assertVisible: "iOS delivers them about once a day, for the day before\\..*"
