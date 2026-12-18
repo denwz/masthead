@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, it } from "node:test";
+
+import { folderStorage } from "./FolderStorage.ts";
+
+describe("folder storage", () => {
+  let root: string;
+
+  beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), "masthead-storage-"));
+  });
+
+  afterEach(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  it("writes an object with its Cache-Control, and reads it back", async () => {
+    const storage = folderStorage(root);
+    assert.equal(await storage.get("papers/p/latest.json"), null);
+    assert.equal(await storage.cacheControl("papers/p/latest.json"), null);
+    assert.equal(
+      await storage.put("papers/p/latest.json", "{}\n", { cacheControl: "max-age=60", overwrite: true }),
+      "written",
+    );
+    assert.equal(await storage.get("papers/p/latest.json"), "{}\n");
+    assert.equal(await storage.cacheControl("papers/p/latest.json"), "max-age=60");
+  });
+
+  it("replaces an object only when asked to", async () => {
+    const storage = folderStorage(root);
+    const options = { cacheControl: "immutable", overwrite: false };
+    assert.equal(await storage.put("a.json", "first", options), "written");
+    assert.equal(await storage.put("a.json", "second", options), "exists");
+    assert.equal(await storage.get("a.json"), "first");
+    assert.equal(await storage.put("a.json", "third", { ...options, overwrite: true }), "written");
+    assert.equal(await storage.get("a.json"), "third");
+  });
+
+  it("passes on errors other than a missing or existing file", async () => {
+    const storage = folderStorage(root);
+    await writeFile(join(root, "papers"), "a file where a folder should be");
+    await assert.rejects(storage.put("papers/p/a.json", "{}", { cacheControl: "x", overwrite: false }));
+    await assert.rejects(storage.get("papers/p/a.json"));
+  });
+});
