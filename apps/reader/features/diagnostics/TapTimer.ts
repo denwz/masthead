@@ -15,8 +15,9 @@ const staleAfterMs = 2_000;
 
 let pressedAt: number | null = null;
 
+/** In the cache folder, which iOS leaves out of iCloud backups, so the timings never leave the phone. */
 function timingsFile(): File {
-  return new File(Paths.document, "tap-timings.json");
+  return new File(Paths.cache, "tap-timings.json");
 }
 
 function timingsIn(text: string): number[] {

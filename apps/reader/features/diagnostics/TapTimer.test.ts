@@ -5,7 +5,7 @@ import { finishTapTiming, readTapTimings, startTapTiming } from "./TapTimer";
 const mockFiles = new Map<string, string>();
 
 jest.mock("expo-file-system", () => ({
-  Paths: { document: "documents" },
+  Paths: { cache: "caches" },
   File: class {
     private readonly path: string;
     constructor(directory: string, name: string) {
