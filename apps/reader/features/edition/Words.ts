@@ -95,3 +95,8 @@ export function offlineLine(date: string, current: boolean): string {
     ? "You’re offline. Today’s paper is already here."
     : `You’re offline. This is the paper for ${shortDate(date)}.`;
 }
+
+/** The line above yesterday's Edition while today's is running late (spec 005, item 7). */
+export function lateLine(date: string): string {
+  return `Today’s paper is running late. This is the paper for ${shortDate(date)}.`;
+}

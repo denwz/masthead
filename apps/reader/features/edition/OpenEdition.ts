@@ -3,10 +3,16 @@ import { type EditionBundle, parseEditionBundle } from "@masthead/core";
 import type { FetchedEdition } from "./EditionSource";
 import type { SavedEditionStore } from "./SavedEdition";
 
+/**
+ * The line above an Edition, when it needs one: the reader is offline with today's paper or an older one,
+ * or online with an older one because today's is running late.
+ */
+export type EditionNotice = null | "offline" | "offlineOlder" | "late";
+
 /** What the Edition screen shows. A quiet day is a ready Edition with no stories. */
 export type EditionState =
   | { kind: "loading" }
-  | { kind: "ready"; bundle: EditionBundle; offline: null | "current" | "older" }
+  | { kind: "ready"; bundle: EditionBundle; notice: EditionNotice }
   /** Nothing saved, and the server's answer was not an Edition. */
   | { kind: "error" }
   /** Nothing saved, and no network. */
@@ -20,6 +26,8 @@ export type EditionDependencies = {
   log: (message: string, cause?: unknown) => void;
   /** An expected condition worth recording, such as being offline. */
   note: (message: string, cause?: unknown) => void;
+  /** Keeps one image in the device's disk cache for offline reading; false when it could not. */
+  prefetch: (url: string) => Promise<boolean>;
 };
 
 export type OpenedEdition = {
@@ -30,6 +38,11 @@ export type OpenedEdition = {
 
 function isCurrent(bundle: EditionBundle, now: number): boolean {
   return now < bundle.edition.nextDelivery;
+}
+
+/** The later build of the two, so a cache still serving an older Edition never replaces a newer one. */
+function newer(fetched: EditionBundle, saved: EditionBundle | null): EditionBundle {
+  return saved !== null && saved.edition.cutoff > fetched.edition.cutoff ? saved : fetched;
 }
 
 async function readSaved({ store, log }: EditionDependencies): Promise<EditionBundle | null> {
@@ -90,22 +103,30 @@ async function fetchBundle(
 /**
  * Opens the paper. A saved Edition that is still today's shows at once. Otherwise today's is fetched, and
  * saved for offline; if that fails, a saved Edition is shown instead of an error whenever there is one.
+ * An Edition past its next delivery, shown while online, is marked late: today's has not been published.
  */
 export async function openEdition(dependencies: EditionDependencies): Promise<OpenedEdition> {
+  const { now } = dependencies;
   const saved = await readSaved(dependencies);
-  if (saved !== null && isCurrent(saved, dependencies.now)) {
-    return { state: { kind: "ready", bundle: saved, offline: null }, refreshAfter: saved };
+  if (saved !== null && isCurrent(saved, now)) {
+    return { state: { kind: "ready", bundle: saved, notice: null }, refreshAfter: saved };
   }
   const fetched = await fetchBundle(dependencies);
   if (fetched.kind === "bundle") {
-    await save(dependencies, fetched.bundle);
-    return { state: { kind: "ready", bundle: fetched.bundle, offline: null }, refreshAfter: null };
+    const shown = newer(fetched.bundle, saved);
+    if (shown !== saved) {
+      await save(dependencies, shown);
+    }
+    return {
+      state: { kind: "ready", bundle: shown, notice: isCurrent(shown, now) ? null : "late" },
+      refreshAfter: null,
+    };
   }
   if (saved === null) {
     return { state: { kind: fetched.kind === "offline" ? "notArrived" : "error" }, refreshAfter: null };
   }
-  const offline = fetched.kind === "offline" ? "older" : null;
-  return { state: { kind: "ready", bundle: saved, offline }, refreshAfter: null };
+  const notice = fetched.kind === "offline" ? "offlineOlder" : "late";
+  return { state: { kind: "ready", bundle: saved, notice }, refreshAfter: null };
 }
 
 /**
@@ -116,10 +137,44 @@ export async function openEdition(dependencies: EditionDependencies): Promise<Op
 export async function refreshSaved(
   dependencies: EditionDependencies,
   shown: EditionBundle,
-): Promise<"online" | "offline"> {
+): Promise<{ network: "online" | "offline"; saved: EditionBundle | null }> {
   const fetched = await fetchBundle(dependencies);
-  if (fetched.kind === "bundle" && fetched.bundle.edition.cutoff !== shown.edition.cutoff) {
+  if (fetched.kind === "bundle" && fetched.bundle.edition.cutoff > shown.edition.cutoff) {
     await save(dependencies, fetched.bundle);
+    return { network: "online", saved: fetched.bundle };
   }
-  return fetched.kind === "offline" ? "offline" : "online";
+  return { network: fetched.kind === "offline" ? "offline" : "online", saved: null };
+}
+
+export type Download =
+  /** The saved Edition is today's; nothing was fetched. */
+  | { outcome: "current" }
+  /** A newer Edition was fetched and saved. */
+  | { outcome: "saved"; bundle: EditionBundle }
+  /** The server has nothing newer than the saved Edition: today's may be late. */
+  | { outcome: "unchanged" }
+  | { outcome: "offline" }
+  | { outcome: "failed" };
+
+/**
+ * The background download (spec 005, item 5): after the delivery time, fetches today's Edition and saves
+ * it for the next open, so the reader waits for nothing. It never changes what is on screen.
+ */
+export async function downloadEdition(dependencies: EditionDependencies): Promise<Download> {
+  const saved = await readSaved(dependencies);
+  if (saved !== null && isCurrent(saved, dependencies.now)) {
+    return { outcome: "current" };
+  }
+  const fetched = await fetchBundle(dependencies);
+  if (fetched.kind === "offline") {
+    return { outcome: "offline" };
+  }
+  if (fetched.kind === "unusable") {
+    return { outcome: "failed" };
+  }
+  if (newer(fetched.bundle, saved) === saved || saved?.edition.cutoff === fetched.bundle.edition.cutoff) {
+    return { outcome: "unchanged" };
+  }
+  await save(dependencies, fetched.bundle);
+  return { outcome: "saved", bundle: fetched.bundle };
 }

@@ -5,6 +5,7 @@ import {
   colophon,
   indexDetail,
   longDate,
+  lateLine,
   offlineLine,
   pageLine,
   quietSectionLine,
@@ -72,6 +73,10 @@ describe("the Edition's words", () => {
     expect(colophon({ ...end, storyCount: 1, sourceCount: 1, pageCount: 1 }).detail).toBe(
       "1 story from 1 of your sources, in 1 page.",
     );
+  });
+
+  it("names the paper shown while today's is late", () => {
+    expect(lateLine("2026-12-13")).toBe("Today’s paper is running late. This is the paper for Sunday, 13 December.");
   });
 
   it("tells an offline reader which paper they have", () => {

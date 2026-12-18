@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
 import { FontLoadError } from "../features/app-shell/FontLoadError";
+import { registerEditionDownload } from "../features/edition/BackgroundDownload";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -12,6 +13,10 @@ export default function RootLayout(): React.JSX.Element | null {
   const palette = usePalette();
   const fonts = useEditionFonts();
   const isSettled = fonts.ready || fonts.error !== null;
+
+  useEffect(() => {
+    registerEditionDownload();
+  }, []);
 
   useEffect(() => {
     if (fonts.error) {

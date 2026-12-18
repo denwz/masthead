@@ -37,6 +37,7 @@ function source(
     now: duringToday,
     log: () => undefined,
     note: () => undefined,
+    prefetch: async () => true,
   };
   return () => dependencies;
 }
@@ -114,6 +115,27 @@ describe("EditionScreen", () => {
     });
     await print(source({ kind: "offline", cause: new TypeError("Network request failed") }, yesterday));
     expect(await screen.findByText("You’re offline. This is the paper for Sunday, 13 December.")).toBeOnTheScreen();
+  });
+
+  it("says today's paper is late above yesterday's, and brings today's in when it is published", async () => {
+    jest.useFakeTimers();
+    const yesterday = {
+      ...fixture,
+      date: "2026-12-13",
+      edition: {
+        ...fixture.edition,
+        cutoff: fixture.edition.cutoff - 86_400_000,
+        nextDelivery: fixture.edition.cutoff,
+      },
+    };
+    const answers: FetchedEdition[] = [{ kind: "fetched", json: yesterday }];
+    await print(source(async () => answers.shift() ?? { kind: "fetched", json: fixture }));
+    expect(
+      await screen.findByText("Today’s paper is running late. This is the paper for Sunday, 13 December."),
+    ).toBeOnTheScreen();
+    await act(() => jest.advanceTimersByTimeAsync(notArrivedRetryMs));
+    await waitFor(() => expect(screen.queryByText(/running late/)).toBeNull());
+    expect(screen.getByText("Monday, 14 December 2026")).toBeOnTheScreen();
   });
 
   it("prints a quiet day as the masthead, a quiet line and the end", async () => {

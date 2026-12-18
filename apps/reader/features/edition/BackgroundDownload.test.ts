@@ -1,0 +1,95 @@
+import { describe, expect, it, jest } from "@jest/globals";
+import fixture from "@masthead/core/fixtures/EditionBundle.json";
+import * as BackgroundTask from "expo-background-task";
+import * as TaskManager from "expo-task-manager";
+
+import { editionDownloadTask, registerEditionDownload, runEditionDownload } from "./BackgroundDownload";
+import type { FetchedEdition } from "./EditionSource";
+import type { EditionDependencies } from "./OpenEdition";
+
+jest.mock("expo-background-task", () => ({
+  BackgroundTaskResult: { Success: 1, Failed: 2 },
+  registerTaskAsync: jest.fn(async () => undefined),
+}));
+jest.mock("expo-task-manager", () => ({
+  defineTask: jest.fn(),
+  isTaskRegisteredAsync: jest.fn(async () => false),
+}));
+
+function dependencies(fetched: FetchedEdition, overrides: Partial<EditionDependencies> = {}) {
+  const prefetched: string[] = [];
+  const written: string[] = [];
+  const deps: EditionDependencies = {
+    store: {
+      read: async () => null,
+      write: async (json) => {
+        written.push(json);
+      },
+    },
+    fetchEdition: async () => fetched,
+    now: Date.UTC(2026, 11, 14, 9, 0),
+    log: () => undefined,
+    note: () => undefined,
+    prefetch: async (url) => {
+      prefetched.push(url);
+      return true;
+    },
+    ...overrides,
+  };
+  return { deps, prefetched, written };
+}
+
+describe("the background download", () => {
+  it("is defined as a task when the module loads", () => {
+    expect(TaskManager.defineTask).toHaveBeenCalledWith(editionDownloadTask, expect.any(Function));
+  });
+
+  it("saves today's Edition and keeps its images", async () => {
+    const { deps, prefetched, written } = dependencies({ kind: "fetched", json: fixture });
+    expect(await runEditionDownload(deps)).toBe(BackgroundTask.BackgroundTaskResult.Success);
+    expect(written).toHaveLength(1);
+    expect(prefetched.length).toBeGreaterThan(0);
+  });
+
+  it("succeeds without saving when offline, and fails when the server does", async () => {
+    const offline = dependencies({ kind: "offline", cause: new TypeError("Network request failed") });
+    expect(await runEditionDownload(offline.deps)).toBe(BackgroundTask.BackgroundTaskResult.Success);
+    expect(offline.written).toHaveLength(0);
+    const failed = dependencies({ kind: "failed", reason: "answered 503" });
+    expect(await runEditionDownload(failed.deps)).toBe(BackgroundTask.BackgroundTaskResult.Failed);
+  });
+
+  it("logs and fails when something throws", async () => {
+    const logged: string[] = [];
+    const { deps } = dependencies(
+      { kind: "fetched", json: fixture },
+      {
+        fetchEdition: async () => {
+          throw new Error("boom");
+        },
+        log: (message) => logged.push(message),
+      },
+    );
+    expect(await runEditionDownload(deps)).toBe(BackgroundTask.BackgroundTaskResult.Failed);
+    expect(logged).toEqual(["The background download of today's Edition failed"]);
+  });
+
+  it("registers with iOS once, and logs a refusal", async () => {
+    await registerEditionDownload();
+    expect(BackgroundTask.registerTaskAsync).toHaveBeenCalledWith(editionDownloadTask, { minimumInterval: 15 });
+
+    jest.mocked(TaskManager.isTaskRegisteredAsync).mockResolvedValueOnce(true);
+    jest.mocked(BackgroundTask.registerTaskAsync).mockClear();
+    await registerEditionDownload();
+    expect(BackgroundTask.registerTaskAsync).not.toHaveBeenCalled();
+
+    const error = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    jest.mocked(TaskManager.isTaskRegisteredAsync).mockRejectedValueOnce(new Error("background tasks are off"));
+    await registerEditionDownload();
+    expect(error).toHaveBeenCalledWith(
+      "The background download of today's Edition could not be registered",
+      expect.any(Error),
+    );
+    error.mockRestore();
+  });
+});
