@@ -1,6 +1,6 @@
 # 005 — Edition delivery
 
-Status: Ready
+Status: Building
 Milestone: M1
 Design: no new screen for readers, and no design round. A late paper adds one line above the Edition, drawn like spec 004's offline line (decision 5). The diagnostics screen is for TestFlight testers only and is built from `packages/ui` tokens (decision 6).
 

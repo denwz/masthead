@@ -6,6 +6,27 @@
       "runtimeExecutable": "bash",
       "runtimeArgs": ["-lc", "eval \"$(fnm env)\" && pnpm reader:web --port 8081"],
       "port": 8081
+    },
+    {
+      "name": "reader-metro",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-lc", "eval \"$(fnm env)\" && cd apps/reader && npx expo start --dev-client --port 8081"],
+      "port": 8081
+    },
+    {
+      "name": "reader-metro-served",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-lc",
+        "eval \"$(fnm env)\" && cd apps/reader && EXPO_PUBLIC_EDITION_URL=http://localhost:8090/papers/masthead-daily/latest.json npx expo start --dev-client --port 8081 --clear"
+      ],
+      "port": 8081
+    },
+    {
+      "name": "edition-serve",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-lc", "eval \"$(fnm env)\" && pnpm edition:serve"],
+      "port": 8090
     }
   ]
 }

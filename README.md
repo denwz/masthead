@@ -42,3 +42,14 @@ If `pod install` fails with `Unicode Normalization not appropriate for ASCII-8BI
    ```bash
    read -rs INGEST_DATABASE_URL && export INGEST_DATABASE_URL && pnpm feed-report
    ```
+
+## Switching delivery on (spec 005)
+`pnpm edition:deliver` publishes to a local folder (`services/edition/.editions`) until it has a bucket. The steps that need your accounts:
+
+1. In the Supabase project, create a **public** Storage bucket, for example `editions`.
+2. Add three repository secrets next to `INGEST_DATABASE_URL`: `SUPABASE_URL` (Project Settings → API), `EDITION_BUCKET` (the bucket's name) and `SUPABASE_SERVICE_ROLE_KEY` (the service role key, which can write to the bucket).
+3. Turn on the **Hourly ingest** and **Deliver Editions** workflows (Actions → the workflow → Enable), and start Deliver Editions once by hand to check it.
+4. Then, in a pull request: add the `*/15 * * * *` schedule to `.github/workflows/deliver.yml`, and set `EXPO_PUBLIC_EDITION_URL` in `apps/reader/eas.json` to `https://<project>.supabase.co/storage/v1/object/public/<bucket>/papers/masthead-daily/latest.json`.
+
+TestFlight also needs a paid Apple Developer Program membership and an Expo account: `eas build --profile testflight`, then `eas submit --profile testflight`.
+
