@@ -109,7 +109,7 @@ There is no reader-facing screen, so loading, empty, offline and Dynamic Type st
 - **Does anything here use engagement for selection?** No. Sources are chosen by a human against published criteria; there are no readers yet.
 - **Does it add a notification, badge or infinite surface?** No.
 - **Does it delay the first story?** No; it runs entirely server-side.
-- **Performance risk?** None for the app. For publishers: one request per host at least 10 seconds apart, conditional GET, and backoff. Respect the publisher (tenet 7): nothing is stored beyond what the licence mode allows, and nothing is rewritten.
+- **Performance risk?** None for the app. For publishers: one request per host at least 10 seconds apart, conditional GET, and backoff. Respect the publisher (tenet 8): nothing is stored beyond what the licence mode allows, and nothing is rewritten.
 - **Private by design?** No reader data exists in this spec.
 
 ## Needs from you before the measurement week

@@ -9,8 +9,9 @@ A calm, finite, daily newspaper the reader edits themselves. Mobile/tablet first
 4. Five seconds to the first story.
 5. Speed is a feature: < 100 ms response, no dropped frames.
 6. Typography is the interface.
-7. Respect the publisher: no rewriting articles, honour licences.
-8. Private by design: analytics never reach the edition builder.
+7. The best read: reader mode where allowed, no ads or clutter, within the licence.
+8. Respect the publisher: honour licences (a hard rule), credit and link the source, never rewrite.
+9. Private by design: analytics never reach the edition builder.
 
 ## Domain words
 Paper, Edition, Section, Source, Story, Article, Rule, Starter Paper, Clipping, Back Issues, Developing Story. Definitions: docs/02-product-spec.md §1. Use them in code and copy.
