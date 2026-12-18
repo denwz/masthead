@@ -88,3 +88,24 @@ export const fetchLog = pgTable(
     index("fetch_log_source_started_at").on(table.sourceId, table.startedAt),
   ],
 );
+
+/**
+ * A published Edition (spec 005): one per Paper and date, never changed once written. The times give the
+ * on-time rate; the bundle itself lives in storage at `path`.
+ */
+export const edition = pgTable(
+  "edition",
+  {
+    id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    paperId: text().notNull(),
+    date: text().notNull(),
+    cutoff: timestamp(withZone).notNull(),
+    builtAt: timestamp(withZone).notNull(),
+    publishedAt: timestamp(withZone).notNull(),
+    path: text().notNull(),
+  },
+  (table) => [
+    unique("edition_paper_date").on(table.paperId, table.date),
+    check("edition_date_format", sql`${table.date} ~ '^\\d{4}-\\d{2}-\\d{2}$'`),
+  ],
+);

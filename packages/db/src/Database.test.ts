@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
 import { openDatabase, type OpenDatabase } from "./Database.ts";
-import { article, fetchLog, source, type FetchOutcome, type LicenceMode } from "./Schema.ts";
+import { article, edition, fetchLog, source, type FetchOutcome, type LicenceMode } from "./Schema.ts";
 
 const exampleSource: typeof source.$inferInsert = {
   id: "example-news",
@@ -40,6 +40,7 @@ describe("database", () => {
     assert.deepEqual(await database.db.select().from(source), []);
     assert.deepEqual(await database.db.select().from(article), []);
     assert.deepEqual(await database.db.select().from(fetchLog), []);
+    assert.deepEqual(await database.db.select().from(edition), []);
   });
 
   it("starts a new source as active with no failures", async () => {
@@ -83,5 +84,24 @@ describe("database", () => {
         outcome: "maybe" as FetchOutcome,
       }),
     );
+  });
+
+  const exampleEdition: typeof edition.$inferInsert = {
+    paperId: "masthead-daily",
+    date: "2027-01-10",
+    cutoff: new Date("2027-01-10T05:30:00Z"),
+    builtAt: new Date("2027-01-10T05:30:02Z"),
+    publishedAt: new Date("2027-01-10T05:30:03Z"),
+    path: "papers/masthead-daily/editions/2027-01-10.json",
+  };
+
+  it("rejects a second Edition of one Paper on one date", async () => {
+    await database.db.insert(edition).values(exampleEdition);
+    await assert.rejects(database.db.insert(edition).values({ ...exampleEdition, path: "elsewhere.json" }));
+    await database.db.insert(edition).values({ ...exampleEdition, date: "2027-01-11" });
+  });
+
+  it("rejects an Edition date that is not YYYY-MM-DD", async () => {
+    await assert.rejects(database.db.insert(edition).values({ ...exampleEdition, date: "10 January 2027" }));
   });
 });
