@@ -15,6 +15,7 @@
     "feed-report": "pnpm --filter @masthead/ingest feed-report",
     "edition": "pnpm --filter @masthead/edition edition",
     "edition:serve": "pnpm --filter @masthead/edition edition:serve",
+    "edition:deliver": "pnpm --filter @masthead/edition edition:deliver",
     "format": "prettier --write ."
   },
   "devDependencies": {

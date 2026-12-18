@@ -1,0 +1,30 @@
+/** Where published Editions are kept and served from (spec 005, item 3). */
+export type EditionStorage = {
+  /** Names the store in logs, without secrets. */
+  description: string;
+  /**
+   * Writes an object. Without `overwrite`, an object already there is left as it is and "exists" comes
+   * back, so a printed Edition is never replaced.
+   */
+  put: (
+    path: string,
+    body: string,
+    options: { cacheControl: string; overwrite: boolean },
+  ) => Promise<"written" | "exists">;
+  /** The object's text, or null when there is none. */
+  get: (path: string) => Promise<string | null>;
+};
+
+/** A dated Edition never changes, so caches may keep it for a year. */
+export const datedCacheControl = "public, max-age=31536000, immutable";
+
+/** The newest Edition is replaced each day, so it is cached for a minute. */
+export const latestCacheControl = "public, max-age=60";
+
+export function datedPath(paperId: string, date: string): string {
+  return `papers/${paperId}/editions/${date}.json`;
+}
+
+export function latestPath(paperId: string): string {
+  return `papers/${paperId}/latest.json`;
+}

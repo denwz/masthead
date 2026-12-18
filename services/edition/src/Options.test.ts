@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { bundlePaths, parseEditionOptions } from "./Options.ts";
+import { configuredStorage, parseDeliverOptions, parseEditionOptions } from "./Options.ts";
 import { mastheadDaily } from "./Paper.ts";
 
 const now = Date.UTC(2026, 11, 14, 9, 0);
@@ -44,11 +44,46 @@ describe("parseEditionOptions", () => {
   });
 });
 
-describe("bundlePaths", () => {
-  it("keeps one file per Paper and date, and the latest", () => {
-    assert.deepEqual(bundlePaths("masthead-daily", "2026-12-14", "/editions"), {
-      dated: "/editions/masthead-daily-2026-12-14.json",
-      latest: "/editions/latest.json",
+describe("parseDeliverOptions", () => {
+  it("runs at now, or at the time --at names", () => {
+    assert.deepEqual(parseDeliverOptions([], 1_000), { ok: true, now: 1_000 });
+    assert.deepEqual(parseDeliverOptions(["--at", "2027-01-10T05:30:00Z"], 1_000), {
+      ok: true,
+      now: Date.UTC(2027, 0, 10, 5, 30),
+    });
+  });
+
+  it("refuses an --at that is not a time", () => {
+    const parsed = parseDeliverOptions(["--at", "dawn"], 0);
+    assert.equal(parsed.ok, false);
+    assert.match(parsed.ok ? "" : parsed.message, /"dawn" is not a time/);
+  });
+});
+
+describe("configuredStorage", () => {
+  const supabase = {
+    SUPABASE_URL: "https://abcd.supabase.co",
+    EDITION_BUCKET: "editions",
+    SUPABASE_SERVICE_ROLE_KEY: "service-key",
+  };
+
+  it("uses the local folder when no Supabase variable is set", () => {
+    const configured = configuredStorage({}, "/editions");
+    assert.ok(configured.ok);
+    assert.equal(configured.storage.description, "the folder /editions");
+  });
+
+  it("uses the bucket when every Supabase variable is set", () => {
+    const configured = configuredStorage(supabase, "/editions");
+    assert.ok(configured.ok);
+    assert.equal(configured.storage.description, "the Supabase bucket editions");
+  });
+
+  it("names the variables missing when only some are set", () => {
+    const configured = configuredStorage({ SUPABASE_URL: supabase.SUPABASE_URL }, "/editions");
+    assert.deepEqual(configured, {
+      ok: false,
+      message: "Supabase storage needs EDITION_BUCKET, SUPABASE_SERVICE_ROLE_KEY as well.",
     });
   });
 });

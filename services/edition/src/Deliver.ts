@@ -1,0 +1,124 @@
+import { type Edition, parseEditionBundle } from "@masthead/core";
+import { type Database, edition } from "@masthead/db";
+import { and, desc, eq, lt } from "drizzle-orm";
+
+import { buildEditionBundle } from "./BuildBundle.ts";
+import type { ProvisionalPaper } from "./Paper.ts";
+import { isDue, isLate, todayFor } from "./Schedule.ts";
+import { datedCacheControl, datedPath, type EditionStorage, latestCacheControl, latestPath } from "./Storage.ts";
+
+export type DeliveryDependencies = {
+  db: Database;
+  storage: EditionStorage;
+  papers: readonly ProvisionalPaper[];
+  clock: () => number;
+  /** A fault: something that should have worked did not. */
+  log: (message: string, cause?: unknown) => void;
+  /** What a run did, for its log. */
+  note: (message: string) => void;
+};
+
+export type DeliveryReport = {
+  published: { paperId: string; date: string; storyCount: number }[];
+  /** Papers whose build failed in this run; the next run tries again. */
+  failed: { paperId: string; date: string }[];
+  /** Papers whose delivery time has passed with no Edition for today. */
+  late: { paperId: string; date: string }[];
+};
+
+async function isPublished(db: Database, paperId: string, date: string): Promise<boolean> {
+  const rows = await db
+    .select({ id: edition.id })
+    .from(edition)
+    .where(and(eq(edition.paperId, paperId), eq(edition.date, date)));
+  return rows.length > 0;
+}
+
+/** The Paper's last published Edition before `date`, read back from storage. */
+async function previousEdition(
+  { db, storage, log }: DeliveryDependencies,
+  paperId: string,
+  date: string,
+): Promise<Edition | null> {
+  const [row] = await db
+    .select({ path: edition.path })
+    .from(edition)
+    .where(and(eq(edition.paperId, paperId), lt(edition.date, date)))
+    .orderBy(desc(edition.date))
+    .limit(1);
+  if (row === undefined) {
+    return null;
+  }
+  const text = await storage.get(row.path);
+  if (text === null) {
+    log(`The previous Edition of ${paperId} is missing from ${storage.description} at ${row.path}`);
+    return null;
+  }
+  const parsed = parseEditionBundle(JSON.parse(text));
+  if (!parsed.ok) {
+    log(`The previous Edition of ${paperId} at ${row.path} is unusable: ${parsed.reason}`);
+    return null;
+  }
+  return parsed.bundle.edition;
+}
+
+/**
+ * Builds and publishes today's Edition of one Paper. When an earlier run stored the dated Edition but
+ * stopped before recording it, the stored copy is the printed Edition and is published as it is.
+ */
+async function publish(dependencies: DeliveryDependencies, paper: ProvisionalPaper, date: string): Promise<number> {
+  const { db, storage, clock } = dependencies;
+  const cutoff = clock();
+  const bundle = await buildEditionBundle(db, paper, cutoff, await previousEdition(dependencies, paper.id, date));
+  const builtAt = clock();
+  const path = datedPath(paper.id, date);
+  let json = `${JSON.stringify(bundle)}\n`;
+  let printed = bundle;
+  if ((await storage.put(path, json, { cacheControl: datedCacheControl, overwrite: false })) === "exists") {
+    const stored = (await storage.get(path)) as string;
+    const parsed = parseEditionBundle(JSON.parse(stored));
+    if (!parsed.ok) {
+      throw new Error(`The Edition already stored at ${path} is unusable: ${parsed.reason}`);
+    }
+    json = stored;
+    printed = parsed.bundle;
+  }
+  await storage.put(latestPath(paper.id), json, { cacheControl: latestCacheControl, overwrite: true });
+  await db.insert(edition).values({
+    paperId: paper.id,
+    date,
+    cutoff: new Date(printed.edition.cutoff),
+    builtAt: new Date(builtAt),
+    publishedAt: new Date(clock()),
+    path,
+  });
+  return printed.edition.storyCount;
+}
+
+/**
+ * One delivery run (spec 005, item 1): publishes every Paper whose Edition is due today and not yet
+ * published, then says which Papers are late. Safe to run again: it builds only what is missing.
+ */
+export async function deliver(dependencies: DeliveryDependencies): Promise<DeliveryReport> {
+  const report: DeliveryReport = { published: [], failed: [], late: [] };
+  for (const paper of dependencies.papers) {
+    const now = dependencies.clock();
+    const date = todayFor(paper, now);
+    let published = await isPublished(dependencies.db, paper.id, date);
+    if (isDue(paper, now, published)) {
+      try {
+        const storyCount = await publish(dependencies, paper, date);
+        published = true;
+        report.published.push({ paperId: paper.id, date, storyCount });
+        dependencies.note(`Published ${paper.name} for ${date}: ${storyCount} stories.`);
+      } catch (cause) {
+        dependencies.log(`Building ${paper.name} for ${date} failed`, cause);
+        report.failed.push({ paperId: paper.id, date });
+      }
+    }
+    if (isLate(paper, dependencies.clock(), published)) {
+      report.late.push({ paperId: paper.id, date });
+    }
+  }
+  return report;
+}

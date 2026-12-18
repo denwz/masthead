@@ -8,7 +8,8 @@
     "lint": "eslint .",
     "test": "node --test \"src/**/*.test.ts\"",
     "edition": "node src/Cli.ts",
-    "edition:serve": "node src/Serve.ts"
+    "edition:serve": "node src/Serve.ts",
+    "edition:deliver": "node src/DeliverCli.ts"
   },
   "dependencies": {
     "@masthead/core": "workspace:*",
