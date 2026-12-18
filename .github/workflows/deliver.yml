@@ -1,0 +1,56 @@
+name: Deliver Editions
+
+# Builds and publishes each Paper's Edition before its delivery time (spec 005). A run builds only what
+# is due and missing, so it catches up after a late or skipped run, and fails when an Edition is late.
+# Started by hand until delivery is switched on; the switch-on adds the schedule:
+#   schedule:
+#     - cron: "*/15 * * * *"
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deliver
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deliver:
+    name: Build and publish due Editions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      INGEST_DATABASE_URL: ${{ secrets.INGEST_DATABASE_URL }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      EDITION_BUCKET: ${{ secrets.EDITION_BUCKET }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - name: Check the secrets
+        run: |
+          missing=""
+          for name in INGEST_DATABASE_URL SUPABASE_URL EDITION_BUCKET SUPABASE_SERVICE_ROLE_KEY; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing. The README section 'Switching delivery on' has the steps."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install the edition service only
+        run: pnpm install --frozen-lockfile --filter "@masthead/edition..."
+
+      - name: Migrate the database
+        run: pnpm --filter @masthead/db db:migrate
+
+      - name: Deliver
+        run: pnpm --filter @masthead/edition edition:deliver
