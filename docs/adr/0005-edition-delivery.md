@@ -20,5 +20,6 @@ Spec 005 delivers each Paper's Edition before its delivery time: built, stored, 
 ## Consequences
 - GitHub can start scheduled runs late or skip them under load (spec 002). The 60-minute lead and catching up absorb that, and the late alarm shows when they don't. If TestFlight shows late Editions, the worker alternative is the way out.
 - The service role key that uploads bundles is a repository secret, next to `INGEST_DATABASE_URL`. The bucket is public for reading, and the app sends no key and no identifier.
-- Until delivery is switched on, the workflow is started by hand and the app's builds have no CDN address. The README section "Switching delivery on" lists the steps.
-- Whether Supabase sends the dated objects' Cache-Control exactly as written is checked when delivery is switched on.
+- Delivery was switched on on 18 December 2026, in a project in Frankfurt (eu-central-1). The README section "Delivery" lists the steps to set it up again.
+- Supabase's CDN sends both objects' Cache-Control exactly as written; this was checked on the first delivery.
+- Every table has row level security on and no policies, so Supabase's public Data API cannot read or write them. The services connect as the tables' owner, which the policies do not bind.

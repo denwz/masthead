@@ -43,13 +43,15 @@ If `pod install` fails with `Unicode Normalization not appropriate for ASCII-8BI
    read -rs INGEST_DATABASE_URL && export INGEST_DATABASE_URL && pnpm feed-report
    ```
 
-## Switching delivery on (spec 005)
-`pnpm edition:deliver` publishes to a local folder (`services/edition/.editions`) until it has a bucket. The steps that need your accounts:
+## Delivery (spec 005)
+Delivery is on. **Deliver Editions** runs every 15 minutes and publishes to the public `editions` bucket of the `masthead` Supabase project (Frankfurt). **Hourly ingest** fills the same project's database. The TestFlight and production profiles in `apps/reader/eas.json` read `papers/masthead-daily/latest.json` from that bucket. Without the Supabase variables, `pnpm edition:deliver` publishes to a local folder (`services/edition/.editions`).
+
+To set it up again, for example in a new project:
 
 1. In the Supabase project, create a **public** Storage bucket, for example `editions`.
-2. Add three repository secrets next to `INGEST_DATABASE_URL`: `SUPABASE_URL` (Project Settings → API), `EDITION_BUCKET` (the bucket's name) and `SUPABASE_SERVICE_ROLE_KEY` (the service role key, which can write to the bucket).
-3. Turn on the **Hourly ingest** and **Deliver Editions** workflows (Actions → the workflow → Enable), and start Deliver Editions once by hand to check it.
-4. Then, in a pull request: add the `*/15 * * * *` schedule to `.github/workflows/deliver.yml`, and set `EXPO_PUBLIC_EDITION_URL` in `apps/reader/eas.json` to `https://<project>.supabase.co/storage/v1/object/public/<bucket>/papers/masthead-daily/latest.json`.
+2. Add the repository secrets: `INGEST_DATABASE_URL` (the **Session pooler** connection string, see "Measurement database"), `SUPABASE_URL` (Project Settings → API), `EDITION_BUCKET` (the bucket's name) and `SUPABASE_SERVICE_ROLE_KEY` (the service role key, which can write to the bucket).
+3. Turn on the **Hourly ingest** and **Deliver Editions** workflows (Actions → the workflow → Enable). Each run migrates the database first.
+4. Point `EXPO_PUBLIC_EDITION_URL` in `apps/reader/eas.json` at `https://<project>.supabase.co/storage/v1/object/public/<bucket>/papers/masthead-daily/latest.json`.
 
 TestFlight also needs a paid Apple Developer Program membership and an Expo account: `eas build --profile testflight`, then `eas submit --profile testflight`.
 
