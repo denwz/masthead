@@ -30,7 +30,7 @@ Use these words everywhere: in code, copy, tickets and prompts.
 
 ### J2. The daily read
 1. Open app → today's Edition front page (masthead, date, weather line optional, lead story, 3–5 secondary stories, section index).
-2. Read headline + standfirst on the page; tap opens the **Article view** (reader mode where licence allows, otherwise publisher page in an in-app browser with reader-friendly chrome).
+2. Read headline + standfirst on the page; tap opens the **Article view**: the story as the feed gave it (byline, time, full excerpt, image), with full text in our reader mode where the licence allows, and otherwise the publisher's page one tap away, in Safari Reader where Safari offers it (spec 006, ADR 0006).
 3. Swipe/scroll through sections. Progress shown discreetly like page numbers ("Page 4 of 12").
 4. **End of edition** page: "That's the paper for today." Shows what's next (tomorrow's delivery time, Weekend edition), and options: browse Back Issues, follow a Developing Story. No auto-continue.
 

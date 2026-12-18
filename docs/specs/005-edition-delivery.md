@@ -39,7 +39,7 @@ The spec also brings the TestFlight diagnostics screen. Two things wait on it:
 5. **Downloading in the background** (`apps/reader`): after the delivery time, the app downloads today's Edition in the background, saves it, and prefetches its images (item 6).
    - It uses a background task (`expo-background-task`, iOS BGTaskScheduler). iOS decides when the task runs, so the download is not guaranteed before the reader wakes. That is enough for M1 (decision 4).
    - Opening the app still fetches, as in spec 004. A background download only means the reader waits for nothing.
-   - The app has no account and sends no identifier. It asks for the Paper's `latest.json` and nothing else (tenet 8).
+   - The app has no account and sends no identifier. It asks for the Paper's `latest.json` and nothing else (tenet 9).
 6. **Images for offline.** When an Edition is saved, its images are prefetched into the device's disk cache with `expo-image`.
    - The prefetch never competes with scrolling: it starts after the first frame, a few images at a time.
    - Offline, a prefetched image shows. An image that failed to prefetch shows the paper-coloured well, as in spec 004.
@@ -48,7 +48,7 @@ The spec also brings the TestFlight diagnostics screen. Two things wait on it:
 8. **The TestFlight diagnostics screen** (ADR 0002, condition 1):
    - **The module.** A small Expo module in Swift subscribes to MetricKit and keeps the most recent payloads on the phone.
    - **What it shows:** the scroll hitch time ratio (`MXAnimationMetric`), launch times (`MXAppLaunchMetric`) and hang time (`MXAppResponsivenessMetric`). Each comes with the dates it covers, the app version and the device model.
-   - **Readings stay on the phone.** Testers send a screenshot. Nothing is uploaded (tenet 8).
+   - **Readings stay on the phone.** Testers send a screenshot. Nothing is uploaded (tenet 9).
    - **Which builds have it.** Only builds with the TestFlight profile include the screen. App Store builds leave it out, like the development-only type specimen. Testers open it with a long press on the masthead (decision 6).
    - **Tap-to-article times** join the screen with the Article view spec, which brings that timer (ADR 0002, condition 2).
 9. **TestFlight builds.**

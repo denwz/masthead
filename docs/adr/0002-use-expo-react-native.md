@@ -28,7 +28,7 @@ Full results: docs/spikes/000-results.md. Measured on an iPhone 18 Pro, Release 
 Conditions:
 1. **Older iPhones are measured through TestFlight.** We have no older iPhone, and simulator timings do not count: the simulator runs on the Mac's processor, so it flatters every number. Instead:
    - M1's internal TestFlight includes at least two testers whose iPhones are at least 3 years old (iPhone 13, SE 3rd gen or similar).
-   - TestFlight builds carry a diagnostics screen that shows tap-to-article times (the spike's timer, restored from commit edbb13d) and MetricKit's scroll hitch rate, launch time and hangs, read through a small Expo module. Readings stay on the phone; testers send a screenshot. Nothing is uploaded (tenet 8), and App Store builds leave the screen out.
+   - TestFlight builds carry a diagnostics screen that shows tap-to-article times (the spike's timer, restored from commit edbb13d) and MetricKit's scroll hitch rate, launch time and hangs, read through a small Expo module. Readings stay on the phone; testers send a screenshot. Nothing is uploaded (tenet 9), and App Store builds leave the screen out.
    - TestFlight needs a paid Apple Developer Program membership. The free team used for the spike cannot upload builds.
    - Until those readings arrive, the decision rests on the iPhone 18 Pro results, which are a best case.
 2. **Tap-to-article is a tracked budget.** The article-view spec must include rendering on press-in, a light first frame (text first, image after) and a measured result from an older iPhone through the TestFlight diagnostics.
