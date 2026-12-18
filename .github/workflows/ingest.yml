@@ -1,7 +1,7 @@
 name: Hourly ingest
 
-# The spec 002 measurement week: one polite pass over the seed sources every hour.
-# PR B removes the schedule once the week is over.
+# One polite pass over the seed sources every hour: first for the spec 002 measurement week, then for
+# every Edition build after it (spec 005, item 2).
 on:
   schedule:
     - cron: "7 * * * *"
