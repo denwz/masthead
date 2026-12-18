@@ -5,7 +5,9 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
 import { FontLoadError } from "../features/app-shell/FontLoadError";
+import { diagnosticsEnabled } from "../features/diagnostics/Diagnostics";
 import { registerEditionDownload } from "../features/edition/BackgroundDownload";
+import { startCollecting } from "../modules/masthead-metrics";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -16,6 +18,9 @@ export default function RootLayout(): React.JSX.Element | null {
 
   useEffect(() => {
     registerEditionDownload();
+    if (diagnosticsEnabled) {
+      startCollecting();
+    }
   }, []);
 
   useEffect(() => {

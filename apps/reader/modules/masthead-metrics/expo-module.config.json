@@ -1,7 +1,6 @@
 {
   "platforms": ["apple"],
   "apple": {
-    "modules": ["MastheadMetricsModule"],
-    "appDelegateSubscribers": ["MastheadMetricsAppDelegateSubscriber"]
+    "modules": ["MastheadMetricsModule"]
   }
 }
