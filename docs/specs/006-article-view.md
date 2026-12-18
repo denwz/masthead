@@ -1,6 +1,6 @@
 # 006 — Article view
 
-Status: Ready
+Status: Building
 Milestone: M1
 Design: signed off on 18 Dec 2026 (decision 4): direction B, picture-led, in docs/design/006-article/. Screenshots of every state, in light and dark, at default and largest text, drawn on the iPhone 18 Pro simulator from the real Edition of 18 Dec.
 
