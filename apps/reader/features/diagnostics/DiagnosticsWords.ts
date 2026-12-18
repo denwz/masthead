@@ -1,10 +1,26 @@
 import { shortDate } from "../edition/Words";
 import type { Reading } from "./Readings";
+import type { TimingSummary } from "./TapTimings";
 
 export const title = "Diagnostics";
 
 export const intro =
-  "This iPhone’s own measurements, from Apple’s MetricKit. Send the team a screenshot. Nothing here leaves the phone.";
+  "This iPhone’s own measurements: how fast stories open, and Apple’s MetricKit readings. Send the team a screenshot. Nothing here leaves the phone.";
+
+export const tapTimings = {
+  title: "Opening a story",
+  none: "No stories opened yet. Open a few from the Edition and look again.",
+  failed: "The timings for opening a story could not be read.",
+};
+
+/** The tap-to-article timings, labelled like the MetricKit readings (spec 006, item 7). */
+export function tapMeasurements(summary: TimingSummary): Measurement[] {
+  return [
+    { label: "Stories opened", value: String(summary.count) },
+    { label: "Tap to story, median", value: `${Math.round(summary.medianMs)} ms` },
+    { label: "Tap to story, 90th percentile", value: `${Math.round(summary.p90Ms)} ms` },
+  ];
+}
 
 export const noReadings = {
   title: "No readings yet.",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 
-import { covers, madeOn, measurements } from "./DiagnosticsWords";
+import { covers, madeOn, measurements, tapMeasurements } from "./DiagnosticsWords";
 import type { Reading } from "./Readings";
 
 const empty: Reading = {
@@ -46,5 +46,15 @@ describe("the diagnostics screen's words", () => {
     expect(madeOn(empty)).toBe("");
     expect(madeOn({ ...empty, appVersion: "0.1.0", device: "iPhone14,5" })).toBe("Version 0.1.0, on iPhone14,5.");
     expect(madeOn({ ...empty, os: "iPhone OS 26.2" })).toBe("With iPhone OS 26.2.");
+  });
+});
+
+describe("the tap-to-article words", () => {
+  it("labels the count, and rounds the times to whole milliseconds", () => {
+    expect(tapMeasurements({ count: 20, medianMs: 91.6, p90Ms: 118.2 })).toEqual([
+      { label: "Stories opened", value: "20" },
+      { label: "Tap to story, median", value: "92 ms" },
+      { label: "Tap to story, 90th percentile", value: "118 ms" },
+    ]);
   });
 });

@@ -28,6 +28,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useReduceMotion } from "../app-shell/useReduceMotion";
 import { diagnosticsEnabled } from "../diagnostics/Diagnostics";
+import { startTapTiming } from "../diagnostics/TapTimer";
 import { rememberEdition } from "./CurrentEdition";
 import type { EditionDependencies, EditionNotice } from "./OpenEdition";
 import { useEdition } from "./useEdition";
@@ -59,7 +60,8 @@ function storyHref(story: PrintedStory): Href {
 }
 
 /** Starts drawing the story's Article view as the finger lands, so the tap only has to show it (spec 006, item 4). */
-function prepareStory(story: PrintedStory): void {
+function prepareStory(story: PrintedStory, touchedAt: number): void {
+  startTapTiming(touchedAt);
   router.prefetch(storyHref(story));
 }
 
@@ -85,7 +87,7 @@ function Story({
   const common = {
     headline: story.headline,
     source: story.source,
-    onPressIn: () => prepareStory(story),
+    onPressIn: (touchedAt: number) => prepareStory(story, touchedAt),
     wrapLink: (pressable: ReactElement) => (
       <Link href={storyHref(story)} asChild>
         {pressable}

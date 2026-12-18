@@ -15,6 +15,7 @@ import { ArticleScreen } from "./ArticleScreen";
 jest.mock("expo-web-browser", () => ({ openBrowserAsync: jest.fn(async () => ({ type: "dismiss" })) }));
 jest.mock("expo-router", () => ({
   router: { back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn() },
+  useFocusEffect: jest.fn(),
   Link: { AppleZoomTarget: ({ children }: { children: React.ReactNode }) => children },
 }));
 jest.mock("@react-native-community/netinfo", () => ({

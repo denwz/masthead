@@ -2,12 +2,13 @@ import { articleStandfirst, type EditionBundle, type EditionItem, findEditionIte
 import { Article, BackToPaper, PaperScreen, space, StateMessage, usePalette } from "@masthead/ui";
 import NetInfo from "@react-native-community/netinfo";
 import { Image } from "expo-image";
-import { Link, router } from "expo-router";
+import { Link, router, useFocusEffect } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AccessibilityInfo, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { finishTapTiming } from "../diagnostics/TapTimer";
 import { savedEdition, shownEdition } from "../edition/CurrentEdition";
 import { fullStoryLabel, notInPaper, offlineNotice, pageFailedNotice, published } from "./ArticleWords";
 
@@ -151,6 +152,7 @@ export function ArticleScreen({
 }): React.JSX.Element {
   const insets = useSafeAreaInsets();
   const story = useStory(storyKey, shown);
+  useFocusEffect(useCallback(() => finishTapTiming(), []));
   return (
     <PaperScreen>
       <ScrollView

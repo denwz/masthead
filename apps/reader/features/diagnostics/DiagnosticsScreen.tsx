@@ -3,8 +3,21 @@ import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 
 import { readPayloads } from "../../modules/masthead-metrics";
-import { covers, intro, madeOn, measurements, noReadings, readingsFailed, title } from "./DiagnosticsWords";
+import {
+  covers,
+  intro,
+  madeOn,
+  type Measurement,
+  measurements,
+  noReadings,
+  readingsFailed,
+  tapMeasurements,
+  tapTimings,
+  title,
+} from "./DiagnosticsWords";
 import { type Reading, readingsOf } from "./Readings";
+import { readTapTimings } from "./TapTimer";
+import { type TimingSummary, timingSummary } from "./TapTimings";
 
 type ReadingsState = { kind: "loading" } | { kind: "ready"; readings: Reading[] } | { kind: "error" };
 
@@ -39,6 +52,73 @@ function useReadings(read: () => Promise<string[]>): { state: ReadingsState; ret
   };
 }
 
+function MeasurementLine({ measurement, context }: { measurement: Measurement; context: string }): React.JSX.Element {
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${measurement.label}: ${measurement.value}. ${context}.`}
+      style={styles.measurement}
+    >
+      <Type role="credit" tone="muted">
+        {measurement.label}
+      </Type>
+      <Type role="summary">{measurement.value}</Type>
+    </View>
+  );
+}
+
+type TimingsState = { kind: "loading" } | { kind: "ready"; summary: TimingSummary | null } | { kind: "error" };
+
+/** How fast stories opened on this phone, from the app's own timer (spec 006, item 7). */
+function TapTimingsBlock({ read }: { read: () => Promise<number[]> }): React.JSX.Element | null {
+  const [state, setState] = useState<TimingsState>({ kind: "loading" });
+  useEffect(() => {
+    let isCurrent = true;
+    read().then(
+      (timings) => {
+        if (isCurrent) {
+          setState({ kind: "ready", summary: timingSummary(timings) });
+        }
+      },
+      (cause: unknown) => {
+        console.error("The tap-to-article timings could not be read", cause);
+        if (isCurrent) {
+          setState({ kind: "error" });
+        }
+      },
+    );
+    return () => {
+      isCurrent = false;
+    };
+  }, [read]);
+  if (state.kind === "loading") {
+    return null;
+  }
+  return (
+    <View style={styles.reading}>
+      <Rule />
+      <Type role="sectionLabel" style={styles.days}>
+        {tapTimings.title}
+      </Type>
+      {state.kind === "error" ? (
+        <Type role="summary" style={styles.measurement}>
+          {tapTimings.failed}
+        </Type>
+      ) : null}
+      {state.kind === "ready" && state.summary === null ? (
+        <Type role="summary" style={styles.measurement}>
+          {tapTimings.none}
+        </Type>
+      ) : null}
+      {state.kind === "ready" && state.summary !== null
+        ? tapMeasurements(state.summary).map((measurement) => (
+            <MeasurementLine key={measurement.label} measurement={measurement} context={tapTimings.title} />
+          ))
+        : null}
+    </View>
+  );
+}
+
 function ReadingBlock({ reading }: { reading: Reading }): React.JSX.Element {
   const days = covers(reading);
   return (
@@ -48,17 +128,7 @@ function ReadingBlock({ reading }: { reading: Reading }): React.JSX.Element {
         {days}
       </Type>
       {measurements(reading).map((measurement) => (
-        <View
-          key={measurement.label}
-          accessible
-          accessibilityLabel={`${measurement.label}: ${measurement.value}. ${days}.`}
-          style={styles.measurement}
-        >
-          <Type role="credit" tone="muted">
-            {measurement.label}
-          </Type>
-          <Type role="summary">{measurement.value}</Type>
-        </View>
+        <MeasurementLine key={measurement.label} measurement={measurement} context={days} />
       ))}
       <Type role="credit" tone="muted">
         {madeOn(reading)}
@@ -70,9 +140,12 @@ function ReadingBlock({ reading }: { reading: Reading }): React.JSX.Element {
 /** The TestFlight diagnostics screen (spec 005, item 8): this phone's MetricKit readings, kept on the phone. */
 export function DiagnosticsScreen({
   read = readPayloads,
+  readTimings = readTapTimings,
 }: {
   /** Where the payloads come from; tests pass their own. */
   read?: () => Promise<string[]>;
+  /** Where the tap-to-article timings come from; tests pass their own. */
+  readTimings?: () => Promise<number[]>;
 }): React.JSX.Element {
   const { state, retry } = useReadings(read);
   return (
@@ -87,6 +160,7 @@ export function DiagnosticsScreen({
               {intro}
             </Type>
           )}
+          <TapTimingsBlock read={readTimings} />
           {state.kind === "error" ? (
             <StateMessage
               title={readingsFailed.title}
