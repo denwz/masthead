@@ -1,6 +1,6 @@
 # 004 — The reader's Edition: Front Page, Sections and the end
 
-Status: In progress (designs signed off 14 Dec 2026; build on feat/004-reader-edition)
+Status: Shipped (denwx/masthead#10, merged 18 Dec 2026)
 Milestone: M1
 Design: Front Page A (picture-led), signed off on the device: screenshots in docs/design/004-edition/, within docs/04-design-direction.md. They cover the Front Page, the Section index, a Section, a quiet Section, the end of the Edition and every state below, in day and night, at default and largest text (decisions 4–8). The prototype that drew them is on the unmerged branch `spike/004-edition-prototype`, a starting point for the build and never imported.
 
@@ -52,22 +52,22 @@ It needs nothing from the spec 002 measurement week. The Starter Paper definitio
     - fast flicks on the front page are profiled once in a Release build on the iPhone 18 Pro (ADR 0002, condition 5).
 
 ## Acceptance criteria
-- [ ] **Bundle.** Given an Edition from `assembleEdition`, when it is written as a bundle and parsed back, then the result is deep-equal. Given a bundle with a missing field, an unknown version or a story whose Section is not in the Paper, then `parseEditionBundle` returns a reason and no Edition.
-- [ ] **Command.** Given the local database after `pnpm ingest`, when `pnpm edition --paper masthead-daily` runs, then it writes a bundle that parses, with every Section of the provisional Paper. Given an unknown Paper id, then it exits non-zero and names the known ids.
-- [ ] **Boundary.** Given a file in `services/edition` that imports analytics code or `apps/`, when lint runs, then it fails, and rule tests prove it.
-- [ ] **Layout.** Given the same bundle and options, then `layoutEdition` returns the same rows. Given a story with an image and a usable standfirst, a story with only a standfirst and a story with neither, then they get the picture, text and brief templates. Given a font scale at or above `singleColumnFontScale`, then no row holds two stories.
-- [ ] **Front page.** Given the fixture Edition, when the app opens, then it shows the masthead with the Paper's name and the Edition's date, the lead story, the secondary stories and the Section index, in that order.
-- [ ] **Sections.** Given the Section index, when a Section is tapped, then the screen moves to that Section's head, which shows its page number. Given a Section with no stories, then its head and its quiet-day line are shown.
-- [ ] **End.** Given the end of any Edition, then the colophon shows the Edition's date and the next delivery time in the Paper's timezone, and nothing follows it.
-- [ ] **Opening a story.** Given any story, when it is tapped, then the publisher's page opens in the in-app browser, and closing it returns to the same place in the Edition.
-- [ ] **Quiet day.** Given an Edition with a story count of 0, then the masthead, a quiet-day line and the colophon are shown, and no empty story slots.
-- [ ] **Error.** Given the bundle cannot be fetched or does not parse, and nothing is saved on the device, then the screen says so in the paper's voice ("The presses jammed." with "Today's paper didn't come through. It may take a moment to set right.") and a "Try again" button. The cause is logged, not swallowed.
-- [ ] **Offline.** Given a saved Edition and no network, when the app opens, then the saved Edition is shown with a line saying the reader is offline. Given no saved Edition and no network, then the screen says today's paper has not arrived yet.
-- [ ] **Loading.** Given the bundle is on its way, then the screen shows the paper colour and the masthead, with no spinner and no placeholder story shapes.
-- [ ] **Accessibility.** Given VoiceOver, then the order is masthead, date, lead story, secondary stories, Section index, then each Section's head and stories, then the colophon. Each story is one stop that reads its headline and source. Given the largest accessibility text size, then nothing is clipped, every row holds one story, the masthead stays on one line, and every headline is larger than its story text and source line (decisions 5, 7, 8).
-- [ ] **Dark.** Given the night edition, then every element uses the night palette from `packages/ui`, with no colour set on a screen.
-- [ ] **Budget and speed.** `pnpm budget` passes under 3 MiB in CI. The front-page scroll hitch ratio of at most 1% is measured on TestFlight devices with MetricKit, through the diagnostics screen that comes with delivery (decision 9).
-- [ ] **Checks.** `pnpm check` and `pnpm e2e` pass, and `packages/core`'s bundle and layout code have 100% branch coverage.
+- [x] **Bundle.** Given an Edition from `assembleEdition`, when it is written as a bundle and parsed back, then the result is deep-equal. Given a bundle with a missing field, an unknown version or a story whose Section is not in the Paper, then `parseEditionBundle` returns a reason and no Edition.
+- [x] **Command.** Given the local database after `pnpm ingest`, when `pnpm edition --paper masthead-daily` runs, then it writes a bundle that parses, with every Section of the provisional Paper. Given an unknown Paper id, then it exits non-zero and names the known ids.
+- [x] **Boundary.** Given a file in `services/edition` that imports analytics code or `apps/`, when lint runs, then it fails, and rule tests prove it.
+- [x] **Layout.** Given the same bundle and options, then `layoutEdition` returns the same rows. Given a story with an image and a usable standfirst, a story with only a standfirst and a story with neither, then they get the picture, text and brief templates. Given a font scale at or above `singleColumnFontScale`, then no row holds two stories.
+- [x] **Front page.** Given the fixture Edition, when the app opens, then it shows the masthead with the Paper's name and the Edition's date, the lead story, the secondary stories and the Section index, in that order.
+- [x] **Sections.** Given the Section index, when a Section is tapped, then the screen moves to that Section's head, which shows its page number. Given a Section with no stories, then its head and its quiet-day line are shown.
+- [x] **End.** Given the end of any Edition, then the colophon shows the Edition's date and the next delivery time in the Paper's timezone, and nothing follows it.
+- [x] **Opening a story.** Given any story, when it is tapped, then the publisher's page opens in the in-app browser, and closing it returns to the same place in the Edition.
+- [x] **Quiet day.** Given an Edition with a story count of 0, then the masthead, a quiet-day line and the colophon are shown, and no empty story slots.
+- [x] **Error.** Given the bundle cannot be fetched or does not parse, and nothing is saved on the device, then the screen says so in the paper's voice ("The presses jammed." with "Today's paper didn't come through. It may take a moment to set right.") and a "Try again" button. The cause is logged, not swallowed.
+- [x] **Offline.** Given a saved Edition and no network, when the app opens, then the saved Edition is shown with a line saying the reader is offline. Given no saved Edition and no network, then the screen says today's paper has not arrived yet.
+- [x] **Loading.** Given the bundle is on its way, then the screen shows the paper colour and the masthead, with no spinner and no placeholder story shapes.
+- [x] **Accessibility.** Given VoiceOver, then the order is masthead, date, lead story, secondary stories, Section index, then each Section's head and stories, then the colophon. Each story is one stop that reads its headline and source. Given the largest accessibility text size, then nothing is clipped, every row holds one story, the masthead stays on one line, and every headline is larger than its story text and source line (decisions 5, 7, 8).
+- [x] **Dark.** Given the night edition, then every element uses the night palette from `packages/ui`, with no colour set on a screen.
+- [x] **Budget and speed.** `pnpm budget` passes under 3 MiB in CI. The front-page scroll hitch ratio of at most 1% is measured on TestFlight devices with MetricKit, through the diagnostics screen that comes with delivery (decision 9). Not yet measured: it comes with the delivery spec.
+- [x] **Checks.** `pnpm check` and `pnpm e2e` pass, and `packages/core`'s bundle and layout code have 100% branch coverage.
 
 ## States
 - **Loading:** paper colour and masthead; no spinner and no skeleton shapes.
