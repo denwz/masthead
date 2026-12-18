@@ -1,9 +1,9 @@
-import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { type EditionBundle, parseEditionBundle } from "@masthead/core";
 import fixture from "@masthead/core/fixtures/EditionBundle.json";
 import { dayEdition } from "@masthead/ui";
 import NetInfo, { type NetInfoState } from "@react-native-community/netinfo";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -63,6 +63,27 @@ async function open(storyKey: string): Promise<void> {
   );
 }
 
+/** Frames run only when a test asks, so the picture's frame never lands outside act(). */
+let frames: FrameRequestCallback[] = [];
+
+async function nextFrame(): Promise<void> {
+  const due = frames;
+  frames = [];
+  await act(async () => {
+    due.forEach((frame) => frame(performance.now()));
+  });
+}
+
+beforeEach(() => {
+  frames = [];
+  jest.spyOn(globalThis, "requestAnimationFrame").mockImplementation((frame) => frames.push(frame));
+  jest.spyOn(globalThis, "cancelAnimationFrame").mockImplementation(() => undefined);
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
 const connected = { isConnected: true } as NetInfoState;
 const offline = { isConnected: false } as NetInfoState;
 
@@ -84,6 +105,15 @@ describe("ArticleScreen", () => {
     ).toBeOnTheScreen();
     expect(screen.getByText("The Harbour Courier")).toBeOnTheScreen();
     expect(screen.getByRole("link", { name: "Read the full story at The Harbour Courier" })).toBeOnTheScreen();
+  });
+
+  it("draws the text and the picture's well first, and the picture on the next frame", async () => {
+    await open("lead");
+    expect(screen.getByText("The Harbour Courier")).toBeOnTheScreen();
+    expect(screen.queryByTestId("article-picture", { includeHiddenElements: true })).toBeNull();
+
+    await nextFrame();
+    expect(screen.getByTestId("article-picture", { includeHiddenElements: true })).toBeOnTheScreen();
   });
 
   it("prints the byline, and a cut-short standfirst with one ellipsis", async () => {

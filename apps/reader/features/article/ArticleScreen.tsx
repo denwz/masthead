@@ -130,6 +130,7 @@ function Story({ bundle, item }: { bundle: EditionBundle; item: EditionItem }): 
                     transition={0}
                     accessible={false}
                     onError={() => setPictureFailed(true)}
+                    testID="article-picture"
                   />
                 ) : null
         }

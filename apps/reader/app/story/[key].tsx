@@ -4,5 +4,6 @@ import { ArticleScreen } from "../../features/article/ArticleScreen";
 
 export default function StoryRoute(): React.JSX.Element {
   const { key } = useLocalSearchParams<{ key: string }>();
-  return <ArticleScreen storyKey={key} />;
+  // The router reuses a prefetched story route for the next story it opens, with new params; a new key starts afresh.
+  return <ArticleScreen key={key} storyKey={key} />;
 }
