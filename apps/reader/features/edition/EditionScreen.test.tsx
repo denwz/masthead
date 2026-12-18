@@ -11,7 +11,7 @@ import { notArrivedRetryMs } from "./useEdition";
 
 jest.mock("expo-router", () => {
   const { cloneElement } = jest.requireActual<typeof import("react")>("react");
-  const router = { push: jest.fn(), prefetch: jest.fn() };
+  const router = { push: jest.fn() };
   const Link = ({
     href,
     children,
@@ -86,16 +86,10 @@ describe("EditionScreen", () => {
     expect(router.push).toHaveBeenCalledWith("/diagnostics");
   });
 
-  it("prepares a story's Article view as the finger lands, and opens it on the tap", async () => {
+  it("opens a story's Article view on the tap", async () => {
     await print(today);
-    const lead = screen.getByRole("link", { name: /^Coastal towns agree a shared plan/ });
-    const href = { pathname: "/story/[key]", params: { key: "lead" } } as const;
-
-    await fireEvent(lead, "pressIn", { nativeEvent: { timestamp: 0 } });
-    expect(router.prefetch).toHaveBeenCalledWith(href);
-
-    await fireEvent.press(lead);
-    expect(router.push).toHaveBeenCalledWith(href);
+    await fireEvent.press(screen.getByRole("link", { name: /^Coastal towns agree a shared plan/ }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: "/story/[key]", params: { key: "lead" } });
   });
 
   it("shows only the masthead while the paper is on its way", async () => {

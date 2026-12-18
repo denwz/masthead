@@ -59,12 +59,6 @@ function storyHref(story: PrintedStory): Href {
   return { pathname: "/story/[key]", params: { key: story.key } };
 }
 
-/** Starts drawing the story's Article view as the finger lands, so the tap only has to show it (spec 006, item 4). */
-function prepareStory(story: PrintedStory, touchedAt: number): void {
-  startTapTiming(touchedAt);
-  router.prefetch(storyHref(story));
-}
-
 function Picture({ uri }: { uri: string }): React.JSX.Element {
   return <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />;
 }
@@ -87,7 +81,7 @@ function Story({
   const common = {
     headline: story.headline,
     source: story.source,
-    onPressIn: (touchedAt: number) => prepareStory(story, touchedAt),
+    onPressIn: startTapTiming,
     wrapLink: (pressable: ReactElement) => (
       <Link href={storyHref(story)} asChild>
         {pressable}
