@@ -1,3 +1,5 @@
+export { Article, type ArticleAction, type ArticleProps } from "./components/article/Article";
+export { BackToPaper, type BackToPaperProps } from "./components/article/BackToPaper";
 export { Brief, type BriefProps } from "./components/edition/Brief";
 export { Colophon, type ColophonProps } from "./components/edition/Colophon";
 export { ImageWell, type ImageWellProps } from "./components/edition/ImageWell";
@@ -9,7 +11,7 @@ export { QuietLine, type QuietLineProps } from "./components/edition/QuietLine";
 export { SectionHead, type SectionHeadProps } from "./components/edition/SectionHead";
 export { SectionIndex, type SectionIndexEntry, type SectionIndexProps } from "./components/edition/SectionIndex";
 export { StateMessage, type StateMessageAction, type StateMessageProps } from "./components/edition/StateMessage";
-export { StoryLink, type StoryLinkProps } from "./components/edition/StoryLink";
+export { StoryLink, type StoryLinkProps, type StoryOpening } from "./components/edition/StoryLink";
 export { StoryRow, type StoryRowProps } from "./components/edition/StoryRow";
 export { TextStory, type TextStoryProps } from "./components/edition/TextStory";
 export { Rule, type RuleProps, type RuleWeight } from "./components/Rule";

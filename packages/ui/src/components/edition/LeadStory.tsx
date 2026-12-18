@@ -4,23 +4,32 @@ import { StyleSheet } from "react-native";
 import { space } from "../../tokens/Layout";
 import { Type } from "../Type";
 import { ImageWell } from "./ImageWell";
-import { StoryLink } from "./StoryLink";
+import { StoryLink, type StoryOpening, zoomSource } from "./StoryLink";
 
-export type LeadStoryProps = {
+export type LeadStoryProps = StoryOpening & {
   headline: string;
   standfirst?: string;
   source: string;
   renderImage?: () => ReactNode;
-  onPress: () => void;
 };
 
-export function LeadStory({ headline, standfirst, source, renderImage, onPress }: LeadStoryProps): React.JSX.Element {
+export function LeadStory({
+  headline,
+  standfirst,
+  source,
+  renderImage,
+  wrapZoomSource,
+  ...opening
+}: LeadStoryProps): React.JSX.Element {
   return (
-    <StoryLink headline={headline} source={source} onPress={onPress}>
-      {renderImage ? <ImageWell>{renderImage()}</ImageWell> : null}
-      <Type role="headlineLead" style={renderImage ? styles.afterImage : undefined}>
-        {headline}
-      </Type>
+    <StoryLink headline={headline} source={source} {...opening}>
+      {renderImage ? zoomSource(<ImageWell>{renderImage()}</ImageWell>, wrapZoomSource) : null}
+      {zoomSource(
+        <Type role="headlineLead" style={renderImage ? styles.afterImage : undefined}>
+          {headline}
+        </Type>,
+        renderImage ? undefined : wrapZoomSource,
+      )}
       {standfirst ? <Type role="standfirst">{standfirst}</Type> : null}
       <Type role="credit" tone="muted">
         {source}

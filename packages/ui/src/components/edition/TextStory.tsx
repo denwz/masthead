@@ -1,17 +1,22 @@
 import { Type } from "../Type";
-import { StoryLink } from "./StoryLink";
+import { StoryLink, type StoryOpening, zoomSource } from "./StoryLink";
 
-export type TextStoryProps = {
+export type TextStoryProps = StoryOpening & {
   headline: string;
   standfirst: string;
   source: string;
-  onPress: () => void;
 };
 
-export function TextStory({ headline, standfirst, source, onPress }: TextStoryProps): React.JSX.Element {
+export function TextStory({
+  headline,
+  standfirst,
+  source,
+  wrapZoomSource,
+  ...opening
+}: TextStoryProps): React.JSX.Element {
   return (
-    <StoryLink headline={headline} source={source} onPress={onPress}>
-      <Type role="headline">{headline}</Type>
+    <StoryLink headline={headline} source={source} {...opening}>
+      {zoomSource(<Type role="headline">{headline}</Type>, wrapZoomSource)}
       <Type role="summary">{standfirst}</Type>
       <Type role="credit" tone="muted">
         {source}

@@ -2,14 +2,13 @@ import type { ReactNode } from "react";
 
 import { Type } from "../Type";
 import { ImageWell } from "./ImageWell";
-import { StoryLink } from "./StoryLink";
+import { StoryLink, type StoryOpening, zoomSource } from "./StoryLink";
 
-export type PictureStoryProps = {
+export type PictureStoryProps = StoryOpening & {
   headline: string;
   standfirst: string;
   source: string;
   renderImage: () => ReactNode;
-  onPress: () => void;
 };
 
 export function PictureStory({
@@ -17,11 +16,12 @@ export function PictureStory({
   standfirst,
   source,
   renderImage,
-  onPress,
+  wrapZoomSource,
+  ...opening
 }: PictureStoryProps): React.JSX.Element {
   return (
-    <StoryLink headline={headline} source={source} onPress={onPress}>
-      <ImageWell>{renderImage()}</ImageWell>
+    <StoryLink headline={headline} source={source} {...opening}>
+      {zoomSource(<ImageWell>{renderImage()}</ImageWell>, wrapZoomSource)}
       <Type role="headline">{headline}</Type>
       <Type role="summary">{standfirst}</Type>
       <Type role="credit" tone="muted">

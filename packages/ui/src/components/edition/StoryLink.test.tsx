@@ -1,5 +1,6 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen, within } from "@testing-library/react-native";
+import { View } from "react-native";
 
 import { Type } from "../Type";
 import { StoryLink } from "./StoryLink";
@@ -25,5 +26,29 @@ describe("StoryLink", () => {
     );
     await fireEvent.press(screen.getByRole("link"));
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes the touch's time on press-in, so the app can prepare the story", async () => {
+    const onPressIn = jest.fn();
+    await render(
+      <StoryLink headline="Ferries return" source="Northgate Review" onPressIn={onPressIn}>
+        <Type role="headline">Ferries return</Type>
+      </StoryLink>,
+    );
+    await fireEvent(screen.getByRole("link"), "pressIn", { nativeEvent: { timestamp: 1234.5 } });
+    expect(onPressIn).toHaveBeenCalledWith(1234.5);
+  });
+
+  it("lets the app wrap the story in its own link", async () => {
+    await render(
+      <StoryLink
+        headline="Ferries return"
+        source="Northgate Review"
+        wrapLink={(pressable) => <View testID="router-link">{pressable}</View>}
+      >
+        <Type role="headline">Ferries return</Type>
+      </StoryLink>,
+    );
+    expect(within(screen.getByTestId("router-link")).getByRole("link")).toBeOnTheScreen();
   });
 });

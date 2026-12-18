@@ -34,6 +34,15 @@ describe("StateMessage", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps a long label inside its button, centred, at large text sizes", async () => {
+    await render(
+      <StateMessage title={title} body={body} action={{ label: "Back to The Masthead Daily", onPress: jest.fn() }} />,
+    );
+
+    expect(StyleSheet.flatten(screen.getByRole("button").props.style).paddingVertical).toBeGreaterThan(0);
+    expect(StyleSheet.flatten(screen.getByText("Back to The Masthead Daily").props.style).textAlign).toBe("center");
+  });
+
   it("uses the night accent and paper in the night edition", async () => {
     printNightEdition();
     await render(<StateMessage title={title} body={body} action={{ label: "Try again", onPress: jest.fn() }} />);
