@@ -17,6 +17,11 @@ function oneOf(values: readonly string[]): ReturnType<typeof sql.raw> {
 
 const withZone = { withTimezone: true, mode: "date" } as const;
 
+/*
+ * Every table turns on row level security and has no policies. The services connect as the tables' owner, which
+ * the policies do not bind, while Supabase's public Data API, reached with the anon key, can read and write nothing.
+ */
+
 export const source = pgTable(
   "source",
   {
@@ -38,7 +43,7 @@ export const source = pgTable(
     check("source_licence_mode", sql`${table.licenceMode} in ${oneOf(licenceModes)}`),
     check("source_status", sql`${table.status} in ${oneOf(sourceStatuses)}`),
   ],
-);
+).enableRLS();
 
 export const article = pgTable(
   "article",
@@ -66,7 +71,7 @@ export const article = pgTable(
     unique("article_source_canonical_url").on(table.sourceId, table.canonicalUrl),
     index("article_first_seen_at").on(table.firstSeenAt),
   ],
-);
+).enableRLS();
 
 export const fetchLog = pgTable(
   "fetch_log",
@@ -87,7 +92,7 @@ export const fetchLog = pgTable(
     check("fetch_log_outcome", sql`${table.outcome} in ${oneOf(fetchOutcomes)}`),
     index("fetch_log_source_started_at").on(table.sourceId, table.startedAt),
   ],
-);
+).enableRLS();
 
 /**
  * A published Edition (spec 005): one per Paper and date, never changed once written. The times give the
@@ -108,4 +113,4 @@ export const edition = pgTable(
     unique("edition_paper_date").on(table.paperId, table.date),
     check("edition_date_format", sql`${table.date} ~ '^\\d{4}-\\d{2}-\\d{2}$'`),
   ],
-);
+).enableRLS();
