@@ -20,12 +20,14 @@ import {
 } from "@masthead/ui";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { Image } from "expo-image";
+import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
-import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { diagnosticsEnabled } from "../diagnostics/Diagnostics";
 import type { EditionDependencies, EditionNotice } from "./OpenEdition";
 import { useEdition } from "./useEdition";
 import {
@@ -87,6 +89,21 @@ function Column({ children }: { children: ReactNode }): React.JSX.Element {
   return <View style={styles.column}>{children}</View>;
 }
 
+/**
+ * In development and TestFlight builds, a long press on the masthead opens the diagnostics screen
+ * (spec 005, decision 6). It changes nothing a reader sees or hears: VoiceOver still reads the masthead.
+ */
+function DiagnosticsDoor({ children }: { children: ReactNode }): React.JSX.Element {
+  if (!diagnosticsEnabled) {
+    return <>{children}</>;
+  }
+  return (
+    <Pressable accessible={false} onLongPress={() => router.push("/diagnostics")} testID="diagnostics-door">
+      {children}
+    </Pressable>
+  );
+}
+
 type RowContext = {
   notice: EditionNotice;
   columns: 1 | 2;
@@ -98,11 +115,13 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
     case "masthead":
       return (
         <Column>
-          <Masthead
-            paperName={row.paperName}
-            dateLine={longDate(row.date)}
-            pageLine={row.pageCount === null ? undefined : pageLine(1, row.pageCount)}
-          />
+          <DiagnosticsDoor>
+            <Masthead
+              paperName={row.paperName}
+              dateLine={longDate(row.date)}
+              pageLine={row.pageCount === null ? undefined : pageLine(1, row.pageCount)}
+            />
+          </DiagnosticsDoor>
           {context.notice === null ? null : (
             <Type role="credit" tone="muted" style={styles.notice}>
               {context.notice === "late" ? lateLine(row.date) : offlineLine(row.date, context.notice === "offline")}

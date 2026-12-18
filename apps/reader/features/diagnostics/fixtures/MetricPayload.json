@@ -1,0 +1,36 @@
+{
+  "appVersion": "0.1.0",
+  "timeStampBegin": "2026-12-17 00:00:00 +0000",
+  "timeStampEnd": "2026-12-17 23:59:00 +0000",
+  "metaData": {
+    "appBuildVersion": "12",
+    "osVersion": "iPhone OS 26.2 (23C55)",
+    "deviceType": "iPhone14,5",
+    "regionFormat": "GB",
+    "platformArchitecture": "arm64e"
+  },
+  "animationMetrics": { "scrollHitchTimeRatio": "4.2 ms per s" },
+  "applicationLaunchMetrics": {
+    "histogrammedTimeToFirstDrawKey": {
+      "histogramNumBuckets": 3,
+      "histogramValue": {
+        "0": { "bucketCount": 3, "bucketStart": "300 ms", "bucketEnd": "310 ms" },
+        "1": { "bucketCount": 5, "bucketStart": "410 ms", "bucketEnd": "420 ms" },
+        "2": { "bucketCount": 1, "bucketStart": "1 s", "bucketEnd": "1.01 s" }
+      }
+    },
+    "histogrammedResumeTime": {
+      "histogramNumBuckets": 1,
+      "histogramValue": { "0": { "bucketCount": 4, "bucketStart": "60 ms", "bucketEnd": "70 ms" } }
+    }
+  },
+  "applicationResponsivenessMetrics": {
+    "histogrammedAppHangTime": {
+      "histogramNumBuckets": 2,
+      "histogramValue": {
+        "0": { "bucketCount": 1, "bucketStart": "250 ms", "bucketEnd": "260 ms" },
+        "1": { "bucketCount": 1, "bucketStart": "500 ms", "bucketEnd": "510 ms" }
+      }
+    }
+  }
+}
