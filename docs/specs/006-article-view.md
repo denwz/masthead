@@ -2,7 +2,7 @@
 
 Status: Ready
 Milestone: M1
-Design: a design round before the build (decision 4): hi-fi designs of the Article view for sign-off, in light and dark, at default and largest text, for a picture story, a brief and offline.
+Design: signed off on 18 Dec 2026 (decision 4): direction B, picture-led, in docs/design/006-article/. Screenshots of every state, in light and dark, at default and largest text, drawn on the iPhone 18 Pro simulator from the real Edition of 18 Dec.
 
 ## Why
 J2 says a tap on a story "opens the Article view (reader mode where licence allows, otherwise publisher page in an in-app browser with reader-friendly chrome)". Today, spec 004 sends every tap straight to the publisher's page in a Safari view. That is fast to build but leaves three gaps:
@@ -20,26 +20,26 @@ J2 says a tap on a story "opens the Article view (reader mode where licence allo
 - As a TestFlight tester, I want the diagnostics screen to show how fast stories open on my phone, so that the team knows whether older iPhones meet the budget.
 
 ## What to build
-1. **The Article view** is its own route, `app/story/[key].tsx`, so a native screen could replace it under ADR 0002 condition 3. It shows, in reading order:
-   - the source's name, then the headline;
-   - the byline, where the feed gave one, and the time, written like the Edition's dates ("Published 07:12", or "Published yesterday, 21:40" when the day differs);
-   - the image, where there is one, sized for the screen's width;
-   - the standfirst in full, in the `body` role. When the feed cut it short (`excerptTruncated`), it ends with an ellipsis;
-   - one primary action: "Read the full story at The Harbour Courier".
+1. **The Article view** is its own route, `app/story/[key].tsx`, so a native screen could replace it under ADR 0002 condition 3. Under the paper's name in small blackletter, which is the way back, it shows, in reading order (decision 5):
+   - the image, where there is one, edge to edge in a fixed 3:2 box. Where there is none, a hairline takes its place;
+   - the headline, in the `headlineLead` role;
+   - the source's name, the byline where the feed gave one, and the time, each on its own line. The time is written like the Edition's dates ("Published 07:12", or "Published yesterday, 21:40" when the day differs);
+   - the standfirst in full, in the `body` role. When the feed cut it short (`excerptTruncated`), it ends with one ellipsis: the feed's own mark ("[…]", "...", "Read more") is replaced by it, never doubled;
+   - one primary action, a full-width button in the accent colour: "Read the full story at The Harbour Courier".
 
-   A story with neither image nor standfirst (a brief) shows its source, headline, byline, time and the action.
+   A story with neither image nor standfirst (a brief) shows the hairline, headline, source, byline, time and the action.
 2. **The publisher's page** opens from that action in the in-app browser (`expo-web-browser`), in Safari Reader where Safari offers it (`readerMode`, decision 3), with the paper's colours for the controls and a "Close" button. Where Safari has no Reader for a page, the page opens as published. The reader can leave Reader with Safari's own control. Closing it returns to the Article view. On the web, the action is a link that opens the publisher's page in a new tab.
 3. **Back** returns to the same place in the Edition: the back button, the edge swipe, or VoiceOver's escape gesture.
 4. **Render on press-in.** When a finger lands on a story, the app prepares the Article view: it looks up the story and lays out its text. The press then only has to show the screen. A press that turns into a scroll drops the preparation and opens nothing.
-5. **A light first frame.** The first frame draws text and rules only. The image appears from the disk cache on the frame after, with no layout shift: its box is sized from the bundle's `imageWidth` and the screen's width.
+5. **A light first frame.** The first frame draws text and rules only. The image appears from the disk cache on the frame after, with no layout shift: its box has a fixed 3:2 aspect ratio and the screen's width, because most feeds give no image width and none gives a height (decision 6). The image fills the box, cropped to it.
 6. **The transition** is the native zoom (decision 2): the story's image, or its headline for a story without one, expands into the Article view, and shrinks back on the way out. With Reduce Motion on, it is a fade. Its frames count against the budget.
 7. **Tap-to-article timer.** In builds with diagnostics (spec 005, item 8), the app records the time from press-in to the Article view's first frame. It keeps the last 100 readings on the phone. The diagnostics screen adds them as one more reading: count, median and 90th percentile, in milliseconds. App Store builds record nothing.
 8. **Our own reader mode** with the full article text applies only to `feed_full_text` and `agreement` sources. None exist yet, so it is out of scope here.
 
 ## Acceptance criteria
-- [ ] **Opens from the Edition.** Given any story in the Edition, when it is tapped, then the Article view shows its source, headline, byline (where given), time, image (where given), standfirst (where given) and the "Read the full story at …" action, in that order.
-- [ ] **Brief.** Given a story with neither image nor standfirst, when it is tapped, then the Article view shows the source, headline, byline, time and action, with no empty image box or blank text.
-- [ ] **Cut-short excerpt.** Given a story whose standfirst the feed cut short, then the standfirst ends with an ellipsis.
+- [ ] **Opens from the Edition.** Given any story in the Edition, when it is tapped, then the Article view shows its image (where given), headline, source, byline (where given), time, standfirst (where given) and the "Read the full story at …" action, in that order.
+- [ ] **Brief.** Given a story with neither image nor standfirst, when it is tapped, then the Article view shows the headline, source, byline, time and action, with a hairline where the image would be, and no empty image box or blank text.
+- [ ] **Cut-short excerpt.** Given a story whose standfirst the feed cut short, then the standfirst ends with one ellipsis, including when the feed ended it with its own mark such as "[…]".
 - [ ] **Time.** Given a story published on the Edition's day, then the time reads "Published 07:12" in the Paper's time zone. Given one published the day before, then it reads "Published yesterday, 21:40". Tested in `packages/core` or a words file, including a story published across midnight in the Paper's time zone.
 - [ ] **Publisher's page.** Given the Article view, when the action is tapped, then the publisher's page opens in the in-app browser, in Safari Reader where Safari offers it, with a Close button in the paper's colours, and closing it returns to the Article view.
 - [ ] **Transition.** Given a picture story, when it is tapped, then its image zooms into the Article view, and back again on the way out. Given Reduce Motion, then the Article view fades in instead.
@@ -48,18 +48,18 @@ J2 says a tap on a story "opens the Article view (reader mode where licence allo
 - [ ] **First frame.** Given a story with an image, then the first frame of the Article view has the text laid out and no image, and the image appears without moving the text. Checked with a test on the component and on the simulator.
 - [ ] **Timer.** Given a diagnostics build, when stories have been opened, then the diagnostics screen shows the number of readings and their median and 90th percentile. Given an App Store build, then nothing is recorded. The timer's logic is tested with fake clocks.
 - [ ] **Budget.** Given a release build on an iPhone 18 Pro, then the median tap-to-article time over 20 taps is at most 100 ms. Given TestFlight testers with iPhones at least 3 years old, then their median is reported in the PR or a follow-up. Over 120 ms triggers ADR 0002 condition 3. The older-iPhone reading waits for TestFlight (spec 005, decision 8).
-- [ ] **Offline.** Given no network, when a story is tapped, then the Article view opens with its text and, where the image was prefetched, its image. When the action is tapped, then a line says the full story needs a connection, and nothing else happens.
-- [ ] **Missing story.** Given a link to `/story/<key>` for a story not in the saved Edition, then the screen says the story is not in today's paper and offers the way back to the Edition.
-- [ ] **Accessibility.** Given VoiceOver, then the order is source, headline (a header), byline, time, image (with the headline as its label), standfirst, action (a link that names the publisher). Given the largest accessibility text size, then nothing is clipped and the action stays reachable by scrolling.
+- [ ] **Offline.** Given no network, when a story is tapped, then the Article view opens with its text and, where the image was prefetched, its image. When the action is tapped, then a line under it says "The full story needs a connection. Try again when you’re online.", and nothing else happens.
+- [ ] **Missing story.** Given a link to `/story/<key>` for a story not in the saved Edition, then the screen says "Not in today’s paper" and "The story this link points to isn’t in today’s Edition.", with a "Back to The Masthead Daily" button that goes back, or opens the Edition when there is nothing to go back to.
+- [ ] **Accessibility.** Given VoiceOver, then the order is the way back ("Back to The Masthead Daily"), image (with the headline as its label), headline (a header), source, byline, time, standfirst, action (a link that names the publisher). Given the largest accessibility text size, then nothing is clipped, the action's label wraps inside the button, and the action stays reachable by scrolling.
 - [ ] **Dark and light.** Given the dark appearance, then the Article view uses the night palette. Screenshots in light and dark, at default and largest text.
 - [ ] **E2E.** A Maestro flow opens a story from the fixture Edition, checks the Article view and goes back to the same place.
 
 ## States
 - **Loading:** none. The Article view reads the saved Edition, which is already on the phone; only the image may arrive a frame later.
 - **Empty:** a brief has no image or standfirst, and the view shows no empty boxes. A story missing from the Edition has its own line.
-- **Error:** the image fails to load: no box, the text closes up. The publisher's page fails to open: a line in the paper's voice, and the reader stays on the Article view.
+- **Error:** the image fails to load: no box, the text closes up. The publisher's page fails to open: a line under the action, "The publisher’s page didn’t open. Try again in a moment.", and the reader stays on the Article view.
 - **Offline:** as in the criterion above.
-- **Largest Dynamic Type:** headline capped by its role's `maxScale`, body text follows Dynamic Type, nothing clipped.
+- **Largest Dynamic Type:** headline capped by its role's `maxScale`; the standfirst in `body` follows Dynamic Type with no cap (decision 7); nothing clipped. The shared `StateMessage` button, used by the missing-story screen and the Edition's states, gains vertical padding and centred text so a wrapped label stays inside it.
 - **Dark:** the night palette.
 - **VoiceOver order:** as in the criterion above.
 
@@ -86,4 +86,7 @@ None.
 1. **A tap opens our own Article view**, for every story, with the publisher's page one tap further. J2 in the product spec is updated to match. The tap-to-article budget measures a screen we control, and the view works offline.
 2. **The transition is the native zoom** from the story's image or headline, as in the spike and docs/04-design-direction.md. A fade with Reduce Motion.
 3. **The publisher's page opens in Safari Reader where Safari offers it.** This answer added tenet 7, "The best read", and narrowed "Respect the publisher" to its legal part (ADR 0006).
-4. **A design round comes first**: hi-fi designs of the Article view for sign-off, as spec 004 had, before the build.
+4. **A design round comes first**: hi-fi designs of the Article view for sign-off, as spec 004 had, before the build. Signed off on 18 Dec 2026: direction B, picture-led (docs/design/006-article/). Directions A (text first, a "Continued at …" jump line) and C (a front-page cutting with a boxed note) were drawn and not chosen.
+5. **Picture-led order.** The image comes first, then the headline and the source, byline and time. The zoom from the story's picture lands where the picture is, and the action is a solid button that cannot be read past, since every story's full text is on the publisher's page.
+6. **The image box is a fixed 3:2**, not sized from `imageWidth`: on 18 Dec, 13 of 26 stories had an image, and most gave no width and none a height.
+7. **The standfirst has no Dynamic Type cap.** At the largest accessibility size it runs a few words a line, as in Books and Safari Reader; the reader chose that size. Every other role keeps its cap.
