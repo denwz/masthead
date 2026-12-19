@@ -325,6 +325,22 @@ describe("deliver", () => {
     assert.match(logged.join("\n"), /The shelf in storage is unusable and is written afresh/);
   });
 
+  it("reads a latest Edition with reasons this build does not know, leaving them out and saying so", async () => {
+    await deliver(dependencies(buildTime));
+    const stored = JSON.parse((await storage.get(latest)) as string) as {
+      edition: { frontPage: { reasons: unknown[] }[] };
+    };
+    stored.edition.frontPage[0]?.reasons.push({ kind: "followed" });
+    await storage.put(latest, JSON.stringify(stored), { cacheControl: "x", overwrite: true });
+
+    await deliver(dependencies(buildTime + 5 * minute));
+
+    assert.match(
+      logged.join("\n"),
+      /Left out reasons this build does not read \(followed\) in papers\/harbour-gazette/,
+    );
+  });
+
   it("fails the shelf, after publishing every Paper, when it cannot be written", async () => {
     const noShelf: EditionStorage = {
       description: "a store that refuses the shelf",

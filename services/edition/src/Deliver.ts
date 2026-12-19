@@ -77,7 +77,15 @@ async function previousEdition(
     log(`The previous Edition of ${paperId} at ${row.path} is unusable: ${parsed.reason}`);
     return null;
   }
+  logUnknownReasons(log, parsed.unknownReasons, row.path);
   return parsed.bundle.edition;
+}
+
+/** A bundle written by a newer build can carry reasons this one does not read; they are left out (spec 008, item 6). */
+function logUnknownReasons(log: (line: string) => void, kinds: string[], path: string): void {
+  if (kinds.length > 0) {
+    log(`Left out reasons this build does not read (${kinds.join(", ")}) in ${path}`);
+  }
 }
 
 /**
@@ -129,6 +137,7 @@ async function latestEdition({ storage, log }: DeliveryDependencies, paperId: st
     log(`The latest Edition of ${paperId} is unusable for the shelf: ${parsed.reason}`);
     return null;
   }
+  logUnknownReasons(log, parsed.unknownReasons, latestPath(paperId));
   return parsed.bundle;
 }
 

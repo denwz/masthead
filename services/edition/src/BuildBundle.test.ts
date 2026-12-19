@@ -69,7 +69,7 @@ describe("buildEditionBundle", () => {
 
     const bundle = await buildEditionBundle(database.db, morningBrief, cutoff);
 
-    assert.deepEqual(parseEditionBundle(JSON.parse(JSON.stringify(bundle))), { ok: true, bundle });
+    assert.deepEqual(parseEditionBundle(JSON.parse(JSON.stringify(bundle))), { ok: true, bundle, unknownReasons: [] });
     assert.equal(bundle.date, "2026-12-14");
     assert.deepEqual(
       bundle.paper.sections.map((section) => section.name),
@@ -80,6 +80,33 @@ describe("buildEditionBundle", () => {
     assert.equal(bundle.edition.nextDelivery, Date.UTC(2026, 11, 15, 6, 30));
     const rows = layoutEdition(bundle, { columns: 2, fontScale: 1, singleColumnFontScale: 1.5 });
     assert.equal(rows.at(-1)?.kind, "end");
+  });
+
+  it("carries the Paper's rules as printed: each Section's budget and sources, every active source named", async () => {
+    await database.db
+      .insert(source)
+      .values([
+        catalogueSource("govuk-news", "The Harbour Courier", ["morning-brief"]),
+        catalogueSource("nasa", "Gridline", ["morning-brief"]),
+        { ...catalogueSource("conversation-uk", "Paused Post", ["morning-brief"]), status: "paused" },
+      ]);
+
+    const { rules } = (await buildEditionBundle(database.db, morningBrief, cutoff)).paper;
+
+    assert.deepEqual(
+      rules?.sections.map(({ sectionId, budget, sourceIds }) => [sectionId, budget, sourceIds]),
+      [
+        ["news", 6, ["govuk-news"]],
+        ["world", 6, []],
+        ["technology", 5, ["nasa"]],
+        ["sport", 5, []],
+        ["culture", 4, []],
+      ],
+    );
+    assert.deepEqual(rules?.sources, [
+      { sourceId: "govuk-news", name: "The Harbour Courier", trust: "normal" },
+      { sourceId: "nasa", name: "Gridline", trust: "normal" },
+    ]);
   });
 
   it("leaves out paused sources and articles outside the Edition's window", async () => {
