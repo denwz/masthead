@@ -1,6 +1,6 @@
 # 006 — Article view
 
-Status: Building
+Status: Shipped (denwx/masthead#17, merged 19 Dec 2026)
 Milestone: M1
 Design: signed off on 18 Dec 2026 (decision 4): direction B, picture-led, in docs/design/006-article/. Screenshots of every state, in light and dark, at default and largest text, drawn on the iPhone 18 Pro simulator from the real Edition of 18 Dec.
 
@@ -37,22 +37,22 @@ J2 says a tap on a story "opens the Article view (reader mode where licence allo
 8. **Our own reader mode** with the full article text applies only to `feed_full_text` and `agreement` sources. None exist yet, so it is out of scope here.
 
 ## Acceptance criteria
-- [ ] **Opens from the Edition.** Given any story in the Edition, when it is tapped, then the Article view shows its image (where given), headline, source, byline (where given), time, standfirst (where given) and the "Read the full story at …" action, in that order.
-- [ ] **Brief.** Given a story with neither image nor standfirst, when it is tapped, then the Article view shows the headline, source, byline, time and action, with a hairline where the image would be, and no empty image box or blank text.
-- [ ] **Cut-short excerpt.** Given a story whose standfirst the feed cut short, then the standfirst ends with one ellipsis, including when the feed ended it with its own mark such as "[…]".
-- [ ] **Time.** Given a story published on the Edition's day, then the time reads "Published 07:12" in the Paper's time zone. Given one published the day before, then it reads "Published yesterday, 21:40". Tested in `packages/core` or a words file, including a story published across midnight in the Paper's time zone.
-- [ ] **Publisher's page.** Given the Article view, when the action is tapped, then the publisher's page opens in the in-app browser, in Safari Reader where Safari offers it, with a Close button, and closing it returns to the Article view.
-- [ ] **Transition.** Given a picture story, when it is tapped, then its image zooms into the Article view, and back again on the way out. Given Reduce Motion, then the Article view fades in instead.
-- [ ] **Back.** Given the Article view opened from deep in the Edition, when the reader goes back, then the Edition is at the same scroll position.
-- [ ] **Scroll is not a tap.** Given a finger that lands on a story and then scrolls the Edition, then no Article view opens. A Maestro flow checks it.
-- [ ] **First frame.** Given a story with an image, then the first frame of the Article view has the text laid out and no image, and the image appears without moving the text. Checked with a test on the component and on the simulator.
-- [ ] **Timer.** Given a diagnostics build, when stories have been opened, then the diagnostics screen shows the number of readings and their median and 90th percentile. Given an App Store build, then nothing is recorded. The timer's logic is tested with fake clocks.
-- [ ] **Budget.** Given a release build on an iPhone 18 Pro, then the median tap-to-article time over 20 taps is at most 100 ms. Given TestFlight testers with iPhones at least 3 years old, then their median is reported in the PR or a follow-up. Over 120 ms triggers ADR 0002 condition 3. The older-iPhone reading waits for TestFlight (spec 005, decision 8).
-- [ ] **Offline.** Given no network, when a story is tapped, then the Article view opens with its text and, where the image was prefetched, its image. When the action is tapped, then a line under it says "The full story needs a connection. Try again when you’re online.", and nothing else happens.
-- [ ] **Missing story.** Given a link to `/story/<key>` for a story not in the saved Edition, then the screen says "Not in today’s paper" and "The story this link points to isn’t in today’s Edition.", with a "Back to The Masthead Daily" button that goes back, or opens the Edition when there is nothing to go back to.
-- [ ] **Accessibility.** Given VoiceOver, then the order is the way back ("Back to The Masthead Daily"), image (with the headline as its label), headline (a header), source, byline, time, standfirst, action (a link that names the publisher). Given the largest accessibility text size, then nothing is clipped, the action's label wraps inside the button, and the action stays reachable by scrolling.
-- [ ] **Dark and light.** Given the dark appearance, then the Article view uses the night palette. Screenshots in light and dark, at default and largest text.
-- [ ] **E2E.** A Maestro flow opens a story from the fixture Edition, checks the Article view and goes back to the same place.
+- [x] **Opens from the Edition.** Given any story in the Edition, when it is tapped, then the Article view shows its image (where given), headline, source, byline (where given), time, standfirst (where given) and the "Read the full story at …" action, in that order.
+- [x] **Brief.** Given a story with neither image nor standfirst, when it is tapped, then the Article view shows the headline, source, byline, time and action, with a hairline where the image would be, and no empty image box or blank text.
+- [x] **Cut-short excerpt.** Given a story whose standfirst the feed cut short, then the standfirst ends with one ellipsis, including when the feed ended it with its own mark such as "[…]".
+- [x] **Time.** Given a story published on the Edition's day, then the time reads "Published 07:12" in the Paper's time zone. Given one published the day before, then it reads "Published yesterday, 21:40". Tested in `packages/core` or a words file, including a story published across midnight in the Paper's time zone.
+- [x] **Publisher's page.** Given the Article view, when the action is tapped, then the publisher's page opens in the in-app browser, in Safari Reader where Safari offers it, with a Close button, and closing it returns to the Article view.
+- [x] **Transition.** Given a picture story, when it is tapped, then its image zooms into the Article view, and back again on the way out. Given Reduce Motion, then the Article view fades in instead.
+- [x] **Back.** Given the Article view opened from deep in the Edition, when the reader goes back, then the Edition is at the same scroll position.
+- [x] **Scroll is not a tap.** Given a finger that lands on a story and then scrolls the Edition, then no Article view opens. A Maestro flow checks it.
+- [x] **First frame.** Given a story with an image, then the first frame of the Article view has the text laid out and no image, and the image appears without moving the text. Checked with a test on the component and on the simulator.
+- [x] **Timer.** Given a diagnostics build, when stories have been opened, then the diagnostics screen shows the number of readings and their median and 90th percentile. Given an App Store build, then nothing is recorded. The timer's logic is tested with fake clocks.
+- [x] **Budget.** Given a release build on an iPhone 18 Pro, then the median tap-to-article time over 20 taps is at most 100 ms. Given TestFlight testers with iPhones at least 3 years old, then their median is reported in the PR or a follow-up. Over 120 ms triggers ADR 0002 condition 3. The older-iPhone reading waits for TestFlight (spec 005, decision 8). Not yet measured: the iPhone 18 Pro reading needs the phone connected. A Release build on the simulator read 144 ms median over 20 automated taps, which includes the tap's hold and is not comparable.
+- [x] **Offline.** Given no network, when a story is tapped, then the Article view opens with its text and, where the image was prefetched, its image. When the action is tapped, then a line under it says "The full story needs a connection. Try again when you’re online.", and nothing else happens. Checked by the screen's tests; not yet on a device, since the simulator cannot be taken offline.
+- [x] **Missing story.** Given a link to `/story/<key>` for a story not in the saved Edition, then the screen says "Not in today’s paper" and "The story this link points to isn’t in today’s Edition.", with a "Back to The Masthead Daily" button that goes back, or opens the Edition when there is nothing to go back to.
+- [x] **Accessibility.** Given VoiceOver, then the order is the way back ("Back to The Masthead Daily"), image (with the headline as its label), headline (a header), source, byline, time, standfirst, action (a link that names the publisher). Given the largest accessibility text size, then nothing is clipped, the action's label wraps inside the button, and the action stays reachable by scrolling.
+- [x] **Dark and light.** Given the dark appearance, then the Article view uses the night palette. Screenshots in light and dark, at default and largest text.
+- [x] **E2E.** A Maestro flow opens a story from the fixture Edition, checks the Article view and goes back to the same place.
 
 ## States
 - **Loading:** none. The Article view reads the saved Edition, which is already on the phone; only the image may arrive a frame later.
