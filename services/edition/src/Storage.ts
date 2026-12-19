@@ -25,6 +25,9 @@ export function datedPath(paperId: string, date: string): string {
   return `papers/${paperId}/editions/${date}.json`;
 }
 
+/** The shelf of Starter Papers the app opens on (spec 007, item 3). */
+export const shelfPath = "papers/shelf.json";
+
 export function latestPath(paperId: string): string {
   return `papers/${paperId}/latest.json`;
 }

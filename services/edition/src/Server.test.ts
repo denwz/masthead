@@ -11,7 +11,7 @@ import { createEditionServer } from "./Server.ts";
 import type { EditionStorage } from "./Storage.ts";
 
 async function listen(storage: EditionStorage): Promise<{ server: Server; base: string }> {
-  const server = createEditionServer(storage, "masthead-daily");
+  const server = createEditionServer(storage, "morning-brief");
   await new Promise<void>((resolve) => server.listen(0, "localhost", resolve));
   return { server, base: `http://localhost:${(server.address() as AddressInfo).port}` };
 }
@@ -40,18 +40,20 @@ describe("the development Edition server", () => {
   it("says how to build an Edition when there is none yet", async () => {
     const response = await fetch(`${base}/edition.json`);
     assert.equal(response.status, 404);
-    assert.match(await response.text(), /run pnpm edition --paper masthead-daily/);
+    assert.match(await response.text(), /pnpm edition --paper morning-brief/);
   });
 
-  it("serves a Paper's latest and dated Editions, uncached, and the default Paper's at /edition.json", async () => {
+  it("serves a Paper's latest and dated Editions and the shelf, uncached, and the default Paper's at /edition.json", async () => {
     const options = { cacheControl: "public, max-age=60", overwrite: true };
-    await storage.put("papers/masthead-daily/latest.json", '{"version":1}\n', options);
-    await storage.put("papers/masthead-daily/editions/2027-01-10.json", '{"version":2}\n', options);
+    await storage.put("papers/morning-brief/latest.json", '{"version":1}\n', options);
+    await storage.put("papers/morning-brief/editions/2027-01-10.json", '{"version":2}\n', options);
+    await storage.put("papers/shelf.json", '{"version":3}\n', options);
 
     for (const [path, version] of [
       ["/edition.json", 1],
-      ["/papers/masthead-daily/latest.json", 1],
-      ["/papers/masthead-daily/editions/2027-01-10.json", 2],
+      ["/papers/morning-brief/latest.json", 1],
+      ["/papers/morning-brief/editions/2027-01-10.json", 2],
+      ["/papers/shelf.json", 3],
     ] as const) {
       const response = await fetch(`${base}${path}`);
       assert.equal(response.status, 200);
@@ -63,7 +65,7 @@ describe("the development Edition server", () => {
   it("serves nothing else", async () => {
     assert.equal((await fetch(`${base}/`)).status, 404);
     assert.equal((await fetch(`${base}/papers/../secrets.json`)).status, 404);
-    assert.equal((await fetch(`${base}/papers/masthead-daily/latest.json.cache-control`)).status, 404);
+    assert.equal((await fetch(`${base}/papers/morning-brief/latest.json.cache-control`)).status, 404);
     assert.equal((await fetch(`${base}/edition.json`, { method: "POST" })).status, 404);
   });
 

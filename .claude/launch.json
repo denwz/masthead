@@ -18,7 +18,7 @@
       "runtimeExecutable": "bash",
       "runtimeArgs": [
         "-lc",
-        "eval \"$(fnm env)\" && cd apps/reader && EXPO_PUBLIC_EDITION_URL=http://localhost:8090/papers/masthead-daily/latest.json npx expo start --dev-client --port 8081 --clear"
+        "eval \"$(fnm env)\" && cd apps/reader && EXPO_PUBLIC_EDITIONS_URL=http://localhost:8090 npx expo start --dev-client --port 8081 --clear"
       ],
       "port": 8081
     },
@@ -33,7 +33,7 @@
       "runtimeExecutable": "bash",
       "runtimeArgs": [
         "-lc",
-        "eval \"$(fnm env)\" && cd apps/reader && EXPO_PUBLIC_EDITION_URL=https://keidmryjlpelyxdnudyq.supabase.co/storage/v1/object/public/editions/papers/masthead-daily/latest.json npx expo start --dev-client --port 8081 --clear"
+        "eval \"$(fnm env)\" && cd apps/reader && EXPO_PUBLIC_EDITIONS_URL=https://keidmryjlpelyxdnudyq.supabase.co/storage/v1/object/public/editions npx expo start --dev-client --port 8081 --clear"
       ],
       "port": 8081
     }

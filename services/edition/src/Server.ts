@@ -5,7 +5,7 @@ import { type EditionStorage, latestPath } from "./Storage.ts";
 /** Kept from spec 004, so a reader started with that address still gets the Paper's latest Edition. */
 export const editionPath = "/edition.json";
 
-const objectPath = /^\/(papers\/[a-z0-9-]+\/(?:latest|editions\/\d{4}-\d{2}-\d{2})\.json)$/;
+const objectPath = /^\/(papers\/(?:shelf|[a-z0-9-]+\/(?:latest|editions\/\d{4}-\d{2}-\d{2}))\.json)$/;
 
 function send(response: ServerResponse, status: number, text: string): void {
   response.writeHead(status, { "content-type": "text/plain; charset=utf-8" });
@@ -14,20 +14,24 @@ function send(response: ServerResponse, status: number, text: string): void {
 
 /**
  * Serves Editions from storage as the CDN will, at /papers/<paper>/latest.json and
- * /papers/<paper>/editions/<date>.json. Nothing is cached, so a new build shows at once in development.
+ * /papers/<paper>/editions/<date>.json, and the shelf at /papers/shelf.json. Nothing is cached, so a new build shows at once in development.
  */
 export function createEditionServer(storage: EditionStorage, defaultPaperId: string): Server {
   return createServer((request, response) => {
     const url = request.url ?? "";
     const path = url === editionPath ? latestPath(defaultPaperId) : objectPath.exec(url)?.[1];
     if (request.method !== "GET" || path === undefined) {
-      send(response, 404, `Only GET ${editionPath} and /papers/<paper>/… Editions are served.\n`);
+      send(response, 404, `Only GET ${editionPath}, /papers/shelf.json and /papers/<paper>/… Editions are served.\n`);
       return;
     }
     storage.get(path).then(
       (bundle) => {
         if (bundle === null) {
-          send(response, 404, `No Edition at ${path} yet: run pnpm edition --paper ${defaultPaperId}.\n`);
+          send(
+            response,
+            404,
+            `Nothing at ${path} yet: run pnpm edition:deliver, or pnpm edition --paper ${defaultPaperId}.\n`,
+          );
           return;
         }
         response.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });

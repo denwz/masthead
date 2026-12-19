@@ -4,20 +4,35 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
-import { parseEditionBundle } from "@masthead/core";
+import { parseEditionBundle, parseShelf, type StarterPaper, starterPapers } from "@masthead/core";
 import { article, edition, openDatabase, type OpenDatabase, source } from "@masthead/db";
 
 import { deliver, type DeliveryDependencies } from "./Deliver.ts";
 import { folderStorage, type FolderStorage } from "./FolderStorage.ts";
-import { mastheadDaily } from "./Paper.ts";
-import { datedPath, type EditionStorage, latestPath } from "./Storage.ts";
+import { datedPath, type EditionStorage, latestPath, shelfPath } from "./Storage.ts";
 
 const minute = 60 * 1000;
 const hour = 60 * minute;
 /** 05:30 in London on 10 January 2027, when today's Edition falls due. */
 const buildTime = Date.UTC(2027, 0, 10, 5, 30);
-const dated = datedPath("masthead-daily", "2027-01-10");
-const latest = latestPath("masthead-daily");
+/** A Paper fed by the one test source, so each test controls exactly what it prints. */
+const harbourGazette: StarterPaper = {
+  id: "harbour-gazette",
+  name: "The Harbour Gazette",
+  description: "News from the harbour.",
+  sections: [{ id: "news", name: "News", budget: 6, sourceIds: ["harbour"] }],
+  deliveryTime: "06:30",
+  timezone: "Europe/London",
+};
+/** A Paper whose one source never prints, so it is quiet every day. */
+const quietQuarterly: StarterPaper = {
+  ...harbourGazette,
+  id: "quiet-quarterly",
+  name: "The Quiet Quarterly",
+  sections: [{ id: "news", name: "News", budget: 6, sourceIds: ["nowhere"] }],
+};
+const dated = datedPath("harbour-gazette", "2027-01-10");
+const latest = latestPath("harbour-gazette");
 
 describe("deliver", () => {
   let database: OpenDatabase;
@@ -29,7 +44,7 @@ describe("deliver", () => {
     return {
       db: database.db,
       storage,
-      papers: [mastheadDaily],
+      papers: [harbourGazette],
       clock: () => now,
       log: (message) => logged.push(message),
       note: () => undefined,
@@ -76,14 +91,14 @@ describe("deliver", () => {
 
   it("builds nothing before the build time", async () => {
     const report = await deliver(dependencies(buildTime - minute));
-    assert.deepEqual(report, { published: [], failed: [], late: [], publishedLate: [] });
+    assert.deepEqual(report, { published: [], failed: [], late: [], publishedLate: [], shelf: "written" });
     assert.equal(await storage.get(latest), null);
   });
 
   it("publishes today's Edition at the build time, dated and as the latest, with their Cache-Control", async () => {
     const report = await deliver(dependencies(buildTime));
 
-    assert.deepEqual(report.published, [{ paperId: "masthead-daily", date: "2027-01-10", storyCount: 1 }]);
+    assert.deepEqual(report.published, [{ paperId: "harbour-gazette", date: "2027-01-10", storyCount: 1 }]);
     const parsed = parseEditionBundle(JSON.parse(await readLatest()));
     assert.equal(parsed.ok, true);
     assert.equal(await storage.get(dated), await readLatest());
@@ -94,7 +109,7 @@ describe("deliver", () => {
       { ...row, id: 0 },
       {
         id: 0,
-        paperId: "masthead-daily",
+        paperId: "harbour-gazette",
         date: "2027-01-10",
         cutoff: new Date(buildTime),
         builtAt: new Date(buildTime),
@@ -116,10 +131,10 @@ describe("deliver", () => {
     const report = await deliver(dependencies(buildTime + 82 * minute));
     assert.equal(report.published.length, 1);
     assert.deepEqual(report.late, []);
-    assert.deepEqual(report.publishedLate, [{ paperId: "masthead-daily", date: "2027-01-10", minutesLate: 22 }]);
+    assert.deepEqual(report.publishedLate, [{ paperId: "harbour-gazette", date: "2027-01-10", minutesLate: 22 }]);
 
     const next = await deliver(dependencies(buildTime + 97 * minute));
-    assert.deepEqual(next, { published: [], failed: [], late: [], publishedLate: [] });
+    assert.deepEqual(next, { published: [], failed: [], late: [], publishedLate: [], shelf: "unchanged" });
   });
 
   it("never rebuilds or overwrites a published Edition", async () => {
@@ -138,7 +153,7 @@ describe("deliver", () => {
 
     const report = await deliver(dependencies(buildTime + 20 * minute));
 
-    assert.deepEqual(report, { published: [], failed: [], late: [], publishedLate: [] });
+    assert.deepEqual(report, { published: [], failed: [], late: [], publishedLate: [], shelf: "unchanged" });
     assert.equal(await storage.get(dated), bytes);
     assert.equal(await readLatest(), bytes);
     assert.deepEqual(await database.db.select().from(edition), rows);
@@ -176,8 +191,8 @@ describe("deliver", () => {
   it("fails a build rather than publish an unusable stored Edition", async () => {
     await storage.put(dated, '{"version":99}', { cacheControl: "x", overwrite: false });
     const report = await deliver(dependencies(buildTime));
-    assert.deepEqual(report.failed, [{ paperId: "masthead-daily", date: "2027-01-10" }]);
-    assert.match(logged.join("\n"), /Building The Masthead Daily for 2027-01-10 failed/);
+    assert.deepEqual(report.failed, [{ paperId: "harbour-gazette", date: "2027-01-10" }]);
+    assert.match(logged.join("\n"), /Building The Harbour Gazette for 2027-01-10 failed/);
     assert.equal(await storage.get(latest), null);
   });
 
@@ -185,11 +200,11 @@ describe("deliver", () => {
     await deliver(dependencies(buildTime));
     await rm(join(root, dated));
     await deliver(dependencies(buildTime + 24 * hour));
-    assert.match(logged[0] ?? "", /previous Edition of masthead-daily is missing/);
+    assert.match(logged[0] ?? "", /previous Edition of harbour-gazette is missing/);
 
-    await storage.put(datedPath("masthead-daily", "2027-01-11"), "{}", { cacheControl: "x", overwrite: true });
+    await storage.put(datedPath("harbour-gazette", "2027-01-11"), "{}", { cacheControl: "x", overwrite: true });
     await deliver(dependencies(buildTime + 48 * hour));
-    assert.match(logged[1] ?? "", /previous Edition of masthead-daily at .* is unusable/);
+    assert.match(logged[1] ?? "", /previous Edition of harbour-gazette at .* is unusable/);
     assert.equal((await database.db.select().from(edition)).length, 3);
   });
 
@@ -203,10 +218,128 @@ describe("deliver", () => {
     };
 
     const before = await deliver(dependencies(buildTime, { storage: broken }));
-    assert.deepEqual(before.failed, [{ paperId: "masthead-daily", date: "2027-01-10" }]);
+    assert.deepEqual(before.failed, [{ paperId: "harbour-gazette", date: "2027-01-10" }]);
     assert.deepEqual(before.late, []);
 
     const after = await deliver(dependencies(buildTime + hour, { storage: broken }));
-    assert.deepEqual(after.late, [{ paperId: "masthead-daily", date: "2027-01-10" }]);
+    assert.deepEqual(after.late, [{ paperId: "harbour-gazette", date: "2027-01-10" }]);
+  });
+
+  async function readShelf() {
+    const parsed = parseShelf(JSON.parse((await storage.get(shelfPath)) as string));
+    assert.ok(parsed.ok);
+    return parsed.shelf;
+  }
+
+  it("publishes every Starter Paper, each with its own Sections", async () => {
+    const report = await deliver(dependencies(buildTime, { papers: starterPapers }));
+
+    assert.deepEqual(
+      report.published.map((entry) => entry.paperId),
+      starterPapers.map((paper) => paper.id),
+    );
+    for (const paper of starterPapers) {
+      const parsed = parseEditionBundle(JSON.parse((await storage.get(latestPath(paper.id))) as string));
+      assert.ok(parsed.ok, paper.id);
+      assert.deepEqual(
+        parsed.bundle.paper.sections.map((section) => section.name),
+        paper.sections.map((section) => section.name),
+      );
+    }
+  });
+
+  it("publishes the other Papers when one fails, and names the one that failed", async () => {
+    const failing: EditionStorage = {
+      description: "a store that refuses one Paper",
+      put: async (path, body, options) => {
+        if (path.includes("quiet-quarterly")) {
+          throw new Error("storage refused it");
+        }
+        return storage.put(path, body, options);
+      },
+      get: (path) => storage.get(path),
+    };
+    const report = await deliver(
+      dependencies(buildTime, { storage: failing, papers: [quietQuarterly, harbourGazette] }),
+    );
+
+    assert.deepEqual(report.failed, [{ paperId: "quiet-quarterly", date: "2027-01-10" }]);
+    assert.deepEqual(
+      report.published.map((entry) => entry.paperId),
+      ["harbour-gazette"],
+    );
+    assert.match(logged.join("\n"), /Building The Quiet Quarterly for 2027-01-10 failed/);
+  });
+
+  it("writes the shelf: every Paper in order, each lead the lead of its latest Edition", async () => {
+    const report = await deliver(dependencies(buildTime, { papers: [harbourGazette, quietQuarterly] }));
+
+    assert.equal(report.shelf, "written");
+    assert.equal(await storage.cacheControl(shelfPath), "public, max-age=60");
+    const shelf = await readShelf();
+    assert.deepEqual(
+      shelf.entries.map((entry) => [entry.paperId, entry.name]),
+      [
+        ["harbour-gazette", "The Harbour Gazette"],
+        ["quiet-quarterly", "The Quiet Quarterly"],
+      ],
+    );
+    const latestBundle = parseEditionBundle(JSON.parse(await readLatest()));
+    assert.ok(latestBundle.ok);
+    const lead = latestBundle.bundle.edition.frontPage[0]?.article;
+    assert.deepEqual(shelf.entries[0]?.frontPage, {
+      date: "2027-01-10",
+      lead: {
+        headline: lead?.title,
+        standfirst: lead?.standfirst,
+        source: "The Harbour Courier",
+        imageUrl: null,
+      },
+      next: [],
+    });
+    assert.equal(shelf.entries[1]?.frontPage, null);
+  });
+
+  it("keeps a quiet Paper's last front page, with its date, and leaves the shelf alone when nothing changed", async () => {
+    await deliver(dependencies(buildTime));
+    const before = await storage.get(shelfPath);
+
+    const report = await deliver(dependencies(buildTime + 24 * hour));
+
+    assert.equal(report.published[0]?.storyCount, 0);
+    assert.equal(report.shelf, "unchanged");
+    assert.equal(await storage.get(shelfPath), before);
+    assert.equal((await readShelf()).entries[0]?.frontPage?.date, "2027-01-10");
+  });
+
+  it("writes the shelf afresh over an unusable one, and leaves out an unusable latest Edition, saying so", async () => {
+    await deliver(dependencies(buildTime));
+    await storage.put(shelfPath, '{"version":0}', { cacheControl: "x", overwrite: true });
+    await storage.put(latest, '{"version":0}', { cacheControl: "x", overwrite: true });
+
+    const report = await deliver(dependencies(buildTime + 5 * minute));
+
+    assert.equal(report.shelf, "written");
+    assert.equal((await readShelf()).entries[0]?.frontPage, null);
+    assert.match(logged.join("\n"), /The latest Edition of harbour-gazette is unusable for the shelf/);
+    assert.match(logged.join("\n"), /The shelf in storage is unusable and is written afresh/);
+  });
+
+  it("fails the shelf, after publishing every Paper, when it cannot be written", async () => {
+    const noShelf: EditionStorage = {
+      description: "a store that refuses the shelf",
+      put: async (path, body, options) => {
+        if (path === shelfPath) {
+          throw new Error("storage refused the shelf");
+        }
+        return storage.put(path, body, options);
+      },
+      get: (path) => storage.get(path),
+    };
+    const report = await deliver(dependencies(buildTime, { storage: noShelf }));
+
+    assert.equal(report.published.length, 1);
+    assert.equal(report.shelf, "failed");
+    assert.match(logged.join("\n"), /Writing the shelf failed/);
   });
 });

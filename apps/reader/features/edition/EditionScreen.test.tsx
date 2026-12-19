@@ -4,8 +4,10 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import { router } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { findStarterPaper } from "@masthead/core";
+
 import { EditionScreen } from "./EditionScreen";
-import type { FetchedEdition } from "./EditionSource";
+import type { FetchedJson } from "./EditionSource";
 import type { EditionDependencies } from "./OpenEdition";
 import { notArrivedRetryMs } from "./useEdition";
 
@@ -29,10 +31,16 @@ const phone = {
   insets: { top: 62, left: 0, right: 0, bottom: 34 },
 };
 
+const morningBrief = findStarterPaper("morning-brief") ?? starterPaperMissing();
+
+function starterPaperMissing(): never {
+  throw new Error("The Morning Brief is not a Starter Paper");
+}
+
 async function print(dependencies: () => EditionDependencies): Promise<void> {
   await render(
     <SafeAreaProvider initialMetrics={phone}>
-      <EditionScreen dependencies={dependencies} />
+      <EditionScreen paper={morningBrief} dependencies={dependencies} />
     </SafeAreaProvider>,
   );
 }
@@ -40,7 +48,7 @@ async function print(dependencies: () => EditionDependencies): Promise<void> {
 const duringToday = Date.UTC(2026, 11, 14, 9, 0);
 
 function source(
-  fetched: FetchedEdition | (() => Promise<FetchedEdition>),
+  fetched: FetchedJson | (() => Promise<FetchedJson>),
   saved: string | null = null,
 ): () => EditionDependencies {
   const dependencies: EditionDependencies = {
@@ -70,7 +78,7 @@ describe("EditionScreen", () => {
 
   it("prints the masthead, the date, the page and the lead story", async () => {
     await print(today);
-    expect(await screen.findByRole("header", { name: "The Masthead Daily" })).toBeOnTheScreen();
+    expect(await screen.findByRole("header", { name: "The Morning Brief" })).toBeOnTheScreen();
     expect(screen.getByText("Monday, 14 December 2026")).toBeOnTheScreen();
     expect(screen.getByText("Page 1 of 6")).toBeOnTheScreen();
     expect(
@@ -93,14 +101,14 @@ describe("EditionScreen", () => {
   });
 
   it("shows only the masthead while the paper is on its way", async () => {
-    await print(source(() => new Promise<FetchedEdition>(() => undefined)));
-    expect(screen.getByRole("header", { name: "The Masthead Daily" })).toBeOnTheScreen();
+    await print(source(() => new Promise<FetchedJson>(() => undefined)));
+    expect(screen.getByRole("header", { name: "The Morning Brief" })).toBeOnTheScreen();
     expect(screen.queryByRole("link")).toBeNull();
     expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
   it("says the presses jammed when nothing can be shown, and tries again", async () => {
-    const fetchEdition = jest.fn(async (): Promise<FetchedEdition> => ({ kind: "failed", reason: "answered 503" }));
+    const fetchEdition = jest.fn(async (): Promise<FetchedJson> => ({ kind: "failed", reason: "answered 503" }));
     await print(source(fetchEdition));
     expect(await screen.findByText("The presses jammed.")).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
@@ -115,7 +123,7 @@ describe("EditionScreen", () => {
 
   it("brings today's paper in once the reader is back online, without being asked", async () => {
     jest.useFakeTimers();
-    const answers: FetchedEdition[] = [
+    const answers: FetchedJson[] = [
       { kind: "offline", cause: new TypeError("Network request failed") },
       { kind: "fetched", json: fixture },
     ];
@@ -146,7 +154,7 @@ describe("EditionScreen", () => {
         nextDelivery: fixture.edition.cutoff,
       },
     };
-    const answers: FetchedEdition[] = [{ kind: "fetched", json: yesterday }];
+    const answers: FetchedJson[] = [{ kind: "fetched", json: yesterday }];
     await print(source(async () => answers.shift() ?? { kind: "fetched", json: fixture }));
     expect(
       await screen.findByText("Today’s paper is running late. This is the paper for Sunday, 13 December."),
@@ -165,6 +173,18 @@ describe("EditionScreen", () => {
     await print(source({ kind: "fetched", json: quiet }));
     expect(await screen.findByText("A quiet day.")).toBeOnTheScreen();
     expect(screen.getByText("That’s the paper for Monday, 14 December.")).toBeOnTheScreen();
-    expect(screen.queryByRole("link")).toBeNull();
+    // The only link on a quiet day is the one to read another paper: there are no stories to open.
+    expect(screen.getAllByRole("link")).toEqual([screen.getByRole("link", { name: "Read another paper" })]);
+  });
+
+  it("ends with a quiet link to read another paper, which opens the shelf from the Edition", async () => {
+    const quiet = {
+      ...fixture,
+      sources: {},
+      edition: { ...fixture.edition, frontPage: [], sections: [], storyCount: 0 },
+    };
+    await print(source({ kind: "fetched", json: quiet }));
+    await fireEvent.press(await screen.findByRole("link", { name: "Read another paper" }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: "/shelf", params: { from: "edition" } });
   });
 });

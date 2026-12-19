@@ -2,7 +2,7 @@ import { describe, expect, it, jest } from "@jest/globals";
 import { type EditionBundle, parseEditionBundle } from "@masthead/core";
 import fixture from "@masthead/core/fixtures/EditionBundle.json";
 
-import type { FetchedEdition } from "./EditionSource";
+import type { FetchedJson } from "./EditionSource";
 import { downloadEdition, type EditionDependencies, openEdition, refreshSaved } from "./OpenEdition";
 
 const parsed = parseEditionBundle(fixture);
@@ -17,7 +17,7 @@ const yesterday: EditionBundle = {
 };
 const duringToday = today.edition.cutoff + 3_600_000;
 
-function dependencies(saved: EditionBundle | string | null, fetched: FetchedEdition) {
+function dependencies(saved: EditionBundle | string | null, fetched: FetchedJson) {
   const written: string[] = [];
   const logged: string[] = [];
   const noted: string[] = [];
@@ -41,9 +41,9 @@ function dependencies(saved: EditionBundle | string | null, fetched: FetchedEdit
   return { deps, written, logged, noted };
 }
 
-const offline: FetchedEdition = { kind: "offline", cause: new TypeError("Network request failed") };
-const failed: FetchedEdition = { kind: "failed", reason: "http://localhost:8090/edition.json answered 503" };
-const fetchedToday: FetchedEdition = { kind: "fetched", json: fixture };
+const offline: FetchedJson = { kind: "offline", cause: new TypeError("Network request failed") };
+const failed: FetchedJson = { kind: "failed", reason: "http://localhost:8090/edition.json answered 503" };
+const fetchedToday: FetchedJson = { kind: "fetched", json: fixture };
 
 describe("openEdition", () => {
   it("fetches today's Edition, shows it and saves it for offline", async () => {

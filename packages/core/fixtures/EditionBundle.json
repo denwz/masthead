@@ -2,8 +2,8 @@
   "version": 1,
   "date": "2026-12-14",
   "paper": {
-    "id": "masthead-daily",
-    "name": "The Masthead Daily",
+    "id": "morning-brief",
+    "name": "The Morning Brief",
     "timezone": "Europe/London",
     "sections": [
       {
@@ -40,7 +40,7 @@
     "open-streets-journal": "Open Streets Journal"
   },
   "edition": {
-    "paperId": "masthead-daily",
+    "paperId": "morning-brief",
     "windowStart": 1797143400000,
     "cutoff": 1797229800000,
     "frontPage": [

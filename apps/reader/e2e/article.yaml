@@ -1,13 +1,9 @@
 appId: app.masthead.reader
 name: A story opens in its Article view, and going back finds the Edition where the reader left it
-# Needs a development build with no EXPO_PUBLIC_EDITION_URL, so it prints the fixture Edition (spec 006).
+# Needs a development build with no EXPO_PUBLIC_EDITIONS_URL, so it prints the fixture Edition (spec 006).
 ---
-- launchApp
-# A fresh simulator asks before the development client opens the app's link.
-- tapOn:
-    text: "Open"
-    optional: true
-- assertVisible: "The Masthead Daily"
+- runFlow: subflows/open-morning-brief.yaml
+- assertVisible: "The Morning Brief"
 - scrollUntilVisible:
     element: "Solar canopies over car parks.*"
     direction: DOWN
@@ -18,7 +14,7 @@ name: A story opens in its Article view, and going back finds the Edition where 
 - assertVisible: "Solar canopies over car parks come through their first winter"
 - assertVisible: "Meridian Weekly"
 - assertVisible: "Read the full story at Meridian Weekly"
-- tapOn: "Back to The Masthead Daily"
+- tapOn: "Back to The Morning Brief"
 - assertVisible: "Solar canopies over car parks.*"
 - assertNotVisible: "Read the full story at Meridian Weekly"
 - openLink: "masthead://story/not-a-story"
@@ -26,5 +22,5 @@ name: A story opens in its Article view, and going back finds the Edition where 
     text: "Open"
     optional: true
 - assertVisible: "Not in today.s paper"
-- tapOn: "Back to The Masthead Daily"
+- tapOn: "Back to The Morning Brief"
 - assertVisible: "Solar canopies over car parks.*"

@@ -1,16 +1,30 @@
-import { type Edition, parseEditionBundle } from "@masthead/core";
+import {
+  type Edition,
+  type EditionBundle,
+  parseEditionBundle,
+  parseShelf,
+  printShelf,
+  type Shelf,
+  type StarterPaper,
+} from "@masthead/core";
 import { type Database, edition } from "@masthead/db";
 import { and, desc, eq, lt } from "drizzle-orm";
 
 import { buildEditionBundle } from "./BuildBundle.ts";
-import type { ProvisionalPaper } from "./Paper.ts";
 import { isDue, isLate, minutesLate, todayFor } from "./Schedule.ts";
-import { datedCacheControl, datedPath, type EditionStorage, latestCacheControl, latestPath } from "./Storage.ts";
+import {
+  datedCacheControl,
+  datedPath,
+  type EditionStorage,
+  latestCacheControl,
+  latestPath,
+  shelfPath,
+} from "./Storage.ts";
 
 export type DeliveryDependencies = {
   db: Database;
   storage: EditionStorage;
-  papers: readonly ProvisionalPaper[];
+  papers: readonly StarterPaper[];
   clock: () => number;
   /** A fault: something that should have worked did not. */
   log: (message: string, cause?: unknown) => void;
@@ -26,6 +40,8 @@ export type DeliveryReport = {
   late: { paperId: string; date: string }[];
   /** Editions this run published after their delivery time: they missed it, so the run fails once. */
   publishedLate: { paperId: string; date: string; minutesLate: number }[];
+  /** What became of `papers/shelf.json`: a failure fails the run, after every Paper has had its turn. */
+  shelf: "written" | "unchanged" | "failed";
 };
 
 async function isPublished(db: Database, paperId: string, date: string): Promise<boolean> {
@@ -70,7 +86,7 @@ async function previousEdition(
  */
 async function publish(
   dependencies: DeliveryDependencies,
-  paper: ProvisionalPaper,
+  paper: StarterPaper,
   date: string,
 ): Promise<{ storyCount: number; publishedAt: number }> {
   const { db, storage, clock } = dependencies;
@@ -102,13 +118,65 @@ async function publish(
   return { storyCount: printed.edition.storyCount, publishedAt };
 }
 
+/** A Paper's latest Edition in storage; null when there is none yet, or it is unusable. */
+async function latestEdition({ storage, log }: DeliveryDependencies, paperId: string): Promise<EditionBundle | null> {
+  const text = await storage.get(latestPath(paperId));
+  if (text === null) {
+    return null;
+  }
+  const parsed = parseEditionBundle(JSON.parse(text));
+  if (!parsed.ok) {
+    log(`The latest Edition of ${paperId} is unusable for the shelf: ${parsed.reason}`);
+    return null;
+  }
+  return parsed.bundle;
+}
+
+/** The shelf as last written, whose front pages a quiet Paper keeps; null before the first. */
+async function currentShelf({ storage, log }: DeliveryDependencies): Promise<{ text: string; shelf: Shelf } | null> {
+  const text = await storage.get(shelfPath);
+  if (text === null) {
+    return null;
+  }
+  const parsed = parseShelf(JSON.parse(text));
+  if (!parsed.ok) {
+    log(`The shelf in storage is unusable and is written afresh: ${parsed.reason}`);
+    return null;
+  }
+  return { text, shelf: parsed.shelf };
+}
+
+/**
+ * Writes `papers/shelf.json` from every Paper's latest Edition (spec 007, item 3), so the shelf shows the
+ * lead each Edition opens with. A Paper with no stories keeps the front page the shelf already had
+ * (decision 11). Written only when it changes, so a run with nothing new leaves the file alone.
+ */
+async function writeShelf(dependencies: DeliveryDependencies): Promise<"written" | "unchanged"> {
+  const latest = new Map<string, EditionBundle>();
+  for (const paper of dependencies.papers) {
+    const bundle = await latestEdition(dependencies, paper.id);
+    if (bundle !== null) {
+      latest.set(paper.id, bundle);
+    }
+  }
+  const previous = await currentShelf(dependencies);
+  const json = `${JSON.stringify(printShelf(dependencies.papers, latest, previous?.shelf ?? null))}\n`;
+  if (json === previous?.text) {
+    return "unchanged";
+  }
+  await dependencies.storage.put(shelfPath, json, { cacheControl: latestCacheControl, overwrite: true });
+  dependencies.note("Wrote the shelf.");
+  return "written";
+}
+
 /**
  * One delivery run (spec 005, item 1): publishes every Paper whose Edition is due today and not yet
  * published, then says which Papers are late: still missing after their delivery time, or published by
- * this run after it. Safe to run again: it builds only what is missing.
+ * this run after it. Then it writes the shelf of Starter Papers (spec 007). Safe to run again: it builds
+ * only what is missing.
  */
 export async function deliver(dependencies: DeliveryDependencies): Promise<DeliveryReport> {
-  const report: DeliveryReport = { published: [], failed: [], late: [], publishedLate: [] };
+  const report: DeliveryReport = { published: [], failed: [], late: [], publishedLate: [], shelf: "unchanged" };
   for (const paper of dependencies.papers) {
     const now = dependencies.clock();
     const date = todayFor(paper, now);
@@ -131,6 +199,12 @@ export async function deliver(dependencies: DeliveryDependencies): Promise<Deliv
     if (isLate(paper, dependencies.clock(), published)) {
       report.late.push({ paperId: paper.id, date });
     }
+  }
+  try {
+    report.shelf = await writeShelf(dependencies);
+  } catch (cause) {
+    dependencies.log("Writing the shelf failed", cause);
+    report.shelf = "failed";
   }
   return report;
 }

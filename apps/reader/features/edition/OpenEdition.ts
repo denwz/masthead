@@ -1,6 +1,6 @@
 import { type EditionBundle, parseEditionBundle } from "@masthead/core";
 
-import type { FetchedEdition } from "./EditionSource";
+import type { FetchedJson } from "./EditionSource";
 import type { SavedEditionStore } from "./SavedEdition";
 
 /**
@@ -20,7 +20,7 @@ export type EditionState =
 
 export type EditionDependencies = {
   store: SavedEditionStore;
-  fetchEdition: () => Promise<FetchedEdition>;
+  fetchEdition: () => Promise<FetchedJson>;
   now: number;
   /** A fault: something that should have worked did not. */
   log: (message: string, cause?: unknown) => void;

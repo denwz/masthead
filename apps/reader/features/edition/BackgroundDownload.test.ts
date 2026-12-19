@@ -4,19 +4,25 @@ import * as BackgroundTask from "expo-background-task";
 import * as TaskManager from "expo-task-manager";
 
 import { editionDownloadTask, registerEditionDownload, runEditionDownload } from "./BackgroundDownload";
-import type { FetchedEdition } from "./EditionSource";
+import type { FetchedJson } from "./EditionSource";
+import { liveDependencies } from "./LiveDependencies";
 import type { EditionDependencies } from "./OpenEdition";
 
 jest.mock("expo-background-task", () => ({
   BackgroundTaskResult: { Success: 1, Failed: 2 },
   registerTaskAsync: jest.fn(async () => undefined),
 }));
+let mockChosenPaperId: string | null = null;
+jest.mock("../shelf/ChosenPaper", () => ({
+  chosenPaper: { current: () => (mockChosenPaperId === null ? null : { id: mockChosenPaperId }) },
+}));
+jest.mock("./LiveDependencies", () => ({ liveDependencies: jest.fn() }));
 jest.mock("expo-task-manager", () => ({
   defineTask: jest.fn(),
   isTaskRegisteredAsync: jest.fn(async () => false),
 }));
 
-function dependencies(fetched: FetchedEdition, overrides: Partial<EditionDependencies> = {}) {
+function dependencies(fetched: FetchedJson, overrides: Partial<EditionDependencies> = {}) {
   const prefetched: string[] = [];
   const written: string[] = [];
   const deps: EditionDependencies = {
@@ -42,6 +48,21 @@ function dependencies(fetched: FetchedEdition, overrides: Partial<EditionDepende
 describe("the background download", () => {
   it("is defined as a task when the module loads", () => {
     expect(TaskManager.defineTask).toHaveBeenCalledWith(editionDownloadTask, expect.any(Function));
+  });
+
+  it("does nothing before a Paper is chosen", async () => {
+    mockChosenPaperId = null;
+    expect(await runEditionDownload()).toBe(BackgroundTask.BackgroundTaskResult.Success);
+    expect(liveDependencies).not.toHaveBeenCalled();
+  });
+
+  it("downloads the chosen Paper's Edition and no other", async () => {
+    mockChosenPaperId = "world-desk";
+    const { deps, written } = dependencies({ kind: "fetched", json: fixture });
+    jest.mocked(liveDependencies).mockReturnValueOnce(deps);
+    expect(await runEditionDownload()).toBe(BackgroundTask.BackgroundTaskResult.Success);
+    expect(liveDependencies).toHaveBeenCalledWith("world-desk");
+    expect(written).toHaveLength(1);
   });
 
   it("saves today's Edition and keeps its images", async () => {

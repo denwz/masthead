@@ -1,0 +1,51 @@
+appId: app.masthead.reader
+name: A fresh install picks a paper, opens on it from then on, and changes paper from the end of the Edition
+# Needs a development build with no EXPO_PUBLIC_EDITIONS_URL, so the shelf shows the fixture's Paper, The
+# Morning Brief, and the other Starter Papers by name and description (spec 007).
+---
+- launchApp:
+    clearState: true
+- openLink: "masthead://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081"
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: "Pick your paper"
+- assertVisible: "Four papers, printed this morning\\..*"
+- assertVisible: "The Morning Brief\\. The day.s news.*Coastal towns agree a shared plan.*"
+- tapOn: "The Morning Brief\\..*"
+- assertVisible: "Today.s paper is running late\\..*"
+# The next launch opens on the chosen Paper, without the shelf.
+- launchApp
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: "Today.s paper is running late\\..*"
+- assertNotVisible: "Pick your paper"
+# The colophon's link sits below the whole Edition, a longer scroll than to the colophon itself.
+- scrollUntilVisible:
+    element: "Read another paper"
+    direction: DOWN
+    timeout: 60000
+- tapOn: "Read another paper"
+- assertVisible: "Today.s other papers\\..*"
+- assertVisible: "The Morning Brief\\. You.re reading this one\\..*"
+# Going back finds the Edition where the reader left it, at its end.
+- tapOn: "Back to The Morning Brief"
+- assertVisible: "Next edition 06:30\\."
+- tapOn: "Read another paper"
+- waitForAnimationToEnd
+# Across the pages, to the next Paper.
+- swipe:
+    start: 85%, 55%
+    end: 15%, 55%
+    duration: 400
+- tapOn: "The World Desk\\..*"
+# The fixture has no Edition of The World Desk, so it has not arrived (spec 004).
+- assertVisible: "Today.s paper hasn.t arrived\\."
+- assertVisible: "The World Desk"
+- launchApp
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: "Today.s paper hasn.t arrived\\."
+- assertVisible: "The World Desk"

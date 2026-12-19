@@ -1,5 +1,6 @@
 import { type EditionBundle, parseEditionBundle } from "@masthead/core";
 
+import { chosenPaper } from "../shelf/ChosenPaper";
 import { savedEditionStore } from "./SavedEdition";
 
 let shown: EditionBundle | null = null;
@@ -9,14 +10,18 @@ export function rememberEdition(bundle: EditionBundle): void {
   shown = bundle;
 }
 
-/** The Edition on screen, if the Edition has been printed in this run of the app. */
+/** The Edition on screen, if the chosen Paper's Edition has been printed in this run of the app. */
 export function shownEdition(): EditionBundle | null {
-  return shown;
+  return shown !== null && shown.paper.id === chosenPaper.current()?.id ? shown : null;
 }
 
-/** The saved Edition, for a story opened from a link before the Edition was printed; null when none parses. */
+/** The chosen Paper's saved Edition, for a story opened before the Edition was printed; null when none parses. */
 export async function savedEdition(): Promise<EditionBundle | null> {
-  const json = await savedEditionStore.read();
+  const paper = chosenPaper.current();
+  if (paper === null) {
+    return null;
+  }
+  const json = await savedEditionStore(paper.id).read();
   if (json === null) {
     return null;
   }

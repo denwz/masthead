@@ -8,6 +8,7 @@ import { FontLoadError } from "../features/app-shell/FontLoadError";
 import { useReduceMotion } from "../features/app-shell/useReduceMotion";
 import { diagnosticsEnabled } from "../features/diagnostics/Diagnostics";
 import { registerEditionDownload } from "../features/edition/BackgroundDownload";
+import { removeRetiredSavedEdition } from "../features/edition/SavedEdition";
 import { startCollecting } from "../modules/masthead-metrics";
 
 SplashScreen.preventAutoHideAsync();
@@ -20,6 +21,7 @@ export default function RootLayout(): React.JSX.Element | null {
 
   useEffect(() => {
     registerEditionDownload();
+    removeRetiredSavedEdition();
     if (diagnosticsEnabled) {
       startCollecting();
     }

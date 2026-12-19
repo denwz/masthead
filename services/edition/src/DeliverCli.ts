@@ -2,7 +2,7 @@ import { openConfiguredDatabase } from "@masthead/db";
 
 import { deliver } from "./Deliver.ts";
 import { configuredStorage, parseDeliverOptions } from "./Options.ts";
-import { provisionalPapers } from "./Paper.ts";
+import { starterPapers } from "@masthead/core";
 
 const options = parseDeliverOptions(process.argv.slice(2), Date.now());
 if (!options.ok) {
@@ -23,7 +23,7 @@ try {
   const report = await deliver({
     db: database.db,
     storage: configured.storage,
-    papers: provisionalPapers,
+    papers: starterPapers,
     clock: () => Date.now() + offset,
     log: (message, cause) => console.error(message, ...(cause === undefined ? [] : [cause])),
     note: (message) => console.log(message),
@@ -39,7 +39,8 @@ try {
   if (report.published.length === 0 && report.failed.length === 0 && report.late.length === 0) {
     console.log("Nothing was due.");
   }
-  process.exitCode = report.failed.length + report.late.length + report.publishedLate.length > 0 ? 1 : 0;
+  const troubles = report.failed.length + report.late.length + report.publishedLate.length;
+  process.exitCode = troubles > 0 || report.shelf === "failed" ? 1 : 0;
 } finally {
   await database.close();
 }

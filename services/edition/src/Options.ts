@@ -1,15 +1,16 @@
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
+import { type StarterPaper, starterPapers } from "@masthead/core";
+
 import { folderStorage } from "./FolderStorage.ts";
-import { type ProvisionalPaper, provisionalPapers } from "./Paper.ts";
 import type { EditionStorage } from "./Storage.ts";
 import { supabaseStorage } from "./SupabaseStorage.ts";
 
 /** Local runs keep Editions here, inside this package and ignored by git. */
 export const editionsDir = fileURLToPath(new URL("../.editions", import.meta.url));
 
-export type EditionOptions = { paper: ProvisionalPaper; cutoff: number };
+export type EditionOptions = { paper: StarterPaper; cutoff: number };
 
 export type ParsedOptions = { ok: true; options: EditionOptions } | { ok: false; message: string };
 
@@ -17,7 +18,7 @@ export type ParsedOptions = { ok: true; options: EditionOptions } | { ok: false;
 export function parseEditionOptions(
   args: readonly string[],
   now: number,
-  papers: readonly ProvisionalPaper[] = provisionalPapers,
+  papers: readonly StarterPaper[] = starterPapers,
 ): ParsedOptions {
   const { values } = parseArgs({
     args: [...args],

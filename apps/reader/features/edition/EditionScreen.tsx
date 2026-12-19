@@ -1,4 +1,10 @@
-import { type EditionBundle, layoutEdition, type LayoutRow, type PrintedStory } from "@masthead/core";
+import {
+  type EditionBundle,
+  layoutEdition,
+  type LayoutRow,
+  type PrintedStory,
+  type StarterPaper,
+} from "@masthead/core";
 import {
   articleMeasure,
   Brief,
@@ -22,14 +28,16 @@ import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { Image } from "expo-image";
 import { type Href, Link, router } from "expo-router";
 import type { ReactElement, ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useReduceMotion } from "../app-shell/useReduceMotion";
 import { diagnosticsEnabled } from "../diagnostics/Diagnostics";
 import { startTapTiming } from "../diagnostics/TapTimer";
+import { readAnotherPaper } from "../shelf/ShelfWords";
 import { rememberEdition } from "./CurrentEdition";
+import { liveDependencies } from "./LiveDependencies";
 import type { EditionDependencies, EditionNotice } from "./OpenEdition";
 import { useEdition } from "./useEdition";
 import {
@@ -39,21 +47,13 @@ import {
   longDate,
   notArrived,
   lateLine,
+  localDate,
   offlineLine,
   pageLine,
   pressesJammed,
   quietEdition,
   quietSectionLine,
 } from "./Words";
-
-/** The provisional Paper's name, for the masthead before an Edition has arrived (spec 004, item 3). */
-const provisionalPaperName = "The Masthead Daily";
-
-function localDate(now: number): string {
-  const day = new Date(now);
-  const pad = (value: number): string => String(value).padStart(2, "0");
-  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
-}
 
 function storyHref(story: PrintedStory): Href {
   return { pathname: "/story/[key]", params: { key: story.key } };
@@ -215,6 +215,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
             line={words.line}
             nextLine={words.nextLine}
             detail={row.storyCount === 0 ? undefined : words.detail}
+            action={{ label: readAnotherPaper, onPress: openShelf }}
           />
         </Column>
       );
@@ -259,10 +260,13 @@ function PrintedEdition({ bundle, notice }: { bundle: EditionBundle; notice: Edi
 }
 
 function Notice({
+  paperName,
   title,
   body,
   action,
 }: {
+  /** For the masthead before an Edition has arrived (spec 004, item 3). */
+  paperName: string;
   title: string;
   body: string;
   action?: { label: string; onPress: () => void };
@@ -272,7 +276,7 @@ function Notice({
     <PaperScreen>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
         <Column>
-          <Masthead paperName={provisionalPaperName} dateLine={longDate(today)} />
+          <Masthead paperName={paperName} dateLine={longDate(today)} />
           {title.length === 0 ? null : <StateMessage title={title} body={body} action={action} />}
         </Column>
       </ScrollView>
@@ -280,29 +284,38 @@ function Notice({
   );
 }
 
-/** Today's Edition from its masthead to its end, or the calm message that stands in for it. */
+/** The shelf, opened from the end of the Edition to read another paper (spec 007, item 6). */
+function openShelf(): void {
+  router.push({ pathname: "/shelf", params: { from: "edition" } });
+}
+
+/** Today's Edition of the chosen Paper from its masthead to its end, or the calm message that stands in for it. */
 export function EditionScreen({
+  paper,
   dependencies,
 }: {
+  paper: StarterPaper;
   /** Where the Edition comes from; tests pass their own. */
   dependencies?: () => EditionDependencies;
 }): React.JSX.Element {
-  const { state, retry } = useEdition(dependencies);
+  const live = useCallback(() => liveDependencies(paper.id), [paper.id]);
+  const { state, retry } = useEdition(dependencies ?? live);
   switch (state.kind) {
     case "loading":
-      return <Notice title="" body="" />;
+      return <Notice paperName={paper.name} title="" body="" />;
     case "ready":
       return <PrintedEdition bundle={state.bundle} notice={state.notice} />;
     case "error":
       return (
         <Notice
+          paperName={paper.name}
           title={pressesJammed.title}
           body={pressesJammed.body}
           action={{ label: pressesJammed.action, onPress: retry }}
         />
       );
     case "notArrived":
-      return <Notice title={notArrived.title} body={notArrived.body} />;
+      return <Notice paperName={paper.name} title={notArrived.title} body={notArrived.body} />;
   }
 }
 
