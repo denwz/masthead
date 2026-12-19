@@ -1,6 +1,6 @@
 # 007 — Starter Papers and Pick your paper
 
-Status: Ready
+Status: Building (branch feat/007-starter-papers)
 Milestone: M1
 Design: signed off on 19 Dec 2026 (decision 7): direction B, the Newsstand, in docs/design/007-shelf/. Screenshots of every state, in light and dark, at default and largest text, drawn on the iPhone 18 Pro simulator from the real Edition of 19 Dec, with each Paper's stories taken from a Section of The Masthead Daily. The three directions of the round are there too (`round-*.png`). The prototype is on the unmerged branch `spike/007-shelf-prototype`, a reference and never imported.
 
@@ -42,9 +42,9 @@ This spec defines the Starter Papers on the reviewed catalogue, delivers each on
    - nothing else: no account, no permissions, no onboarding carousel (J1, step 3).
 
    One tap saves the choice and opens that Paper's Edition, through the spec 004 screen and its loading state.
-5. **The chosen Paper is remembered on the phone.** It never leaves the phone, except as the path of the Edition the app downloads. From then on the app opens on the chosen Paper's Edition (J2), and the background download (spec 005, item 5) fetches that Paper.
+5. **The chosen Paper is remembered on the phone.** It is kept on the phone, in its own backups, and never sent to us, except as the path of the Edition the app downloads. From then on the app opens on the chosen Paper's Edition (J2), and the background download (spec 005, item 5) fetches that Paper.
 6. **Changing Paper.** At the end of the Edition, under the colophon, a quiet link: "Read another paper" (decision 4). The masthead at the top does not open the shelf. It opens the shelf headed "Read another paper", with the current Paper's name above it as the way back, and the current Paper's page framed in the accent colour with "You’re reading this one" under it (decision 10). Choosing another replaces the remembered Paper and opens its Edition. Going back leaves the choice as it was. Each Paper's saved Edition is kept apart, so switching back works offline.
-7. **The app finds Editions by Paper.** `EXPO_PUBLIC_EDITION_URL` becomes a base address, `EXPO_PUBLIC_EDITIONS_URL`, and the app reads `papers/<id>/latest.json` and `papers/shelf.json` under it. Without it, development builds print the fixture Edition, and the shelf shows the fixture's Paper and the names from the definitions.
+7. **The app finds Editions by Paper.** `EXPO_PUBLIC_EDITION_URL` becomes a base address, `EXPO_PUBLIC_EDITIONS_URL`, and the app reads `papers/<id>/latest.json` and `papers/shelf.json` under it. Without it, development builds print the fixture Edition, which is The Morning Brief's, and the shelf shows it and the other Papers by name and description; picking one of those shows spec 004's "hasn't arrived" state.
 8. **The Masthead Daily becomes The Morning Brief** (decision 3), with the same five Sections. The deliver run stops building `masthead-daily`, and its last bundle stays in storage. `ProvisionalPaper` and `paperFrom` give way to the definitions. An install that had it, which in practice means the simulator and your iPhone, opens on the shelf.
 9. **The five seconds are measured.** In a Release build on the iPhone 18 Pro, from a fresh install: from launch to the shelf, and from the tap to the first story on screen.
 

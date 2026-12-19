@@ -44,7 +44,7 @@ If `pod install` fails with `Unicode Normalization not appropriate for ASCII-8BI
    ```
 
 ## Delivery (spec 005)
-Delivery is on. **Deliver Editions** runs every 15 minutes from 04:00 to 07:45 UTC and publishes to the public `editions` bucket of the `masthead` Supabase project (Frankfurt). **Hourly ingest** fills the same project's database. GitHub ran their schedules only every few hours, so pg_cron in the Supabase project starts both workflows instead (ADR 0007). The TestFlight and production profiles in `apps/reader/eas.json` read `papers/masthead-daily/latest.json` from that bucket. Without the Supabase variables, `pnpm edition:deliver` publishes to a local folder (`services/edition/.editions`).
+Delivery is on. **Deliver Editions** runs every 15 minutes from 04:00 to 07:45 UTC and publishes to the public `editions` bucket of the `masthead` Supabase project (Frankfurt). **Hourly ingest** fills the same project's database. GitHub ran their schedules only every few hours, so pg_cron in the Supabase project starts both workflows instead (ADR 0007). Each run publishes every Starter Paper's Edition at `papers/<paper>/latest.json` and its dated path, then the shelf at `papers/shelf.json` (spec 007). The TestFlight and production profiles in `apps/reader/eas.json` set `EXPO_PUBLIC_EDITIONS_URL` to that bucket's address, and the app reads both under it. Without the Supabase variables, `pnpm edition:deliver` publishes to a local folder (`services/edition/.editions`).
 
 To set it up again, for example in a new project:
 
@@ -61,7 +61,7 @@ To set it up again, for example in a new project:
       select jobname, schedule, active from cron.job;
       ```
    When the token expires, dispatching stops and Deliver Editions falls back to GitHub's schedule, whose runs raise the late alarm. Make a new token and replace the Vault secret's value.
-5. Point `EXPO_PUBLIC_EDITION_URL` in `apps/reader/eas.json` at `https://<project>.supabase.co/storage/v1/object/public/<bucket>/papers/masthead-daily/latest.json`.
+5. Point `EXPO_PUBLIC_EDITIONS_URL` in `apps/reader/eas.json` at `https://<project>.supabase.co/storage/v1/object/public/<bucket>`.
 
 TestFlight also needs a paid Apple Developer Program membership and an Expo account: `eas build --profile testflight`, then `eas submit --profile testflight`.
 

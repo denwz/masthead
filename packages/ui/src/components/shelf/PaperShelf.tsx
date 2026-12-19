@@ -15,7 +15,7 @@ import { ShelfPage, type ShelfPageProps } from "./ShelfPage";
 /** Share of the screen's width a page takes, so the next one shows at the edge (spec 007, decision 7). */
 const pageShare = 0.8;
 
-/** Finds the pager in tests and in the end-to-end flows, which swipe it. */
+/** Finds the pager in tests. */
 export const paperShelfTestId = "paper-shelf";
 
 export type ShelfPageEntry = Omit<ShelfPageProps, "width" | "large"> & { id: string };
