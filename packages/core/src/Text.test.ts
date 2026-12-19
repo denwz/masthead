@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { containsPhrase, hamming, isUsableStandfirst, jaccard, simhash, terms } from "./Text.ts";
+import {
+  articleStandfirst,
+  containsPhrase,
+  hamming,
+  isUsableStandfirst,
+  jaccard,
+  simhash,
+  terms,
+  truncationMark,
+} from "./Text.ts";
 
 describe("terms", () => {
   it("keeps the significant words, lowercased, without punctuation or stopwords", () => {
@@ -93,5 +102,36 @@ describe("containsPhrase", () => {
 
   it("never matches an empty phrase", () => {
     assert.equal(containsPhrase("Anything at all", " ... "), false);
+  });
+});
+
+describe("article standfirst", () => {
+  it("is the feed's standfirst as given when the feed did not cut it short", () => {
+    assert.equal(articleStandfirst({ standfirst: "The whole excerpt.", excerptTruncated: false }), "The whole excerpt.");
+  });
+
+  it("is null when the feed gave none", () => {
+    assert.equal(articleStandfirst({ standfirst: null, excerptTruncated: false }), null);
+  });
+
+  it("ends a cut-short standfirst with one ellipsis", () => {
+    assert.equal(articleStandfirst({ standfirst: "The technique not", excerptTruncated: true }), "The technique not…");
+  });
+
+  it("replaces the feed's own mark with the ellipsis, never doubling it", () => {
+    for (const ending of [" […]", " [...]", "...", "…", " Read more", " Continue reading »", "... Read more"]) {
+      assert.equal(
+        articleStandfirst({ standfirst: `The technique not${ending}`, excerptTruncated: true }),
+        "The technique not…",
+        ending,
+      );
+    }
+  });
+});
+
+describe("truncation mark", () => {
+  it("finds the marks feeds put at the end of a cut-short excerpt", () => {
+    assert.equal(truncationMark.test("grow under a controlled setting. The technique not […]"), true);
+    assert.equal(truncationMark.test("A whole sentence."), false);
   });
 });

@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import fixture from "@masthead/core/fixtures/EditionBundle.json";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { EditionScreen } from "./EditionScreen";
@@ -10,8 +9,19 @@ import type { FetchedEdition } from "./EditionSource";
 import type { EditionDependencies } from "./OpenEdition";
 import { notArrivedRetryMs } from "./useEdition";
 
-jest.mock("expo-web-browser", () => ({ openBrowserAsync: jest.fn(async () => ({ type: "dismiss" })) }));
-jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
+jest.mock("expo-router", () => {
+  const { cloneElement } = jest.requireActual<typeof import("react")>("react");
+  const router = { push: jest.fn() };
+  const Link = ({
+    href,
+    children,
+  }: {
+    href: unknown;
+    children: React.ReactElement<{ onPress?: () => void }>;
+  }): React.ReactElement => cloneElement(children, { onPress: () => router.push(href) });
+  Link.AppleZoom = ({ children }: { children: React.ReactNode }) => children;
+  return { router, Link };
+});
 
 /** An iPhone 18 Pro's screen and safe area, so the paper strip over the status bar has a height. */
 const phone = {
@@ -76,10 +86,10 @@ describe("EditionScreen", () => {
     expect(router.push).toHaveBeenCalledWith("/diagnostics");
   });
 
-  it("opens a story's page in the in-app browser", async () => {
+  it("opens a story's Article view on the tap", async () => {
     await print(today);
-    await fireEvent.press(await screen.findByRole("link", { name: /^Coastal towns agree/ }));
-    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith("https://example.org/harbour-courier/lead");
+    await fireEvent.press(screen.getByRole("link", { name: /^Coastal towns agree a shared plan/ }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: "/story/[key]", params: { key: "lead" } });
   });
 
   it("shows only the masthead while the paper is on its way", async () => {

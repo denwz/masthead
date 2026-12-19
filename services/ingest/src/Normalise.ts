@@ -1,3 +1,4 @@
+import { truncationMark } from "@masthead/core";
 import { decodeHTML } from "entities";
 
 import type { FeedImage, FeedItem } from "./ParseFeed.ts";
@@ -23,7 +24,6 @@ export type NormaliseContext = {
 };
 
 const trackingParameter = /^(utm_.+|fbclid|gclid|mc_.+)$/i;
-const truncationMark = /(…|\.\.\.|\[…\]|\[\.\.\.\]|read more|continue reading)\W*$/i;
 const emailOnly = /^\S+@\S+\.\S+$/;
 const paragraphBreak = /<\/p>|<br\s*\/?>\s*<br\s*\/?>|\n\s*\n/i;
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { editionDate, parseEditionBundle, toEditionBundle } from "./Bundle.ts";
+import { editionDate, findEditionItem, parseEditionBundle, toEditionBundle } from "./Bundle.ts";
 import type { Edition, EditionItem, Reason } from "./Domain.ts";
 import { article, hour, paper, start } from "./testing/Builders.ts";
 
@@ -264,5 +264,21 @@ describe("parseEditionBundle", () => {
     for (const value of parsed) {
       assert.doesNotThrow(() => parseEditionBundle(value));
     }
+  });
+});
+
+describe("findEditionItem", () => {
+  const bundle = toEditionBundle(paper(), edition(), names);
+
+  it("finds a story on the Front Page", () => {
+    assert.equal(findEditionItem(bundle, "a1")?.article.byline, "Ida Pell");
+  });
+
+  it("finds a story in a Section", () => {
+    assert.equal(findEditionItem(bundle, "a3")?.article.sourceId, "occasional-tech");
+  });
+
+  it("is null for a story the Edition does not hold", () => {
+    assert.equal(findEditionItem(bundle, "elsewhere"), null);
   });
 });

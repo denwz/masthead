@@ -33,7 +33,7 @@ export function StateMessage({ title, body, action }: StateMessageProps): React.
           onPress={action.onPress}
           style={({ pressed }) => [styles.button, { backgroundColor: palette.accent }, pressed && styles.pressed]}
         >
-          <Type role="sectionLabel" tone="paper">
+          <Type role="sectionLabel" tone="paper" style={styles.centred}>
             {action.label}
           </Type>
         </Pressable>
@@ -49,6 +49,7 @@ const styles = StyleSheet.create({
     marginTop: space.l,
     minHeight: touchTarget,
     paddingHorizontal: space.xl,
+    paddingVertical: space.m,
     justifyContent: "center",
     borderRadius: buttonCornerRadius,
   },

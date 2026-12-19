@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
 import { FontLoadError } from "../features/app-shell/FontLoadError";
+import { useReduceMotion } from "../features/app-shell/useReduceMotion";
 import { diagnosticsEnabled } from "../features/diagnostics/Diagnostics";
 import { registerEditionDownload } from "../features/edition/BackgroundDownload";
 import { startCollecting } from "../modules/masthead-metrics";
@@ -14,6 +15,7 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout(): React.JSX.Element | null {
   const palette = usePalette();
   const fonts = useEditionFonts();
+  const reduceMotion = useReduceMotion();
   const isSettled = fonts.ready || fonts.error !== null;
 
   useEffect(() => {
@@ -54,7 +56,9 @@ export default function RootLayout(): React.JSX.Element | null {
   return (
     <>
       <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.paper } }} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.paper } }}>
+        <Stack.Screen name="story/[key]" options={{ animation: reduceMotion ? "fade" : "default" }} />
+      </Stack>
     </>
   );
 }

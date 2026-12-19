@@ -12,10 +12,13 @@ const phone = {
   insets: { top: 62, left: 0, right: 0, bottom: 34 },
 };
 
-async function show(read: () => Promise<string[]>): Promise<void> {
+async function show(
+  read: () => Promise<string[]>,
+  readTimings: () => Promise<number[]> = async () => [],
+): Promise<void> {
   await render(
     <SafeAreaProvider initialMetrics={phone}>
-      <DiagnosticsScreen read={read} />
+      <DiagnosticsScreen read={read} readTimings={readTimings} />
     </SafeAreaProvider>,
   );
 }
@@ -56,5 +59,36 @@ describe("DiagnosticsScreen", () => {
     expect(await screen.findByText("No readings yet.")).toBeOnTheScreen();
     await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
     error.mockRestore();
+  });
+
+  it("prints how fast stories opened: the count, the median and the 90th percentile", async () => {
+    await show(
+      async () => [],
+      async () => [90, 70, 110, 80, 100],
+    );
+    expect(await screen.findByText("Opening a story")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Stories opened: 5. Opening a story.")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Tap to story, median: 90 ms. Opening a story.")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Tap to story, 90th percentile: 110 ms. Opening a story.")).toBeOnTheScreen();
+  });
+
+  it("says no stories have been opened yet", async () => {
+    await show(async () => []);
+    expect(
+      await screen.findByText("No stories opened yet. Open a few from the Edition and look again."),
+    ).toBeOnTheScreen();
+  });
+
+  it("says the timings could not be read, and logs why", async () => {
+    const logged = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    await show(
+      async () => [],
+      async () => {
+        throw new Error("Unreadable");
+      },
+    );
+    expect(await screen.findByText("The timings for opening a story could not be read.")).toBeOnTheScreen();
+    expect(logged).toHaveBeenCalledWith("The tap-to-article timings could not be read", expect.any(Error));
+    logged.mockRestore();
   });
 });
