@@ -17,6 +17,13 @@ const weekdayDayMonth = new Intl.DateTimeFormat("en-GB", {
 });
 const year = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", year: "numeric" });
 
+/** The phone's own calendar date at this instant, "YYYY-MM-DD". */
+export function localDate(now: number): string {
+  const day = new Date(now);
+  const pad = (value: number): string => String(value).padStart(2, "0");
+  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
+}
+
 /** "Monday, 14 December", with the day and month kept on one line. */
 export function shortDate(date: string): string {
   const parts = Object.fromEntries(

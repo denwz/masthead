@@ -1,12 +1,12 @@
 import fixtureBundle from "@masthead/core/fixtures/EditionBundle.json";
 import NetInfo from "@react-native-community/netinfo";
 
-/** What asking for today's Edition came to, before the bundle is checked. */
-export type FetchedEdition =
+/** What asking for a JSON file, such as today's Edition, came to, before its contents are checked. */
+export type FetchedJson =
   | { kind: "fetched"; json: unknown }
   /** The request failed and the device has no network: the reader is offline. */
   | { kind: "offline"; cause: unknown }
-  /** No Edition came back, though the device has a network: a slow or failing server, or a bad answer. */
+  /** Nothing usable came back, though the device has a network: a slow or failing server, or a bad answer. */
   | { kind: "failed"; reason: string };
 
 /** The one form of fetch this needs, so a test can stand in for it. */
@@ -23,12 +23,12 @@ async function deviceHasNetwork(): Promise<boolean> {
   return state.isConnected !== false;
 }
 
-export async function fetchEditionJson(
+export async function fetchJson(
   url: string,
   fetchImpl: Fetcher = fetch,
   hasNetwork: NetworkCheck = deviceHasNetwork,
   timeoutMs: number = editionFetchTimeoutMs,
-): Promise<FetchedEdition> {
+): Promise<FetchedJson> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let response: Response;
@@ -55,19 +55,32 @@ export async function fetchEditionJson(
   }
 }
 
+/** The base address Editions are published under, without its trailing slash; null when the build has none. */
+export function editionsBase(base: string | undefined = process.env.EXPO_PUBLIC_EDITIONS_URL): string | null {
+  return base === undefined || base.length === 0 ? null : base.replace(/\/+$/, "");
+}
+
+/** The Paper the made-up fixture Edition belongs to. */
+export const fixturePaperId = fixtureBundle.paper.id;
+
 /**
- * Where today's Edition comes from: EXPO_PUBLIC_EDITION_URL (pnpm edition:serve in development). Without
- * one, a development build prints the made-up fixture Edition and a release build has no Edition.
+ * Where today's Edition of a Paper comes from: papers/<id>/latest.json under EXPO_PUBLIC_EDITIONS_URL
+ * (pnpm edition:serve in development). Without one, a development build prints the made-up fixture
+ * Edition for its Paper, the others have not arrived, and a release build has no Edition.
  */
 export function editionSource(
-  url: string | undefined = process.env.EXPO_PUBLIC_EDITION_URL,
+  paperId: string,
+  base: string | null = editionsBase(),
   isDevelopment: boolean = __DEV__,
-): () => Promise<FetchedEdition> {
-  if (url !== undefined && url.length > 0) {
-    return () => fetchEditionJson(url);
+): () => Promise<FetchedJson> {
+  if (base !== null) {
+    return () => fetchJson(`${base}/papers/${paperId}/latest.json`);
   }
   if (isDevelopment) {
-    return async () => ({ kind: "fetched", json: fixtureBundle });
+    return async () =>
+      paperId === fixturePaperId
+        ? { kind: "fetched", json: fixtureBundle }
+        : { kind: "offline", cause: `The fixture has no Edition of ${paperId}` };
   }
-  return async () => ({ kind: "failed", reason: "EXPO_PUBLIC_EDITION_URL was not set for this build" });
+  return async () => ({ kind: "failed", reason: "EXPO_PUBLIC_EDITIONS_URL was not set for this build" });
 }

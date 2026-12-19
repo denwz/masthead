@@ -3,7 +3,6 @@ import { AppState } from "react-native";
 
 import type { EditionBundle } from "@masthead/core";
 
-import { liveDependencies } from "./LiveDependencies";
 import { type EditionDependencies, type EditionState, openEdition, refreshSaved } from "./OpenEdition";
 import { prefetchImages } from "./PrefetchImages";
 
@@ -30,7 +29,7 @@ function prefetchWhenIdle(bundle: EditionBundle, deps: EditionDependencies): () 
 }
 
 /** Today's Edition for the screen, and a way to try again after the presses jam. */
-export function useEdition(dependencies: () => EditionDependencies = liveDependencies): {
+export function useEdition(dependencies: () => EditionDependencies): {
   state: EditionState;
   retry: () => void;
 } {

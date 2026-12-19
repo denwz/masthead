@@ -1,20 +1,39 @@
-import { File, Paths } from "expo-file-system";
+import { Directory, File, Paths } from "expo-file-system";
 
-/** Where the last Edition that parsed is kept, so it can be read offline (spec 004, decision 3). */
+/** Where a Paper's last Edition that parsed is kept, so it can be read offline (spec 004, decision 3). */
 export type SavedEditionStore = {
   /** The saved bundle's text, or null when nothing has been saved. */
   read: () => Promise<string | null>;
   write: (json: string) => Promise<void>;
 };
 
-function savedFile(): File {
-  return new File(Paths.document, "edition.json");
+function editionsFolder(): Directory {
+  return new Directory(Paths.document, "editions");
 }
 
-export const savedEditionStore: SavedEditionStore = {
-  read: async () => {
-    const file = savedFile();
-    return file.exists ? file.text() : null;
-  },
-  write: (json) => savedFile().write(json),
-};
+/** Each Paper's Edition is kept apart, so switching back to one works offline (spec 007, item 6). */
+export function savedEditionStore(paperId: string): SavedEditionStore {
+  const savedFile = (): File => new File(editionsFolder(), `${paperId}.json`);
+  return {
+    read: async () => {
+      const file = savedFile();
+      return file.exists ? file.text() : null;
+    },
+    write: async (json) => {
+      editionsFolder().create({ intermediates: true, idempotent: true });
+      await savedFile().write(json);
+    },
+  };
+}
+
+/** Removes the one Edition spec 004 kept, of The Masthead Daily, which is no longer printed (spec 007, item 8). */
+export function removeRetiredSavedEdition(): void {
+  try {
+    const retired = new File(Paths.document, "edition.json");
+    if (retired.exists) {
+      retired.delete();
+    }
+  } catch (cause) {
+    console.error("The retired saved Edition could not be removed", cause);
+  }
+}

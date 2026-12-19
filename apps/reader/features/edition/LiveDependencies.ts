@@ -12,11 +12,11 @@ function note(message: string, cause?: unknown): void {
   console.info(message, ...(cause === undefined ? [] : [cause]));
 }
 
-/** The device's own store, network, clock and image cache. */
-export function liveDependencies(): EditionDependencies {
+/** The device's own store, network, clock and image cache, for one Paper's Edition. */
+export function liveDependencies(paperId: string): EditionDependencies {
   return {
-    store: savedEditionStore,
-    fetchEdition: editionSource(),
+    store: savedEditionStore(paperId),
+    fetchEdition: editionSource(paperId),
     now: Date.now(),
     log,
     note,

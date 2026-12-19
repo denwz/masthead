@@ -9,7 +9,6 @@ import * as WebBrowser from "expo-web-browser";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { rememberEdition } from "../edition/CurrentEdition";
-import { savedEditionStore } from "../edition/SavedEdition";
 import { ArticleScreen } from "./ArticleScreen";
 
 jest.mock("expo-web-browser", () => ({ openBrowserAsync: jest.fn(async () => ({ type: "dismiss" })) }));
@@ -22,8 +21,13 @@ jest.mock("@react-native-community/netinfo", () => ({
   __esModule: true,
   default: { fetch: jest.fn(async () => ({ isConnected: true })) },
 }));
-jest.mock("../edition/SavedEdition", () => ({
-  savedEditionStore: { read: jest.fn(async () => null), write: jest.fn(async () => undefined) },
+const mockSavedStore = {
+  read: jest.fn(async (): Promise<string | null> => null),
+  write: jest.fn(async () => undefined),
+};
+jest.mock("../edition/SavedEdition", () => ({ savedEditionStore: () => mockSavedStore }));
+jest.mock("../shelf/ChosenPaper", () => ({
+  chosenPaper: { current: () => ({ id: "morning-brief", name: "The Morning Brief" }) },
 }));
 
 const phone = {
@@ -191,7 +195,7 @@ describe("ArticleScreen", () => {
 
 describe("ArticleScreen opened from a link, before the Edition is printed", () => {
   it("reads the story from the saved Edition", async () => {
-    jest.mocked(savedEditionStore.read).mockResolvedValueOnce(JSON.stringify(fixture));
+    mockSavedStore.read.mockResolvedValueOnce(JSON.stringify(fixture));
     await render(
       <SafeAreaProvider initialMetrics={phone}>
         <ArticleScreen storyKey="news-4" shown={() => null} />
@@ -201,7 +205,7 @@ describe("ArticleScreen opened from a link, before the Edition is printed", () =
   });
 
   it("says the story is not in the paper when nothing is saved", async () => {
-    jest.mocked(savedEditionStore.read).mockResolvedValueOnce(null);
+    mockSavedStore.read.mockResolvedValueOnce(null);
     await render(
       <SafeAreaProvider initialMetrics={phone}>
         <ArticleScreen storyKey="news-4" shown={() => null} />
@@ -211,7 +215,7 @@ describe("ArticleScreen opened from a link, before the Edition is printed", () =
   });
 
   it("says the story is not in the paper when the saved Edition cannot be read, and logs why", async () => {
-    jest.mocked(savedEditionStore.read).mockRejectedValueOnce(new Error("Disk full"));
+    mockSavedStore.read.mockRejectedValueOnce(new Error("Disk full"));
     const logged = jest.spyOn(console, "error").mockImplementation(() => undefined);
     await render(
       <SafeAreaProvider initialMetrics={phone}>

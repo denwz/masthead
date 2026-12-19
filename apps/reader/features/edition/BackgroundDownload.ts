@@ -1,6 +1,7 @@
 import * as BackgroundTask from "expo-background-task";
 import * as TaskManager from "expo-task-manager";
 
+import { chosenPaper } from "../shelf/ChosenPaper";
 import { liveDependencies } from "./LiveDependencies";
 import { downloadEdition, type EditionDependencies } from "./OpenEdition";
 import { prefetchImages } from "./PrefetchImages";
@@ -10,10 +11,21 @@ export const editionDownloadTask = "edition-download";
 /** The shortest gap iOS is asked for between downloads; it chooses the real times itself. */
 export const editionDownloadIntervalMinutes = 15;
 
-/** One background run: fetch and save today's Edition if the saved one is out of date, then its images. */
+function chosenPaperDependencies(): EditionDependencies | null {
+  const paper = chosenPaper.current();
+  return paper === null ? null : liveDependencies(paper.id);
+}
+
+/**
+ * One background run: fetch and save today's Edition of the chosen Paper if the saved one is out of date,
+ * then its images (spec 007, item 5). Before a Paper is chosen there is nothing to fetch.
+ */
 export async function runEditionDownload(
-  dependencies: EditionDependencies = liveDependencies(),
+  dependencies: EditionDependencies | null = chosenPaperDependencies(),
 ): Promise<BackgroundTask.BackgroundTaskResult> {
+  if (dependencies === null) {
+    return BackgroundTask.BackgroundTaskResult.Success;
+  }
   try {
     const download = await downloadEdition(dependencies);
     if (download.outcome === "saved") {
