@@ -3,6 +3,7 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
+import { LogBox } from "react-native";
 
 import { FontLoadError } from "../features/app-shell/FontLoadError";
 import { useReduceMotion } from "../features/app-shell/useReduceMotion";
@@ -12,6 +13,8 @@ import { removeRetiredSavedEdition } from "../features/edition/SavedEdition";
 import { startCollecting } from "../modules/masthead-metrics";
 
 SplashScreen.preventAutoHideAsync();
+// Spike only: keep the simulator-only background task warning off the design screenshots.
+LogBox.ignoreLogs(["Background tasks are not supported"]);
 
 export default function RootLayout(): React.JSX.Element | null {
   const palette = usePalette();
@@ -60,6 +63,15 @@ export default function RootLayout(): React.JSX.Element | null {
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.paper } }}>
         <Stack.Screen name="story/[key]" options={{ animation: reduceMotion ? "fade" : "default" }} />
+        <Stack.Screen
+          name="why-sheet/[key]"
+          options={{
+            presentation: "formSheet",
+            sheetAllowedDetents: [0.7, 1],
+            sheetGrabberVisible: true,
+            contentStyle: { backgroundColor: palette.paper },
+          }}
+        />
       </Stack>
     </>
   );

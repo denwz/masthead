@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { finishTapTiming } from "../diagnostics/TapTimer";
 import { savedEdition, shownEdition } from "../edition/CurrentEdition";
+import { type Direction, WhyLink, WhyNote } from "../why/WhySpike";
 import { fullStoryLabel, notInPaper, offlineNotice, pageFailedNotice, published } from "./ArticleWords";
 
 type StoryState =
@@ -75,8 +76,17 @@ function usePictureAfterFirstFrame(): boolean {
   return canDraw;
 }
 
-function Story({ bundle, item }: { bundle: EditionBundle; item: EditionItem }): React.JSX.Element {
+function Story({
+  bundle,
+  item,
+  direction,
+}: {
+  bundle: EditionBundle;
+  item: EditionItem;
+  direction: Direction;
+}): React.JSX.Element {
   const palette = usePalette();
+  const [noteOpen, setNoteOpen] = useState(false);
   const canDrawPicture = usePictureAfterFirstFrame();
   const [pictureFailed, setPictureFailed] = useState(false);
   const [notice, setNotice] = useState<string | undefined>(undefined);
@@ -138,6 +148,22 @@ function Story({ bundle, item }: { bundle: EditionBundle; item: EditionItem }): 
         action={{ label: fullStoryLabel(source), onPress: openPublisherPage }}
         notice={notice}
       />
+      {direction === "A" && noteOpen ? (
+        <WhyNote bundle={bundle} item={item} />
+      ) : (
+        <WhyLink
+          onPress={() => {
+            if (direction === "A") {
+              setNoteOpen(true);
+            } else {
+              router.push({
+                pathname: direction === "B" ? "/why-sheet/[key]" : "/why/[key]",
+                params: { key: item.storyKey },
+              });
+            }
+          }}
+        />
+      )}
     </>
   );
 }
@@ -146,8 +172,10 @@ function Story({ bundle, item }: { bundle: EditionBundle; item: EditionItem }): 
 export function ArticleScreen({
   storyKey,
   shown = shownEdition,
+  direction = "A",
 }: {
   storyKey: string;
+  direction?: Direction;
   /** The Edition on screen, if any; tests pass their own. */
   shown?: () => EditionBundle | null;
 }): React.JSX.Element {
@@ -160,7 +188,7 @@ export function ArticleScreen({
         contentContainerStyle={{ paddingTop: insets.top, paddingBottom: insets.bottom + space.xxl }}
         testID="article"
       >
-        {story.kind === "found" ? <Story bundle={story.bundle} item={story.item} /> : null}
+        {story.kind === "found" ? <Story bundle={story.bundle} item={story.item} direction={direction} /> : null}
         {story.kind === "missing" ? (
           <View style={styles.missing}>
             <StateMessage
