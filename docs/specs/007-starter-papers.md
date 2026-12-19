@@ -1,0 +1,99 @@
+# 007 — Starter Papers and Pick your paper
+
+Status: Ready
+Milestone: M1
+Design: needed. A design round before the build, as in specs 004 and 006 (decision 6): the shelf of mini front pages, the way back to it from the Edition, and every state below, in light and dark, at default and largest text.
+
+## Why
+J1 is "first launch to first story in 5 seconds": the app opens on **Pick your paper**, a shelf of Starter Papers drawn as mini front pages, and one tap opens today's Edition of that Paper (docs/02-product-spec.md §2). M1 lists Starter Papers as one of its outcomes (§9).
+
+Today there is one provisional Paper, "The Masthead Daily", built from all five groupings in the seed catalogue (spec 004, item 3). Specs 003 to 006 left the real Starter Papers until the spec 002 results. Those results are not written: the measurement week has had a handful of passes, because GitHub runs the hourly schedule every few hours. This spec goes ahead on the licence-reviewed catalogue, and the results may trim it later (decision 1).
+
+This spec defines the Starter Papers on the reviewed catalogue, delivers each one through the spec 005 pipeline, and gives the reader the shelf to pick one, remember it, and change it later.
+
+## User stories
+- As a first-time reader, I want to see a few real front pages and pick one with a tap, so that I'm reading within seconds, with no account and no questions.
+- As a reader, I want the app to open on my Paper from then on, so that the shelf is a first-launch step, not a daily one.
+- As a reader, I want to try another Paper when I've finished mine, so that I can find the one that suits me.
+- As the team, we want each Starter Paper built and delivered like The Masthead Daily, so that nothing about delivery changes per Paper.
+
+## What to build
+1. **Starter Paper definitions** live in `packages/core`, as data with no I/O, so that the edition builder and the app read the same list. Each has:
+   - an id, a name and a one-line description for the shelf;
+   - its Sections, each with a budget and the ids of the sources that feed it. A source may feed more than one Starter Paper, but only one Section in each;
+   - a delivery time and timezone: 06:30 in Europe/London for all of them in M1 (decision 5).
+
+   Four Starter Papers, from the seed catalogue's groupings (decisions 2 and 3):
+
+   | Paper | Sections and their sources |
+   |---|---|
+   | **The Morning Brief** | News (GOV.UK, the Commons and Lords Libraries, The Conversation UK and US), World (FCDO, Council of the EU, Global Voices, Mongabay, The Conversation Global), Technology (NASA, ESO, NSF, Futurity, NCSC), Culture (Library of Congress, The Public Domain Review, Wellcome Collection), Sport (The Conversation Global and US sport, DCMS) |
+   | **The World Desk** | Governments (GOV.UK, FCDO, Council of the EU, the Commons and Lords Libraries), Around the world (Global Voices, Mongabay, The Conversation Global) |
+   | **The Technology Ledger** | Space (NASA, ESO, NSF NOIRLab), Science (NSF, Futurity, The Conversation Science + Technology, UK Parliament POST), Digital rights and security (EFF, Wikimedia, NIST, NCSC) |
+   | **The Culture Review** | Arts (The Conversation Arts + Culture, Global Voices arts and culture, DCMS), Archives (Library of Congress main blog and Folklife Today, The Public Domain Review, Wellcome Collection) |
+
+   The Sports Pages is left out: its four sources are research about sport and a government department, not sport news. They feed The Morning Brief's Sport Section instead (decision 2).
+2. **Delivery builds every Starter Paper.** `pnpm edition:deliver` builds and publishes each Starter Paper exactly as it does The Masthead Daily today, at `papers/<id>/latest.json` and its dated path. Catching up and the late alarm work per Paper. The spec 005 pipeline is otherwise unchanged.
+3. **The shelf file.** After publishing, the deliver run writes `papers/shelf.json`: for each Starter Paper, in the order of the definitions, its id, name, today's Edition date, and its lead story's headline, source and image URL. It is built from the bundles just published, so the shelf shows the same lead the Edition opens with. The app fetches it in one request.
+4. **Pick your paper** (`apps/reader`). On first launch, with no Paper chosen, the app opens on the shelf:
+   - the Starter Papers in the definitions' order, never by popularity (tenet 1), each a mini front page: its name in the masthead face, the date, its lead picture where there is one, and its lead headline;
+   - its description under each, in one line;
+   - nothing else: no account, no permissions, no carousel (J1, step 3).
+
+   One tap saves the choice and opens that Paper's Edition, through the spec 004 screen and its loading state.
+5. **The chosen Paper is remembered on the phone.** It never leaves the phone, except as the path of the Edition the app downloads. From then on the app opens on the chosen Paper's Edition (J2), and the background download (spec 005, item 5) fetches that Paper.
+6. **Changing Paper.** At the end of the Edition, under the colophon, a quiet link: "Read another paper" (decision 4). The masthead at the top does not open the shelf. It opens the shelf with the current Paper marked. Choosing another replaces the remembered Paper and opens its Edition. Going back leaves the choice as it was. Each Paper's saved Edition is kept apart, so switching back works offline.
+7. **The app finds Editions by Paper.** `EXPO_PUBLIC_EDITION_URL` becomes a base address, `EXPO_PUBLIC_EDITIONS_URL`, and the app reads `papers/<id>/latest.json` and `papers/shelf.json` under it. Without it, development builds print the fixture Edition, and the shelf shows the fixture's Paper and the names from the definitions.
+8. **The Masthead Daily becomes The Morning Brief** (decision 3), with the same five Sections. The deliver run stops building `masthead-daily`, and its last bundle stays in storage. `ProvisionalPaper` and `paperFrom` give way to the definitions. An install that had it, which in practice means the simulator and your iPhone, opens on the shelf.
+9. **The five seconds are measured.** In a Release build on the iPhone 18 Pro, from a fresh install: from launch to the shelf, and from the tap to the first story on screen.
+
+## Acceptance criteria
+- [ ] **Definitions.** Given the Starter Paper definitions and the seed catalogue, when tests run, then every source id exists in the catalogue, no source feeds two Sections of the same Paper, every Section has at least one source and a budget, and every Paper has at least 4 sources.
+- [ ] **Delivery.** Given the local database after `pnpm ingest`, when `pnpm edition:deliver` runs after the build time, then every Starter Paper has a `latest.json` that parses, with its own Sections. Given one Paper fails to build, then the others are still published and the run fails naming that Paper.
+- [ ] **Shelf file.** Given a deliver run, then `papers/shelf.json` lists every Starter Paper in the definitions' order, and each lead headline, source and image is the lead of that Paper's `latest.json`. Tested in `services/edition`, with the shelf's shape parsed in `packages/core`.
+- [ ] **First launch.** Given a fresh install with a network, when the app opens, then it shows Pick your paper with every Starter Paper as a mini front page, and nothing else.
+- [ ] **One tap.** Given the shelf, when a Paper is tapped, then that Paper's Edition opens, and the next launch opens on it without the shelf.
+- [ ] **Five seconds.** Given a Release build on the iPhone 18 Pro, from a fresh install on Wi-Fi, then the median time from launch to the first story on screen, including the tap, is at most 5 s over 5 runs, with the tap made as soon as the shelf shows. The figures go in the PR.
+- [ ] **Changing Paper.** Given the end of an Edition, when "Read another paper" is tapped and another Paper chosen, then its Edition opens and is remembered. Given the shelf opened this way, when the reader goes back, then the Edition is where they left it and the choice is unchanged.
+- [ ] **Background download.** Given a chosen Paper, when the background task runs after the delivery time, then it downloads that Paper's Edition and no other.
+- [ ] **Offline first launch.** Given a fresh install and no network, then the shelf shows each Paper's name and description, without front pages, and a line saying today's papers need a connection. Tapping a Paper opens the Edition's "not arrived yet" state from spec 004.
+- [ ] **Shelf fails.** Given `shelf.json` cannot be fetched or does not parse, then the shelf falls back to names and descriptions as above, and the cause is logged.
+- [ ] **Accessibility.** Given VoiceOver, then each mini front page is one stop that reads the Paper's name, its description and its lead headline, and is a button. Given the largest accessibility text size, then the shelf is one column, nothing is clipped, and each name stays on one line.
+- [ ] **Dark.** Given the night edition, then the shelf uses the night palette from `packages/ui`.
+- [ ] **E2E.** A Maestro flow starts from a fresh install, picks a Paper from the fixture shelf, relaunches and finds that Paper's Edition, then changes Paper from the end of the Edition.
+- [ ] **Checks.** `pnpm check` passes, and `packages/core`'s new code has 100% branch coverage.
+
+## States
+- **Loading:** the paper colour and the shelf's heading, with no spinner and no placeholder shapes, until `shelf.json` arrives.
+- **Empty:** not possible with fixed definitions. A Paper whose Edition for today has not been delivered yet shows yesterday's front page on the shelf, with its date.
+- **Error:** names and descriptions without front pages, as when offline; the cause is logged.
+- **Offline:** as above, with the line. A Paper already saved on the phone shows its saved front page.
+- **Largest Dynamic Type:** one Paper per row.
+- **Dark:** night palette.
+- **VoiceOver order:** the shelf's heading, then each Paper in the definitions' order; at the end of the Edition, the colophon and then "Read another paper".
+
+## Out of scope
+- The Local Gazette: it needs the reader's location (J1).
+- The Sports Pages, until there is a permitted source of sport news (decision 2).
+- "Make it yours" and every customisation: naming a Paper, sources, Sections, delivery time (J1 step 4, J3, M2).
+- An anonymous account (J1 step 3). Nothing here needs one: Starter Papers are the same for everyone.
+- A delivery time set by the reader, or one per reader's timezone (M2).
+- Spec 002's results and ADRs 0003 and 0004. When they are written, they may drop sources from these definitions, and the change is made here.
+
+## Tenet check
+- **Does anything here use engagement for selection?** No. The shelf's order is fixed by the definitions. Which Paper a reader picks is never recorded or counted, and never reaches the edition builder (tenets 1 and 9).
+- **Does it add a notification, badge or infinite surface?** No. The shelf holds four Papers and ends. "Read another paper" sits after the colophon, so the Edition still ends where it did (tenet 2).
+- **Does it delay the first story?** It adds one tap, which J1 asks for, and the five-second criterion measures it (tenet 4). From the second launch, the app opens straight on the Edition.
+- **Performance risk?** One extra request on first launch, for a small file. The Edition after the tap is fetched on demand the first time; later ones arrive in the background.
+- **Licences?** Unchanged: only reviewed catalogue sources, shown as specs 004 and 006 show them (tenet 8).
+
+## Open questions
+None.
+
+## Decisions (19 Dec 2026)
+1. **Starter Papers are defined on the reviewed catalogue now.** Spec 002's measurement week has barely run, because GitHub runs the scheduled workflows every few hours. Every catalogue source has passed licence review (spec 002, decision 6), so the results can only drop sources. When they do, these definitions change in this spec.
+2. **Four Starter Papers in M1:** The Morning Brief, The World Desk, The Technology Ledger and The Culture Review. J1's 6 to 8 waits for more permitted sources. The Sports Pages' sources are not sport news, so they feed The Morning Brief's Sport Section instead.
+3. **The Masthead Daily becomes The Morning Brief**, the general paper, with the same five Sections. `masthead-daily` is no longer built.
+4. **The way back to the shelf is "Read another paper" at the end of the Edition only**, so the choice comes after the reader has finished. The masthead does not open it.
+5. **Every Starter Paper delivers at 06:30 in Europe/London**, as The Masthead Daily does now. A reader's own time and timezone come with M2.
+6. **Pick your paper gets a design round before the build**, as specs 004 and 006 did: the shelf, the way back and every state, in light and dark, at default and largest text.
