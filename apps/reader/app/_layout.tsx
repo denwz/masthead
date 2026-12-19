@@ -60,6 +60,16 @@ export default function RootLayout(): React.JSX.Element | null {
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.paper } }}>
         <Stack.Screen name="story/[key]" options={{ animation: reduceMotion ? "fade" : "default" }} />
+        <Stack.Screen
+          name="why/[key]"
+          options={{
+            presentation: "formSheet",
+            sheetAllowedDetents: [0.75, 1],
+            sheetGrabberVisible: true,
+            contentStyle: { backgroundColor: palette.paper },
+          }}
+        />
+        <Stack.Screen name="rules" options={{ presentation: "modal" }} />
       </Stack>
     </>
   );

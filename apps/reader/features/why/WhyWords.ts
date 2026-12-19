@@ -1,0 +1,192 @@
+import { constants, type EditionBundle, type EditionItem, type Reason, type TrustTier } from "@masthead/core";
+import type { LedgerLine, PaperRulesViewProps } from "@masthead/ui";
+
+import { published } from "../article/ArticleWords";
+
+const hour = 60 * 60 * 1000;
+const halfLifeHours = constants.recencyHalfLifeMs / hour;
+const { storiesPerSourcePerSection } = constants;
+const { size: frontPageSize, perSection: frontPerSection, perSource: frontPerSource } = constants.frontPage;
+
+export const whyLinkLabel = "Why is this here?";
+
+export const whyHeading = "Why is this here?";
+
+export const closingLine =
+  "Nothing else decides what’s in your paper: not what you or anyone else reads, taps or shares.";
+
+export const closeLabel = "Close";
+
+export function rulesLinkLabel(paperName: string): string {
+  return `See ${paperName}’s rules`;
+}
+
+/** "1st", "2nd", "3rd", "4th", "11th", "22nd". */
+export function ordinal(n: number): string {
+  const teen = n % 100 >= 11 && n % 100 <= 13;
+  const suffix = teen ? "th" : (({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th");
+  return `${n}${suffix}`;
+}
+
+function reasonOf<K extends Reason["kind"]>(item: EditionItem, kind: K): Extract<Reason, { kind: K }> | undefined {
+  return item.reasons.find((reason): reason is Extract<Reason, { kind: K }> => reason.kind === kind);
+}
+
+function sectionName(bundle: EditionBundle, sectionId: string): string | null {
+  return bundle.paper.sections.find((section) => section.id === sectionId)?.name ?? null;
+}
+
+function sourceName(bundle: EditionBundle, sourceId: string): string | null {
+  return (
+    bundle.sources[sourceId] ?? bundle.paper.rules?.sources.find((source) => source.sourceId === sourceId)?.name ?? null
+  );
+}
+
+/**
+ * Whether every source of the Paper has the same trust. Without the Paper's rules (an older bundle) only the
+ * story's own tier is known, and only Starter Papers printed such bundles, every source of them "normal".
+ */
+function sameTrust(bundle: EditionBundle, tier: TrustTier): boolean {
+  const rules = bundle.paper.rules;
+  if (rules === null) {
+    return tier === "normal";
+  }
+  return new Set(rules.sources.map((source) => source.trust)).size <= 1;
+}
+
+const trustEffect: Record<TrustTier, string> = {
+  trusted: "so its stories count for more",
+  normal: "so its stories count as they are",
+  occasional: "so its stories count for less",
+};
+
+function sectionLine(bundle: EditionBundle, reason: Extract<Reason, { kind: "section" }>): string | null {
+  const section = sectionName(bundle, reason.sectionId);
+  if (section === null) {
+    return null;
+  }
+  if (reason.via === "keyword") {
+    return `In ${section}, because it mentions “${reason.keyword}”, a word ${section} looks for.`;
+  }
+  const source = sourceName(bundle, reason.sourceId);
+  return source === null
+    ? null
+    : `In ${section}, because ${bundle.paper.name}’s ${section} section takes stories from ${source}.`;
+}
+
+function placeLine(bundle: EditionBundle, item: EditionItem): string | null {
+  const front = reasonOf(item, "front_page");
+  if (front !== undefined) {
+    return (
+      `On the front page, ${ordinal(front.rank)} of ${bundle.edition.frontPage.length}. ` +
+      `The front page takes the paper’s highest-scoring stories, at most ${frontPerSection} from one section ` +
+      `and ${frontPerSource} from one source.`
+    );
+  }
+  const home = bundle.edition.sections.find((section) =>
+    section.items.some((candidate) => candidate.storyKey === item.storyKey),
+  );
+  const name = home === undefined ? null : sectionName(bundle, home.sectionId);
+  if (home === undefined || name === null) {
+    return null;
+  }
+  const rank = home.items.findIndex((candidate) => candidate.storyKey === item.storyKey) + 1;
+  return `${ordinal(rank)} of ${home.items.length} in ${name}.`;
+}
+
+/**
+ * Why a story is in the paper, in the paper's voice and the order of docs/specs/008-why-is-this-here.md, item 2.
+ * A line whose reason is missing, or names what the bundle cannot name, is left out rather than guessed.
+ */
+export function explanation(bundle: EditionBundle, item: EditionItem): LedgerLine[] {
+  const lines: LedgerLine[] = [];
+  const add = (label: string, text: string | null): void => {
+    if (text !== null) {
+      lines.push({ label, text });
+    }
+  };
+  const shown = sourceName(bundle, item.article.sourceId);
+  const section = reasonOf(item, "section");
+  add("Section", section === undefined ? null : sectionLine(bundle, section));
+  add("Place", placeLine(bundle, item));
+
+  const coverage = reasonOf(item, "coverage");
+  if (coverage !== undefined) {
+    add(
+      "Reported by",
+      coverage.sources === 1
+        ? shown === null
+          ? null
+          : `Only ${shown} reported it.`
+        : `${coverage.sources} of the paper’s sources reported it.`,
+    );
+  }
+
+  const recency = reasonOf(item, "recency");
+  if (recency !== undefined) {
+    const time = published(recency.newestPublishedAt, { date: bundle.date, timezone: bundle.paper.timezone });
+    add("Published", `${time}. Newer stories count for more: a story’s weight halves every ${halfLifeHours} hours.`);
+  }
+
+  const trust = reasonOf(item, "trust");
+  if (trust !== undefined) {
+    const trusted = sourceName(bundle, trust.sourceId);
+    add(
+      "Trust",
+      sameTrust(bundle, trust.tier)
+        ? `Every source in ${bundle.paper.name} counts the same.`
+        : trusted === null
+          ? null
+          : `You count ${trusted} as ${trust.tier}, ${trustEffect[trust.tier]}.`,
+    );
+  }
+
+  const cap = reasonOf(item, "source_cap");
+  if (cap !== undefined) {
+    const capped = sourceName(bundle, cap.sourceId);
+    const where = section === undefined ? null : sectionName(bundle, section.sectionId);
+    add(
+      "Source",
+      shown === null || capped === null || where === null
+        ? null
+        : `This is ${shown}’s report, because ${capped} already has ${storiesPerSourcePerSection} stories in ${where}.`,
+    );
+  }
+  return lines;
+}
+
+function storiesLine(count: number): string {
+  return `Up to ${count} ${count === 1 ? "story" : "stories"}`;
+}
+
+/** The words of the Paper's rules (item 4); null for a bundle printed before the rules travelled with it. */
+export function rulesWords(bundle: EditionBundle): PaperRulesViewProps | null {
+  const rules = bundle.paper.rules;
+  if (rules === null) {
+    return null;
+  }
+  const names = new Map(rules.sources.map((source) => [source.sourceId, source.name]));
+  const sameTiers = new Set(rules.sources.map((source) => source.trust)).size <= 1;
+  return {
+    title: `${bundle.paper.name}’s rules`,
+    subtitle: "As this paper was printed.",
+    sections: rules.sections.map((section) => ({
+      name: sectionName(bundle, section.sectionId) as string,
+      budget: storiesLine(section.budget),
+      sources:
+        section.sourceIds.length === 0
+          ? "No sources."
+          : section.sourceIds.map((sourceId) => names.get(sourceId) as string).join(", "),
+    })),
+    sharedHeading: "Every section",
+    shared: [
+      `At most ${storiesPerSourcePerSection} stories from one source in a section.`,
+      `The front page takes the ${frontPageSize} highest-scoring stories, at most ${frontPerSection} from one section and ${frontPerSource} from one source.`,
+      `A story counts for more the more of the paper’s sources report it, and the newer it is: its weight halves every ${halfLifeHours} hours.`,
+      sameTiers
+        ? `Every source in ${bundle.paper.name} counts the same.`
+        : "A source you count as trusted counts for more, and one you count as occasional for less.",
+    ],
+    closing: closingLine,
+  };
+}

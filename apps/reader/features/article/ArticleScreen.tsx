@@ -1,5 +1,5 @@
 import { articleStandfirst, type EditionBundle, type EditionItem, findEditionItem } from "@masthead/core";
-import { Article, BackToPaper, PaperScreen, space, StateMessage, usePalette } from "@masthead/ui";
+import { Article, BackToPaper, PaperScreen, space, StateMessage, TextLink, usePalette } from "@masthead/ui";
 import NetInfo from "@react-native-community/netinfo";
 import { Image } from "expo-image";
 import { Link, router, useFocusEffect } from "expo-router";
@@ -9,7 +9,8 @@ import { AccessibilityInfo, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { finishTapTiming } from "../diagnostics/TapTimer";
-import { savedEdition, shownEdition } from "../edition/CurrentEdition";
+import { rememberEdition, savedEdition, shownEdition } from "../edition/CurrentEdition";
+import { whyLinkLabel } from "../why/WhyWords";
 import { fullStoryLabel, notInPaper, offlineNotice, pageFailedNotice, published } from "./ArticleWords";
 
 type StoryState =
@@ -40,6 +41,10 @@ function useStory(storyKey: string, shownNow: () => EditionBundle | null): Story
     savedEdition().then(
       (bundle) => {
         if (isCurrent) {
+          if (bundle !== null) {
+            // The saved Edition is now the one in memory, so "Why is this here?" opens from it without a read.
+            rememberEdition(bundle);
+          }
           setState(storyIn(bundle, storyKey));
         }
       },
@@ -138,6 +143,13 @@ function Story({ bundle, item }: { bundle: EditionBundle; item: EditionItem }): 
         action={{ label: fullStoryLabel(source), onPress: openPublisherPage }}
         notice={notice}
       />
+      <View style={styles.why}>
+        <TextLink
+          label={whyLinkLabel}
+          align="centre"
+          onPress={() => router.push({ pathname: "/why/[key]", params: { key: item.storyKey } })}
+        />
+      </View>
     </>
   );
 }
@@ -177,4 +189,5 @@ export function ArticleScreen({
 
 const styles = StyleSheet.create({
   missing: { paddingHorizontal: space.l },
+  why: { paddingHorizontal: space.l, marginTop: space.s },
 });
