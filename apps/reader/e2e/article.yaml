@@ -12,6 +12,8 @@ name: A story opens in its Article view, and going back finds the Edition where 
     element: "Solar canopies over car parks.*"
     direction: DOWN
     timeout: 30000
+# The scroll's fingers landed on stories; none of them opened.
+- assertNotVisible: "Read the full story at .*"
 - tapOn: "Solar canopies over car parks.*"
 - assertVisible: "Solar canopies over car parks come through their first winter"
 - assertVisible: "Meridian Weekly"
