@@ -21,3 +21,12 @@ export function isDue(paper: PaperClock, now: number, published: boolean): boole
 export function isLate(paper: PaperClock, now: number, published: boolean): boolean {
   return !published && now >= deliveryOn(paper, now);
 }
+
+/**
+ * How many minutes after the delivery time an Edition published at `publishedAt` arrived: 0 when on
+ * time, and at least 1 when late at all, so a few seconds late still counts.
+ */
+export function minutesLate(paper: PaperClock, publishedAt: number): number {
+  const lateMs = publishedAt - deliveryOn(paper, publishedAt);
+  return lateMs <= 0 ? 0 : Math.max(1, Math.floor(lateMs / (60 * 1000)));
+}

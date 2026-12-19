@@ -26,7 +26,7 @@ The spec also brings the TestFlight diagnostics screen. Two things wait on it:
    - Each Edition is built with the Paper's previous published Edition, so stories already printed are not printed again (spec 003, item 9).
    - It is safe to run again: it builds only what is missing. A run that was skipped or started late catches up on its next run.
    - An Edition that is already published is never rebuilt or overwritten (product spec §1: immutable once printed).
-   - It runs as a scheduled GitHub Actions workflow every 15 minutes (decision 1). In M1 the Papers are the provisional "The Masthead Daily", and then the Starter Papers. Each reader's own Paper comes in M2.
+   - It runs as a GitHub Actions workflow, started every 15 minutes from 04:00 to 07:45 UTC by pg_cron in the Supabase project (decision 1, ADR 0007). In M1 the Papers are the provisional "The Masthead Daily", and then the Starter Papers. Each reader's own Paper comes in M2.
 2. **Ingest keeps running.** The hourly ingest workflow stays on after the spec 002 measurement week, so every build has fresh articles. It writes to the same hosted database the builds read.
 3. **Storing and serving bundles.** Each Edition is published to a public Supabase Storage bucket, served through its CDN (decision 2), as two objects:
    - `papers/<paper>/editions/<date>.json`: never changes, cached for a year;
@@ -35,7 +35,7 @@ The spec also brings the TestFlight diagnostics screen. Two things wait on it:
    A new `edition` table in `packages/db` records each published Edition: its Paper, date, cutoff, build time, publish time and storage path. Those times give the on-time rate.
 
    Storage sits behind a small interface, as the saved Edition does in the app. A local-folder version serves tests and development: `pnpm edition:serve` keeps working, and the local database is unchanged.
-4. **Late Editions raise an alarm.** If a Paper's delivery time has passed and no Edition was published for today, the deliver run fails and names the Paper and date. GitHub, or the worker's host, reports the failure.
+4. **Late Editions raise an alarm.** If a Paper's delivery time has passed and no Edition was published for today, the deliver run fails and names the Paper and date. A run that publishes an Edition after its delivery time also fails, naming the Paper, the date and the minutes late; later runs that day pass. GitHub, or the worker's host, reports the failure.
 5. **Downloading in the background** (`apps/reader`): after the delivery time, the app downloads today's Edition in the background, saves it, and prefetches its images (item 6).
    - It uses a background task (`expo-background-task`, iOS BGTaskScheduler). iOS decides when the task runs, so the download is not guaranteed before the reader wakes. That is enough for M1 (decision 4).
    - Opening the app still fetches, as in spec 004. A background download only means the reader waits for nothing.
@@ -69,7 +69,7 @@ The spec also brings the TestFlight diagnostics screen. Two things wait on it:
 - [ ] **Immutable.** Given today's Edition is published, when `pnpm edition:deliver` runs again, then nothing is rebuilt, the stored bundle is byte-for-byte unchanged, and the `edition` row is unchanged.
 - [ ] **No repeats.** Given yesterday's published Edition, when today's is built, then it is built with yesterday's as the previous Edition, so the build window starts at yesterday's cutoff.
 - [ ] **Publishing.** Given a built Edition, then `papers/<paper>/editions/<date>.json` and `papers/<paper>/latest.json` both parse with `parseEditionBundle`. The dated object is served with `Cache-Control: public, max-age=31536000, immutable` and `latest.json` with `max-age=60`. The `edition` row records the build and publish times.
-- [ ] **Late alarm.** Given a Paper whose delivery time has passed with no Edition for today, when the deliver run ends, then it exits non-zero and names the Paper and the date.
+- [ ] **Late alarm.** Given a Paper whose delivery time has passed with no Edition for today, when the deliver run ends, then it exits non-zero and names the Paper and the date. Given a run that publishes today's Edition after the delivery time, then it exits non-zero and names the Paper, the date and the minutes late, and the next run exits zero.
 - [ ] **Boundary.** `services/edition` still imports no analytics code, and lint proves it (spec 004).
 - [ ] **Background download.** Given an Edition published after the saved one, when the background task runs after the delivery time, then the new Edition is saved and its images are prefetched. When the app then opens, it shows that Edition with no loading state.
 - [ ] **Offline images.** Given an Edition whose images were prefetched, when the app opens with no network, then every prefetched image shows. An image that failed to prefetch shows the paper-coloured well, and the layout does not move.
@@ -114,7 +114,7 @@ The spec also brings the TestFlight diagnostics screen. Two things wait on it:
 - **Performance risk?**
   - Prefetching images while the reader scrolls, so it starts after the first frame, a few images at a time, and is checked on a Release build and on TestFlight.
   - A new native module and `expo-background-task` add to the bundle, which CI checks (2.70 of 3 MiB now).
-  - Delivery-on-time depends on the scheduler: GitHub can start scheduled runs late or skip them (spec 002). The lead time and catching up absorb that, and the late alarm shows when they don't.
+  - Delivery-on-time depends on the scheduler. GitHub started this repository's scheduled runs every 3.5 to 5.5 hours, so pg_cron in the Supabase project starts them instead (decision 1). The lead time and catching up absorb a late run, and the late alarm shows when they don't.
 - **Respect the publisher?** Bundles carry only what spec 004's do. Images are cached on the reader's phone the way a browser would cache them, and never copied to our storage before ADR 0003.
 - **Private by design?** The app asks for a public file and sends no identifier. The CDN sees an IP address and the Paper's id, and nothing more. The diagnostics readings are read by a person from a screenshot.
 
@@ -122,7 +122,7 @@ The spec also brings the TestFlight diagnostics screen. Two things wait on it:
 None.
 
 ## Decisions (18 Dec 2026)
-1. **Builds run on GitHub Actions.** A scheduled workflow runs `pnpm edition:deliver` every 15 minutes, next to the hourly ingest. Catching up and the late alarm cover late or skipped runs. A worker with a pg-boss queue (docs/03-architecture.md §3) waits for per-reader Papers in M2.
+1. **Builds run on GitHub Actions, started by pg_cron in the Supabase project** (changed 19 Dec 2026, ADR 0007). GitHub's own schedule ran the workflow every 3.5 to 5.5 hours, and the 19 December Edition was published 22 minutes late. pg_cron calls `workflow_dispatch` for `pnpm edition:deliver` every 15 minutes from 04:00 to 07:45 UTC, and for the hourly ingest at 7 past each hour. GitHub's schedule stays as a fallback at 05:50, 06:50 and 07:50 UTC. Catching up and the late alarm cover late or skipped runs. A worker with a pg-boss queue (docs/03-architecture.md §3) waits for per-reader Papers in M2.
 2. **Bundles are stored in Supabase Storage**, a public bucket served through its CDN, in the same project as the database. The upload key is a repository secret you add.
 3. **Editions are built 60 minutes before delivery**: 05:30 for a 06:30 delivery.
 4. **iOS's background task is enough for M1.** The app downloads with BGTaskScheduler and still fetches on open. Silent push is considered again only if TestFlight shows Editions arriving after readers open the app.

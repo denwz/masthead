@@ -76,7 +76,7 @@ describe("deliver", () => {
 
   it("builds nothing before the build time", async () => {
     const report = await deliver(dependencies(buildTime - minute));
-    assert.deepEqual(report, { published: [], failed: [], late: [] });
+    assert.deepEqual(report, { published: [], failed: [], late: [], publishedLate: [] });
     assert.equal(await storage.get(latest), null);
   });
 
@@ -108,6 +108,18 @@ describe("deliver", () => {
     const report = await deliver(dependencies(buildTime + 40 * minute));
     assert.equal(report.published.length, 1);
     assert.deepEqual(report.late, []);
+    assert.deepEqual(report.publishedLate, []);
+  });
+
+  it("publishes an Edition that missed its delivery time, reports it late in that run, and only that run", async () => {
+    // 06:52 in London, 22 minutes after delivery, as on 19 December 2026.
+    const report = await deliver(dependencies(buildTime + 82 * minute));
+    assert.equal(report.published.length, 1);
+    assert.deepEqual(report.late, []);
+    assert.deepEqual(report.publishedLate, [{ paperId: "masthead-daily", date: "2027-01-10", minutesLate: 22 }]);
+
+    const next = await deliver(dependencies(buildTime + 97 * minute));
+    assert.deepEqual(next, { published: [], failed: [], late: [], publishedLate: [] });
   });
 
   it("never rebuilds or overwrites a published Edition", async () => {
@@ -126,7 +138,7 @@ describe("deliver", () => {
 
     const report = await deliver(dependencies(buildTime + 20 * minute));
 
-    assert.deepEqual(report, { published: [], failed: [], late: [] });
+    assert.deepEqual(report, { published: [], failed: [], late: [], publishedLate: [] });
     assert.equal(await storage.get(dated), bytes);
     assert.equal(await readLatest(), bytes);
     assert.deepEqual(await database.db.select().from(edition), rows);
