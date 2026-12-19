@@ -236,7 +236,7 @@ export function WhyLedger({
       <Type role="sectionTitle" accessibilityRole="header">
         Why is this here?
       </Type>
-      <Type role="headlineBrief" tone="muted" style={styles.subject} numberOfLines={2}>
+      <Type role="headlineBrief" tone="muted" style={styles.subject}>
         {item.article.title}
       </Type>
       <Rule weight="heavy" tone="ink" />
