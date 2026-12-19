@@ -2,7 +2,7 @@
 
 Status: Ready
 Milestone: M2
-Design: a short design round before the build (decision 3)
+Design: signed off on 19 Dec 2026 (decision 5): direction B, the ledger, in docs/design/008-why/. Screenshots of every state, in light and dark, at default and largest text, drawn on the iPhone 18 Pro simulator from the real Morning Brief of 20 Dec, with a sample story for the reasons no Starter Paper gives yet (decision 9). The three directions of the round are there too (`round-*.png`). The prototype is on the unmerged branch `spike/008-why-prototype`, a reference and never imported.
 
 ## Why
 Tenet 1 is "The reader is the editor", and its test is that every story can explain "why is this here" using only the reader's own settings. J3 asks for **"Why is this here?"** on every story: it shows the rules that placed it, with one tap to adjust them (docs/02-product-spec.md §2). The experience tenet "Explain, don't hide" asks the same of every automated choice.
@@ -20,7 +20,7 @@ Today every reader reads a Starter Paper (spec 007). Its rules are the Starter P
 - As the team, we want new kinds of reasons in later specs not to break older apps, so that M2's rules can ship without a forced update.
 
 ## What to build
-1. **"Why is this here?" opens from the Article view.** It is a quiet text link under the primary action ("Read the full story at …"), so that action stays the screen's one primary action. It opens from the Article view only (decision 1). Its form (a sheet, or a section at the end of the Article view) comes from the design round (decision 3). It reads the story from the Edition already in memory, as the Article view does (spec 006, item 4). So it opens offline and within the 100 ms budget, and reads no file.
+1. **"Why is this here?" opens from the Article view.** It is a quiet text link under the primary action ("Read the full story at …"), so that action stays the screen's one primary action. It opens from the Article view only (decision 1). It opens a sheet over the story (decision 5): first at three quarters of the screen's height, with a grabber, and swiped up to full height. The sheet has the heading "Why is this here?", the story's headline in full, a heavy rule, then one row per line of item 2, each with a short label (Section, Place, Reported by, Published, Trust, Source) beside its text, divided by hairlines (decision 6). Under the rows come the closing line, in the reading size, and the link to the Paper's rules. Swiping the sheet down goes back to the story. It reads the story from the Edition already in memory, as the Article view does (spec 006, item 4). So it opens offline and within the 100 ms budget, and reads no file.
 2. **The explanation, in the paper's voice.** These lines appear in this order, each from a reason in the bundle. The app writes the words; the bundle carries only the structure (spec 003). The examples below are for The Morning Brief:
    - **Section, by source:** "In Technology, because The Morning Brief's Technology section takes stories from NASA."
    - **Section, by keyword** (for M2; no Starter Paper has one): "In Technology, because it mentions “heat pumps”, a word Technology looks for."
@@ -43,7 +43,7 @@ Today every reader reads a Starter Paper (spec 007). Its rules are the Starter P
    - each Section in order, with its story budget ("up to 6 stories") and its sources by name;
    - then the rules every Paper shares, in words: at most 2 stories from one source in a Section; the Front Page's 5 stories, at most 2 from a Section and 1 from a source; and what makes a story count for more (more of the Paper's sources reporting it, being newer, a trusted source).
 
-   It ends after the last rule (tenet 2).
+   It opens as a modal over the sheet, headed "<Paper>’s rules" with "As this paper was printed." under it, and closes with "Close" at its top (decision 8). It ends after the last rule and the closing line (tenet 2).
 5. **The bundle carries the Paper's rules** (decision 2). Today `bundle.paper` holds each Section's id and name, and `bundle.sources` names only the sources with a story printed. The bundle gains:
    - each Section's budget and source ids;
    - every source of the Paper by name.
@@ -72,9 +72,9 @@ Today every reader reads a Starter Paper (spec 007). Its rules are the Starter P
 - **Empty:** not possible. Every printed story has at least a Section, coverage and recency reason (spec 003). If one is missing, its line is left out, never filled with a guess.
 - **Error:** an unknown reason is left out (item 6). The explanation always has the closing line.
 - **Offline:** the same as online.
-- **Largest Dynamic Type:** lines wrap, with no truncation and no fixed heights.
+- **Largest Dynamic Type:** lines wrap, with no truncation and no fixed heights. Each row's label sits above its text instead of beside it (decision 7).
 - **Dark:** night palette.
-- **VoiceOver order:** the way back, the heading "Why is this here?", the lines in the order of item 2, the closing line, then the link to the Paper's rules.
+- **VoiceOver order:** the heading "Why is this here?", the story's headline, each row read as its label and then its text in the order of item 2, the closing line, then the link to the Paper's rules. The way back is the escape gesture, which closes the sheet. In the Paper's rules: "Close", the heading, then each Section and the shared rules.
 
 ## Out of scope
 - Changing anything: muting, weighting or adding sources, editing Sections, keywords or budgets (the rest of M2). Their words here (keyword, trust) are written now so the explanation is ready for them.
@@ -99,3 +99,8 @@ None.
 2. **The Paper's rules are in this spec.** A story's reasons make full sense only next to the rules they come from. So the bundle carries each Section's budget and sources, and every source's name. That makes the same view work for a reader's own Paper in M2.
 3. **A short design round comes first**, as for specs 004, 006 and 007. It covers the explanation's form (sheet or end of the Article view) and the Paper's rules, in light and dark, at default and largest text, for sign-off before the build.
 4. **Nothing stands in for "one tap to adjust"** until M2's editing exists. The explanation ends with its closing line and the link to the Paper's rules, with no "coming soon" promise.
+5. **Direction B, the ledger, signed off.** Of three directions drawn on the simulator (an editor's note unfolding at the foot of the story, the ledger as a sheet, and an editor's column on its own page), the ledger keeps the story in view behind it and gives each reason its own ruled row, so a reader can find one reason at a glance. It is reached and left in one gesture.
+6. **Each line has a short label**: Section, Place, Reported by, Published, Trust and Source, in the byline face and the muted ink, with the line's words beside it in the reading face. The labels are the only words the ledger adds to item 2.
+7. **At the largest text, each label sits above its text**, so the text keeps the sheet's full width. The story's headline is shown whole at every size.
+8. **The Paper's rules open as a modal over the sheet, with "Close"**, so going back from the rules returns to the explanation. The screenshots show the Starter Paper's description after "As this paper was printed."; the bundle does not carry descriptions, so the build leaves it out. The modal draws its own paper: `PaperScreen`'s strip over the status bar would cover "Close" inside a modal, so the build either keeps it out of the modal or gives it the modal's own inset.
+9. **The design was checked with a sample** for the lines no Starter Paper gives today: a keyword Section, a trusted source, three sources reporting and a source cap, on the APOD story in that Edition. The sample is in the spike only; the build tests these lines in the words module (Words criterion).
