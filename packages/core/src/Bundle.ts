@@ -1,5 +1,6 @@
 import type { Article, Edition, EditionItem, EditionSection, Paper, Reason } from "./Domain.ts";
 import { trustTiers } from "./Domain.ts";
+import { checked, fail, flag, listAt, nullableNumber, nullableText, number, objectAt, text, textAt } from "./Parse.ts";
 
 export const editionBundleVersion = 1;
 
@@ -73,67 +74,6 @@ export function toEditionBundle(
     sources,
     edition,
   };
-}
-
-/** Thrown inside the parser only, and turned into a reason before it returns. */
-class Unusable extends Error {}
-
-type Fields = Record<string, unknown>;
-
-function fail(subject: string, problem: string): never {
-  throw new Unusable(`${subject} ${problem}`);
-}
-
-function objectAt(value: unknown, path: string): Fields {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return fail(path, "is not an object");
-  }
-  return value as Fields;
-}
-
-function listAt(value: unknown, path: string): unknown[] {
-  if (!Array.isArray(value)) {
-    return fail(path, "is not a list");
-  }
-  return value;
-}
-
-function textAt(value: unknown, path: string): string {
-  if (typeof value !== "string" || value.length === 0) {
-    return fail(path, "is not text");
-  }
-  return value;
-}
-
-function numberAt(value: unknown, path: string): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) {
-    return fail(path, "is not a number");
-  }
-  return value;
-}
-
-function text(fields: Fields, key: string, path: string): string {
-  return textAt(fields[key], `${path}.${key}`);
-}
-
-function number(fields: Fields, key: string, path: string): number {
-  return numberAt(fields[key], `${path}.${key}`);
-}
-
-function nullableText(fields: Fields, key: string, path: string): string | null {
-  return fields[key] === null ? null : text(fields, key, path);
-}
-
-function nullableNumber(fields: Fields, key: string, path: string): number | null {
-  return fields[key] === null ? null : number(fields, key, path);
-}
-
-function flag(fields: Fields, key: string, path: string): boolean {
-  const value = fields[key];
-  if (typeof value !== "boolean") {
-    return fail(`${path}.${key}`, "is not true or false");
-  }
-  return value;
 }
 
 function parseReason(value: unknown, path: string): Reason {
@@ -289,12 +229,6 @@ function parseBundle(value: unknown): EditionBundle {
 
 /** Checks a bundle without throwing: the bundle it describes, or the reason it cannot be used. */
 export function parseEditionBundle(json: unknown): ParsedEditionBundle {
-  try {
-    return { ok: true, bundle: parseBundle(json) };
-  } catch (error) {
-    if (error instanceof Unusable) {
-      return { ok: false, reason: error.message };
-    }
-    throw error;
-  }
+  const parsed = checked(() => parseBundle(json));
+  return parsed.ok ? { ok: true, bundle: parsed.value } : parsed;
 }

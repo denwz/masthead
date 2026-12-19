@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { starterPapers as starterPaperDefinitions } from "@masthead/core";
 import { licenceModes } from "@masthead/db";
 
 import { starterPapers } from "../src/Catalogue.ts";
@@ -36,6 +37,19 @@ describe("seed catalogue", () => {
     for (const paper of starterPapers) {
       const count = seedSources.filter((entry) => entry.papers.includes(paper)).length;
       assert.ok(count >= fewestSourcesPerPaper, `${paper} has ${count}`);
+    }
+  });
+});
+
+describe("the Starter Paper definitions in packages/core", () => {
+  it("draw only on sources in the seed catalogue (spec 007)", () => {
+    const catalogue = new Set(seedSources.map((source) => source.id));
+    for (const paper of starterPaperDefinitions) {
+      for (const section of paper.sections) {
+        for (const sourceId of section.sourceIds) {
+          assert.ok(catalogue.has(sourceId), `${paper.id}/${section.id}: ${sourceId}`);
+        }
+      }
     }
   });
 });

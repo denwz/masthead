@@ -46,8 +46,8 @@ import {
   quietSectionLine,
 } from "./Words";
 
-/** The provisional Paper's name, for the masthead before an Edition has arrived (spec 004, item 3). */
-const provisionalPaperName = "The Masthead Daily";
+/** The Paper's name, for the masthead before an Edition has arrived (spec 004, item 3). */
+const provisionalPaperName = "The Morning Brief";
 
 function localDate(now: number): string {
   const day = new Date(now);

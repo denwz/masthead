@@ -70,7 +70,7 @@ describe("EditionScreen", () => {
 
   it("prints the masthead, the date, the page and the lead story", async () => {
     await print(today);
-    expect(await screen.findByRole("header", { name: "The Masthead Daily" })).toBeOnTheScreen();
+    expect(await screen.findByRole("header", { name: "The Morning Brief" })).toBeOnTheScreen();
     expect(screen.getByText("Monday, 14 December 2026")).toBeOnTheScreen();
     expect(screen.getByText("Page 1 of 6")).toBeOnTheScreen();
     expect(
@@ -94,7 +94,7 @@ describe("EditionScreen", () => {
 
   it("shows only the masthead while the paper is on its way", async () => {
     await print(source(() => new Promise<FetchedEdition>(() => undefined)));
-    expect(screen.getByRole("header", { name: "The Masthead Daily" })).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "The Morning Brief" })).toBeOnTheScreen();
     expect(screen.queryByRole("link")).toBeNull();
     expect(screen.queryByRole("progressbar")).toBeNull();
   });

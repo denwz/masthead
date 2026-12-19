@@ -96,7 +96,7 @@ describe("ArticleScreen", () => {
   it("prints a picture story from the Edition on screen, under the way back", async () => {
     await open("lead");
 
-    expect(screen.getByRole("button", { name: "Back to The Masthead Daily" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Back to The Morning Brief" })).toBeOnTheScreen();
     expect(
       screen.getByRole("header", { name: "Coastal towns agree a shared plan to hold back winter storms" }),
     ).toBeOnTheScreen();
@@ -169,7 +169,7 @@ describe("ArticleScreen", () => {
 
   it("goes back to the Edition", async () => {
     await open("lead");
-    await fireEvent.press(screen.getByRole("button", { name: "Back to The Masthead Daily" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Back to The Morning Brief" }));
     expect(router.back).toHaveBeenCalledTimes(1);
   });
 
@@ -177,14 +177,14 @@ describe("ArticleScreen", () => {
     await open("not-a-story");
 
     expect(screen.getByRole("header", { name: "Not in today’s paper" })).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole("button", { name: "Back to The Masthead Daily" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Back to The Morning Brief" }));
     expect(router.back).toHaveBeenCalledTimes(1);
   });
 
   it("opens the Edition from a missing story when there is nothing to go back to", async () => {
     jest.mocked(router.canGoBack).mockReturnValueOnce(false);
     await open("not-a-story");
-    await fireEvent.press(screen.getByRole("button", { name: "Back to The Masthead Daily" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Back to The Morning Brief" }));
     expect(router.replace).toHaveBeenCalledWith("/");
   });
 });

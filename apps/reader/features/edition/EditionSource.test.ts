@@ -60,7 +60,7 @@ describe("editionSource", () => {
   it("prints the fixture Edition in a development build with no URL", async () => {
     const fetched = await editionSource(undefined, true)();
     expect(fetched.kind === "fetched" && (fetched.json as { paper: { name: string } }).paper.name).toBe(
-      "The Masthead Daily",
+      "The Morning Brief",
     );
   });
 
