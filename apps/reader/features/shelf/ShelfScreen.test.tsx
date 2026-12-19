@@ -89,7 +89,7 @@ describe("Pick your paper", () => {
     await open(today);
     const pages = await screen.findAllByRole("button");
     expect(pages.map((page) => page.props.accessibilityLabel)).toEqual([
-      "The Morning Brief. The day’s news, the world, science, culture and sport, in one paper. Today: Coastal towns agree a shared plan to hold back winter storms",
+      "The Morning Brief. The day’s news, the world, science, culture and sport, in one paper. Today: Coastal towns agree a shared plan to hold back winter storms. The Harbour Courier",
       "The World Desk. Governments, diplomacy and reporting from around the world.",
       "The Technology Ledger. Space, science, digital rights and security.",
       "The Culture Review. The arts, and stories from libraries, archives and museums.",

@@ -37,7 +37,7 @@ This spec defines the Starter Papers on the reviewed catalogue, delivers each on
 3. **The shelf file.** After publishing, the deliver run writes `papers/shelf.json`: for each Starter Paper, in the order of the definitions, its id, name, the date of its latest Edition with stories, and from that Edition the lead story's headline, standfirst, source and image URL, and the next two stories' headlines. It is built from the bundles just published, so the shelf shows the same lead the Edition opens with. A Paper with no stories today keeps its last front page that had some, with that date (decision 11). The app fetches it in one request.
 4. **Pick your paper** (`apps/reader`). On first launch, with no Paper chosen, the app opens on the shelf:
    - the heading "Pick your paper" and one line: "Four papers, printed this morning. Pick one to start; you can change it at the end of any edition.";
-   - the Starter Papers in the definitions' order, never by popularity (tenet 1), as tall mini front pages side by side, swiped across, with the next one showing at the edge (decision 7). Each page has its name in the masthead face, the date, a heavy rule, the lead picture where there is one, the lead headline (up to 4 lines), the standfirst (up to 3) and the next two headlines in two columns;
+   - the Starter Papers in the definitions' order, never by popularity (tenet 1), as tall mini front pages side by side, swiped across, with the next one showing at the edge (decision 7). Each page has its name in the masthead face, the date, a heavy rule, the lead picture where there is one, the lead headline (up to 4 lines), the standfirst (up to 3) where the Edition prints one, the lead's source, credited as the Edition credits it (tenet 8), and the next two headlines in two columns;
    - under the pages, the shown Paper's description and "1 of 4";
    - nothing else: no account, no permissions, no onboarding carousel (J1, step 3).
 
@@ -65,7 +65,7 @@ This spec defines the Starter Papers on the reviewed catalogue, delivers each on
 - [ ] **Checks.** `pnpm check` passes, and `packages/core`'s new code has 100% branch coverage.
 
 ## States
-- **Loading:** the paper colour and the shelf's heading, with no spinner and no placeholder shapes, until `shelf.json` arrives.
+- **Loading:** the paper colour and the shelf's heading, with no spinner and no placeholder shapes, until `shelf.json` arrives or two seconds pass; then the pages show by name and description, as offline, which leaves the rest of the five seconds to the Edition (tenet 4).
 - **Empty:** not possible with fixed definitions. A Paper with no stories today, or whose Edition is not delivered yet, shows its last front page with stories, with that date (decision 11).
 - **Error:** names and descriptions without front pages, as when offline; the cause is logged.
 - **Offline:** as above, with the line. A Paper already saved on the phone shows its saved front page.
@@ -82,7 +82,7 @@ This spec defines the Starter Papers on the reviewed catalogue, delivers each on
 - Spec 002's results and ADRs 0003 and 0004. When they are written, they may drop sources from these definitions, and the change is made here.
 
 ## Tenet check
-- **Does anything here use engagement for selection?** No. The shelf's order is fixed by the definitions. Which Paper a reader picks is never recorded or counted, and never reaches the edition builder (tenets 1 and 9).
+- **Does anything here use engagement for selection?** No. The shelf's order is fixed by the definitions. Which Paper a reader picks is never sent to us, except as the path of the Edition the app downloads, which the storage provider's access logs see. Nothing of ours reads those logs or counts choices, and the edition builder never sees them (tenets 1 and 9).
 - **Does it add a notification, badge or infinite surface?** No. The shelf holds four Papers and ends. "Read another paper" sits after the colophon, so the Edition still ends where it did (tenet 2).
 - **Does it delay the first story?** It adds one tap, which J1 asks for, and the five-second criterion measures it (tenet 4). From the second launch, the app opens straight on the Edition.
 - **Performance risk?** One extra request on first launch, for a small file. The Edition after the tap is fetched on demand the first time; later ones arrive in the background.

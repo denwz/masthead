@@ -17,6 +17,8 @@ export type ShelfFrontPageView = {
   dateLine: string;
   headline: string;
   standfirst: string | null;
+  /** The lead's source, credited under it at every text size, as the Edition credits it (tenet 8). */
+  source: string;
   /** The lead's picture, drawn by the app inside the well; null when the lead has none. */
   picture: ReactNode | null;
   /** The next stories' headlines, two at most. */
@@ -30,7 +32,7 @@ export type ShelfPageProps = {
   frontPage: ShelfFrontPageView | null;
   /** Framed in the accent: the Paper being read. */
   current: boolean;
-  /** Read as one stop by VoiceOver: the name, whether it is being read, the description and the lead. */
+  /** Read as one stop by VoiceOver: the name, whether it is being read, the description, the lead and its source. */
   accessibilityLabel: string;
   width: number;
   /** At the largest text sizes the page keeps only the lead headline, whole (decision 8). */
@@ -51,6 +53,9 @@ function FrontPage({ frontPage, large }: { frontPage: ShelfFrontPageView; large:
             {frontPage.standfirst}
           </Type>
         )}
+        <Type role="credit" tone="muted">
+          {frontPage.source}
+        </Type>
       </View>
       {large ? null : (
         <View style={styles.columns}>

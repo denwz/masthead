@@ -3,6 +3,9 @@ import { parseEditionBundle, printShelf, type Shelf, starterPapers } from "@mast
 
 import { editionsBase, type FetchedJson, fetchJson } from "../edition/EditionSource";
 
+/** The shelf is small: past this its pages show by name, leaving the rest of the five seconds to the Edition (tenet 4). */
+export const shelfFetchTimeoutMs = 2_000;
+
 /** The shelf a development build shows without a server: the fixture's Paper, and the others by name only. */
 function fixtureShelf(): Shelf {
   const parsed = parseEditionBundle(fixtureBundle);
@@ -16,9 +19,11 @@ function fixtureShelf(): Shelf {
 export function shelfSource(
   base: string | null = editionsBase(),
   isDevelopment: boolean = __DEV__,
+  fetchShelf: (url: string, timeoutMs: number) => Promise<FetchedJson> = (url, timeoutMs) =>
+    fetchJson(url, fetch, undefined, timeoutMs),
 ): () => Promise<FetchedJson> {
   if (base !== null) {
-    return () => fetchJson(`${base}/papers/shelf.json`);
+    return () => fetchShelf(`${base}/papers/shelf.json`, shelfFetchTimeoutMs);
   }
   if (isDevelopment) {
     return async () => ({ kind: "fetched", json: fixtureShelf() });

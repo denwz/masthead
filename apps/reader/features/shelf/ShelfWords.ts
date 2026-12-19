@@ -25,8 +25,8 @@ export const readingThisOne = "You’re reading this one";
 export const readAnotherPaper = "Read another paper";
 
 /**
- * What VoiceOver reads for one page: the name, whether it is being read, the description and the lead,
- * which is today's or, for a quiet Paper, dated (decision 11).
+ * What VoiceOver reads for one page: the name, whether it is being read, the description and the lead with
+ * its source, as a story in the Edition reads; the lead is today's or, for a quiet Paper, dated (decision 11).
  */
 export function shelfPageLabel(
   page: { name: string; description: string; current: boolean; frontPage: ShelfFrontPage | null },
@@ -39,7 +39,7 @@ export function shelfPageLabel(
   parts.push(page.description);
   if (page.frontPage !== null) {
     const when = page.frontPage.date === today ? "Today" : shortDate(page.frontPage.date);
-    parts.push(`${when}: ${page.frontPage.lead.headline}`);
+    parts.push(`${when}: ${page.frontPage.lead.headline}. ${page.frontPage.lead.source}`);
   }
   return parts.join(" ");
 }

@@ -61,6 +61,7 @@ function frontPageView(frontPage: ShelfFrontPage): ShelfFrontPageView {
     dateLine: shortDate(frontPage.date),
     headline: lead.headline,
     standfirst: lead.standfirst,
+    source: lead.source,
     picture:
       lead.imageUrl === null ? null : (
         <Image source={{ uri: lead.imageUrl }} style={StyleSheet.absoluteFill} contentFit="cover" />

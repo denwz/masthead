@@ -22,14 +22,14 @@ describe("the shelf's words", () => {
         { name: "The Morning Brief", description: "In one paper.", current: false, frontPage },
         "2026-12-19",
       ),
-    ).toBe("The Morning Brief. In one paper. Today: Smallsat partnerships released");
+    ).toBe("The Morning Brief. In one paper. Today: Smallsat partnerships released. NASA");
   });
 
   it("say which Paper is being read, and date a quiet Paper's lead", () => {
     expect(
       shelfPageLabel({ name: "The Culture Review", description: "Arts.", current: true, frontPage }, "2026-12-20"),
     ).toBe(
-      `The Culture Review. You’re reading this one. Arts. ${shortDate("2026-12-19")}: Smallsat partnerships released`,
+      `The Culture Review. You’re reading this one. Arts. ${shortDate("2026-12-19")}: Smallsat partnerships released. NASA`,
     );
   });
 

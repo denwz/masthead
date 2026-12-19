@@ -11,6 +11,7 @@ const frontPage = {
   dateLine: "Saturday, 19 December",
   headline: "Smallsat partnerships released",
   standfirst: "NASA has released the solicitation.",
+  source: "NASA",
   picture: <Text>picture</Text>,
   next: ["New crackdown on antisocial behaviour", "Prague shoppers snap up trees"],
 };
@@ -85,12 +86,23 @@ describe("ShelfPage", () => {
     expect(screen.queryByText(frontPage.headline)).toBeNull();
   });
 
+  it("credits the lead's source in the credit role, at every text size (tenet 8)", async () => {
+    for (const large of [false, true]) {
+      const { unmount } = await render(<ShelfPage {...props({ large })} />);
+      expect(StyleSheet.flatten(screen.getByText("NASA").props.style)).toMatchObject({
+        fontFamily: resolveTypeRole("credit").style.fontFamily,
+      });
+      await unmount();
+    }
+  });
+
   it("keeps only the whole lead headline at the largest text sizes", async () => {
     await render(<ShelfPage {...props({ large: true })} />);
 
     expect(screen.getByText(frontPage.headline).props.numberOfLines).toBeUndefined();
     expect(screen.queryByText(frontPage.standfirst)).toBeNull();
     expect(screen.queryByText(frontPage.next[0] as string)).toBeNull();
+    expect(screen.getByText(frontPage.source)).toBeOnTheScreen();
     expect(pageStyle().minHeight).toBeUndefined();
   });
 

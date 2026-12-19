@@ -14,6 +14,7 @@ function entry(id: string, name: string, overrides: Partial<ShelfPageEntry> = {}
       dateLine: "Saturday, 19 December",
       headline: `${name} leads`,
       standfirst: null,
+      source: "The Harbour Courier",
       picture: null,
       next: [],
     },
