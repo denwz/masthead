@@ -1,6 +1,6 @@
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
-import { space } from "../../tokens/Layout";
+import { pressedOpacity, space, touchTarget } from "../../tokens/Layout";
 import { Rule } from "../Rule";
 import { Type } from "../Type";
 
@@ -11,9 +11,13 @@ export type ColophonProps = {
   nextLine: string;
   /** What the Edition held. Left out on a quiet day. */
   detail?: string;
+  /** A quiet link after the colophon, such as "Read another paper" (spec 007, item 6). */
+  action?: ColophonAction;
 };
 
-export function Colophon({ paperName, line, nextLine, detail }: ColophonProps): React.JSX.Element {
+export type ColophonAction = { label: string; onPress: () => void };
+
+export function Colophon({ paperName, line, nextLine, detail, action }: ColophonProps): React.JSX.Element {
   return (
     <View style={styles.colophon} accessibilityRole="summary">
       <Rule weight="heavy" tone="ink" />
@@ -32,6 +36,17 @@ export function Colophon({ paperName, line, nextLine, detail }: ColophonProps): 
             {detail}
           </Type>
         ) : null}
+        {action ? (
+          <Pressable
+            accessibilityRole="link"
+            onPress={action.onPress}
+            style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+          >
+            <Type role="sectionLabel" tone="accent" style={styles.centred}>
+              {action.label}
+            </Type>
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
@@ -42,4 +57,6 @@ const styles = StyleSheet.create({
   body: { alignItems: "center", gap: space.s, paddingTop: space.xxl, paddingBottom: space.xxl * 2 },
   spaced: { marginTop: space.l },
   centred: { textAlign: "center" },
+  action: { minHeight: touchTarget, justifyContent: "center", paddingHorizontal: space.l },
+  pressed: { opacity: pressedOpacity },
 });

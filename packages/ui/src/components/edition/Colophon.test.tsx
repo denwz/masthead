@@ -1,9 +1,9 @@
-import { describe, expect, it } from "@jest/globals";
-import { render, screen } from "@testing-library/react-native";
+import { describe, expect, it, jest } from "@jest/globals";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 
 import { printNightEdition } from "../../testing/NightEdition";
-import { nightEdition } from "../../tokens/Palette";
+import { dayEdition, nightEdition } from "../../tokens/Palette";
 import { resolveTypeRole } from "../../tokens/TypeRoles";
 import { Colophon } from "./Colophon";
 
@@ -29,6 +29,21 @@ describe("Colophon", () => {
   it("leaves the detail out on a quiet day", async () => {
     await render(<Colophon {...props} />);
     expect(screen.queryByText(/stories from/)).toBeNull();
+  });
+
+  it("ends with a quiet link in the accent when given one, after the colophon", async () => {
+    const onPress = jest.fn();
+    await render(<Colophon {...props} action={{ label: "Read another paper", onPress }} />);
+
+    const link = screen.getByRole("link", { name: "Read another paper" });
+    expect(StyleSheet.flatten(screen.getByText("Read another paper").props.style).color).toBe(dayEdition.accent);
+    await fireEvent.press(link);
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it("has no link unless given one", async () => {
+    await render(<Colophon {...props} />);
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("uses the night ink in the night edition", async () => {

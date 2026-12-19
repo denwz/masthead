@@ -1,7 +1,7 @@
 export { Article, type ArticleAction, type ArticleProps } from "./components/article/Article";
 export { BackToPaper, type BackToPaperProps } from "./components/article/BackToPaper";
 export { Brief, type BriefProps } from "./components/edition/Brief";
-export { Colophon, type ColophonProps } from "./components/edition/Colophon";
+export { Colophon, type ColophonAction, type ColophonProps } from "./components/edition/Colophon";
 export { ImageWell, type ImageWellProps } from "./components/edition/ImageWell";
 export { LeadStory, type LeadStoryProps } from "./components/edition/LeadStory";
 export { Masthead, type MastheadProps } from "./components/edition/Masthead";
@@ -15,6 +15,8 @@ export { StoryLink, type StoryLinkProps, type StoryOpening } from "./components/
 export { StoryRow, type StoryRowProps } from "./components/edition/StoryRow";
 export { TextStory, type TextStoryProps } from "./components/edition/TextStory";
 export { Rule, type RuleProps, type RuleWeight } from "./components/Rule";
+export { PaperShelf, type PaperShelfProps, paperShelfTestId, type ShelfPageEntry } from "./components/shelf/PaperShelf";
+export { ShelfPage, type ShelfFrontPageView, type ShelfPageProps } from "./components/shelf/ShelfPage";
 export { Type, type TypeProps } from "./components/Type";
 export { editionFontFaces, type EditionFontName, type EditionFontsState, useEditionFonts } from "./fonts/EditionFonts";
 export {
