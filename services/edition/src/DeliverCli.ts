@@ -31,10 +31,15 @@ try {
   for (const late of report.late) {
     console.error(`Late: ${late.paperId} has no Edition for ${late.date}, and its delivery time has passed.`);
   }
+  for (const late of report.publishedLate) {
+    console.error(
+      `Late: ${late.paperId} for ${late.date} was published ${late.minutesLate} minutes after its delivery time.`,
+    );
+  }
   if (report.published.length === 0 && report.failed.length === 0 && report.late.length === 0) {
     console.log("Nothing was due.");
   }
-  process.exitCode = report.failed.length > 0 || report.late.length > 0 ? 1 : 0;
+  process.exitCode = report.failed.length + report.late.length + report.publishedLate.length > 0 ? 1 : 0;
 } finally {
   await database.close();
 }

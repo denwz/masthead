@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { mastheadDaily } from "./Paper.ts";
-import { isDue, isLate, todayFor } from "./Schedule.ts";
+import { isDue, isLate, minutesLate, todayFor } from "./Schedule.ts";
 
 const minute = 60 * 1000;
 
@@ -31,6 +31,17 @@ describe("the delivery schedule", () => {
     assert.equal(isLate(mastheadDaily, Date.UTC(2027, 0, 10, 6, 30) - minute, false), false);
     assert.equal(isLate(mastheadDaily, Date.UTC(2027, 0, 10, 6, 30), false), true);
     assert.equal(isLate(mastheadDaily, Date.UTC(2027, 0, 10, 6, 30), true), false);
+  });
+
+  it("counts an Edition published after the delivery time as late, by at least a minute", () => {
+    const delivery = Date.UTC(2027, 0, 10, 6, 30);
+    assert.equal(minutesLate(mastheadDaily, delivery - minute), 0);
+    assert.equal(minutesLate(mastheadDaily, delivery), 0);
+    assert.equal(minutesLate(mastheadDaily, delivery + 1000), 1);
+    assert.equal(minutesLate(mastheadDaily, delivery + 22 * minute), 22);
+    assert.equal(minutesLate(mastheadDaily, delivery + 22 * minute + 59 * 1000), 22);
+    // 28 March 2027: BST, so a 06:30 delivery is 05:30 UTC.
+    assert.equal(minutesLate(mastheadDaily, Date.UTC(2027, 2, 28, 5, 52)), 22);
   });
 
   it("dates today's Edition by the Paper's own day", () => {

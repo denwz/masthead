@@ -4,7 +4,7 @@ import { and, desc, eq, lt } from "drizzle-orm";
 
 import { buildEditionBundle } from "./BuildBundle.ts";
 import type { ProvisionalPaper } from "./Paper.ts";
-import { isDue, isLate, todayFor } from "./Schedule.ts";
+import { isDue, isLate, minutesLate, todayFor } from "./Schedule.ts";
 import { datedCacheControl, datedPath, type EditionStorage, latestCacheControl, latestPath } from "./Storage.ts";
 
 export type DeliveryDependencies = {
@@ -24,6 +24,8 @@ export type DeliveryReport = {
   failed: { paperId: string; date: string }[];
   /** Papers whose delivery time has passed with no Edition for today. */
   late: { paperId: string; date: string }[];
+  /** Editions this run published after their delivery time: they missed it, so the run fails once. */
+  publishedLate: { paperId: string; date: string; minutesLate: number }[];
 };
 
 async function isPublished(db: Database, paperId: string, date: string): Promise<boolean> {
@@ -66,7 +68,11 @@ async function previousEdition(
  * Builds and publishes today's Edition of one Paper. When an earlier run stored the dated Edition but
  * stopped before recording it, the stored copy is the printed Edition and is published as it is.
  */
-async function publish(dependencies: DeliveryDependencies, paper: ProvisionalPaper, date: string): Promise<number> {
+async function publish(
+  dependencies: DeliveryDependencies,
+  paper: ProvisionalPaper,
+  date: string,
+): Promise<{ storyCount: number; publishedAt: number }> {
   const { db, storage, clock } = dependencies;
   const cutoff = clock();
   const bundle = await buildEditionBundle(db, paper, cutoff, await previousEdition(dependencies, paper.id, date));
@@ -84,33 +90,39 @@ async function publish(dependencies: DeliveryDependencies, paper: ProvisionalPap
     printed = parsed.bundle;
   }
   await storage.put(latestPath(paper.id), json, { cacheControl: latestCacheControl, overwrite: true });
+  const publishedAt = clock();
   await db.insert(edition).values({
     paperId: paper.id,
     date,
     cutoff: new Date(printed.edition.cutoff),
     builtAt: new Date(builtAt),
-    publishedAt: new Date(clock()),
+    publishedAt: new Date(publishedAt),
     path,
   });
-  return printed.edition.storyCount;
+  return { storyCount: printed.edition.storyCount, publishedAt };
 }
 
 /**
  * One delivery run (spec 005, item 1): publishes every Paper whose Edition is due today and not yet
- * published, then says which Papers are late. Safe to run again: it builds only what is missing.
+ * published, then says which Papers are late: still missing after their delivery time, or published by
+ * this run after it. Safe to run again: it builds only what is missing.
  */
 export async function deliver(dependencies: DeliveryDependencies): Promise<DeliveryReport> {
-  const report: DeliveryReport = { published: [], failed: [], late: [] };
+  const report: DeliveryReport = { published: [], failed: [], late: [], publishedLate: [] };
   for (const paper of dependencies.papers) {
     const now = dependencies.clock();
     const date = todayFor(paper, now);
     let published = await isPublished(dependencies.db, paper.id, date);
     if (isDue(paper, now, published)) {
       try {
-        const storyCount = await publish(dependencies, paper, date);
+        const { storyCount, publishedAt } = await publish(dependencies, paper, date);
         published = true;
         report.published.push({ paperId: paper.id, date, storyCount });
         dependencies.note(`Published ${paper.name} for ${date}: ${storyCount} stories.`);
+        const late = minutesLate(paper, publishedAt);
+        if (late > 0) {
+          report.publishedLate.push({ paperId: paper.id, date, minutesLate: late });
+        }
       } catch (cause) {
         dependencies.log(`Building ${paper.name} for ${date} failed`, cause);
         report.failed.push({ paperId: paper.id, date });
