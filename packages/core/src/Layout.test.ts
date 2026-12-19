@@ -25,7 +25,11 @@ function item(id: string, sectionId: string | null, overrides: Partial<Article> 
 
 function bundle(frontPage: EditionItem[], sections: Record<string, EditionItem[]>): EditionBundle {
   const items = [...frontPage, ...Object.values(sections).flat()];
-  const names = Object.fromEntries(items.map(({ article: { sourceId } }) => [sourceId, `Name of ${sourceId}`]));
+  const sourceIds = [
+    ...items.map(({ article }) => article.sourceId),
+    ...paper().sources.map((entry) => entry.sourceId),
+  ];
+  const names = Object.fromEntries(sourceIds.map((sourceId) => [sourceId, `Name of ${sourceId}`]));
   return toEditionBundle(
     paper(),
     {

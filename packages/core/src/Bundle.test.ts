@@ -95,6 +95,34 @@ describe("toEditionBundle", () => {
         { id: "tech", name: "Technology" },
         { id: "quiet", name: "Quiet" },
       ],
+      rules: {
+        sections: [
+          { sectionId: "world", budget: 6, sourceIds: ["trusted-world", "normal-world"] },
+          { sectionId: "tech", budget: 3, sourceIds: ["occasional-tech"] },
+          { sectionId: "quiet", budget: 2, sourceIds: [] },
+        ],
+        sources: [
+          { sourceId: "trusted-world", name: "The Harbour Courier", trust: "trusted" },
+          { sourceId: "normal-world", name: "Northgate Review", trust: "normal" },
+          { sourceId: "occasional-tech", name: "Gridline", trust: "occasional" },
+          { sourceId: "unassigned", name: "Valley Post", trust: "normal" },
+        ],
+      },
+    });
+  });
+
+  it("names every source of the Paper in its rules, printed or not", () => {
+    const { rules } = toEditionBundle(paper(), edition(), names).paper;
+    assert.deepEqual(
+      rules?.sources.map((source) => source.name),
+      ["The Harbour Courier", "Northgate Review", "Gridline", "Valley Post"],
+    );
+  });
+
+  it("refuses a Paper source that has no name, even one with no story printed", () => {
+    const { unassigned: _left, ...printedOnly } = names;
+    assert.throws(() => toEditionBundle(paper(), edition(), printedOnly), {
+      message: "No display name for source unassigned.",
     });
   });
 
@@ -124,7 +152,31 @@ describe("parseEditionBundle", () => {
   it("gives back a deep-equal bundle after a trip through JSON", () => {
     const bundle = toEditionBundle(paper(), edition(), names);
     const result = parseEditionBundle(JSON.parse(JSON.stringify(bundle)));
-    assert.deepEqual(result, { ok: true, bundle });
+    assert.deepEqual(result, { ok: true, bundle, unknownReasons: [] });
+  });
+
+  it("reads a bundle from before the Paper's rules travelled with it, without them", () => {
+    const result = parseEditionBundle(withValue(["paper", "rules"], undefined));
+    assert.equal(result.ok, true);
+    assert.equal(result.ok && result.bundle.paper.rules, null);
+  });
+
+  it("leaves out a reason of a kind it does not know, and names that kind once", () => {
+    const json = validJson();
+    const edition = json.edition as {
+      frontPage: { reasons: unknown[] }[];
+      sections: { items: { reasons: unknown[] }[] }[];
+    };
+    edition.frontPage[0]?.reasons.push({ kind: "followed", storyId: "s1" });
+    edition.sections[0]?.items[0]?.reasons.push({ kind: "followed" }, { kind: "letters", count: 2 });
+    const result = parseEditionBundle(json);
+    assert.ok(result.ok);
+    assert.deepEqual(result.unknownReasons, ["followed", "letters"]);
+    assert.deepEqual(
+      result.bundle.edition.frontPage[0]?.reasons.map((reason) => reason.kind),
+      everyReason.map((reason) => reason.kind),
+    );
+    assert.deepEqual(result.bundle.edition.sections[0]?.items[0]?.reasons, []);
   });
 
   it("drops fields it does not know", () => {
@@ -188,10 +240,16 @@ describe("parseEditionBundle", () => {
       "bundle.edition.frontPage[0].reasons is not a list",
     ],
     [
-      "a reason of a kind it does not know",
+      "a reason without a kind",
       ["edition", "frontPage", 0, "reasons", 0, "kind"],
+      undefined,
+      "bundle.edition.frontPage[0].reasons[0].kind is not text",
+    ],
+    [
+      "a reason that is not an object",
+      ["edition", "frontPage", 0, "reasons", 0],
       "popular",
-      "bundle.edition.frontPage[0].reasons[0].kind popular is not a reason this app reads",
+      "bundle.edition.frontPage[0].reasons[0] is not an object",
     ],
     [
       "a section reason matched some other way",
@@ -235,6 +293,62 @@ describe("parseEditionBundle", () => {
       ["sources", "normal-world"],
       undefined,
       "bundle.edition.sections[0].items[0].article.sourceId normal-world has no name in bundle.sources",
+    ],
+    ["rules that are not an object", ["paper", "rules"], [], "bundle.paper.rules is not an object"],
+    [
+      "rule Sections that are not a list",
+      ["paper", "rules", "sections"],
+      null,
+      "bundle.paper.rules.sections is not a list",
+    ],
+    [
+      "rules for fewer Sections than the Paper has",
+      ["paper", "rules", "sections"],
+      [{ sectionId: "world", budget: 6, sourceIds: [] }],
+      "bundle.paper.rules.sections has 1 Sections, not the Paper's 3",
+    ],
+    [
+      "rules for Sections in another order",
+      ["paper", "rules", "sections", 1, "sectionId"],
+      "quiet",
+      "bundle.paper.rules.sections[1].sectionId quiet is not the Paper's Section tech",
+    ],
+    [
+      "a budget that is not a number",
+      ["paper", "rules", "sections", 0, "budget"],
+      "six",
+      "bundle.paper.rules.sections[0].budget is not a number",
+    ],
+    [
+      "a Section's source ids that are not a list",
+      ["paper", "rules", "sections", 0, "sourceIds"],
+      "trusted-world",
+      "bundle.paper.rules.sections[0].sourceIds is not a list",
+    ],
+    [
+      "a Section's source id that is not text",
+      ["paper", "rules", "sections", 0, "sourceIds", 0],
+      4,
+      "bundle.paper.rules.sections[0].sourceIds[0] is not text",
+    ],
+    [
+      "a Section's source the rules do not name",
+      ["paper", "rules", "sections", 1, "sourceIds", 0],
+      "gridline-2",
+      "bundle.paper.rules.sections[1].sourceIds[0] gridline-2 has no entry in bundle.paper.rules.sources",
+    ],
+    ["rule sources that are not a list", ["paper", "rules", "sources"], {}, "bundle.paper.rules.sources is not a list"],
+    [
+      "a rule source without a name",
+      ["paper", "rules", "sources", 3, "name"],
+      "",
+      "bundle.paper.rules.sources[3].name is not text",
+    ],
+    [
+      "a rule source with a trust tier it does not know",
+      ["paper", "rules", "sources", 0, "trust"],
+      "sponsored",
+      "bundle.paper.rules.sources[0].trust sponsored is not a trust tier",
     ],
     [
       "a story count that does not match the stories",

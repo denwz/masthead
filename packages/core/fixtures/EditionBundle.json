@@ -26,7 +26,103 @@
         "id": "culture",
         "name": "Culture"
       }
-    ]
+    ],
+    "rules": {
+      "sections": [
+        {
+          "sectionId": "news",
+          "budget": 6,
+          "sourceIds": [
+            "harbour-courier",
+            "valley-post"
+          ]
+        },
+        {
+          "sectionId": "world",
+          "budget": 6,
+          "sourceIds": [
+            "northgate-review",
+            "atlas-dispatch"
+          ]
+        },
+        {
+          "sectionId": "technology",
+          "budget": 5,
+          "sourceIds": [
+            "meridian-weekly",
+            "gridline",
+            "open-streets-journal"
+          ]
+        },
+        {
+          "sectionId": "sport",
+          "budget": 5,
+          "sourceIds": [
+            "field-and-stand",
+            "touchline-weekly"
+          ]
+        },
+        {
+          "sectionId": "culture",
+          "budget": 4,
+          "sourceIds": [
+            "lantern-arts"
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "harbour-courier",
+          "name": "The Harbour Courier",
+          "trust": "normal"
+        },
+        {
+          "sourceId": "valley-post",
+          "name": "Valley Post",
+          "trust": "normal"
+        },
+        {
+          "sourceId": "northgate-review",
+          "name": "Northgate Review",
+          "trust": "normal"
+        },
+        {
+          "sourceId": "atlas-dispatch",
+          "name": "Atlas Dispatch",
+          "trust": "normal"
+        },
+        {
+          "sourceId": "meridian-weekly",
+          "name": "Meridian Weekly",
+          "trust": "normal"
+        },
+        {
+          "sourceId": "gridline",
+          "name": "Gridline",
+          "trust": "normal"
+        },
+        {
+          "sourceId": "open-streets-journal",
+          "name": "Open Streets Journal",
+          "trust": "normal"
+        },
+        {
+          "sourceId": "field-and-stand",
+          "name": "Field and Stand",
+          "trust": "normal"
+        },
+        {
+          "sourceId": "touchline-weekly",
+          "name": "Touchline Weekly",
+          "trust": "normal"
+        },
+        {
+          "sourceId": "lantern-arts",
+          "name": "Lantern Arts",
+          "trust": "normal"
+        }
+      ]
+    }
   },
   "sources": {
     "harbour-courier": "The Harbour Courier",
@@ -73,6 +169,14 @@
             "tier": "normal"
           },
           {
+            "kind": "coverage",
+            "sources": 3
+          },
+          {
+            "kind": "recency",
+            "newestPublishedAt": 1797194220000
+          },
+          {
             "kind": "front_page",
             "rank": 1
           }
@@ -105,6 +209,14 @@
             "kind": "trust",
             "sourceId": "northgate-review",
             "tier": "normal"
+          },
+          {
+            "kind": "coverage",
+            "sources": 2
+          },
+          {
+            "kind": "recency",
+            "newestPublishedAt": 1797194640000
           },
           {
             "kind": "front_page",
@@ -141,6 +253,14 @@
             "tier": "normal"
           },
           {
+            "kind": "coverage",
+            "sources": 1
+          },
+          {
+            "kind": "recency",
+            "newestPublishedAt": 1797195060000
+          },
+          {
             "kind": "front_page",
             "rank": 3
           }
@@ -175,6 +295,14 @@
             "tier": "normal"
           },
           {
+            "kind": "coverage",
+            "sources": 1
+          },
+          {
+            "kind": "recency",
+            "newestPublishedAt": 1797195480000
+          },
+          {
             "kind": "front_page",
             "rank": 4
           }
@@ -207,6 +335,14 @@
             "kind": "trust",
             "sourceId": "lantern-arts",
             "tier": "normal"
+          },
+          {
+            "kind": "coverage",
+            "sources": 1
+          },
+          {
+            "kind": "recency",
+            "newestPublishedAt": 1797195900000
           },
           {
             "kind": "front_page",
@@ -246,6 +382,14 @@
                 "kind": "trust",
                 "sourceId": "harbour-courier",
                 "tier": "normal"
+              },
+              {
+                "kind": "coverage",
+                "sources": 1
+              },
+              {
+                "kind": "recency",
+                "newestPublishedAt": 1797196320000
               }
             ]
           },
@@ -276,6 +420,14 @@
                 "kind": "trust",
                 "sourceId": "valley-post",
                 "tier": "normal"
+              },
+              {
+                "kind": "coverage",
+                "sources": 1
+              },
+              {
+                "kind": "recency",
+                "newestPublishedAt": 1797196740000
               }
             ]
           },
@@ -299,13 +451,21 @@
               {
                 "kind": "section",
                 "sectionId": "news",
-                "via": "source",
-                "sourceId": "northgate-review"
+                "via": "keyword",
+                "keyword": "water bills"
               },
               {
                 "kind": "trust",
                 "sourceId": "northgate-review",
                 "tier": "normal"
+              },
+              {
+                "kind": "coverage",
+                "sources": 1
+              },
+              {
+                "kind": "recency",
+                "newestPublishedAt": 1797197160000
               }
             ]
           },
@@ -336,6 +496,14 @@
                 "kind": "trust",
                 "sourceId": "valley-post",
                 "tier": "normal"
+              },
+              {
+                "kind": "coverage",
+                "sources": 1
+              },
+              {
+                "kind": "recency",
+                "newestPublishedAt": 1797197580000
               }
             ]
           },
@@ -366,6 +534,14 @@
                 "kind": "trust",
                 "sourceId": "harbour-courier",
                 "tier": "normal"
+              },
+              {
+                "kind": "coverage",
+                "sources": 1
+              },
+              {
+                "kind": "recency",
+                "newestPublishedAt": 1797198000000
               }
             ]
           }
@@ -401,6 +577,14 @@
                 "kind": "trust",
                 "sourceId": "northgate-review",
                 "tier": "normal"
+              },
+              {
+                "kind": "coverage",
+                "sources": 1
+              },
+              {
+                "kind": "recency",
+                "newestPublishedAt": 1797198420000
               }
             ]
           },
@@ -431,6 +615,14 @@
                 "kind": "trust",
                 "sourceId": "atlas-dispatch",
                 "tier": "normal"
+              },
+              {
+                "kind": "coverage",
+                "sources": 1
+              },
+              {
+                "kind": "recency",
+                "newestPublishedAt": 1797198840000
               }
             ]
           },
@@ -461,6 +653,14 @@
                 "kind": "trust",
                 "sourceId": "atlas-dispatch",
                 "tier": "normal"
+              },
+              {
+                "kind": "coverage",
+                "sources": 1
+              },
+              {
+                "kind": "recency",
+                "newestPublishedAt": 1797199260000
               }
             ]
           },
@@ -491,6 +691,14 @@
                 "kind": "trust",
                 "sourceId": "northgate-review",
                 "tier": "normal"
+              },
+              {
+                "kind": "coverage",
+                "sources": 1
+              },
+              {
+                "kind": "recency",
+                "newestPublishedAt": 1797199680000
               }
             ]
           },
@@ -521,6 +729,14 @@
                 "kind": "trust",
                 "sourceId": "atlas-dispatch",
                 "tier": "normal"
+              },
+              {
+                "kind": "coverage",
+                "sources": 1
+              },
+              {
+                "kind": "recency",
+                "newestPublishedAt": 1797200100000
               }
             ]
           }
@@ -556,6 +772,14 @@
                 "kind": "trust",
                 "sourceId": "meridian-weekly",
                 "tier": "normal"
+              },
+              {
+                "kind": "coverage",
+                "sources": 1
+              },
+              {
+                "kind": "recency",
+                "newestPublishedAt": 1797200520000
               }
             ]
           },
@@ -586,6 +810,14 @@
                 "kind": "trust",
                 "sourceId": "gridline",
                 "tier": "normal"
+              },
+              {
+                "kind": "coverage",
+                "sources": 2
+              },
+              {
+                "kind": "recency",
+                "newestPublishedAt": 1797200940000
               }
             ]
           },
@@ -616,6 +848,14 @@
                 "kind": "trust",
                 "sourceId": "open-streets-journal",
                 "tier": "normal"
+              },
+              {
+                "kind": "coverage",
+                "sources": 1
+              },
+              {
+                "kind": "recency",
+                "newestPublishedAt": 1797201360000
               }
             ]
           },
@@ -646,6 +886,14 @@
                 "kind": "trust",
                 "sourceId": "gridline",
                 "tier": "normal"
+              },
+              {
+                "kind": "coverage",
+                "sources": 1
+              },
+              {
+                "kind": "recency",
+                "newestPublishedAt": 1797201780000
               }
             ]
           }
@@ -685,6 +933,14 @@
                 "kind": "trust",
                 "sourceId": "lantern-arts",
                 "tier": "normal"
+              },
+              {
+                "kind": "coverage",
+                "sources": 1
+              },
+              {
+                "kind": "recency",
+                "newestPublishedAt": 1797202200000
               }
             ]
           },
@@ -715,6 +971,14 @@
                 "kind": "trust",
                 "sourceId": "lantern-arts",
                 "tier": "normal"
+              },
+              {
+                "kind": "coverage",
+                "sources": 1
+              },
+              {
+                "kind": "recency",
+                "newestPublishedAt": 1797202620000
               }
             ]
           },
@@ -745,6 +1009,14 @@
                 "kind": "trust",
                 "sourceId": "lantern-arts",
                 "tier": "normal"
+              },
+              {
+                "kind": "coverage",
+                "sources": 1
+              },
+              {
+                "kind": "recency",
+                "newestPublishedAt": 1797203040000
               }
             ]
           }
