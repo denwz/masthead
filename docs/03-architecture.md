@@ -57,7 +57,7 @@ The arrow that is **missing** matters most: the edition service has no route to 
 | Jobs | A Postgres-backed queue (e.g. pg-boss) run by worker processes | No extra infra; jobs are inspectable. |
 | Ingestion | TypeScript workers: feed fetching with conditional GET (ETag/Last-Modified), per-host rate limits, `@mozilla/readability` only where licensing allows | Polite, cheap, reliable. |
 | Dedup & clustering | URL canonicalization → SimHash on text → optional embedding similarity | Start simple, measure, then add. |
-| Edition bundles | JSON per edition stored in object storage, served via CDN; images resized/proxied | Fast download, works offline. Decided in [ADR 0005](adr/0005-edition-delivery.md): built every 15 minutes on GitHub Actions into Supabase Storage. Images stay on publishers' hosts until ADR 0003 (spec 005). |
+| Edition bundles | JSON per edition stored in object storage, served via CDN; images resized/proxied | Fast download, works offline. Decided in [ADR 0005](adr/0005-edition-delivery.md): built on GitHub Actions into Supabase Storage, started every 15 minutes around build time by Supabase pg_cron ([ADR 0007](adr/0007-dispatch-workflows-from-supabase.md)). Images stay on publishers' hosts until ADR 0003 (spec 005). |
 | Hosting | Supabase (DB/auth/storage) + Fly.io or Railway for workers/API | Keep it small; revisit at scale. |
 | Observability | Sentry (client + server), structured logs, uptime checks on delivery | Delivery-on-time is our core SLO. |
 | Product analytics | PostHog (self-host or EU cloud), aggregate, opt-out | Separate store, never read by edition builder. |

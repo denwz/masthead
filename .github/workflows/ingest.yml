@@ -1,10 +1,10 @@
 name: Hourly ingest
 
 # One polite pass over the seed sources every hour: first for the spec 002 measurement week, then for
-# every Edition build after it (spec 005, item 2).
+# every Edition build after it (spec 005, item 2). pg_cron in the Supabase project starts it at 7
+# minutes past every hour through workflow_dispatch (packages/db/supabase/dispatch.sql, ADR 0007).
+# It has no GitHub schedule: that one ran every few hours and would add a second pass when it did.
 on:
-  schedule:
-    - cron: "7 * * * *"
   workflow_dispatch:
 
 concurrency:

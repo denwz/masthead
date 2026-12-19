@@ -37,21 +37,31 @@ If `pod install` fails with `Unicode Normalization not appropriate for ASCII-8BI
 1. Create a Supabase project; the free tier is enough.
 2. Under **Connect**, copy the **Session pooler** connection string. The direct connection is IPv6-only, and GitHub's hosted runners have no IPv6.
 3. Save it as the repository secret `INGEST_DATABASE_URL` (Settings → Secrets and variables → Actions).
-4. Start the week from Actions → **Hourly ingest** → Run workflow, or `gh workflow run ingest.yml`. After that it runs at 7 minutes past every hour.
+4. Start the week from Actions → **Hourly ingest** → Run workflow, or `gh workflow run ingest.yml`. After that, Supabase starts it at 7 minutes past every hour (see "Delivery", step 4).
 5. Read the results without leaving the connection string in your shell history:
    ```bash
    read -rs INGEST_DATABASE_URL && export INGEST_DATABASE_URL && pnpm feed-report
    ```
 
 ## Delivery (spec 005)
-Delivery is on. **Deliver Editions** runs every 15 minutes and publishes to the public `editions` bucket of the `masthead` Supabase project (Frankfurt). **Hourly ingest** fills the same project's database. The TestFlight and production profiles in `apps/reader/eas.json` read `papers/masthead-daily/latest.json` from that bucket. Without the Supabase variables, `pnpm edition:deliver` publishes to a local folder (`services/edition/.editions`).
+Delivery is on. **Deliver Editions** runs every 15 minutes from 04:00 to 07:45 UTC and publishes to the public `editions` bucket of the `masthead` Supabase project (Frankfurt). **Hourly ingest** fills the same project's database. GitHub ran their schedules only every few hours, so pg_cron in the Supabase project starts both workflows instead (ADR 0007). The TestFlight and production profiles in `apps/reader/eas.json` read `papers/masthead-daily/latest.json` from that bucket. Without the Supabase variables, `pnpm edition:deliver` publishes to a local folder (`services/edition/.editions`).
 
 To set it up again, for example in a new project:
 
 1. In the Supabase project, create a **public** Storage bucket, for example `editions`.
 2. Add the repository secrets: `INGEST_DATABASE_URL` (the **Session pooler** connection string, see "Measurement database"), `SUPABASE_URL` (Project Settings → API), `EDITION_BUCKET` (the bucket's name) and `SUPABASE_SERVICE_ROLE_KEY` (the service role key, which can write to the bucket).
 3. Turn on the **Hourly ingest** and **Deliver Editions** workflows (Actions → the workflow → Enable). Each run migrates the database first.
-4. Point `EXPO_PUBLIC_EDITION_URL` in `apps/reader/eas.json` at `https://<project>.supabase.co/storage/v1/object/public/<bucket>/papers/masthead-daily/latest.json`.
+4. Start the workflows on time from Supabase:
+   1. On GitHub, create a fine-grained personal access token (Settings → Developer settings → Fine-grained tokens): resource owner `denwx`, only the `masthead` repository, repository permission **Actions: Read and write**. Give it an expiry and note the date.
+   2. In the Supabase project, open **Vault** (Integrations → Vault), add a secret named `github_dispatch_token`, and paste the token there. It belongs nowhere else.
+   3. Run `packages/db/supabase/dispatch.sql` in the project's SQL editor. Running it again is safe.
+   4. Check it in the SQL editor after the next quarter hour. Each dispatch GitHub accepted has status 204:
+      ```sql
+      select created, status_code, content from net._http_response order by created desc limit 10;
+      select jobname, schedule, active from cron.job;
+      ```
+   When the token expires, dispatching stops and Deliver Editions falls back to GitHub's schedule, whose runs raise the late alarm. Make a new token and replace the Vault secret's value.
+5. Point `EXPO_PUBLIC_EDITION_URL` in `apps/reader/eas.json` at `https://<project>.supabase.co/storage/v1/object/public/<bucket>/papers/masthead-daily/latest.json`.
 
 TestFlight also needs a paid Apple Developer Program membership and an Expo account: `eas build --profile testflight`, then `eas submit --profile testflight`.
 
