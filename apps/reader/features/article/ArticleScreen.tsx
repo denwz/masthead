@@ -80,10 +80,12 @@ function Story({
   bundle,
   item,
   direction,
+  sample,
 }: {
   bundle: EditionBundle;
   item: EditionItem;
   direction: Direction;
+  sample: string | undefined;
 }): React.JSX.Element {
   const palette = usePalette();
   const [noteOpen, setNoteOpen] = useState(false);
@@ -158,7 +160,7 @@ function Story({
             } else {
               router.push({
                 pathname: direction === "B" ? "/why-sheet/[key]" : "/why/[key]",
-                params: { key: item.storyKey },
+                params: sample === undefined ? { key: item.storyKey } : { key: item.storyKey, sample },
               });
             }
           }}
@@ -173,9 +175,11 @@ export function ArticleScreen({
   storyKey,
   shown = shownEdition,
   direction = "A",
+  sample,
 }: {
   storyKey: string;
   direction?: Direction;
+  sample?: string;
   /** The Edition on screen, if any; tests pass their own. */
   shown?: () => EditionBundle | null;
 }): React.JSX.Element {
@@ -188,7 +192,9 @@ export function ArticleScreen({
         contentContainerStyle={{ paddingTop: insets.top, paddingBottom: insets.bottom + space.xxl }}
         testID="article"
       >
-        {story.kind === "found" ? <Story bundle={story.bundle} item={story.item} direction={direction} /> : null}
+        {story.kind === "found" ? (
+          <Story bundle={story.bundle} item={story.item} direction={direction} sample={sample} />
+        ) : null}
         {story.kind === "missing" ? (
           <View style={styles.missing}>
             <StateMessage

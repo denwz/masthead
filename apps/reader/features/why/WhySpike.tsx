@@ -5,9 +5,9 @@
  * from the design that is signed off.
  */
 import { type EditionBundle, type EditionItem, findStarterPaper, type Reason } from "@masthead/core";
-import { pressedOpacity, Rule, space, touchTarget, Type } from "@masthead/ui";
+import { pressedOpacity, Rule, singleColumnFontScale, space, touchTarget, Type } from "@masthead/ui";
 import { router } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { published } from "../article/ArticleWords";
 
@@ -79,7 +79,7 @@ function reasonOf<K extends Reason["kind"]>(item: EditionItem, kind: K): Extract
 }
 
 /** The explanation in the order of spec 008, item 2. */
-export function explain(bundle: EditionBundle, item: EditionItem): WhyLine[] {
+export function explain(bundle: EditionBundle, item: EditionItem, sameTiers = true): WhyLine[] {
   const lines: WhyLine[] = [];
   const paper = bundle.paper.name;
   const shownSource = nameOf(bundle, item.article.sourceId);
@@ -126,7 +126,15 @@ export function explain(bundle: EditionBundle, item: EditionItem): WhyLine[] {
       text: `${published(recency.newestPublishedAt, { date: bundle.date, timezone: bundle.paper.timezone })}. Newer stories count for more: a story’s weight halves every 12 hours.`,
     });
   }
-  lines.push({ label: "Trust", text: `Every source in ${paper} counts the same.` });
+  const trust = reasonOf(item, "trust");
+  if (sameTiers || trust === undefined || trust.tier === "normal") {
+    lines.push({ label: "Trust", text: `Every source in ${paper} counts the same.` });
+  } else {
+    lines.push({
+      label: "Trust",
+      text: `You count ${nameOf(bundle, trust.sourceId)} as ${trust.tier}, so its stories count for ${trust.tier === "trusted" ? "more" : "less"}.`,
+    });
+  }
   const cap = reasonOf(item, "source_cap");
   if (cap !== undefined) {
     lines.push({
@@ -137,7 +145,7 @@ export function explain(bundle: EditionBundle, item: EditionItem): WhyLine[] {
   return lines;
 }
 
-function TextLink({ label, onPress }: { label: string; onPress: () => void }): React.JSX.Element {
+export function TextLink({ label, onPress }: { label: string; onPress: () => void }): React.JSX.Element {
   return (
     <Pressable
       accessibilityRole="link"
@@ -192,8 +200,37 @@ export function WhyNote({ bundle, item }: { bundle: EditionBundle; item: Edition
   );
 }
 
-/** Direction B, the ledger: a sheet over the story, one ruled row per reason. */
-export function WhyLedger({ bundle, item }: { bundle: EditionBundle; item: EditionItem }): React.JSX.Element {
+/**
+ * A sample for the design round only: the same story with the reasons a reader's own Paper could give it in M2
+ * (a keyword, a trusted source, three sources, a source cap). No Starter Paper gives these today.
+ */
+export function sampleOf(item: EditionItem): EditionItem {
+  const recency = reasonOf(item, "recency");
+  const front = reasonOf(item, "front_page");
+  return {
+    ...item,
+    reasons: [
+      { kind: "section", sectionId: "technology", via: "keyword", keyword: "pinhole camera" },
+      { kind: "trust", sourceId: item.article.sourceId, tier: "trusted" },
+      { kind: "coverage", sources: 3 },
+      ...(recency === undefined ? [] : [recency]),
+      { kind: "source_cap", sourceId: "eso" },
+      ...(front === undefined ? [] : [front]),
+    ],
+  };
+}
+
+/** Direction B, the ledger: a sheet over the story, one ruled row per reason; rows stack at the largest text. */
+export function WhyLedger({
+  bundle,
+  item,
+  sameTiers = true,
+}: {
+  bundle: EditionBundle;
+  item: EditionItem;
+  sameTiers?: boolean;
+}): React.JSX.Element {
+  const stacked = useWindowDimensions().fontScale >= singleColumnFontScale;
   return (
     <View style={styles.sheet}>
       <Type role="sectionTitle" accessibilityRole="header">
@@ -203,13 +240,13 @@ export function WhyLedger({ bundle, item }: { bundle: EditionBundle; item: Editi
         {item.article.title}
       </Type>
       <Rule weight="heavy" tone="ink" />
-      {explain(bundle, item).map((line) => (
+      {explain(bundle, item, sameTiers).map((line) => (
         <View key={line.label}>
-          <View style={styles.row}>
-            <Type role="byline" tone="muted" style={styles.rowLabel}>
+          <View style={stacked ? styles.stackedRow : styles.row}>
+            <Type role="byline" tone="muted" style={stacked ? undefined : styles.rowLabel}>
               {line.label}
             </Type>
-            <Type role="summary" style={styles.rowText}>
+            <Type role="summary" style={stacked ? undefined : styles.rowText}>
               {line.text}
             </Type>
           </View>
@@ -257,7 +294,6 @@ export function PaperRules({ paperId }: { paperId: string }): React.JSX.Element 
   }
   return (
     <View style={styles.column}>
-      <TextLink label="Back" onPress={() => router.back()} />
       <Type role="sectionTitle" accessibilityRole="header" style={styles.rulesTitle}>
         {`${paper.name}’s rules`}
       </Type>
@@ -310,6 +346,7 @@ const styles = StyleSheet.create({
   sheet: { paddingHorizontal: space.l, paddingTop: space.xl, paddingBottom: space.xxl },
   subject: { marginTop: space.s, marginBottom: space.l },
   row: { flexDirection: "row", gap: space.m, paddingVertical: space.m },
+  stackedRow: { gap: space.xs, paddingVertical: space.m },
   rowLabel: { width: 84, paddingTop: 2 },
   rowText: { flex: 1 },
   column: { paddingHorizontal: space.l, paddingBottom: space.xxl },
