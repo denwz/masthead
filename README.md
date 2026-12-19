@@ -52,7 +52,7 @@ To set it up again, for example in a new project:
 2. Add the repository secrets: `INGEST_DATABASE_URL` (the **Session pooler** connection string, see "Measurement database"), `SUPABASE_URL` (Project Settings → API), `EDITION_BUCKET` (the bucket's name) and `SUPABASE_SERVICE_ROLE_KEY` (the service role key, which can write to the bucket).
 3. Turn on the **Hourly ingest** and **Deliver Editions** workflows (Actions → the workflow → Enable). Each run migrates the database first.
 4. Start the workflows on time from Supabase:
-   1. On GitHub, create a fine-grained personal access token (Settings → Developer settings → Fine-grained tokens): resource owner `denwx`, only the `masthead` repository, repository permission **Actions: Read and write**. Give it an expiry and note the date.
+   1. On GitHub, create a fine-grained personal access token (Settings → Developer settings → Fine-grained tokens): resource owner `denwz`, only the `masthead` repository, repository permission **Actions: Read and write**. Give it an expiry and note the date.
    2. In the Supabase project, open **Vault** (Integrations → Vault), add a secret named `github_dispatch_token`, and paste the token there. It belongs nowhere else.
    3. Run `packages/db/supabase/dispatch.sql` in the project's SQL editor. Running it again is safe.
    4. Check it in the SQL editor after the next quarter hour. Each dispatch GitHub accepted has status 204:

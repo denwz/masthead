@@ -27,7 +27,7 @@ begin
     raise exception 'Vault has no github_dispatch_token secret. The README section "Delivery" has the steps.';
   end if;
   return net.http_post(
-    url := format('https://api.github.com/repos/denwx/masthead/actions/workflows/%s/dispatches', workflow),
+    url := format('https://api.github.com/repos/denwz/masthead/actions/workflows/%s/dispatches', workflow),
     body := jsonb_build_object('ref', 'main'),
     headers := jsonb_build_object(
       'Authorization', 'Bearer ' || token,
