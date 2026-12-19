@@ -2,43 +2,44 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { configuredStorage, parseDeliverOptions, parseEditionOptions } from "./Options.ts";
-import { mastheadDaily } from "./Paper.ts";
+import { findStarterPaper } from "@masthead/core";
 
 const now = Date.UTC(2026, 11, 14, 9, 0);
 
 describe("parseEditionOptions", () => {
   it("builds the named Paper with a cutoff of now", () => {
-    assert.deepEqual(parseEditionOptions(["--paper", "masthead-daily"], now), {
+    assert.deepEqual(parseEditionOptions(["--paper", "morning-brief"], now), {
       ok: true,
-      options: { paper: mastheadDaily, cutoff: now },
+      options: { paper: findStarterPaper("morning-brief"), cutoff: now },
     });
   });
 
   it("takes the cutoff from --at", () => {
-    const parsed = parseEditionOptions(["--paper", "masthead-daily", "--at", "2026-12-14T06:30:00Z"], now);
+    const parsed = parseEditionOptions(["--paper", "morning-brief", "--at", "2026-12-14T06:30:00Z"], now);
     assert.equal(parsed.ok && parsed.options.cutoff, Date.UTC(2026, 11, 14, 6, 30));
   });
 
   it("names the known Papers when the Paper is unknown or missing", () => {
     assert.deepEqual(parseEditionOptions(["--paper", "sunday-supplement"], now), {
       ok: false,
-      message: 'Unknown Paper "sunday-supplement". Known Papers: masthead-daily.',
+      message:
+        'Unknown Paper "sunday-supplement". Known Papers: morning-brief, world-desk, technology-ledger, culture-review.',
     });
     assert.deepEqual(parseEditionOptions([], now), {
       ok: false,
-      message: "Name a Paper with --paper. Known Papers: masthead-daily.",
+      message: "Name a Paper with --paper. Known Papers: morning-brief, world-desk, technology-ledger, culture-review.",
     });
   });
 
   it("refuses an --at that is not a time", () => {
-    assert.deepEqual(parseEditionOptions(["--paper", "masthead-daily", "--at", "teatime"], now), {
+    assert.deepEqual(parseEditionOptions(["--paper", "morning-brief", "--at", "teatime"], now), {
       ok: false,
       message: '--at "teatime" is not a time, such as 2026-12-14T06:30:00Z.',
     });
   });
 
   it("rejects an option it does not know", () => {
-    assert.throws(() => parseEditionOptions(["--paper", "masthead-daily", "--sponsor", "x"], now), {
+    assert.throws(() => parseEditionOptions(["--paper", "morning-brief", "--sponsor", "x"], now), {
       code: "ERR_PARSE_ARGS_UNKNOWN_OPTION",
     });
   });

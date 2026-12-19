@@ -1,11 +1,11 @@
 import { deliveryOn, editionDate } from "@masthead/core";
 
-import type { ProvisionalPaper } from "./Paper.ts";
+import type { StarterPaper } from "@masthead/core";
 
 /** Editions are built this long before delivery (spec 005, decision 3). */
 export const buildLeadMs = 60 * 60 * 1000;
 
-export type PaperClock = Pick<ProvisionalPaper, "id" | "deliveryTime" | "timezone">;
+export type PaperClock = Pick<StarterPaper, "id" | "deliveryTime" | "timezone">;
 
 /** The date of the Edition a Paper delivers on the local day of `now`. */
 export function todayFor(paper: PaperClock, now: number): string {

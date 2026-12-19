@@ -6,13 +6,13 @@ import {
   type Edition,
   type EditionBundle,
   indexStoriesBySource,
+  paperOf,
+  type StarterPaper,
   storiesForPaper,
   toEditionBundle,
 } from "@masthead/core";
 import { article, type Database, source } from "@masthead/db";
 import { and, eq, gt, inArray, lte } from "drizzle-orm";
-
-import { paperFrom, type ProvisionalPaper } from "./Paper.ts";
 
 /**
  * Builds one Edition of a Paper from the catalogue in the database, and packs it for the app. Its window
@@ -22,15 +22,15 @@ import { paperFrom, type ProvisionalPaper } from "./Paper.ts";
  */
 export async function buildEditionBundle(
   db: Database,
-  definition: ProvisionalPaper,
+  definition: StarterPaper,
   cutoff: number,
   previousEdition: Edition | null = null,
 ): Promise<EditionBundle> {
   const catalogue = await db
-    .select({ id: source.id, publisher: source.publisher, papers: source.papers })
+    .select({ id: source.id, publisher: source.publisher })
     .from(source)
     .where(eq(source.status, "active"));
-  const paper = paperFrom(definition, catalogue);
+  const paper = paperOf(definition, new Set(catalogue.map((entry) => entry.id)));
   const sourceIds = paper.sources.map((entry) => entry.sourceId);
   const windowStart = previousEdition?.cutoff ?? cutoff - constants.firstEditionLookbackMs;
   const earliest = windowStart - constants.clusterWindowMs;
