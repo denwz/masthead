@@ -1,7 +1,7 @@
 import type { EditionBundle } from "./Bundle.ts";
 import { checked, fail, listAt, nullableText, objectAt, text, textAt } from "./Parse.ts";
 import type { StarterPaper } from "./StarterPapers.ts";
-import { articleStandfirst } from "./Text.ts";
+import { isUsableStandfirst } from "./Text.ts";
 
 export const shelfVersion = 1;
 
@@ -39,7 +39,7 @@ export function shelfFrontPage(bundle: EditionBundle): ShelfFrontPage | null {
     date: bundle.date,
     lead: {
       headline: article.title,
-      standfirst: articleStandfirst(article),
+      standfirst: isUsableStandfirst(article) ? article.standfirst : null,
       source: bundle.sources[article.sourceId] as string,
       imageUrl: article.imageUrl,
     },

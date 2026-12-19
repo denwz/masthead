@@ -40,13 +40,21 @@ describe("shelfFrontPage", () => {
     });
   });
 
-  it("ends a standfirst the feed cut short with one ellipsis", () => {
+  it("leaves out a standfirst the Edition leaves out: cut short by the feed, too short, or the headline again", () => {
     const bundle = fixtureBundle();
     const [lead, ...rest] = bundle.edition.frontPage;
     assert.ok(lead !== undefined);
-    const cut = { ...lead, article: { ...lead.article, standfirst: "Ferries ran late [...]", excerptTruncated: true } };
-    const frontPage = shelfFrontPage({ ...bundle, edition: { ...bundle.edition, frontPage: [cut, ...rest] } });
-    assert.equal(frontPage?.lead.standfirst, "Ferries ran late…");
+    const long =
+      "Ferries ran late all week as the harbour wall was rebuilt, and the council says the work ends in March.";
+    for (const change of [
+      { standfirst: long, excerptTruncated: true },
+      { standfirst: "Ferries ran late.", excerptTruncated: false },
+      { title: long, standfirst: long, excerptTruncated: false },
+    ]) {
+      const changed = { ...lead, article: { ...lead.article, ...change } };
+      const frontPage = shelfFrontPage({ ...bundle, edition: { ...bundle.edition, frontPage: [changed, ...rest] } });
+      assert.equal(frontPage?.lead.standfirst, null);
+    }
   });
 
   it("is null for an Edition with no stories", () => {
