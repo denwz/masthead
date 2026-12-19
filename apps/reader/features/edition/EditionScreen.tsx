@@ -7,6 +7,7 @@ import {
   Masthead,
   PaperScreen,
   PictureStory,
+  pressedOpacity,
   QuietLine,
   Rule,
   SectionHead,
@@ -16,6 +17,7 @@ import {
   StateMessage,
   StoryRow,
   TextStory,
+  touchTarget,
   Type,
 } from "@masthead/ui";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
@@ -216,6 +218,16 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
             nextLine={words.nextLine}
             detail={row.storyCount === 0 ? undefined : words.detail}
           />
+          {/* Spike only (spec 007): the way back to the shelf, under the colophon. */}
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => router.push({ pathname: "/shelf", params: { d: "B", from: "edition" } })}
+            style={({ pressed }) => [spikeStyles.another, pressed && { opacity: pressedOpacity }]}
+          >
+            <Type role="sectionLabel" tone="accent">
+              Read another paper
+            </Type>
+          </Pressable>
         </Column>
       );
     }
@@ -312,4 +324,14 @@ const styles = StyleSheet.create({
   notice: { textAlign: "center", marginTop: space.m },
   lead: { paddingVertical: space.l },
   sectionStory: { paddingVertical: space.l },
+});
+
+const spikeStyles = StyleSheet.create({
+  another: {
+    alignSelf: "center",
+    minHeight: touchTarget,
+    justifyContent: "center",
+    marginTop: -space.xxl * 2,
+    marginBottom: space.xxl * 2,
+  },
 });

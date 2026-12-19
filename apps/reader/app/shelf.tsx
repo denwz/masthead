@@ -6,9 +6,19 @@
  * spec's state for a Paper not yet delivered. Never merged. The build starts from the design that is signed off.
  */
 import { type EditionBundle, type EditionItem, parseEditionBundle } from "@masthead/core";
-import { ImageWell, PaperScreen, pressedOpacity, Rule, space, Type, usePalette } from "@masthead/ui";
+import {
+  BackToPaper,
+  ImageWell,
+  PaperScreen,
+  pressedOpacity,
+  Rule,
+  singleColumnFontScale,
+  space,
+  Type,
+  usePalette,
+} from "@masthead/ui";
 import { Image } from "expo-image";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   type NativeScrollEvent,
@@ -179,27 +189,56 @@ function Rack({ shelf }: { shelf: ShelfPaper[] }): React.JSX.Element {
   );
 }
 
+type StandPage = { id: string; name: string; description: string; paper: ShelfPaper | null };
+
+const offlineLine =
+  "You’re offline, so today’s front pages can’t be shown. Pick a paper and it arrives when you’re back online.";
+const switchLine = "Today’s other papers. Pick one to switch to it; going back keeps your place.";
+
+function StandHeading({ current, offline }: { current: string | null; offline: boolean }): React.JSX.Element {
+  const currentName = starterPapers.find((paper) => paper.id === current)?.name;
+  return (
+    <View style={styles.heading}>
+      {currentName !== undefined && <BackToPaper paperName={currentName} onPress={() => router.back()} />}
+      <Type role="sectionTitle" accessibilityRole="header" style={styles.centred}>
+        {currentName === undefined ? "Pick your paper" : "Read another paper"}
+      </Type>
+      <Type role="summary" tone="muted" style={styles.centred}>
+        {offline ? offlineLine : currentName === undefined ? intro : switchLine}
+      </Type>
+    </View>
+  );
+}
+
 /** B: the newsstand. Tall mini front pages side by side, the next one showing at the edge. */
-function Newsstand({ shelf }: { shelf: ShelfPaper[] }): React.JSX.Element {
+function Newsstand({
+  shelf,
+  offline,
+  current,
+}: {
+  shelf: ShelfPaper[];
+  offline: boolean;
+  current: string | null;
+}): React.JSX.Element {
   const palette = usePalette();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
+  const large = fontScale >= singleColumnFontScale;
   const [index, setIndex] = useState(0);
-  const pageWidth = Math.round(width * 0.8);
+  const pageWidth = large ? width - 2 * space.l : Math.round(width * 0.8);
   const step = pageWidth + space.m;
-  const current = shelf[index] ?? shelf[0];
+  const pages: StandPage[] = starterPapers.map(({ id, name, description }) => ({
+    id,
+    name,
+    description,
+    paper: offline ? null : (shelf.find((paper) => paper.id === id) ?? null),
+  }));
+  const shown = pages[index] ?? pages[0];
   const settle = (event: NativeSyntheticEvent<NativeScrollEvent>): void => {
     setIndex(Math.round(event.nativeEvent.contentOffset.x / step));
   };
   return (
     <>
-      <View style={styles.heading}>
-        <Type role="sectionTitle" accessibilityRole="header" style={styles.centred}>
-          Pick your paper
-        </Type>
-        <Type role="summary" tone="muted" style={styles.centred}>
-          {intro}
-        </Type>
-      </View>
+      <StandHeading current={current} offline={offline} />
       <ScrollView
         horizontal
         decelerationRate="fast"
@@ -208,50 +247,100 @@ function Newsstand({ shelf }: { shelf: ShelfPaper[] }): React.JSX.Element {
         onMomentumScrollEnd={settle}
         contentContainerStyle={{ paddingHorizontal: (width - pageWidth) / 2, gap: space.m }}
       >
-        {shelf.map((paper) => (
-          <Pressable
-            key={paper.id}
-            accessibilityRole="button"
-            accessibilityLabel={`${paper.name}. ${paper.description} Today: ${paper.lead.headline}`}
-            style={({ pressed }) => [
-              styles.standPage,
-              { width: pageWidth, borderColor: palette.rule, backgroundColor: palette.paper },
-              pressed && { opacity: pressedOpacity },
-            ]}
-          >
-            <MiniMasthead paper={paper} scale={0.9} />
-            <Rule weight="heavy" tone="ink" />
-            <Picture story={paper.lead} />
-            <View style={styles.standStory}>
-              <Type role="headline" numberOfLines={4}>
-                {paper.lead.headline}
-              </Type>
-              {paper.lead.standfirst !== null && (
-                <Type role="summary" numberOfLines={3}>
-                  {paper.lead.standfirst}
+        {pages.map((page) => {
+          const reading = page.id === current;
+          return (
+            <Pressable
+              key={page.id}
+              accessibilityRole="button"
+              accessibilityLabel={[
+                page.name,
+                reading ? "You’re reading this one." : null,
+                page.description,
+                page.paper === null ? null : `Today: ${page.paper.lead.headline}`,
+              ]
+                .filter((part) => part !== null)
+                .join(" ")}
+              style={({ pressed }) => [
+                styles.standPage,
+                {
+                  width: pageWidth,
+                  minHeight: large ? undefined : pageWidth * 1.3,
+                  borderColor: reading ? palette.accent : palette.rule,
+                  borderWidth: reading ? 2 : StyleSheet.hairlineWidth,
+                  backgroundColor: palette.paper,
+                },
+                pressed && { opacity: pressedOpacity },
+              ]}
+            >
+              <View style={styles.miniMasthead}>
+                <Type
+                  role="mastheadSmall"
+                  sizeScale={0.9}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  style={styles.centred}
+                >
+                  {page.name}
                 </Type>
-              )}
-            </View>
-            <View style={styles.standRow}>
-              {paper.others.slice(0, 2).map((other) => (
-                <View key={other.headline} style={styles.standColumn}>
-                  <Rule />
-                  <Type role="headlineBrief" numberOfLines={4}>
-                    {other.headline}
+                {page.paper !== null && (
+                  <Type role="dateline" tone="muted" style={styles.centred}>
+                    {shortDate(page.paper.date)}
+                  </Type>
+                )}
+              </View>
+              <Rule weight="heavy" tone="ink" />
+              {page.paper === null ? (
+                <View style={styles.standEmpty}>
+                  <Type role="standfirst" style={styles.centred}>
+                    {page.description}
                   </Type>
                 </View>
-              ))}
-            </View>
-          </Pressable>
-        ))}
+              ) : (
+                <>
+                  <Picture story={page.paper.lead} />
+                  <View style={styles.standStory}>
+                    <Type role="headline" numberOfLines={large ? undefined : 4}>
+                      {page.paper.lead.headline}
+                    </Type>
+                    {!large && page.paper.lead.standfirst !== null && (
+                      <Type role="summary" numberOfLines={3}>
+                        {page.paper.lead.standfirst}
+                      </Type>
+                    )}
+                  </View>
+                  {!large && (
+                    <View style={styles.standRow}>
+                      {page.paper.others.slice(0, 2).map((other) => (
+                        <View key={other.headline} style={styles.standColumn}>
+                          <Rule />
+                          <Type role="headlineBrief" numberOfLines={4}>
+                            {other.headline}
+                          </Type>
+                        </View>
+                      ))}
+                    </View>
+                  )}
+                </>
+              )}
+            </Pressable>
+          );
+        })}
       </ScrollView>
-      {current !== undefined && (
+      {shown !== undefined && (
         <View style={styles.standCaption}>
-          <Type role="summary" tone="muted" style={styles.centred}>
-            {current.description}
-          </Type>
+          {shown.id === current && (
+            <Type role="sectionLabel" tone="accent" style={styles.centred}>
+              You’re reading this one
+            </Type>
+          )}
+          {shown.paper !== null && (
+            <Type role="summary" tone="muted" style={styles.centred}>
+              {shown.description}
+            </Type>
+          )}
           <Type role="dateline" tone="muted" style={styles.centred}>
-            {`${index + 1} of ${shelf.length}`}
+            {`${index + 1} of ${pages.length}`}
           </Type>
         </View>
       )}
@@ -319,22 +408,31 @@ function Contents({ shelf }: { shelf: ShelfPaper[] }): React.JSX.Element {
 }
 
 export default function ShelfSpike(): React.JSX.Element {
-  const { d = "A" } = useLocalSearchParams<{ d?: string }>();
+  const { d = "A", state, from } = useLocalSearchParams<{ d?: string; state?: string; from?: string }>();
   const shelf = useShelf();
   const insets = useSafeAreaInsets();
-  if (shelf === null) {
-    return <PaperScreen>{null}</PaperScreen>;
+  const current = from === "edition" ? "morning-brief" : null;
+  const offline = state === "offline";
+  const padding = { paddingTop: insets.top + space.l, paddingBottom: insets.bottom + space.xxl };
+  if (state === "loading" || (shelf === null && !offline)) {
+    return (
+      <PaperScreen>
+        <View style={padding}>{d === "B" ? <StandHeading current={current} offline={false} /> : null}</View>
+      </PaperScreen>
+    );
   }
+  const papers = shelf ?? [];
   const direction =
-    d === "B" ? <Newsstand shelf={shelf} /> : d === "C" ? <Contents shelf={shelf} /> : <Rack shelf={shelf} />;
+    d === "B" ? (
+      <Newsstand shelf={papers} offline={offline} current={current} />
+    ) : d === "C" ? (
+      <Contents shelf={papers} />
+    ) : (
+      <Rack shelf={papers} />
+    );
   return (
     <PaperScreen>
-      <ScrollView
-        contentContainerStyle={[
-          d === "B" ? styles.standScreen : styles.screen,
-          { paddingTop: insets.top + space.l, paddingBottom: insets.bottom + space.xxl },
-        ]}
-      >
+      <ScrollView contentContainerStyle={[d === "B" ? styles.standScreen : styles.screen, padding]}>
         {direction}
       </ScrollView>
     </PaperScreen>
@@ -355,6 +453,7 @@ const styles = StyleSheet.create({
   rackDescription: { paddingHorizontal: space.xs },
   standPage: { borderWidth: StyleSheet.hairlineWidth, padding: space.m, gap: space.m },
   standStory: { gap: space.s },
+  standEmpty: { flex: 1, justifyContent: "center", paddingHorizontal: space.s },
   standRow: { flexDirection: "row", gap: space.m },
   standColumn: { flex: 1, gap: space.s },
   standCaption: { gap: space.s, marginTop: space.l, paddingHorizontal: space.xl },
