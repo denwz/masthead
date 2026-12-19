@@ -3,6 +3,7 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
+import { LogBox } from "react-native";
 
 import { FontLoadError } from "../features/app-shell/FontLoadError";
 import { useReduceMotion } from "../features/app-shell/useReduceMotion";
@@ -11,6 +12,8 @@ import { registerEditionDownload } from "../features/edition/BackgroundDownload"
 import { startCollecting } from "../modules/masthead-metrics";
 
 SplashScreen.preventAutoHideAsync();
+// Spike only: keep the simulator-only background task warning off the design screenshots.
+LogBox.ignoreLogs(["Background tasks are not supported"]);
 
 export default function RootLayout(): React.JSX.Element | null {
   const palette = usePalette();
