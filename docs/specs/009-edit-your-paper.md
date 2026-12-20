@@ -2,7 +2,7 @@
 
 Status: Ready
 Milestone: M2
-Design: needed. A design round before the build, as for specs 004, 006, 007 and 008: the editor's screens, every state, in light and dark, at default and largest text.
+Design: picked on 20 Dec 2026 (decision 5): direction A, Contents, in docs/design/009-edit/. Screenshots in light and dark, at default and largest text, drawn on the iPhone 18 Pro simulator from the fixture Paper after a few edits. The three directions of the round are there too (`round-*.png`). The prototype is on the unmerged branch `spike/009-editor-prototype`, a reference and never imported.
 
 ## Why
 Tenet 1 is "The reader is the editor". Today every reader reads a Starter Paper they cannot change. J3 ("Be the editor", docs/02-product-spec.md §2) asks for the reader's own Sections, sources, trust and rules, and M2 lists them as its outcome (§9). Spec 008 explains why each story is in the paper. This spec lets the reader change those reasons, and it gives "Why is this here?" the "one tap to adjust" that spec 008 left out (008, decision 4).
@@ -72,3 +72,13 @@ None.
 2. **Own sources come next, in spec 010** ("Add your own sources": paste a URL, OPML import and export), fetched on the phone so the public bucket holds only licence-cleared sources. This spec uses the reviewed catalogue only.
 3. **Editing starts as a copy of the Starter Paper being read** (item 1), not a blank Paper.
 4. **No free-tier limits** until the paid tier (M5). The planned limit of about 15 sources (docs/02-product-spec.md §6) is decided with pricing.
+5. **Direction A, Contents.** Of three directions drawn on the simulator (a contents page with a page per Section, a proof shaped like the Edition with a sheet per change, and the "Why is this here?" ledger made editable), Contents splits editing into short, finite pages, and every control stays in view instead of behind a tap.
+6. **The editor is two pages and two sheets.**
+   - **The Paper page:** "Done", the Paper's name, "Changes print in tomorrow's paper.", then "Sections": each Section's name, "Up to N stories" and its sources, opening the Section page; "Add a section". Then "Left out": each muted word or source with "Bring back"; "Leave out a word or a source". It ends with spec 008's closing line.
+   - **The Section page:** back to the Paper by its name, the Section's name, a − / + stepper for "Up to N stories" (1 to 10), "Sources" with each source's trust, "Add a source", "Words <Section> looks for" with a line on what they do, each word with "Remove", "Add a word", then "Rename <Section>" and "Remove <Section>".
+   - **Add a source**, a sheet: the reviewed catalogue, each source with one line on what it covers; a source already in the Paper says which Section it is in instead of "Add".
+   - **A sheet with one field** for renaming the Paper or a Section, adding a Section or a word, and leaving out a word. Leaving out a source is a list of the Paper's sources in the same sheet.
+7. **Trust is three words** under each source: Trusted, Normal, Occasional. The chosen one is in ink and underlined, the others muted. VoiceOver reads them as a group of radio buttons.
+8. **Every change is saved at once.** There is no Save button: "Done" closes the editor. Only removing a Section that has sources asks first.
+9. **At the largest text**, a row's trailing action ("Bring back", "Remove", "Add") goes under its text, as the ledger's labels do from `singleColumnFontScale`. Everything else wraps; nothing is cut.
+10. **The editor opens** from "Edit this paper" at the end of the Edition (item 1) and from a line of "Why is this here?" in the reader's own Paper (item 5), as a modal stack with its own paper, like the Paper's rules (spec 008, decision 8).
