@@ -1,6 +1,6 @@
 # 009 — Edit your paper
 
-Status: Building (branch feat/009-edit-your-paper)
+Status: Shipped (denwz/masthead#30, merged 20 Dec 2026)
 Milestone: M2
 Design: picked on 20 Dec 2026 (decision 5): direction A, Contents, in docs/design/009-edit/. Screenshots in light and dark, at default and largest text, drawn on the iPhone 18 Pro simulator from the fixture Paper after a few edits. The three directions of the round are there too (`round-*.png`). The prototype is on the unmerged branch `spike/009-editor-prototype`, a reference and never imported.
 
