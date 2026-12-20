@@ -30,7 +30,7 @@ This spec defines the Starter Papers on the reviewed catalogue, delivers each on
    | **The Morning Brief** | News (GOV.UK, the Commons and Lords Libraries, The Conversation UK and US), World (FCDO, Council of the EU, Global Voices, Mongabay, The Conversation Global), Technology (NASA, ESO, NSF, Futurity, NCSC), Culture (Library of Congress, The Public Domain Review, Wellcome Collection), Sport (The Conversation Global and US sport, DCMS) |
    | **The World Desk** | Governments (GOV.UK, FCDO, Council of the EU, the Commons and Lords Libraries), Around the world (Global Voices, Mongabay, The Conversation Global) |
    | **The Technology Ledger** | Space (NASA, ESO, NSF NOIRLab), Science (NSF, Futurity, The Conversation Science + Technology, UK Parliament POST), Digital rights and security (EFF, Wikimedia, NIST, NCSC) |
-   | **The Culture Review** | Arts (The Conversation Arts + Culture, Global Voices arts and culture, DCMS), Archives (Library of Congress main blog and Folklife Today, The Public Domain Review, Wellcome Collection) |
+   | **The Culture Review** | Arts (The Conversation Arts + Culture, Global Voices arts and culture, DCMS), Archives (Library of Congress main blog and Folklife Today, The Public Domain Review, Wellcome Collection, the US National Archives' Today's Document) |
 
    The Sports Pages is left out: its four sources are research about sport and a government department, not sport news. They feed The Morning Brief's Sport Section instead (decision 2).
 2. **Delivery builds every Starter Paper.** `pnpm edition:deliver` builds and publishes each Starter Paper exactly as it does The Masthead Daily today, at `papers/<id>/latest.json` and its dated path. Catching up and the late alarm work per Paper. The spec 005 pipeline is otherwise unchanged.
@@ -66,7 +66,7 @@ This spec defines the Starter Papers on the reviewed catalogue, delivers each on
 
 ## States
 - **Loading:** the paper colour and the shelf's heading, with no spinner and no placeholder shapes, until `shelf.json` arrives or two seconds pass; then the pages show by name and description, as offline, which leaves the rest of the five seconds to the Edition (tenet 4).
-- **Empty:** not possible with fixed definitions. A Paper with no stories today, or whose Edition is not delivered yet, shows its last front page with stories, with that date (decision 11).
+- **Empty:** a Paper with no stories today, or whose Edition is not delivered yet, shows its last front page with stories, with that date (decision 11). A Paper that has never printed a story shows its name and description, as offline. The Culture Review's sources are quiet at weekends, so its Sunday and Monday Editions can have few stories or none (decision 12).
 - **Error:** names and descriptions without front pages, as when offline; the cause is logged.
 - **Offline:** as above, with the line. A Paper already saved on the phone shows its saved front page.
 - **Largest Dynamic Type:** full-width pages, the lead headline whole, no standfirst or smaller headlines (decision 8).
@@ -103,3 +103,6 @@ None.
 9. **Offline, the pages keep their shape**: the masthead, a heavy rule and the description in italics, with the line under the heading saying why there is no front page.
 10. **The current Paper is the accent's active state** (docs/04-design-direction.md §3): its page framed in the accent colour, and "You’re reading this one" in the accent under it.
 11. **A quiet Paper keeps its last front page**, dated, rather than an empty page: The Culture Review showed Friday's on 19 Dec.
+
+## Decisions (20 Dec 2026)
+12. **The Culture Review gains a source that publishes at weekends.** Its first delivered Edition, on Sunday 20 Dec, had 0 stories: its seven sources publish on weekdays, and over the previous 30 days its Sunday and Monday Editions would have been empty on 8 of 9 such days. The US National Archives' Today's Document posts every weekday and on most weekends, and its works are public domain, offered under CC0 (licence mode `link_only`). It joins the Archives Section. No other permitted arts or archives feed posts at weekends. Wikipedia's daily featured feeds are permitted under CC BY-SA, but they wait on a contact address in the fetcher's User-Agent (spec 002, decision 6). Even with Today's Document, a weekend Edition may have only one story.
