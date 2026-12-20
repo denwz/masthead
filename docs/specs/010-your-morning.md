@@ -1,6 +1,6 @@
 # 010 — Your morning, wherever you are
 
-Status: Draft
+Status: Ready
 Milestone: Launch (docs/06-launch-plan.md, decision 3)
 Design: to come. One design round, for choosing the delivery time (item 6).
 
@@ -25,7 +25,7 @@ Slowpaper launches worldwide, in English (launch plan, decision 3). Today every 
 3. **One hourly run.** Ingest and delivery become one workflow that runs once an hour, started by pg_cron (ADR 0007): ingest, then the hourly Editions, the pool and the shelf. This replaces the hourly ingest and the 16 delivery runs a day. A run that fails part-way leaves what it published, and the next run fills in what is missing for its own hour only.
 4. **Which Edition is the reader's.** The reader's Edition for a day is the hourly Edition of the UTC hour that starts one hour before their delivery time on that day, in the phone's timezone. An on-time Edition of that hour is published at least 30 minutes before the delivery time (item 9), and its stories are one to two hours old at delivery. Before today's delivery time, the reader keeps yesterday's. The phone works out the hour from the delivery time alone, so it fetches one known file, and falls back to `latest.json` only if that file is missing.
 5. **The reader's date.** The masthead, the colophon, the shelf and "Next edition" show the date and time where the reader is: the local date of their delivery time, never the server's or London's. The Edition bundle keeps its cutoff in UTC; the phone formats it.
-6. **Choosing the delivery time.** The reader can set one delivery time, on the quarter hour, which applies to whichever Paper they read, Starter or their own. It starts at 06:30. It is set from the end of the Edition, where "Next edition" already names it (spec 004). A new time takes effect from the next delivery: today's Edition stays as it is.
+6. **Choosing the delivery time.** The reader can set one delivery time, on the quarter hour, which applies to whichever Paper they read, Starter or their own. Any quarter hour of the day can be chosen, 00:00 to 23:45 (decision 3). It starts at 06:30. It is set from the end of the Edition, where "Next edition" already names it (spec 004). A new time takes effect from the next delivery: today's Edition stays as it is.
 7. **The phone's timezone.** The delivery time is in the phone's current timezone, read from the phone, with no location permission. After a timezone change the next Edition follows the new clock, and the Edition already on the phone stays as it is.
 8. **Background download** (spec 005, item 5) fetches the reader's Edition, or prints the reader's own Paper from the pool, once their delivery time has passed, as it does today for 06:30 London.
 9. **On time, per hour.** An hourly Edition is on time when it is published within 30 minutes of the top of its hour. The run fails, and so raises the alarm (spec 005), when any Paper's Edition or the pool for its hour is missing at the end of the run, or was published late. The feed-quality report gains a line: the share of hours this week whose Editions were on time, against 99% (product spec §7).
@@ -67,7 +67,7 @@ Slowpaper launches worldwide, in English (launch plan, decision 3). Today every 
 - The Weekend edition, Week in Review and Back Issues (M4). Retention (item 10) keeps what Back Issues will need.
 - Local news, and Starter Papers chosen by region. Every reader sees the same Starter Papers.
 - Edition length (Quick, Standard, Full; J3).
-- Moving the runs off GitHub Actions. Considered only if the Cost criterion fails (open question 3).
+- Moving the runs off GitHub Actions. Considered only if the Cost criterion fails.
 
 ## Tenet check
 
@@ -80,7 +80,11 @@ Slowpaper launches worldwide, in English (launch plan, decision 3). Today every 
 
 ## Open questions
 
-1. **Server-built hourly Editions, or print every Paper on the phone?** This spec builds Starter Paper Editions on the server every hour (item 1), so each reader still downloads about 17 KB, and future sharing (M3) has one Edition to link to. The alternative prints Starter Papers on the phone from the hourly pool, as the reader's own Paper already is: no Edition builds on the server at all, but each reader downloads the 272 KB pool, about 16 times more, and the Supabase egress grows to match.
-2. **One delivery time for the reader, or one per Paper?** This spec has one for the reader (item 6), since a reader reads one Paper at a time.
-3. **GitHub Actions minutes.** The repository is private. A run takes about 2 to 2.5 minutes, and GitHub bills each run's minutes rounded up, so 24 runs a day come to about 2,200 minutes a month. The free plan for a private repository includes 2,000. Hourly ingest alone already runs at that rate since 19 Dec. The options: make the repository public (Actions are free for public repositories), move to GitHub Pro (3,000 minutes), or pay for the extra minutes.
-4. **The range of delivery times.** Any quarter hour of the day (an evening paper is possible), or mornings only, for example 04:00 to 11:00?
+None left: see the decisions.
+
+## Decisions (20 Dec 2026)
+
+1. **Hourly Editions are built on the server** (item 1), not printed on the phone from the pool. Each reader still fetches one Edition of about 17 KB, and later sharing (M3) has one Edition to link to.
+2. **One delivery time for the reader** (item 6), whichever Paper they read.
+3. **Any quarter hour of the day**, 00:00 to 23:45, so an evening paper or a night-shift morning works too. The default is 06:30.
+4. **The repository becomes public**, so GitHub Actions minutes are free and 24 runs a day cost nothing (Cost criterion). A gitleaks scan of all 173 commits on 20 Dec 2026 found no secrets. Commits carry their authors' email addresses, which become public too.
