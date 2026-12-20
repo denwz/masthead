@@ -1,4 +1,4 @@
-# Masthead
+# Slowpaper (codename Masthead)
 
 A calm, finite, daily newspaper the reader edits themselves. Mobile/tablet first (iOS → iPad → web → Android). Not a feed, not social.
 
@@ -12,6 +12,9 @@ A calm, finite, daily newspaper the reader edits themselves. Mobile/tablet first
 7. The best read: reader mode where allowed, no ads or clutter, within the licence.
 8. Respect the publisher: honour licences (a hard rule), credit and link the source, never rewrite.
 9. Private by design: analytics never reach the edition builder.
+
+## Product name
+The app is **Slowpaper** in anything a reader sees (app name, copy, store listing). "Masthead" is the codename and stays in package names (`@masthead/*`), the bundle ID `app.masthead.reader`, the `masthead://` scheme and the EAS slug. A masthead is also the paper's nameplate, so the `Masthead` component keeps its name. See docs/naming-ledger.md.
 
 ## Domain words
 Paper, Edition, Section, Source, Story, Article, Rule, Starter Paper, Clipping, Back Issues, Developing Story. Definitions: docs/02-product-spec.md §1. Use them in code and copy.

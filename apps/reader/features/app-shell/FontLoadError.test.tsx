@@ -10,7 +10,7 @@ describe("FontLoadError", () => {
   it("names the failure and says what to do", async () => {
     await render(<FontLoadError error={error} />);
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "The paper’s fonts didn’t load (Newsreader_700Bold could not be registered). Close Masthead and open it again.",
+      "The paper’s fonts didn’t load (Newsreader_700Bold could not be registered). Close Slowpaper and open it again.",
     );
   });
 
