@@ -4,6 +4,10 @@ name: The reader changes their delivery time from the end of the Edition, and it
 ---
 - runFlow: subflows/open-morning-brief.yaml
 - scrollUntilVisible:
+    element: "In this edition"
+    direction: DOWN
+- tapOn: "Culture.*page 6"
+- scrollUntilVisible:
     element: "Change the time"
     direction: DOWN
     timeout: 30000
@@ -17,6 +21,10 @@ name: The reader changes their delivery time from the end of the Edition, and it
 - assertVisible: "Next edition 07:30\\."
 - stopApp
 - launchApp
+- scrollUntilVisible:
+    element: "In this edition"
+    direction: DOWN
+- tapOn: "Culture.*page 6"
 - scrollUntilVisible:
     element: "Change the time"
     direction: DOWN

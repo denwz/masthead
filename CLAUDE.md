@@ -26,7 +26,7 @@ Paper, Edition, Section, Source, Story, Article, Rule, Starter Paper, Clipping, 
 - packages/db — Drizzle schema and migrations (Postgres; PGlite in tests and local runs)
 - packages/core — domain types and pure edition assembly: clustering, scoring, Sections, Front Page, reasons (spec 003); no I/O, enforced by lint
 - services/ingest — feed fetching, normalisation and the feed-quality report (spec 002)
-- services/edition — builds Edition bundles from ingested articles (spec 004) and delivers each Paper's before its delivery time to storage (spec 005); never imports analytics, enforced by lint
+- services/edition — builds Edition bundles from ingested articles (spec 004) and delivers every Paper's Edition and the story pool for each hour to storage (specs 005 and 010); never imports analytics, enforced by lint
 - Not created yet; each arrives with the first spec that needs it: services/api (backend)
 - docs/ — vision, principles, spec, architecture, design, launch plan, adr/, specs/
 - spikes/ — throwaway prototypes; never imported by apps/ or services/
@@ -39,7 +39,7 @@ Paper, Edition, Section, Source, Story, Article, Rule, Starter Paper, Clipping, 
 - `pnpm e2e` — Maestro flows in apps/reader/e2e, on a running simulator build; `pnpm e2e:served` runs e2e/served against `pnpm edition:serve` (spec 009)
 - `pnpm ingest` / `pnpm feed-report` — one ingest pass / the feed-quality report; local PGlite unless `INGEST_DATABASE_URL` is set
 - `pnpm edition --paper morning-brief` / `pnpm edition:serve` — build one Starter Paper's Edition bundle / serve Editions and the shelf at http://localhost:8090/papers/…; run the reader with `EXPO_PUBLIC_EDITIONS_URL=http://localhost:8090`, or without it to show the fixture shelf and Edition
-- `pnpm edition:deliver [--at <time>]` — publish every Paper's Edition that is due (spec 005); a local folder unless the Supabase storage variables are set (README, "Delivery")
+- `pnpm edition:deliver [--at <time>]` — publish every Paper's Edition and the pool for the hour (spec 010); a local folder unless the Supabase storage variables are set (README, "Delivery")
 - `pnpm --filter @slowpaper/core bench` — edition build benchmark; `--check` fails at twice the target (CI runs it)
 - Backend packages run TypeScript directly on Node 24 and test with `node --test`; the app and packages/ui use Jest
 

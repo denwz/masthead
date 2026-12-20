@@ -1,6 +1,6 @@
 # ADR 0005 — Deliver Editions from GitHub Actions to Supabase Storage
 
-Date: 2026-12-18 · Status: Accepted. Decision 1's schedule is amended by ADR 0007.
+Date: 2026-12-18 · Status: Accepted. Decision 1's schedule is amended by ADR 0007, and the once-a-day build by ADR 0008 (hourly Editions).
 
 ## Context
 Spec 005 delivers each Paper's Edition before its delivery time: built, stored, and served to the app from a CDN, so it is on the phone when the reader opens it. In M1 there is one provisional Paper, then a handful of Starter Papers, and a few internal TestFlight testers. Each reader's own Paper arrives in M2. The database is already a hosted Supabase Postgres, which the ingest workflow writes to from GitHub Actions (spec 002).
