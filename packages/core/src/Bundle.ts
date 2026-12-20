@@ -1,8 +1,17 @@
-import type { Article, Edition, EditionItem, EditionSection, Paper, Reason } from "./Domain.ts";
+import type { Article, Edition, EditionItem, EditionSection, Paper, Reason, TrustTier } from "./Domain.ts";
 import { trustTiers } from "./Domain.ts";
 import { checked, fail, flag, listAt, nullableNumber, nullableText, number, objectAt, text, textAt } from "./Parse.ts";
 
 export const editionBundleVersion = 1;
+
+/**
+ * The Paper's rules as this Edition was printed with them (docs/specs/008-why-is-this-here.md, item 5): each
+ * Section's budget and sources, in the Paper's order, and every source of the Paper with its name and trust.
+ */
+export type PrintedRules = {
+  sections: { sectionId: string; budget: number; sourceIds: string[] }[];
+  sources: { sourceId: string; name: string; trust: TrustTier }[];
+};
 
 /**
  * The JSON an Edition travels in (docs/specs/004-reader-edition.md, item 1): the Edition itself, with its
@@ -17,13 +26,17 @@ export type EditionBundle = {
     name: string;
     timezone: string;
     sections: { id: string; name: string }[];
+    /** Null in bundles printed before the rules travelled with them. */
+    rules: PrintedRules | null;
   };
   /** The display name of each source the Edition prints, by source id. */
   sources: Record<string, string>;
   edition: Edition;
 };
 
-export type ParsedEditionBundle = { ok: true; bundle: EditionBundle } | { ok: false; reason: string };
+/** A usable bundle names the kinds of reason it left out, so a newer reason never makes an Edition unreadable. */
+export type ParsedEditionBundle =
+  { ok: true; bundle: EditionBundle; unknownReasons: string[] } | { ok: false; reason: string };
 
 /** The cutoff's calendar date where the Paper is read. */
 export function editionDate(cutoff: number, timezone: string): string {
@@ -54,14 +67,29 @@ export function toEditionBundle(
   edition: Edition,
   sourceNames: Readonly<Record<string, string>>,
 ): EditionBundle {
+  const nameOf = (sourceId: string): string => {
+    const name = sourceNames[sourceId];
+    if (name === undefined) {
+      throw new Error(`No display name for source ${sourceId}.`);
+    }
+    return name;
+  };
   const sources: Record<string, string> = {};
   for (const { article } of itemsOf(edition)) {
-    const name = sourceNames[article.sourceId];
-    if (name === undefined) {
-      throw new Error(`No display name for source ${article.sourceId}.`);
-    }
-    sources[article.sourceId] = name;
+    sources[article.sourceId] = nameOf(article.sourceId);
   }
+  const rules: PrintedRules = {
+    sections: paper.sections.map((section) => ({
+      sectionId: section.id,
+      budget: section.budget,
+      sourceIds: paper.sources.filter((entry) => entry.sectionId === section.id).map((entry) => entry.sourceId),
+    })),
+    sources: paper.sources.map((entry) => ({
+      sourceId: entry.sourceId,
+      name: nameOf(entry.sourceId),
+      trust: entry.trust,
+    })),
+  };
   return {
     version: editionBundleVersion,
     date: editionDate(edition.cutoff, paper.timezone),
@@ -70,15 +98,22 @@ export function toEditionBundle(
       name: paper.name,
       timezone: paper.timezone,
       sections: paper.sections.map((section) => ({ id: section.id, name: section.name })),
+      rules,
     },
     sources,
     edition,
   };
 }
 
-function parseReason(value: unknown, path: string): Reason {
+function trustTierAt(value: unknown, path: string): TrustTier {
+  const tier = trustTiers.find((candidate) => candidate === value);
+  return tier ?? fail(`${path} ${String(value)}`, "is not a trust tier");
+}
+
+/** A reason of a kind this app does not read comes back as that kind, for the caller to leave out (spec 008, item 6). */
+function parseReason(value: unknown, path: string): Reason | string {
   const fields = objectAt(value, path);
-  const kind = fields.kind;
+  const kind = text(fields, "kind", path);
   switch (kind) {
     case "section": {
       const sectionId = text(fields, "sectionId", path);
@@ -90,14 +125,8 @@ function parseReason(value: unknown, path: string): Reason {
       }
       return fail(`${path}.via ${String(fields.via)}`, "is not a way a Section matches");
     }
-    case "trust": {
-      const sourceId = text(fields, "sourceId", path);
-      const tier = trustTiers.find((candidate) => candidate === fields.tier);
-      if (tier === undefined) {
-        return fail(`${path}.tier ${String(fields.tier)}`, "is not a trust tier");
-      }
-      return { kind, sourceId, tier };
-    }
+    case "trust":
+      return { kind, sourceId: text(fields, "sourceId", path), tier: trustTierAt(fields.tier, `${path}.tier`) };
     case "coverage":
       return { kind, sources: number(fields, "sources", path) };
     case "recency":
@@ -107,7 +136,7 @@ function parseReason(value: unknown, path: string): Reason {
     case "front_page":
       return { kind, rank: number(fields, "rank", path) };
     default:
-      return fail(`${path}.kind ${String(kind)}`, "is not a reason this app reads");
+      return kind;
   }
 }
 
@@ -128,35 +157,85 @@ function parseArticle(value: unknown, path: string): Article {
   };
 }
 
-function parseItem(value: unknown, path: string): EditionItem {
+/** Kinds of reason left out while parsing one bundle. */
+type UnknownKinds = Set<string>;
+
+function parseItem(value: unknown, path: string, unknown: UnknownKinds): EditionItem {
   const fields = objectAt(value, path);
+  const reasons: Reason[] = [];
+  for (const [index, entry] of listAt(fields.reasons, `${path}.reasons`).entries()) {
+    const reason = parseReason(entry, `${path}.reasons[${index}]`);
+    if (typeof reason === "string") {
+      unknown.add(reason);
+    } else {
+      reasons.push(reason);
+    }
+  }
   return {
     storyKey: text(fields, "storyKey", path),
     article: parseArticle(fields.article, `${path}.article`),
     score: number(fields, "score", path),
-    reasons: listAt(fields.reasons, `${path}.reasons`).map((reason, index) =>
-      parseReason(reason, `${path}.reasons[${index}]`),
-    ),
+    reasons,
   };
 }
 
-function parseItems(value: unknown, path: string): EditionItem[] {
-  return listAt(value, path).map((item, index) => parseItem(item, `${path}[${index}]`));
+function parseItems(value: unknown, path: string, unknown: UnknownKinds): EditionItem[] {
+  return listAt(value, path).map((item, index) => parseItem(item, `${path}[${index}]`, unknown));
 }
 
-function parseEdition(value: unknown, path: string): Edition {
+function parseRules(value: unknown, sections: { id: string }[]): PrintedRules | null {
+  if (value === undefined) {
+    return null;
+  }
+  const path = "bundle.paper.rules";
+  const fields = objectAt(value, path);
+  const sources = listAt(fields.sources, `${path}.sources`).map((entry, index) => {
+    const sourcePath = `${path}.sources[${index}]`;
+    const sourceFields = objectAt(entry, sourcePath);
+    return {
+      sourceId: text(sourceFields, "sourceId", sourcePath),
+      name: text(sourceFields, "name", sourcePath),
+      trust: trustTierAt(sourceFields.trust, `${sourcePath}.trust`),
+    };
+  });
+  const known = new Set(sources.map((source) => source.sourceId));
+  const ruleSections = listAt(fields.sections, `${path}.sections`);
+  if (ruleSections.length !== sections.length) {
+    return fail(`${path}.sections`, `has ${ruleSections.length} Sections, not the Paper's ${sections.length}`);
+  }
+  return {
+    sections: ruleSections.map((entry, index) => {
+      const sectionPath = `${path}.sections[${index}]`;
+      const sectionFields = objectAt(entry, sectionPath);
+      const sectionId = text(sectionFields, "sectionId", sectionPath);
+      const expected = (sections[index] as { id: string }).id;
+      if (sectionId !== expected) {
+        return fail(`${sectionPath}.sectionId ${sectionId}`, `is not the Paper's Section ${expected}`);
+      }
+      const sourceIds = listAt(sectionFields.sourceIds, `${sectionPath}.sourceIds`).map((sourceId, sourceIndex) => {
+        const sourceIdPath = `${sectionPath}.sourceIds[${sourceIndex}]`;
+        const id = textAt(sourceId, sourceIdPath);
+        return known.has(id) ? id : fail(`${sourceIdPath} ${id}`, `has no entry in ${path}.sources`);
+      });
+      return { sectionId, budget: number(sectionFields, "budget", sectionPath), sourceIds };
+    }),
+    sources,
+  };
+}
+
+function parseEdition(value: unknown, path: string, unknown: UnknownKinds): Edition {
   const fields = objectAt(value, path);
   return {
     paperId: text(fields, "paperId", path),
     windowStart: number(fields, "windowStart", path),
     cutoff: number(fields, "cutoff", path),
-    frontPage: parseItems(fields.frontPage, `${path}.frontPage`),
+    frontPage: parseItems(fields.frontPage, `${path}.frontPage`, unknown),
     sections: listAt(fields.sections, `${path}.sections`).map((section, index): EditionSection => {
       const sectionPath = `${path}.sections[${index}]`;
       const sectionFields = objectAt(section, sectionPath);
       return {
         sectionId: text(sectionFields, "sectionId", sectionPath),
-        items: parseItems(sectionFields.items, `${sectionPath}.items`),
+        items: parseItems(sectionFields.items, `${sectionPath}.items`, unknown),
       };
     }),
     storyCount: number(fields, "storyCount", path),
@@ -164,7 +243,7 @@ function parseEdition(value: unknown, path: string): Edition {
   };
 }
 
-function parseBundle(value: unknown): EditionBundle {
+function parseBundle(value: unknown, unknown: UnknownKinds): EditionBundle {
   const fields = objectAt(value, "bundle");
   if (fields.version !== editionBundleVersion) {
     return fail(`bundle.version ${String(fields.version)}`, "is not a version this app reads");
@@ -174,22 +253,24 @@ function parseBundle(value: unknown): EditionBundle {
     return fail("bundle.date", "is not a date");
   }
   const paperFields = objectAt(fields.paper, "bundle.paper");
+  const paperSections = listAt(paperFields.sections, "bundle.paper.sections").map((section, index) => {
+    const sectionPath = `bundle.paper.sections[${index}]`;
+    const sectionFields = objectAt(section, sectionPath);
+    return { id: text(sectionFields, "id", sectionPath), name: text(sectionFields, "name", sectionPath) };
+  });
   const paper: EditionBundle["paper"] = {
     id: text(paperFields, "id", "bundle.paper"),
     name: text(paperFields, "name", "bundle.paper"),
     timezone: text(paperFields, "timezone", "bundle.paper"),
-    sections: listAt(paperFields.sections, "bundle.paper.sections").map((section, index) => {
-      const sectionPath = `bundle.paper.sections[${index}]`;
-      const sectionFields = objectAt(section, sectionPath);
-      return { id: text(sectionFields, "id", sectionPath), name: text(sectionFields, "name", sectionPath) };
-    }),
+    sections: paperSections,
+    rules: parseRules(paperFields.rules, paperSections),
   };
   const sourceFields = objectAt(fields.sources, "bundle.sources");
   const sources: Record<string, string> = {};
   for (const [sourceId, name] of Object.entries(sourceFields)) {
     sources[sourceId] = textAt(name, `bundle.sources.${sourceId}`);
   }
-  const edition = parseEdition(fields.edition, "bundle.edition");
+  const edition = parseEdition(fields.edition, "bundle.edition", unknown);
 
   if (edition.paperId !== paper.id) {
     return fail(`bundle.edition.paperId ${edition.paperId}`, `is not the Paper ${paper.id}`);
@@ -229,6 +310,7 @@ function parseBundle(value: unknown): EditionBundle {
 
 /** Checks a bundle without throwing: the bundle it describes, or the reason it cannot be used. */
 export function parseEditionBundle(json: unknown): ParsedEditionBundle {
-  const parsed = checked(() => parseBundle(json));
-  return parsed.ok ? { ok: true, bundle: parsed.value } : parsed;
+  const unknown: UnknownKinds = new Set();
+  const parsed = checked(() => parseBundle(json, unknown));
+  return parsed.ok ? { ok: true, bundle: parsed.value, unknownReasons: [...unknown] } : parsed;
 }

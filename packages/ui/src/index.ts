@@ -17,11 +17,20 @@ export { TextStory, type TextStoryProps } from "./components/edition/TextStory";
 export { Rule, type RuleProps, type RuleWeight } from "./components/Rule";
 export { PaperShelf, type PaperShelfProps, paperShelfTestId, type ShelfPageEntry } from "./components/shelf/PaperShelf";
 export { ShelfPage, type ShelfFrontPageView, type ShelfPageProps } from "./components/shelf/ShelfPage";
+export { TextLink, type TextLinkProps } from "./components/TextLink";
 export { Type, type TypeProps } from "./components/Type";
+export {
+  PaperRulesClose,
+  type PaperRulesSection,
+  PaperRulesView,
+  type PaperRulesViewProps,
+} from "./components/why/PaperRulesView";
+export { type LedgerLine, WhyLedger, type WhyLedgerProps } from "./components/why/WhyLedger";
 export { editionFontFaces, type EditionFontName, type EditionFontsState, useEditionFonts } from "./fonts/EditionFonts";
 export {
   articleMeasure,
   buttonCornerRadius,
+  ledgerLabelWidth,
   pressedOpacity,
   singleColumnFontScale,
   space,

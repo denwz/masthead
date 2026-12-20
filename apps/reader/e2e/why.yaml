@@ -1,0 +1,34 @@
+appId: app.masthead.reader
+name: A story explains why it is in the paper, and the Paper's rules open from there
+# Needs a development build with no EXPO_PUBLIC_EDITIONS_URL, so it prints the fixture Edition (spec 008).
+---
+- runFlow: subflows/open-morning-brief.yaml
+- scrollUntilVisible:
+    element: "Solar canopies over car parks.*"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "Solar canopies over car parks.*"
+- assertVisible: "Read the full story at Meridian Weekly"
+- scrollUntilVisible:
+    element: "Why is this here\\?"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "Why is this here\\?"
+- assertVisible: "Section\\. In Technology, because The Morning Brief.s Technology section takes stories from Meridian Weekly\\."
+- scrollUntilVisible:
+    element: "See The Morning Brief.s rules"
+    direction: DOWN
+    timeout: 30000
+- assertVisible: "Nothing else decides what.s in your paper.*"
+- tapOn: "See The Morning Brief.s rules"
+- assertVisible: "The Morning Brief.s rules"
+- assertVisible: "Meridian Weekly, Gridline, Open Streets Journal"
+- tapOn: "Close"
+- assertVisible: "Why is this here\\?"
+- swipe:
+    start: 50%, 30%
+    end: 50%, 95%
+    duration: 400
+- waitForAnimationToEnd
+- assertVisible: "Read the full story at Meridian Weekly"
+- assertNotVisible: "See The Morning Brief.s rules"

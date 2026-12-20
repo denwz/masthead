@@ -51,7 +51,21 @@ describe("openEdition", () => {
     const opened = await openEdition(deps);
     expect(opened).toEqual({ state: { kind: "ready", bundle: today, notice: null }, refreshAfter: null });
     expect(written).toHaveLength(1);
-    expect(parseEditionBundle(JSON.parse(written[0] as string))).toEqual({ ok: true, bundle: today });
+    expect(parseEditionBundle(JSON.parse(written[0] as string))).toEqual({
+      ok: true,
+      bundle: today,
+      unknownReasons: [],
+    });
+  });
+
+  it("shows an Edition with reasons this app does not read, leaving them out and noting their kinds once", async () => {
+    const newer = structuredClone(fixture) as { edition: { frontPage: { reasons: unknown[] }[] } };
+    newer.edition.frontPage[0]?.reasons.push({ kind: "followed" });
+    newer.edition.frontPage[1]?.reasons.push({ kind: "followed" });
+    const { deps, noted } = dependencies(null, { kind: "fetched", json: newer });
+    const opened = await openEdition(deps);
+    expect(opened.state).toEqual({ kind: "ready", bundle: today, notice: null });
+    expect(noted).toEqual(["Today's Edition has reasons this app leaves out: followed"]);
   });
 
   it("shows a saved Edition that is still today's at once, and refreshes behind it", async () => {

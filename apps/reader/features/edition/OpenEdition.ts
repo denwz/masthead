@@ -97,6 +97,9 @@ async function fetchBundle(
     dependencies.log(`Today's Edition is unusable: ${parsed.reason}`);
     return { kind: "unusable" };
   }
+  if (parsed.unknownReasons.length > 0) {
+    dependencies.note(`Today's Edition has reasons this app leaves out: ${parsed.unknownReasons.join(", ")}`);
+  }
   return { kind: "bundle", bundle: parsed.bundle };
 }
 

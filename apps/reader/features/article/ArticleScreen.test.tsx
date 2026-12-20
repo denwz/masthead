@@ -8,12 +8,12 @@ import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { rememberEdition } from "../edition/CurrentEdition";
+import { rememberEdition, shownEdition } from "../edition/CurrentEdition";
 import { ArticleScreen } from "./ArticleScreen";
 
 jest.mock("expo-web-browser", () => ({ openBrowserAsync: jest.fn(async () => ({ type: "dismiss" })) }));
 jest.mock("expo-router", () => ({
-  router: { back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn() },
+  router: { back: jest.fn(), canGoBack: jest.fn(() => true), push: jest.fn(), replace: jest.fn() },
   useFocusEffect: jest.fn(),
   Link: { AppleZoomTarget: ({ children }: { children: React.ReactNode }) => children },
 }));
@@ -171,6 +171,14 @@ describe("ArticleScreen", () => {
     logged.mockRestore();
   });
 
+  it('offers "Why is this here?" after the primary action, as a link to the story\'s explanation', async () => {
+    await open("news-3");
+    const links = screen.getAllByRole("link");
+    expect(links.at(-1)).toHaveAccessibleName("Why is this here?");
+    await fireEvent.press(screen.getByRole("link", { name: "Why is this here?" }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: "/why/[key]", params: { key: "news-3" } });
+  });
+
   it("goes back to the Edition", async () => {
     await open("lead");
     await fireEvent.press(screen.getByRole("button", { name: "Back to The Morning Brief" }));
@@ -195,13 +203,15 @@ describe("ArticleScreen", () => {
 
 describe("ArticleScreen opened from a link, before the Edition is printed", () => {
   it("reads the story from the saved Edition", async () => {
-    mockSavedStore.read.mockResolvedValueOnce(JSON.stringify(fixture));
+    mockSavedStore.read.mockResolvedValueOnce(JSON.stringify({ ...fixture, date: "2026-12-15" }));
     await render(
       <SafeAreaProvider initialMetrics={phone}>
         <ArticleScreen storyKey="news-4" shown={() => null} />
       </SafeAreaProvider>,
     );
     expect(await screen.findByRole("header", { name: "Ferry timetable changes for the holidays" })).toBeOnTheScreen();
+    // Kept in memory, so the story's explanation opens from it without reading the file again.
+    expect(shownEdition()?.date).toBe("2026-12-15");
   });
 
   it("says the story is not in the paper when nothing is saved", async () => {

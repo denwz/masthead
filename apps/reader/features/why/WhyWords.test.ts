@@ -1,0 +1,230 @@
+import { describe, expect, it } from "@jest/globals";
+import { type EditionBundle, type EditionItem, findEditionItem, parseEditionBundle, type Reason } from "@masthead/core";
+import fixture from "@masthead/core/fixtures/EditionBundle.json";
+
+import { published } from "../article/ArticleWords";
+import { closingLine, explanation, ordinal, rulesLinkLabel, rulesWords } from "./WhyWords";
+
+const parsed = parseEditionBundle(fixture);
+if (!parsed.ok) {
+  throw new Error(parsed.reason);
+}
+const bundle: EditionBundle = parsed.bundle;
+
+function story(key: string): EditionItem {
+  const item = findEditionItem(bundle, key);
+  if (item === null) {
+    throw new Error(`No story ${key} in the fixture`);
+  }
+  return item;
+}
+
+function withReasons(key: string, reasons: Reason[]): EditionItem {
+  return { ...story(key), reasons };
+}
+
+function text(lines: { label: string; text: string }[], label: string): string | undefined {
+  return lines.find((line) => line.label === label)?.text;
+}
+
+const halving = "Newer stories count for more: a story’s weight halves every 12 hours.";
+
+describe("explanation", () => {
+  it("explains the lead in the order of the spec, in the paper's voice", () => {
+    expect(explanation(bundle, story("lead"))).toEqual([
+      {
+        label: "Section",
+        text: "In News, because The Morning Brief’s News section takes stories from The Harbour Courier.",
+      },
+      {
+        label: "Place",
+        text: "On the front page, 1st of 5. The front page takes the paper’s highest-scoring stories, at most 2 from one section and 1 from one source.",
+      },
+      { label: "Reported by", text: "3 of the paper’s sources reported it." },
+      { label: "Published", text: `Published yesterday, 20:37. ${halving}` },
+      { label: "Trust", text: "Every source in The Morning Brief counts the same." },
+    ]);
+  });
+
+  it("gives every story in the fixture a Section, place, coverage, recency and trust line", () => {
+    const items = [...bundle.edition.frontPage, ...bundle.edition.sections.flatMap((section) => section.items)];
+    for (const item of items) {
+      expect(explanation(bundle, item).map((line) => line.label)).toEqual([
+        "Section",
+        "Place",
+        "Reported by",
+        "Published",
+        "Trust",
+      ]);
+    }
+  });
+
+  it("names the word a Section looks for, and a story's place in its Section", () => {
+    const lines = explanation(bundle, story("news-3"));
+    expect(text(lines, "Section")).toBe("In News, because it mentions “water bills”, a word News looks for.");
+    expect(text(lines, "Place")).toBe("3rd of 5 in News.");
+  });
+
+  it("names the one source that reported a story", () => {
+    expect(text(explanation(bundle, story("news-2")), "Reported by")).toBe("Only Valley Post reported it.");
+  });
+
+  it("writes the time a story was published as the Article view does", () => {
+    const today = withReasons("news-2", [{ kind: "recency", newestPublishedAt: Date.UTC(2026, 11, 14, 7, 12) }]);
+    expect(text(explanation(bundle, today), "Published")).toBe(`Published 07:12. ${halving}`);
+    const older = withReasons("news-2", [{ kind: "recency", newestPublishedAt: Date.UTC(2026, 11, 11, 9, 5) }]);
+    const asArticle = published(Date.UTC(2026, 11, 11, 9, 5), { date: bundle.date, timezone: bundle.paper.timezone });
+    expect(asArticle).toMatch(/^Published Friday,\s11\sDecember, 09:05$/);
+    expect(text(explanation(bundle, older), "Published")).toBe(`${asArticle}. ${halving}`);
+  });
+
+  it("says how the reader's trust in a source counts when the Paper's sources differ", () => {
+    const rules = bundle.paper.rules;
+    if (rules === null) {
+      throw new Error("The fixture carries its rules");
+    }
+    const mixed: EditionBundle = {
+      ...bundle,
+      paper: {
+        ...bundle.paper,
+        rules: {
+          ...rules,
+          sources: rules.sources.map((source) =>
+            source.sourceId === "valley-post" ? { ...source, trust: "occasional" } : source,
+          ),
+        },
+      },
+    };
+    const trust = (tier: "trusted" | "normal" | "occasional"): string | undefined =>
+      text(explanation(mixed, withReasons("news-2", [{ kind: "trust", sourceId: "valley-post", tier }])), "Trust");
+    expect(trust("trusted")).toBe("You count Valley Post as trusted, so its stories count for more.");
+    expect(trust("occasional")).toBe("You count Valley Post as occasional, so its stories count for less.");
+    expect(trust("normal")).toBe("You count Valley Post as normal: its stories count neither more nor less.");
+  });
+
+  it("judges trust from the story alone in a bundle printed before the rules travelled with it", () => {
+    const older: EditionBundle = { ...bundle, paper: { ...bundle.paper, rules: null } };
+    const line = (tier: "trusted" | "normal"): string | undefined =>
+      text(explanation(older, withReasons("news-2", [{ kind: "trust", sourceId: "valley-post", tier }])), "Trust");
+    expect(line("normal")).toBe("Every source in The Morning Brief counts the same.");
+    expect(line("trusted")).toBe("You count Valley Post as trusted, so its stories count for more.");
+  });
+
+  it("explains a report shown because the best source had its stories in the Section already", () => {
+    const capped = withReasons("news-2", [
+      { kind: "section", sectionId: "news", via: "source", sourceId: "harbour-courier" },
+      { kind: "source_cap", sourceId: "harbour-courier" },
+    ]);
+    expect(explanation(bundle, capped).at(-1)).toEqual({
+      label: "Source",
+      text: "This is Valley Post’s report, because The Harbour Courier already has 2 stories in News.",
+    });
+  });
+
+  it("leaves out a line whose reason is missing, or that names what the bundle cannot name", () => {
+    expect(explanation(bundle, withReasons("news-2", [])).map((line) => line.label)).toEqual(["Place"]);
+    const unnamed = withReasons("news-2", [
+      { kind: "section", sectionId: "weather", via: "keyword", keyword: "rain" },
+      { kind: "section", sectionId: "news", via: "source", sourceId: "nowhere" },
+      { kind: "trust", sourceId: "nowhere", tier: "trusted" },
+      { kind: "source_cap", sourceId: "nowhere" },
+    ]);
+    // The Paper's sources all count the same, so the trust line needs no name.
+    expect(explanation(bundle, unnamed).map((line) => line.label)).toEqual(["Place", "Trust"]);
+    const bySource = withReasons("news-2", [
+      { kind: "section", sectionId: "news", via: "source", sourceId: "nowhere" },
+    ]);
+    expect(text(explanation(bundle, bySource), "Section")).toBeUndefined();
+  });
+
+  it("leaves out the place, the one source and the cap when the story's own source or Section cannot be named", () => {
+    const stray: EditionItem = {
+      ...story("news-2"),
+      storyKey: "elsewhere",
+      article: { ...story("news-2").article, sourceId: "nowhere" },
+      reasons: [
+        { kind: "coverage", sources: 1 },
+        { kind: "source_cap", sourceId: "harbour-courier" },
+      ],
+    };
+    expect(explanation(bundle, stray)).toEqual([]);
+    const noSection: EditionBundle = {
+      ...bundle,
+      paper: { ...bundle.paper, sections: bundle.paper.sections.filter((section) => section.id !== "news") },
+    };
+    expect(text(explanation(noSection, story("news-2")), "Place")).toBeUndefined();
+  });
+});
+
+describe("ordinal", () => {
+  it("writes ranks as they are said", () => {
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 111].map(ordinal)).toEqual([
+      "1st",
+      "2nd",
+      "3rd",
+      "4th",
+      "11th",
+      "12th",
+      "13th",
+      "21st",
+      "22nd",
+      "23rd",
+      "101st",
+      "111th",
+    ]);
+  });
+});
+
+describe("rulesWords", () => {
+  it("lists the fixture Paper's Sections with their budgets and sources, then the shared rules", () => {
+    const words = rulesWords(bundle);
+    expect(words?.title).toBe("The Morning Brief’s rules");
+    expect(words?.subtitle).toBe("As this paper was printed.");
+    expect(words?.sections).toEqual([
+      { name: "News", budget: "Up to 6 stories", sources: "The Harbour Courier, Valley Post" },
+      { name: "World", budget: "Up to 6 stories", sources: "Northgate Review, Atlas Dispatch" },
+      { name: "Technology", budget: "Up to 5 stories", sources: "Meridian Weekly, Gridline, Open Streets Journal" },
+      { name: "Sport", budget: "Up to 5 stories", sources: "Field and Stand, Touchline Weekly" },
+      { name: "Culture", budget: "Up to 4 stories", sources: "Lantern Arts" },
+    ]);
+    expect(words?.shared).toEqual([
+      "At most 2 stories from one source in a section.",
+      "The front page takes the 5 highest-scoring stories, at most 2 from one section and 1 from one source.",
+      "A story counts for more the more of the paper’s sources report it, and the newer it is: its weight halves every 12 hours.",
+      "Every source in The Morning Brief counts the same.",
+    ]);
+    expect(words?.closing).toBe(closingLine);
+  });
+
+  it("counts one story as one, says when a Section has no sources, and names trust when the tiers differ", () => {
+    const rules = bundle.paper.rules;
+    if (rules === null) {
+      throw new Error("The fixture carries its rules");
+    }
+    const edited: EditionBundle = {
+      ...bundle,
+      paper: {
+        ...bundle.paper,
+        rules: {
+          sections: rules.sections.map((section) =>
+            section.sectionId === "sport" ? { ...section, budget: 1, sourceIds: [] } : section,
+          ),
+          sources: rules.sources.map((source, index) => (index === 0 ? { ...source, trust: "trusted" } : source)),
+        },
+      },
+    };
+    const words = rulesWords(edited);
+    expect(words?.sections[3]).toEqual({ name: "Sport", budget: "Up to 1 story", sources: "No sources." });
+    expect(words?.shared.at(-1)).toBe(
+      "A source you count as trusted counts for more, and one you count as occasional for less.",
+    );
+  });
+
+  it("is null for a bundle printed before the rules travelled with it", () => {
+    expect(rulesWords({ ...bundle, paper: { ...bundle.paper, rules: null } })).toBeNull();
+  });
+
+  it("links to the rules by the Paper's name", () => {
+    expect(rulesLinkLabel("The Morning Brief")).toBe("See The Morning Brief’s rules");
+  });
+});
