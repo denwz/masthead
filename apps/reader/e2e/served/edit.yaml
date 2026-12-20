@@ -1,0 +1,84 @@
+appId: app.masthead.reader
+name: The reader makes The Morning Brief their own, and the phone prints it with their changes
+# Needs the reader on Metro started with EXPO_PUBLIC_EDITIONS_URL=http://localhost:8090, and
+# pnpm edition:serve with a story pool from pnpm edition:deliver (spec 009). The fixture Edition's sources
+# are not the catalogue's, so this flow cannot print from the fixture.
+---
+- runFlow: ../subflows/open-morning-brief.yaml
+# Centred, so the development build's warning banner at the foot of the screen cannot take the tap.
+- scrollUntilVisible:
+    element: "Edit this paper"
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- waitForAnimationToEnd
+- tapOn: "Edit this paper"
+- assertVisible: "The Morning Brief, yours"
+- assertVisible: "Your paper prints when you.re done\\."
+- tapOn: "Technology\\. Up to 5 stories\\..*"
+- assertVisible: "Up to 5 stories"
+# The stepper is one adjustable control for VoiceOver, so its + key is tapped where it is drawn.
+- tapOn:
+    point: "48%,20%"
+- assertVisible: "Up to 6 stories"
+- scrollUntilVisible:
+    element: "Rename Technology"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Rename Technology"
+- assertVisible: "Rename this section"
+- tapOn:
+    id: "editor-field"
+- eraseText: 20
+- inputText: "Space and science"
+- pressKey: Enter
+- assertVisible: "Rename Space and science"
+- scrollUntilVisible:
+    element: "The Morning Brief, yours"
+    direction: UP
+    timeout: 20000
+- tapOn: "The Morning Brief, yours"
+- assertVisible: "Space and science\\. Up to 6 stories\\..*"
+- scrollUntilVisible:
+    element: "Leave out a word or a source"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Leave out a word or a source"
+- assertVisible: "Or leave out a source"
+- scrollUntilVisible:
+    element: "Leave out NASA"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Leave out NASA"
+- assertVisible: "Bring back NASA"
+- scrollUntilVisible:
+    element: "Done"
+    direction: UP
+    timeout: 20000
+- tapOn: "Done"
+# The copy prints as the editor closes, from the day's story pool.
+- extendedWaitUntil:
+    visible: "The Morning Brief, yours"
+    timeout: 20000
+# A story from one of the Section's sources left after NASA: its explanation names the renamed Section.
+- scrollUntilVisible:
+    element: ".*\\. (European Southern Observatory|National Cyber Security Centre.*)"
+    direction: DOWN
+    timeout: 60000
+- waitForAnimationToEnd
+- tapOn: ".*\\. (European Southern Observatory|National Cyber Security Centre.*)"
+- scrollUntilVisible:
+    element: "Why is this here\\?"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "Why is this here\\?"
+- assertVisible: "Section\\. In Space and science.*"
+# In the reader's own Paper a line leads to the rule behind it (item 5).
+- tapOn: "Section\\. In Space and science.*"
+- assertVisible: "Up to 6 stories"
+- assertVisible: "Space and science"
+- tapOn: "The Morning Brief, yours"
+- scrollUntilVisible:
+    element: "Bring back NASA"
+    direction: DOWN
+    timeout: 20000

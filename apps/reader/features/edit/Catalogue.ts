@@ -1,7 +1,7 @@
 import { parseStoryPool } from "@masthead/core";
 import { useCallback, useEffect, useState } from "react";
 
-import { shownEdition } from "../edition/CurrentEdition";
+import { lastPrintedEdition } from "../edition/CurrentEdition";
 import type { FetchedJson } from "../edition/EditionSource";
 import { poolSource } from "../own/OwnEdition";
 
@@ -13,8 +13,13 @@ let fetchedNames: Record<string, string> | null = null;
 
 /** Every source name this run knows: from the Edition on screen, and the catalogue once it has been fetched. */
 export function knownNames(): Record<string, string> {
-  const printed = shownEdition()?.paper.rules?.sources ?? [];
-  return { ...Object.fromEntries(printed.map((source) => [source.sourceId, source.name])), ...fetchedNames };
+  const shown = lastPrintedEdition();
+  const ruled = shown?.paper.rules?.sources ?? [];
+  return {
+    ...shown?.sources,
+    ...Object.fromEntries(ruled.map((source) => [source.sourceId, source.name])),
+    ...fetchedNames,
+  };
 }
 
 export function nameOf(sourceId: string, names: Record<string, string> = knownNames()): string {
@@ -84,4 +89,10 @@ export function useCatalogue(fetchPool: () => Promise<FetchedJson> = livePool): 
       setAttempt((previous) => previous + 1);
     }, []),
   };
+}
+
+/** Every source name known, and the catalogue's once it arrives. */
+export function useNames(): Record<string, string> {
+  const { state } = useCatalogue();
+  return state.kind === "ready" ? { ...knownNames(), ...state.names } : knownNames();
 }

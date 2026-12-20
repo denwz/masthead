@@ -20,13 +20,25 @@ export type OwnPaperStore = {
    * the Starter Paper `from` names. An edit that does not fit the Paper throws, and nothing changes.
    */
   edit: (edit: PaperEdit, from?: string) => Promise<OwnPaper>;
+  /**
+   * In the run that found the stored Paper unusable and kept it aside: the Starter Paper it was copied from,
+   * when the file still names one, so that paper opens instead (spec 009, "Error"). Null otherwise.
+   */
+  keptAside: () => { from: string | null } | null;
   subscribe: (listener: () => void) => () => void;
 };
 
 type Log = (message: string, cause?: unknown) => void;
 
+/** The Starter Paper an unusable stored Paper names as the one it was copied from, if it still does. */
+function starterNamedIn(json: unknown): string | null {
+  const from = typeof json === "object" && json !== null && "from" in json ? json.from : null;
+  return typeof from === "string" && findStarterPaper(from) !== null ? from : null;
+}
+
 export function ownPaperStoreFrom(file: OwnPaperFile, log: Log): OwnPaperStore {
   let own: OwnPaper | null | undefined;
+  let aside: { from: string | null } | null = null;
   const listeners = new Set<() => void>();
 
   function read(): OwnPaper | null {
@@ -40,9 +52,11 @@ export function ownPaperStoreFrom(file: OwnPaperFile, log: Log): OwnPaperStore {
     if (text === null) {
       return null;
     }
+    let json: unknown;
     let parsed: ReturnType<typeof parseOwnPaper>;
     try {
-      parsed = parseOwnPaper(JSON.parse(text));
+      json = JSON.parse(text);
+      parsed = parseOwnPaper(json);
     } catch (cause) {
       parsed = { ok: false, reason: `it is not JSON: ${String(cause)}` };
     }
@@ -50,6 +64,7 @@ export function ownPaperStoreFrom(file: OwnPaperFile, log: Log): OwnPaperStore {
       return parsed.own;
     }
     log(`Your paper is unusable and was kept aside: ${parsed.reason}`);
+    aside = { from: starterNamedIn(json) };
     try {
       file.keepAside();
     } catch (cause) {
@@ -87,6 +102,10 @@ export function ownPaperStoreFrom(file: OwnPaperFile, log: Log): OwnPaperStore {
         log("Your paper could not be saved on the phone", cause);
       }
       return next;
+    },
+    keptAside: () => {
+      current();
+      return aside;
     },
     subscribe: (listener) => {
       listeners.add(listener);

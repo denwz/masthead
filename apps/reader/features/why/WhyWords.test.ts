@@ -171,6 +171,13 @@ describe("withChanges", () => {
     expect(open).toHaveBeenCalledWith("technology");
   });
 
+  it("says “your” in the reader's own Paper rather than its name", () => {
+    const item = story("technology-1");
+    const lines = explanation(own, item);
+    expect(text(lines, "Section")).toMatch(/^In Technology, because your Technology section takes stories from /);
+    expect(text(lines, "Trust")).toBe("Every source in your paper counts the same.");
+  });
+
   it("leaves the front page's place alone, which no Section's rule decides", () => {
     const item = story("lead");
     expect(changeable(withChanges(own, item, explanation(own, item), jest.fn()))).not.toContain("Place");

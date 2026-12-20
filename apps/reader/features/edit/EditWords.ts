@@ -7,6 +7,8 @@ export const doneLabel = "Done";
 export const cancelLabel = "Cancel";
 export const saveLabel = "Save";
 export const changesLine = "Changes print in tomorrow’s paper.";
+/** While the reader makes their copy: it prints, with every change, once they are done. */
+export const firstPrintLine = "Your paper prints when you’re done.";
 export const sectionsHeading = "Sections";
 export const addSectionLabel = "Add a section";
 export const leftOutHeading = "Left out";

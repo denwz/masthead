@@ -3,7 +3,7 @@ import { EditorHeading, EditorRow, Rule, space, StateMessage, Stepper, TextLink,
 import { router } from "expo-router";
 import { Alert, StyleSheet, View } from "react-native";
 
-import { knownNames, nameOf } from "./Catalogue";
+import { nameOf, useNames } from "./Catalogue";
 import { EditorPage } from "./EditorPage";
 import { useEditedPaper } from "./EditSession";
 import {
@@ -179,7 +179,8 @@ export function SectionEditor({
 
 export function SectionEditorScreen({ sectionId }: { sectionId: string }): React.JSX.Element | null {
   const paper = useEditedPaper();
-  return paper === null ? null : <SectionEditor paper={paper} sectionId={sectionId} names={knownNames()} />;
+  const names = useNames();
+  return paper === null ? null : <SectionEditor paper={paper} sectionId={sectionId} names={names} />;
 }
 
 const styles = StyleSheet.create({

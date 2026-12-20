@@ -7,6 +7,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { findStarterPaper } from "@masthead/core";
 
 import { editingFrom } from "../edit/EditSession";
+import { type OwnPaperStore, ownPaperStoreFrom } from "../own/OwnPaperStore";
 import { EditionScreen, endLinks } from "./EditionScreen";
 import type { FetchedJson } from "./EditionSource";
 import type { EditionDependencies } from "./OpenEdition";
@@ -42,10 +43,10 @@ function starterPaperMissing(): never {
   throw new Error("The Morning Brief is not a Starter Paper");
 }
 
-async function print(dependencies: () => EditionDependencies): Promise<void> {
+async function print(dependencies: () => EditionDependencies, own?: OwnPaperStore): Promise<void> {
   await render(
     <SafeAreaProvider initialMetrics={phone}>
-      <EditionScreen paper={morningBrief} dependencies={dependencies} />
+      <EditionScreen paper={morningBrief} dependencies={dependencies} own={own} />
     </SafeAreaProvider>,
   );
 }
@@ -206,6 +207,25 @@ describe("EditionScreen", () => {
     await fireEvent.press(await screen.findByRole("link", { name: "Edit this paper" }));
     expect(router.push).toHaveBeenCalledWith("/edit");
     expect(editingFrom()).toBe(fixture.paper.id);
+  });
+});
+
+describe("an own Paper put aside", () => {
+  it("says so above the Starter Paper it came from, which opened instead", async () => {
+    const own = ownPaperStoreFrom(
+      {
+        readSync: () => JSON.stringify({ from: fixture.paper.id }),
+        write: async () => undefined,
+        keepAside: () => undefined,
+      },
+      () => undefined,
+    );
+    await print(source({ kind: "fetched", json: fixture }), own);
+    expect(
+      await screen.findByText(
+        "Your own paper couldn’t be read, so it was put aside on this phone. The Morning Brief opened instead.",
+      ),
+    ).toBeOnTheScreen();
   });
 });
 

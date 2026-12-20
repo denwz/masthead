@@ -15,6 +15,11 @@ export function shownEdition(): EditionBundle | null {
   return shown !== null && shown.paper.id === chosenPaper.current()?.id ? shown : null;
 }
 
+/** The last Edition printed in this run, whichever Paper it is: the editor names sources from it. */
+export function lastPrintedEdition(): EditionBundle | null {
+  return shown;
+}
+
 /** The chosen Paper's saved Edition, for a story opened before the Edition was printed; null when none parses. */
 export async function savedEdition(): Promise<EditionBundle | null> {
   const paper = chosenPaper.current();

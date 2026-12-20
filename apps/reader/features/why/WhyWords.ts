@@ -67,6 +67,15 @@ const trustEffect: Record<TrustTier, string> = {
   occasional: ", so its stories count for less",
 };
 
+/** "your" in the reader's own Paper, whose name ("…, yours") reads badly with "’s"; the Paper's name elsewhere. */
+function whose(bundle: EditionBundle): string {
+  return bundle.paper.id === ownPaperId ? "your" : `${bundle.paper.name}’s`;
+}
+
+function paperNamed(bundle: EditionBundle): string {
+  return bundle.paper.id === ownPaperId ? "your paper" : bundle.paper.name;
+}
+
 function sectionLine(bundle: EditionBundle, reason: Extract<Reason, { kind: "section" }>): string | null {
   const section = sectionName(bundle, reason.sectionId);
   if (section === null) {
@@ -78,7 +87,7 @@ function sectionLine(bundle: EditionBundle, reason: Extract<Reason, { kind: "sec
   const source = sourceName(bundle, reason.sourceId);
   return source === null
     ? null
-    : `In ${section}, because ${bundle.paper.name}’s ${section} section takes stories from ${source}.`;
+    : `In ${section}, because ${whose(bundle)} ${section} section takes stories from ${source}.`;
 }
 
 function placeLine(bundle: EditionBundle, item: EditionItem): string | null {
@@ -141,7 +150,7 @@ export function explanation(bundle: EditionBundle, item: EditionItem): LedgerLin
     add(
       "Trust",
       sameTrust(bundle, trust.tier)
-        ? `Every source in ${bundle.paper.name} counts the same.`
+        ? `Every source in ${paperNamed(bundle)} counts the same.`
         : trusted === null
           ? null
           : `You count ${trusted} as ${trust.tier}${trustEffect[trust.tier]}.`,

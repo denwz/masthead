@@ -31,17 +31,25 @@ export function useEditedPaper(
   return paper ?? draft;
 }
 
-/**
- * Saves one edit at once (decision 8). The first one makes the reader's own Paper and turns to it, so the
- * paper they read from then on is the one they edit.
- */
+/** Saves one edit at once (decision 8); the first makes the reader's own Paper, a copy of the one being read. */
 export async function applyEdit(
   edit: PaperEdit,
-  stores: { own: OwnPaperStore; chosen: ChosenPaper } = { own: ownPaperStore, chosen: chosenPaper },
+  own: OwnPaperStore = ownPaperStore,
   from: string | undefined = startedFrom,
 ): Promise<void> {
-  await stores.own.edit(edit, from);
-  if (stores.chosen.current()?.id !== ownPaperId) {
+  await own.edit(edit, from);
+}
+
+/**
+ * When the editor closes, however it closes: a reader who has just made their own Paper turns to it, so its
+ * first Edition prints with every edit of that visit. Later edits print in the next Edition.
+ */
+export async function finishEditing(
+  stores: { own: OwnPaperStore; chosen: ChosenPaper } = { own: ownPaperStore, chosen: chosenPaper },
+): Promise<void> {
+  const from = startedFrom;
+  startedFrom = undefined;
+  if (from !== undefined && stores.own.current() !== null && stores.chosen.current()?.id !== ownPaperId) {
     await stores.chosen.choose(ownPaperId);
   }
 }

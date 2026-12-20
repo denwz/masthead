@@ -28,6 +28,7 @@ function storeHolding(paper: typeof fixtureCopy | null): OwnPaperStore {
     edit: async () => {
       throw new Error("not in this test");
     },
+    keptAside: () => null,
     subscribe: () => () => undefined,
   };
 }
@@ -71,14 +72,32 @@ describe("printing the reader's own Paper", () => {
     expect(notes[0]).toMatch(/^Printed your paper for 2026-12-1\d in 4 ms: \d+ stories from 22\.$/);
   });
 
-  it("starts after the reader's last printed Edition", async () => {
+  it("gives back the Edition already printed from this pool, not an empty reprint of it", async () => {
     const first = await ownEditionSource(dependencies({ kind: "fetched", json: fixturePool() }).deps)();
     const saved = JSON.stringify(first.kind === "fetched" ? first.json : null);
-    const again = await ownEditionSource(
-      dependencies({ kind: "fetched", json: fixturePool() }, fixtureCopy, saved).deps,
-    )();
-    const parsed = parseEditionBundle(again.kind === "fetched" ? again.json : null);
+    const { deps, notes } = dependencies({ kind: "fetched", json: fixturePool() }, fixtureCopy, saved);
+    const again = await ownEditionSource(deps)();
+    expect(again).toEqual({ kind: "fetched", json: JSON.parse(saved) });
+    expect(notes).toEqual([]);
+  });
+
+  it("starts the next Edition after the reader's last printed one", async () => {
+    const first = await ownEditionSource(dependencies({ kind: "fetched", json: fixturePool() }).deps)();
+    const saved = JSON.stringify(first.kind === "fetched" ? first.json : null);
+    const pool = fixturePool();
+    const later = { ...pool, date: "2026-12-15", cutoff: pool.cutoff + 24 * 60 * 60 * 1000 };
+    const next = await ownEditionSource(dependencies({ kind: "fetched", json: later }, fixtureCopy, saved).deps)();
+    const parsed = parseEditionBundle(next.kind === "fetched" ? next.json : null);
+    expect(parsed.ok && parsed.bundle.edition.windowStart).toBe(pool.cutoff);
     expect(parsed.ok && parsed.bundle.edition.storyCount).toBe(0);
+  });
+
+  it("prints afresh when the saved Edition cannot be read", async () => {
+    const fetched = await ownEditionSource(
+      dependencies({ kind: "fetched", json: fixturePool() }, fixtureCopy, "{").deps,
+    )();
+    const parsed = parseEditionBundle(fetched.kind === "fetched" ? fetched.json : null);
+    expect(parsed.ok && parsed.bundle.edition.storyCount).toBeGreaterThan(0);
   });
 
   it("passes on being offline or a failed fetch, and fails an unusable pool or a missing Paper", async () => {

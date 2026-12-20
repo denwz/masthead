@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { editPaper, findStarterPaper, ownPaperFrom, type PaperEdit, type StarterPaper } from "@masthead/core";
+import {
+  editPaper,
+  findStarterPaper,
+  ownPaperFrom,
+  type PaperEdit,
+  parseEditionBundle,
+  type StarterPaper,
+} from "@masthead/core";
+import fixture from "@masthead/core/fixtures/EditionBundle.json";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { Alert } from "react-native";
@@ -8,8 +16,9 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ownPaperStoreFrom } from "../own/OwnPaperStore";
 import { chosenPaperFrom } from "../shelf/ChosenPaper";
 import { AddSource } from "./AddSourceScreen";
-import { forgetCatalogue, loadCatalogue } from "./Catalogue";
-import { applyEdit } from "./EditSession";
+import { rememberEdition } from "../edition/CurrentEdition";
+import { forgetCatalogue, knownNames, loadCatalogue } from "./Catalogue";
+import { applyEdit, beginEditing, editingFrom, finishEditing } from "./EditSession";
 import { budgetLabel, printedIn, removeSectionQuestion } from "./EditWords";
 import { Field, fieldEdit, isFieldKind } from "./FieldScreen";
 import { PaperEditor } from "./PaperEditorScreen";
@@ -98,7 +107,11 @@ describe("a Section's page", () => {
     await show(<SectionEditor paper={paper} sectionId="technology" names={names} edit={edit} />);
     expect(screen.getByRole("header", { name: "Technology" })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "More stories" }));
-    await fireEvent.press(screen.getAllByRole("radio", { name: "Trusted" })[0] as never);
+    const [trusted] = screen.getAllByRole("radio", { name: "Trusted" });
+    if (trusted === undefined) {
+      throw new Error("No source to trust");
+    }
+    await fireEvent.press(trusted);
     await fireEvent.press(screen.getByRole("button", { name: "Remove NASA" }));
     await fireEvent.press(screen.getByRole("button", { name: "Remove “solar”" }));
     const first = technologySources[0]?.sourceId;
@@ -237,8 +250,8 @@ describe("the one-field sheet", () => {
   });
 });
 
-describe("applying an edit", () => {
-  it("makes the reader's own Paper on the first edit and turns to it", async () => {
+describe("making your own Paper", () => {
+  const stores = () => {
     const own = ownPaperStoreFrom(
       { readSync: () => null, write: async () => undefined, keepAside: () => undefined },
       jest.fn(),
@@ -248,13 +261,30 @@ describe("applying an edit", () => {
       jest.fn(),
       own,
     );
-    await act(() =>
-      applyEdit({ kind: "setTrust", sourceId: "nasa", trust: "trusted" }, { own, chosen }, "morning-brief"),
-    );
-    expect(chosen.current()).toEqual({ id: "yours", name: "The Morning Brief, yours" });
-    const choose = jest.spyOn(chosen, "choose");
-    await act(() => applyEdit({ kind: "renamePaper", name: "Mine" }, { own, chosen }));
-    expect(choose).not.toHaveBeenCalled();
+    return { own, chosen };
+  };
+
+  it("copies the Starter Paper on the first edit, and turns to the copy only when the editor closes", async () => {
+    const { own, chosen } = stores();
+    beginEditing("morning-brief");
+    await act(() => applyEdit({ kind: "setTrust", sourceId: "nasa", trust: "trusted" }, own));
+    await act(() => applyEdit({ kind: "renamePaper", name: "Mine" }, own));
+    expect(chosen.current()?.id).toBe("morning-brief");
+    await act(() => finishEditing({ own, chosen }));
+    expect(chosen.current()).toEqual({ id: "yours", name: "Mine" });
+    expect(editingFrom()).toBeUndefined();
+  });
+
+  it("stays on the Starter Paper when the editor closes with nothing changed", async () => {
+    const { own, chosen } = stores();
+    beginEditing("morning-brief");
+    await act(() => finishEditing({ own, chosen }));
+    expect(chosen.current()?.id).toBe("morning-brief");
+  });
+
+  it("says when the copy prints", async () => {
+    await show(<PaperEditor paper={paper} names={names} isCopy edit={jest.fn()} />);
+    expect(screen.getByText("Your paper prints when you’re done.")).toBeOnTheScreen();
   });
 });
 
@@ -270,6 +300,19 @@ describe("the catalogue", () => {
     expect(await loadCatalogue(async () => ({ kind: "fetched", json: pool }), log)).toEqual({ kind: "ready", names });
     expect(await loadCatalogue(async () => ({ kind: "offline", cause: "x" }), log)).toEqual({ kind: "ready", names });
     forgetCatalogue();
+  });
+});
+
+describe("the names the editor knows", () => {
+  it("come from the last Edition printed, whichever Paper it was, until the catalogue arrives", () => {
+    forgetCatalogue();
+    const parsed = parseEditionBundle({ ...fixture, sources: { ...fixture.sources, nasa: "NASA" } });
+    if (!parsed.ok) {
+      throw new Error(parsed.reason);
+    }
+    rememberEdition(parsed.bundle);
+    expect(knownNames().nasa).toBe("NASA");
+    expect(knownNames()["meridian-weekly"]).toBe("Meridian Weekly");
   });
 });
 

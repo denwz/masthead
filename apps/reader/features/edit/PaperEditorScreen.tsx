@@ -3,9 +3,9 @@ import { EditorHeading, EditorRow, space, StateMessage, TextLink, Type } from "@
 import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
 
-import { knownNames, nameOf } from "./Catalogue";
+import { nameOf, useNames } from "./Catalogue";
 import { EditorPage } from "./EditorPage";
-import { applyEdit, useEditedPaper } from "./EditSession";
+import { applyEdit, editingFrom, useEditedPaper } from "./EditSession";
 import {
   addSectionLabel,
   bringBackLabel,
@@ -14,6 +14,7 @@ import {
   changesLine,
   closingLine,
   doneLabel,
+  firstPrintLine,
   leaveOutLabel,
   leftOutHeading,
   leftOutWord,
@@ -50,10 +51,13 @@ function leftOutText(rule: Rule, names: Record<string, string>): string | null {
 export function PaperEditor({
   paper,
   names,
+  isCopy = false,
   edit = makeEdit,
 }: {
   paper: Paper;
   names: Record<string, string>;
+  /** Made from the Starter Paper being read, so it prints once the reader is done. */
+  isCopy?: boolean;
   edit?: (change: PaperEdit) => void;
 }): React.JSX.Element {
   const leftOut = paper.rules.flatMap((rule) => {
@@ -61,7 +65,12 @@ export function PaperEditor({
     return text === null ? [] : [{ rule, text }];
   });
   return (
-    <EditorPage back={{ label: doneLabel, onPress: close }} title={paper.name} line={changesLine} testID="editor">
+    <EditorPage
+      back={{ label: doneLabel, onPress: close }}
+      title={paper.name}
+      line={isCopy ? firstPrintLine : changesLine}
+      testID="editor"
+    >
       <TextLink
         label={renameNamed(paper.name)}
         role="button"
@@ -114,6 +123,7 @@ export function PaperEditor({
 
 export function PaperEditorScreen(): React.JSX.Element {
   const paper = useEditedPaper();
+  const names = useNames();
   if (paper === null) {
     return (
       <View style={styles.missing}>
@@ -121,7 +131,7 @@ export function PaperEditorScreen(): React.JSX.Element {
       </View>
     );
   }
-  return <PaperEditor paper={paper} names={knownNames()} />;
+  return <PaperEditor paper={paper} names={names} isCopy={editingFrom() !== undefined} />;
 }
 
 const styles = StyleSheet.create({

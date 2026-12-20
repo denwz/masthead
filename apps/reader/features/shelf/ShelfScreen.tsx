@@ -19,7 +19,15 @@ import { type OwnPaperStore, ownPaperStore, useOwnPaper } from "../own/OwnPaperS
 import { type ChosenPaper, chosenPaper as deviceChosenPaper, type ReadPaper, useChosenPaper } from "./ChosenPaper";
 import { type OpenedShelf, openShelf, type ShelfDependencies } from "./OpenShelf";
 import { shelfSource } from "./ShelfSource";
-import { firstLaunch, offlineLine, ownPaperDescription, readingThisOne, shelfPageLabel, switching } from "./ShelfWords";
+import {
+  firstLaunch,
+  offlineLine,
+  ownPaperDescription,
+  ownPaperKeptAside,
+  readingThisOne,
+  shelfPageLabel,
+  switching,
+} from "./ShelfWords";
 
 function liveShelfDependencies(): ShelfDependencies {
   return {
@@ -154,6 +162,11 @@ export function ShelfScreen({
           <Type role="summary" tone="muted" style={styles.centred}>
             {shelf?.offline ? offlineLine : words.line}
           </Type>
+          {own.keptAside()?.from !== null ? null : (
+            <Type role="summary" tone="muted" style={styles.centred}>
+              {ownPaperKeptAside(null)}
+            </Type>
+          )}
         </View>
         {shelf === null ? null : <PaperShelf pages={pages} currentLine={readingThisOne} />}
       </ScrollView>

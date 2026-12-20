@@ -6,6 +6,7 @@ import { router } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import type { FetchedJson } from "../edition/EditionSource";
+import { type OwnPaperStore, ownPaperStoreFrom } from "../own/OwnPaperStore";
 import { chosenPaperFrom } from "./ChosenPaper";
 import type { ShelfDependencies } from "./OpenShelf";
 import { ShelfScreen } from "./ShelfScreen";
@@ -55,7 +56,11 @@ function chosenFile(paperId: string | null) {
 
 async function open(
   fetched: FetchedJson | Promise<FetchedJson>,
-  { fromEdition = false, reading = null }: { fromEdition?: boolean; reading?: string | null } = {},
+  {
+    fromEdition = false,
+    reading = null,
+    own,
+  }: { fromEdition?: boolean; reading?: string | null; own?: OwnPaperStore } = {},
 ) {
   const { chosen, written } = chosenFile(reading);
   await render(
@@ -65,6 +70,7 @@ async function open(
         dependencies={shelfAnswering(fetched)}
         chosen={chosen}
         now={onTheFixturesDay}
+        own={own}
       />
     </SafeAreaProvider>,
   );
@@ -154,5 +160,21 @@ describe("Read another paper", () => {
     await open(today, { fromEdition: true, reading: "world-desk" });
     await fireEvent.press(screen.getByRole("button", { name: "Back to The World Desk" }));
     expect(router.replace).toHaveBeenCalledWith("/");
+  });
+
+  it("says the reader's own Paper was put aside when it named no paper to open instead", async () => {
+    const own = ownPaperStoreFrom(
+      { readSync: () => "{", write: async () => undefined, keepAside: () => undefined },
+      () => undefined,
+    );
+    await open(today, { own });
+    expect(
+      screen.getByText("Your own paper couldn’t be read, so it was put aside on this phone. Pick a paper to read."),
+    ).toBeOnTheScreen();
+  });
+
+  it("says nothing of it when there was nothing to put aside", async () => {
+    await open(today);
+    expect(screen.queryByText(/put aside/)).toBeNull();
   });
 });

@@ -46,3 +46,9 @@ export function shelfPageLabel(
   }
   return parts.join(" ");
 }
+
+/** When the reader's own Paper could not be read and was kept aside (spec 009, "Error"). */
+export function ownPaperKeptAside(openedInstead: string | null): string {
+  const kept = "Your own paper couldn’t be read, so it was put aside on this phone.";
+  return openedInstead === null ? `${kept} Pick a paper to read.` : `${kept} ${openedInstead} opened instead.`;
+}

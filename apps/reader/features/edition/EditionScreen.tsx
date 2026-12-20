@@ -32,9 +32,9 @@ import { diagnosticsEnabled } from "../diagnostics/Diagnostics";
 import { startTapTiming } from "../diagnostics/TapTimer";
 import { beginEditing } from "../edit/EditSession";
 import { editThisPaper } from "../edit/EditWords";
-import { useOwnPaper } from "../own/OwnPaperStore";
+import { type OwnPaperStore, ownPaperStore, useOwnPaper } from "../own/OwnPaperStore";
 import type { ReadPaper } from "../shelf/ChosenPaper";
-import { readAnotherPaper } from "../shelf/ShelfWords";
+import { ownPaperKeptAside, readAnotherPaper } from "../shelf/ShelfWords";
 import { rememberEdition } from "./CurrentEdition";
 import { liveDependencies } from "./LiveDependencies";
 import type { EditionDependencies, EditionNotice } from "./OpenEdition";
@@ -123,6 +123,8 @@ type RowContext = {
   notice: EditionNotice;
   /** The quiet links after the colophon. */
   endLinks: ColophonAction[];
+  /** Says the reader's own Paper was put aside and this one opened instead (spec 009, "Error"). */
+  keptAside: string | null;
   reduceMotion: boolean;
   columns: 1 | 2;
   onOpenSection: (sectionId: string) => void;
@@ -143,6 +145,11 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
           {context.notice === null ? null : (
             <Type role="credit" tone="muted" style={styles.notice}>
               {context.notice === "late" ? lateLine(row.date) : offlineLine(row.date, context.notice === "offline")}
+            </Type>
+          )}
+          {context.keptAside === null ? null : (
+            <Type role="credit" tone="muted" style={styles.notice}>
+              {context.keptAside}
             </Type>
           )}
         </Column>
@@ -224,7 +231,15 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
   }
 }
 
-function PrintedEdition({ bundle, notice }: { bundle: EditionBundle; notice: EditionNotice }): React.JSX.Element {
+function PrintedEdition({
+  bundle,
+  notice,
+  own,
+}: {
+  bundle: EditionBundle;
+  notice: EditionNotice;
+  own: OwnPaperStore;
+}): React.JSX.Element {
   const { fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const list = useRef<FlashListRef<LayoutRow>>(null);
@@ -239,10 +254,11 @@ function PrintedEdition({ bundle, notice }: { bundle: EditionBundle; notice: Edi
       list.current?.scrollToIndex({ index, animated: true, viewOffset: -(insets.top + space.m) });
     }
   };
-  const ownPaper = useOwnPaper();
+  const ownPaper = useOwnPaper(own);
   const context: RowContext = {
     notice,
     endLinks: endLinks(bundle.paper.id, ownPaper !== null),
+    keptAside: own.keptAside()?.from === bundle.paper.id ? ownPaperKeptAside(bundle.paper.name) : null,
     reduceMotion,
     columns,
     onOpenSection,
@@ -320,10 +336,13 @@ function openShelf(): void {
 export function EditionScreen({
   paper,
   dependencies,
+  own = ownPaperStore,
 }: {
   paper: ReadPaper;
   /** Where the Edition comes from; tests pass their own. */
   dependencies?: () => EditionDependencies;
+  /** The reader's own Paper; tests pass their own. */
+  own?: OwnPaperStore;
 }): React.JSX.Element {
   const live = useCallback(() => liveDependencies(paper.id), [paper.id]);
   const { state, retry } = useEdition(dependencies ?? live);
@@ -331,7 +350,7 @@ export function EditionScreen({
     case "loading":
       return <Notice paperName={paper.name} title="" body="" />;
     case "ready":
-      return <PrintedEdition bundle={state.bundle} notice={state.notice} />;
+      return <PrintedEdition bundle={state.bundle} notice={state.notice} own={own} />;
     case "error":
       return (
         <Notice

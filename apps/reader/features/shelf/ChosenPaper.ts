@@ -26,11 +26,15 @@ function paperNamed(paperId: string, own: OwnPaperStore): ReadPaper | null {
     const paper = own.current()?.paper;
     return paper === undefined ? null : { id: paper.id, name: paper.name };
   }
+  return starterNamed(paperId);
+}
+
+function starterNamed(paperId: string): ReadPaper | null {
   const starter = findStarterPaper(paperId);
   return starter === null ? null : { id: starter.id, name: starter.name };
 }
 
-function paperIn(text: string, log: Log, own: OwnPaperStore): ReadPaper | null {
+function storedPaperId(text: string, log: Log): string | null {
   let json: unknown;
   try {
     json = JSON.parse(text);
@@ -39,8 +43,7 @@ function paperIn(text: string, log: Log, own: OwnPaperStore): ReadPaper | null {
     return null;
   }
   const paperId = typeof json === "object" && json !== null && "paperId" in json ? json.paperId : null;
-  // A Paper that is no longer printed, such as The Masthead Daily, counts as no choice: the shelf opens.
-  return typeof paperId === "string" ? paperNamed(paperId, own) : null;
+  return typeof paperId === "string" ? paperId : null;
 }
 
 export function chosenPaperFrom(file: ChosenPaperFile, log: Log, own: OwnPaperStore = ownPaperStore): ChosenPaper {
@@ -56,14 +59,33 @@ export function chosenPaperFrom(file: ChosenPaperFile, log: Log, own: OwnPaperSt
     }
   });
 
+  function remember(paperId: string): void {
+    file.write(JSON.stringify({ paperId })).catch((cause: unknown) => {
+      log("The chosen Paper could not be remembered on the phone", cause);
+    });
+  }
+
   function read(): ReadPaper | null {
+    let text: string | null;
     try {
-      const text = file.readSync();
-      return text === null ? null : paperIn(text, log, own);
+      text = file.readSync();
     } catch (cause) {
       log("The chosen Paper could not be read", cause);
       return null;
     }
+    const paperId = text === null ? null : storedPaperId(text, log);
+    if (paperId === null) {
+      return null;
+    }
+    // A Paper that is no longer printed, such as The Masthead Daily, counts as no choice: the shelf opens.
+    const chosen = paperNamed(paperId, own);
+    const from = paperId === ownPaperId ? (own.keptAside()?.from ?? null) : null;
+    if (chosen !== null || from === null) {
+      return chosen;
+    }
+    // The reader's own Paper was unusable and kept aside: the Starter Paper it came from opens instead.
+    remember(from);
+    return starterNamed(from);
   }
 
   return {

@@ -1,6 +1,6 @@
 import fixtureBundle from "@masthead/core/fixtures/EditionBundle.json";
 import {
-  type Edition,
+  type EditionBundle,
   parseEditionBundle,
   parseStoryPool,
   printOwnEdition,
@@ -53,13 +53,23 @@ export type OwnEditionDependencies = {
   note: (message: string) => void;
 };
 
-async function lastPrinted(store: SavedEditionStore): Promise<Edition | null> {
+/**
+ * The reader's last printed Edition, saved on the phone. One that cannot be read counts as none: the Edition
+ * screen reads the same file and logs why.
+ */
+async function lastPrinted(store: SavedEditionStore): Promise<EditionBundle | null> {
   const text = await store.read();
   if (text === null) {
     return null;
   }
-  const parsed = parseEditionBundle(JSON.parse(text));
-  return parsed.ok ? parsed.bundle.edition : null;
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const parsed = parseEditionBundle(json);
+  return parsed.ok ? parsed.bundle : null;
 }
 
 /**
@@ -81,8 +91,13 @@ export function ownEditionSource(dependencies: OwnEditionDependencies): () => Pr
     if (own === null) {
       return { kind: "failed", reason: "There is no paper of your own to print" };
     }
+    const previous = await lastPrinted(dependencies.store);
+    // A pool already printed gives the same Edition again: printed afresh, its window would be empty.
+    if (previous !== null && previous.paper.id === own.paper.id && previous.edition.cutoff >= parsed.pool.cutoff) {
+      return { kind: "fetched", json: previous };
+    }
     const started = dependencies.clock();
-    const bundle = printOwnEdition(own.paper, parsed.pool, await lastPrinted(dependencies.store));
+    const bundle = printOwnEdition(own.paper, parsed.pool, previous?.edition ?? null);
     dependencies.note(
       `Printed your paper for ${parsed.pool.date} in ${Math.round(dependencies.clock() - started)} ms: ${bundle.edition.storyCount} stories from ${parsed.pool.stories.length}.`,
     );

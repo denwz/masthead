@@ -1,5 +1,5 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import { act, render, screen } from "@testing-library/react-native";
+import { act, render, screen, waitFor } from "@testing-library/react-native";
 import { Text } from "react-native";
 
 import { ownPaperStoreFrom } from "../own/OwnPaperStore";
@@ -118,6 +118,20 @@ describe("the reader's own Paper as the chosen one", () => {
       noLog,
     );
     expect(chosenPaperFrom(fileHolding(JSON.stringify({ paperId: "yours" })), noLog, own).current()).toBeNull();
+  });
+
+  it("opens, and remembers, the Starter Paper an unusable own Paper came from", async () => {
+    const own = ownPaperStoreFrom(
+      {
+        readSync: () => JSON.stringify({ version: 9, from: "world-desk" }),
+        write: async () => undefined,
+        keepAside: () => undefined,
+      },
+      noLog,
+    );
+    const file = fileHolding(JSON.stringify({ paperId: "yours" }));
+    expect(chosenPaperFrom(file, noLog, own).current()).toEqual({ id: "world-desk", name: "The World Desk" });
+    await waitFor(() => expect(file.written).toEqual([JSON.stringify({ paperId: "world-desk" })]));
   });
 });
 

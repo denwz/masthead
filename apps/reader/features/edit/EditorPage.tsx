@@ -23,30 +23,30 @@ export function EditorPage({
 }): React.JSX.Element {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
+  // A form sheet collapses a flex View at its root, so the scroll view is the root.
   return (
-    <View style={[styles.page, { backgroundColor: palette.paper }]} onAccessibilityEscape={back.onPress}>
-      <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxl }]}
-        keyboardShouldPersistTaps="handled"
-        testID={testID}
-      >
-        <TextLink label={back.label} onPress={back.onPress} role="button" />
-        <Type role="sectionTitle" accessibilityRole="header">
-          {title}
+    <ScrollView
+      style={{ backgroundColor: palette.paper }}
+      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxl }]}
+      keyboardShouldPersistTaps="handled"
+      onAccessibilityEscape={back.onPress}
+      testID={testID}
+    >
+      <TextLink label={back.label} onPress={back.onPress} role="button" />
+      <Type role="sectionTitle" accessibilityRole="header">
+        {title}
+      </Type>
+      {line === undefined ? null : (
+        <Type role="summary" tone="muted" style={styles.line}>
+          {line}
         </Type>
-        {line === undefined ? null : (
-          <Type role="summary" tone="muted" style={styles.line}>
-            {line}
-          </Type>
-        )}
-        <View>{children}</View>
-      </ScrollView>
-    </View>
+      )}
+      <View>{children}</View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1 },
   content: { paddingHorizontal: space.l, paddingTop: space.m },
   line: { marginTop: space.xs },
 });

@@ -77,6 +77,15 @@ describe("the reader's own Paper", () => {
     ]);
   });
 
+  it("remembers, for this run, the Starter Paper an unusable file came from, when the file still names one", () => {
+    expect(ownPaperStoreFrom(fileHolding(null), noLog).keptAside()).toBeNull();
+    const named = fileHolding(JSON.stringify({ version: 9, from: "morning-brief" }));
+    expect(ownPaperStoreFrom(named, noLog).keptAside()).toEqual({ from: "morning-brief" });
+    for (const text of ["{", JSON.stringify({ from: "masthead-daily" }), JSON.stringify([1])]) {
+      expect(ownPaperStoreFrom(fileHolding(text), noLog).keptAside()).toEqual({ from: null });
+    }
+  });
+
   it("logs a file it cannot read, keep aside or save, and keeps the edit for this run", async () => {
     const log = jest.fn();
     const failing: OwnPaperFile = {
