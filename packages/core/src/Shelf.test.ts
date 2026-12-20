@@ -30,6 +30,7 @@ describe("shelfFrontPage", () => {
     assert.ok(lead !== undefined && second !== undefined && third !== undefined);
     assert.deepEqual(shelfFrontPage(bundle), {
       date: "2026-12-14",
+      cutoff: bundle.edition.cutoff,
       lead: {
         headline: lead.article.title,
         standfirst: lead.article.standfirst,
@@ -100,6 +101,15 @@ describe("parseShelf", () => {
     assert.deepEqual(parseShelf(JSON.parse(JSON.stringify(shelf))), { ok: true, shelf });
   });
 
+  it("reads a shelf printed before front pages carried their cutoff", () => {
+    const entry = shelf.entries[0];
+    assert.ok(entry?.frontPage);
+    const { cutoff: _cutoff, ...older } = entry.frontPage;
+    const parsed = parseShelf({ ...shelf, entries: [{ ...entry, frontPage: older }] });
+    assert.ok(parsed.ok);
+    assert.equal(parsed.shelf.entries[0]?.frontPage?.cutoff, null);
+  });
+
   it("names what makes a shelf unusable", () => {
     const entry = shelf.entries[0];
     assert.ok(entry?.frontPage);
@@ -113,6 +123,7 @@ describe("parseShelf", () => {
         withFrontPage({ ...entry.frontPage, date: "14 December" }),
         "shelf.entries[0].frontPage.date 14 December is not a date",
       ],
+      [withFrontPage({ ...entry.frontPage, cutoff: "dawn" }), "shelf.entries[0].frontPage.cutoff is not a number"],
       [withFrontPage({ ...entry.frontPage, lead: [] }), "shelf.entries[0].frontPage.lead is not an object"],
       [withFrontPage({ ...entry.frontPage, next: [1] }), "shelf.entries[0].frontPage.next[0] is not text"],
     ];

@@ -1,5 +1,5 @@
 import type { EditionBundle } from "./Bundle.ts";
-import { checked, fail, listAt, nullableText, objectAt, text, textAt } from "./Parse.ts";
+import { checked, fail, listAt, nullableNumber, nullableText, objectAt, text, textAt } from "./Parse.ts";
 import type { StarterPaper } from "./StarterPapers.ts";
 import { isUsableStandfirst } from "./Text.ts";
 
@@ -12,6 +12,8 @@ export const shelfNextCount = 2;
 export type ShelfFrontPage = {
   /** The Edition's date, "YYYY-MM-DD", which is an earlier day when the Paper had nothing new since. */
   date: string;
+  /** The Edition's cutoff, so the phone can date it where the reader is (spec 010, item 5); null on older shelves. */
+  cutoff: number | null;
   lead: { headline: string; standfirst: string | null; source: string; imageUrl: string | null };
   next: string[];
 };
@@ -37,6 +39,7 @@ export function shelfFrontPage(bundle: EditionBundle): ShelfFrontPage | null {
   const { article } = lead;
   return {
     date: bundle.date,
+    cutoff: bundle.edition.cutoff,
     lead: {
       headline: article.title,
       standfirst: isUsableStandfirst(article) ? article.standfirst : null,
@@ -80,6 +83,7 @@ function parseFrontPage(value: unknown, path: string): ShelfFrontPage | null {
   const lead = objectAt(fields.lead, leadPath);
   return {
     date,
+    cutoff: fields.cutoff === undefined ? null : nullableNumber(fields, "cutoff", path),
     lead: {
       headline: text(lead, "headline", leadPath),
       standfirst: nullableText(lead, "standfirst", leadPath),
