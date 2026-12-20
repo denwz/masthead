@@ -323,7 +323,7 @@ export const seedSources: CatalogueSource[] = [
     publisher: "U.S. National Archives (Today's Document)",
     homepage: "https://todaysdocument.tumblr.com",
     feedUrl: "https://todaysdocument.tumblr.com/rss",
-    papers: ["culture-review"],
+    papers: ["culture-review", "morning-brief"],
     language: "en",
     licenceMode: "link_only",
     licenceEvidence: "https://www.archives.gov/global-pages/privacy.html#copyright",

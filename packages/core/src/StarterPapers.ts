@@ -55,7 +55,7 @@ export const starterPapers: readonly StarterPaper[] = [
         id: "culture",
         name: "Culture",
         budget: 4,
-        sourceIds: ["loc-blog", "public-domain-review", "wellcome-stories"],
+        sourceIds: ["loc-blog", "public-domain-review", "wellcome-stories", "nara-todays-document"],
       },
     ],
     deliveryTime,
