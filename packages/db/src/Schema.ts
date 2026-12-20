@@ -95,8 +95,10 @@ export const fetchLog = pgTable(
 ).enableRLS();
 
 /**
- * A published Edition (spec 005): one per Paper and date, never changed once written. The times give the
- * on-time rate; the bundle itself lives in storage at `path`.
+ * A published Edition: one per Paper and hour (docs/specs/010-your-morning.md), and for the story pool, whose
+ * paper id is "pool". Never changed once written, except to note when retention removed its file. The times
+ * give the on-time rate; the bundle itself lives in storage at `path`. Rows from before hourly Editions
+ * (spec 005) have no hour: one per Paper and date, kept as they are.
  */
 export const edition = pgTable(
   "edition",
@@ -104,13 +106,18 @@ export const edition = pgTable(
     id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
     paperId: text().notNull(),
     date: text().notNull(),
+    /** The UTC hour of the run, "YYYY-MM-DDTHH"; null on rows from before hourly Editions. */
+    hour: text(),
     cutoff: timestamp(withZone).notNull(),
     builtAt: timestamp(withZone).notNull(),
     publishedAt: timestamp(withZone).notNull(),
     path: text().notNull(),
+    /** When retention deleted the file at `path` (spec 010, item 10); null while it is there. */
+    removedAt: timestamp(withZone),
   },
   (table) => [
-    unique("edition_paper_date").on(table.paperId, table.date),
+    unique("edition_paper_hour").on(table.paperId, table.hour),
     check("edition_date_format", sql`${table.date} ~ '^\\d{4}-\\d{2}-\\d{2}$'`),
+    check("edition_hour_format", sql`${table.hour} ~ '^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3])$'`),
   ],
 ).enableRLS();
