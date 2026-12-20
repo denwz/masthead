@@ -11,7 +11,10 @@ function timeFile(): File {
   return new File(Paths.document, "delivery-time.json");
 }
 
-/** In Documents, beside the chosen Paper: kept on the phone and never sent anywhere (spec 010, tenet 9). */
+/**
+ * In Documents, beside the chosen Paper: kept on the phone and never sent as such (spec 010, tenet 9). The
+ * hourly file the phone fetches hints at the hour, as ADR 0008 records.
+ */
 export const deliveryTimeFile: DeliveryTimeFile = {
   readSync: () => {
     const file = timeFile();

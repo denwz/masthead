@@ -40,14 +40,19 @@ function offsetAt(formatter: Intl.DateTimeFormat, instant: number): number {
   return wallClock - Math.floor(instant / 1000) * 1000;
 }
 
+const offsetSearchMs = 14 * 60 * 60 * 1000;
+
 /**
- * The instant a local date and time happen in the zone. The offset is checked twice so the answer holds
- * on the days the clocks change; a time the clocks skip comes out an hour later, at the same instant.
+ * The instant a local date and time happen in the zone, tried with the offsets in force half a day before
+ * and after. A time the clocks repeat is its later instant. A time the clocks skip comes out an hour later,
+ * on the same day, whether the clocks skip it going east of UTC (Cairo) or west (Santiago, at midnight).
  */
 function instantOf(formatter: Intl.DateTimeFormat, date: LocalDate, hour: number, minute: number): number {
   const asIfUtc = Date.UTC(date.year, date.month - 1, date.day, hour, minute);
-  const firstGuess = asIfUtc - offsetAt(formatter, asIfUtc);
-  return asIfUtc - offsetAt(formatter, firstGuess);
+  const before = offsetAt(formatter, asIfUtc - offsetSearchMs);
+  const after = offsetAt(formatter, asIfUtc + offsetSearchMs);
+  const happens = [after, before].find((offset) => offsetAt(formatter, asIfUtc - offset) === offset);
+  return asIfUtc - (happens ?? before);
 }
 
 function shiftedDay(date: LocalDate, days: number): LocalDate {

@@ -223,6 +223,22 @@ describe("deliver", () => {
     assert.deepEqual(next.publishedLate, []);
   });
 
+  it("delivers the hour it is given, cut off within that hour, as a fallback run GitHub starts late does", async () => {
+    // A fallback meant for 05:50 starts at 06:20: it delivers 05Z, late, and leaves 06Z to the hourly run.
+    const report = await deliver(dependencies(Date.UTC(2027, 0, 10, 6, 20), { hour: "2027-01-10T05" }));
+    assert.equal(report.hour, "2027-01-10T05");
+    assert.deepEqual(report.publishedLate, [
+      { paperId: "harbour-gazette", minutesLate: 50 },
+      { paperId: poolId, minutesLate: 50 },
+    ]);
+    assert.equal(await storage.get(hourPath("harbour-gazette", "2027-01-10T06")), null);
+    const cutoffs = await database.db.select({ cutoff: edition.cutoff }).from(edition);
+    assert.deepEqual(
+      cutoffs.map((row) => row.cutoff.getTime()),
+      [Date.UTC(2027, 0, 10, 5, 59, 59, 999), Date.UTC(2027, 0, 10, 5, 59, 59, 999)],
+    );
+  });
+
   it("publishes an Edition a stopped run left in storage as it is", async () => {
     await deliver(dependencies(buildTime));
     const bytes = await storage.get(hourly);

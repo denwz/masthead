@@ -1,9 +1,11 @@
 name: Deliver Editions (fallback)
 
 # The fallback for the hourly run (spec 010, ADR 0008): delivery only, at 50 minutes past every hour on
-# GitHub's own schedule. When the hourly run has published the hour, it builds nothing. When dispatching
-# has stopped, it publishes the hour's Editions late, which fails the run and raises the alarm. GitHub
-# starts scheduled runs late, sometimes by hours, so it is never the way Editions go out on time.
+# GitHub's own schedule. It delivers the hour whose on-time mark passed last (--fallback), so a run GitHub
+# starts in the next hour never builds that hour before its ingest pass. When the hourly run has published
+# the hour, it builds nothing. When dispatching has stopped, it publishes the hour's Editions late, which
+# fails the run and raises the alarm. GitHub starts scheduled runs late, sometimes by hours, so it is never
+# the way Editions go out on time.
 on:
   schedule:
     - cron: "50 * * * *"
@@ -54,4 +56,4 @@ jobs:
         run: pnpm --filter @slowpaper/db db:migrate
 
       - name: Deliver
-        run: pnpm --filter @slowpaper/edition edition:deliver
+        run: pnpm --filter @slowpaper/edition edition:deliver --fallback

@@ -1,6 +1,7 @@
 import { openConfiguredDatabase } from "@slowpaper/db";
 
 import { deliver } from "./Deliver.ts";
+import { fallbackHour } from "./Schedule.ts";
 import { configuredStorage, parseDeliverOptions } from "./Options.ts";
 import { starterPapers } from "@slowpaper/core";
 
@@ -25,6 +26,7 @@ try {
     storage: configured.storage,
     papers: starterPapers,
     clock: () => Date.now() + offset,
+    ...(options.fallback ? { hour: fallbackHour(options.now) } : {}),
     log: (message, cause) => console.error(message, ...(cause === undefined ? [] : [cause])),
     note: (message) => console.log(message),
   });

@@ -71,6 +71,19 @@ describe("deliveryOn", () => {
     assert.equal(deliveryOn(early, Date.UTC(2027, 2, 28, 12, 0)), Date.UTC(2027, 2, 28, 1, 30));
   });
 
+  it("keeps a skipped time on its own day when the clocks skip midnight, west of UTC", () => {
+    // Santiago skips from 00:00 to 01:00 on 6 September 2026, from UTC-4 to UTC-3: 00:15 comes out 01:15.
+    const santiago = paper({ deliveryTime: "00:15", timezone: "America/Santiago" });
+    assert.equal(deliveryOn(santiago, Date.UTC(2026, 8, 6, 12, 0)), Date.UTC(2026, 8, 6, 4, 15));
+    assert.equal(deliveryAfter(santiago, "2026-09-05"), Date.UTC(2026, 8, 6, 4, 15));
+    assert.equal(ownDelivery(santiago, Date.UTC(2026, 8, 6, 3, 20)), Date.UTC(2026, 8, 6, 4, 15));
+  });
+
+  it("takes the later of a time the clocks repeat", () => {
+    const early = paper({ deliveryTime: "01:30", timezone: "Europe/London" });
+    assert.equal(deliveryOn(early, Date.UTC(2027, 9, 31, 12, 0)), Date.UTC(2027, 9, 31, 1, 30));
+  });
+
   it("rejects a delivery time that is not HH:MM", () => {
     assert.throws(() => deliveryOn(paper({ deliveryTime: "7" }), 0), /HH:MM/);
   });

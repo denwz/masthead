@@ -3,9 +3,24 @@ import { describe, it } from "node:test";
 
 import { findStarterPaper, type StarterPaper } from "@slowpaper/core";
 
-import { isDatedHour, minutesLate } from "./Schedule.ts";
+import { fallbackHour, hourCutoff, isDatedHour, minutesLate } from "./Schedule.ts";
 
 const morningBrief = findStarterPaper("morning-brief") as StarterPaper;
+
+describe("hourCutoff", () => {
+  it("is now within the hour, and the hour's last millisecond after it", () => {
+    assert.equal(hourCutoff("2027-01-10T14", Date.UTC(2027, 0, 10, 14, 41)), Date.UTC(2027, 0, 10, 14, 41));
+    assert.equal(hourCutoff("2027-01-10T14", Date.UTC(2027, 0, 10, 15, 0, 30)), Date.UTC(2027, 0, 10, 14, 59, 59, 999));
+  });
+});
+
+describe("fallbackHour", () => {
+  it("is the hour whose on-time mark passed last", () => {
+    assert.equal(fallbackHour(Date.UTC(2027, 0, 10, 14, 50)), "2027-01-10T14");
+    assert.equal(fallbackHour(Date.UTC(2027, 0, 10, 15, 20)), "2027-01-10T14");
+    assert.equal(fallbackHour(Date.UTC(2027, 0, 10, 15, 30)), "2027-01-10T15");
+  });
+});
 
 describe("minutesLate", () => {
   it("is 0 up to 30 minutes past the top of the hour, and counts whole minutes after", () => {

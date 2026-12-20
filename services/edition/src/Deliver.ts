@@ -13,7 +13,7 @@ import { type Database, edition } from "@slowpaper/db";
 import { and, desc, eq, inArray, isNotNull, isNull, lt, ne, or } from "drizzle-orm";
 
 import { buildEditionBundle, buildStoryPool } from "./BuildBundle.ts";
-import { editionRetentionMs, isDatedHour, minutesLate, poolRetentionMs } from "./Schedule.ts";
+import { editionRetentionMs, hourCutoff, isDatedHour, minutesLate, poolRetentionMs } from "./Schedule.ts";
 import {
   datedCacheControl,
   datedPath,
@@ -30,6 +30,8 @@ export type DeliveryDependencies = {
   storage: EditionStorage;
   papers: readonly StarterPaper[];
   clock: () => number;
+  /** The hour to deliver; the hour of the clock when not given. */
+  hour?: string;
   /** A fault: something that should have worked did not. */
   log: (message: string, cause?: unknown) => void;
   /** What a run did, for its log. */
@@ -123,7 +125,7 @@ async function publish(
   hour: string,
 ): Promise<{ storyCount: number; publishedAt: number }> {
   const { db, storage, clock } = dependencies;
-  const cutoff = clock();
+  const cutoff = hourCutoff(hour, clock());
   const bundle = await buildEditionBundle(db, paper, cutoff, await previousEdition(dependencies, paper.id, hour));
   const builtAt = clock();
   const path = hourPath(paper.id, hour);
@@ -214,7 +216,7 @@ async function publishPool(
   if (await isPublished(db, poolId, hour)) {
     return { result: "unchanged", publishedAt: clock() };
   }
-  const cutoff = clock();
+  const cutoff = hourCutoff(hour, clock());
   const pool = await buildStoryPool(db, cutoff, papers[0]?.timezone ?? "UTC");
   const builtAt = clock();
   const path = hourPath(poolId, hour);
@@ -278,7 +280,7 @@ async function removeExpired(dependencies: DeliveryDependencies, now: number): P
  * which Editions it published late. Safe to run again within the hour: it builds only what is missing.
  */
 export async function deliver(dependencies: DeliveryDependencies): Promise<DeliveryReport> {
-  const hour = editionHour(dependencies.clock());
+  const hour = dependencies.hour ?? editionHour(dependencies.clock());
   const report: DeliveryReport = {
     hour,
     published: [],

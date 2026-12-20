@@ -104,6 +104,9 @@ None left: see the decisions.
 15. **The sheet's foot line** names when the new time starts from the Edition on screen: "From tomorrow, your paper arrives at 07:15. Today’s stays as it is." once today's paper is there, and "From today, your paper arrives at 07:15." while the phone still has an older one.
 16. **Shelf front pages carry their cutoff**, so the shelf dates them where the reader is; shelves printed before keep their printed date.
 17. **The fixture Edition's cutoff moved to 05:30 UTC** on 14 December 2026, so it is the 14 December paper in London and in Amsterdam, where the simulator runs.
+18. **An Edition's cutoff stays inside its hour.** A run that crosses into the next hour cuts off at the hour's last millisecond, so it never prints past the deliveries its hour serves.
+19. **The fallback run delivers the hour whose on-time mark passed last** (`--fallback`). GitHub starts it late, sometimes in the next hour, and it must not build that hour before the hourly run's ingest pass.
+20. **Times the clocks skip** come out an hour later on the same day in every zone, including Santiago and Havana, which skip midnight.
 
 ## Measured
 
