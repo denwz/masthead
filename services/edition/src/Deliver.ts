@@ -10,7 +10,7 @@ import {
 import { type Database, edition } from "@masthead/db";
 import { and, desc, eq, lt } from "drizzle-orm";
 
-import { buildEditionBundle } from "./BuildBundle.ts";
+import { buildEditionBundle, buildStoryPool } from "./BuildBundle.ts";
 import { isDue, isLate, minutesLate, todayFor } from "./Schedule.ts";
 import {
   datedCacheControl,
@@ -18,6 +18,7 @@ import {
   type EditionStorage,
   latestCacheControl,
   latestPath,
+  poolId,
   shelfPath,
 } from "./Storage.ts";
 
@@ -42,6 +43,8 @@ export type DeliveryReport = {
   publishedLate: { paperId: string; date: string; minutesLate: number }[];
   /** What became of `papers/shelf.json`: a failure fails the run, after every Paper has had its turn. */
   shelf: "written" | "unchanged" | "failed";
+  /** What became of today's story pool: a failure fails the run, after every Paper has had its turn. */
+  pool: "published" | "unchanged" | "notDue" | "failed";
 };
 
 async function isPublished(db: Database, paperId: string, date: string): Promise<boolean> {
@@ -178,6 +181,50 @@ async function writeShelf(dependencies: DeliveryDependencies): Promise<"written"
   return "written";
 }
 
+/** The date of the pool in storage as the latest, or null when there is none or it is not a pool. */
+async function latestPoolDate({ storage, log }: DeliveryDependencies): Promise<string | null> {
+  const text = await storage.get(latestPath(poolId));
+  if (text === null) {
+    return null;
+  }
+  const json: unknown = JSON.parse(text);
+  const date = typeof json === "object" && json !== null && "date" in json ? json.date : null;
+  if (typeof date !== "string") {
+    log("The latest story pool has no date and is published afresh.");
+    return null;
+  }
+  return date;
+}
+
+/**
+ * Publishes today's story pool once it is due, on the Starter Papers' shared schedule, dated and as the
+ * latest (spec 009, item 4). A pool already published for today is left alone.
+ */
+async function publishPool(dependencies: DeliveryDependencies): Promise<"published" | "unchanged" | "notDue"> {
+  const schedule = dependencies.papers[0];
+  const now = dependencies.clock();
+  if (schedule === undefined || !isDue(schedule, now, false)) {
+    return "notDue";
+  }
+  const date = todayFor(schedule, now);
+  if ((await latestPoolDate(dependencies)) === date) {
+    return "unchanged";
+  }
+  const pool = await buildStoryPool(dependencies.db, now, schedule.timezone);
+  const path = datedPath(poolId, date);
+  let json = `${JSON.stringify(pool)}\n`;
+  if (
+    (await dependencies.storage.put(path, json, { cacheControl: datedCacheControl, overwrite: false })) === "exists"
+  ) {
+    json = (await dependencies.storage.get(path)) as string;
+  }
+  await dependencies.storage.put(latestPath(poolId), json, { cacheControl: latestCacheControl, overwrite: true });
+  dependencies.note(
+    `Published the story pool for ${date}: ${pool.stories.length} stories, ${Math.round(json.length / 1024)} KB.`,
+  );
+  return "published";
+}
+
 /**
  * One delivery run (spec 005, item 1): publishes every Paper whose Edition is due today and not yet
  * published, then says which Papers are late: still missing after their delivery time, or published by
@@ -185,7 +232,14 @@ async function writeShelf(dependencies: DeliveryDependencies): Promise<"written"
  * only what is missing.
  */
 export async function deliver(dependencies: DeliveryDependencies): Promise<DeliveryReport> {
-  const report: DeliveryReport = { published: [], failed: [], late: [], publishedLate: [], shelf: "unchanged" };
+  const report: DeliveryReport = {
+    published: [],
+    failed: [],
+    late: [],
+    publishedLate: [],
+    shelf: "unchanged",
+    pool: "notDue",
+  };
   for (const paper of dependencies.papers) {
     const now = dependencies.clock();
     const date = todayFor(paper, now);
@@ -208,6 +262,12 @@ export async function deliver(dependencies: DeliveryDependencies): Promise<Deliv
     if (isLate(paper, dependencies.clock(), published)) {
       report.late.push({ paperId: paper.id, date });
     }
+  }
+  try {
+    report.pool = await publishPool(dependencies);
+  } catch (cause) {
+    dependencies.log("Publishing the story pool failed", cause);
+    report.pool = "failed";
   }
   try {
     report.shelf = await writeShelf(dependencies);

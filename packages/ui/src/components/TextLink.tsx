@@ -8,18 +8,28 @@ export type TextLinkProps = {
   onPress: () => void;
   /** Centred under the thing it follows, or at the start of the line. */
   align?: "start" | "centre";
+  /** Ink for an action that takes something away, such as removing a Section; accent otherwise. */
+  tone?: "accent" | "ink";
+  /** A button when it acts on the screen rather than going somewhere. */
+  role?: "link" | "button";
 };
 
 /** A quiet link in the accent colour: never the screen's primary action. */
-export function TextLink({ label, onPress, align = "start" }: TextLinkProps): React.JSX.Element {
+export function TextLink({
+  label,
+  onPress,
+  align = "start",
+  tone = "accent",
+  role = "link",
+}: TextLinkProps): React.JSX.Element {
   return (
     <Pressable
-      accessibilityRole="link"
+      accessibilityRole={role}
       onPress={onPress}
       hitSlop={space.s}
       style={({ pressed }) => [styles.link, align === "centre" && styles.centre, pressed && styles.pressed]}
     >
-      <Type role="sectionLabel" tone="accent">
+      <Type role="sectionLabel" tone={tone}>
         {label}
       </Type>
     </Pressable>

@@ -1,4 +1,4 @@
-import { type ShelfFrontPage, type StarterPaper, starterPapers } from "@masthead/core";
+import { type ShelfFrontPage, starterPapers } from "@masthead/core";
 import {
   BackToPaper,
   PaperScreen,
@@ -15,10 +15,19 @@ import { ScrollView, StyleSheet, View } from "react-native";
 
 import { savedEditionStore } from "../edition/SavedEdition";
 import { localDate, shortDate } from "../edition/Words";
-import { type ChosenPaper, chosenPaper as deviceChosenPaper, useChosenPaper } from "./ChosenPaper";
+import { type OwnPaperStore, ownPaperStore, useOwnPaper } from "../own/OwnPaperStore";
+import { type ChosenPaper, chosenPaper as deviceChosenPaper, type ReadPaper, useChosenPaper } from "./ChosenPaper";
 import { type OpenedShelf, openShelf, type ShelfDependencies } from "./OpenShelf";
 import { shelfSource } from "./ShelfSource";
-import { firstLaunch, offlineLine, readingThisOne, shelfPageLabel, switching } from "./ShelfWords";
+import {
+  firstLaunch,
+  offlineLine,
+  ownPaperDescription,
+  ownPaperKeptAside,
+  readingThisOne,
+  shelfPageLabel,
+  switching,
+} from "./ShelfWords";
 
 function liveShelfDependencies(): ShelfDependencies {
   return {
@@ -86,6 +95,7 @@ export function ShelfScreen({
   fromEdition,
   dependencies = liveShelfDependencies,
   chosen = deviceChosenPaper,
+  own = ownPaperStore,
   now = Date.now,
 }: {
   /** Opened from the end of an Edition, with the Paper being read framed and the way back to it above. */
@@ -93,11 +103,13 @@ export function ShelfScreen({
   /** Where the shelf comes from; tests pass their own. */
   dependencies?: () => ShelfDependencies;
   chosen?: ChosenPaper;
+  own?: OwnPaperStore;
   now?: () => number;
 }): React.JSX.Element {
   const shelf = useShelf(dependencies);
   const reading = useChosenPaper(chosen);
-  const current: StarterPaper | null = fromEdition ? reading : null;
+  const ownPaper = useOwnPaper(own)?.paper ?? null;
+  const current: ReadPaper | null = fromEdition ? reading : null;
   const words = current === null ? firstLaunch : switching;
 
   const choose = async (paperId: string): Promise<void> => {
@@ -115,7 +127,12 @@ export function ShelfScreen({
   };
 
   const today = localDate(now());
-  const pages: ShelfPageEntry[] = starterPapers.map((paper) => {
+  // The reader's own Paper comes first, so they can go back to it after reading another (decision 11).
+  const papers = [
+    ...(ownPaper === null ? [] : [{ id: ownPaper.id, name: ownPaper.name, description: ownPaperDescription }]),
+    ...starterPapers,
+  ];
+  const pages: ShelfPageEntry[] = papers.map((paper) => {
     const frontPage = shelf?.frontPages.get(paper.id) ?? null;
     const isCurrent = paper.id === current?.id;
     return {
@@ -145,6 +162,11 @@ export function ShelfScreen({
           <Type role="summary" tone="muted" style={styles.centred}>
             {shelf?.offline ? offlineLine : words.line}
           </Type>
+          {own.keptAside()?.from !== null ? null : (
+            <Type role="summary" tone="muted" style={styles.centred}>
+              {ownPaperKeptAside(null)}
+            </Type>
+          )}
         </View>
         {shelf === null ? null : <PaperShelf pages={pages} currentLine={readingThisOne} />}
       </ScrollView>

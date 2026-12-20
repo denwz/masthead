@@ -48,6 +48,20 @@ describe("WhyLedger", () => {
     expect(StyleSheet.flatten(stacked?.props.style).flexDirection).toBeUndefined();
   });
 
+  it("makes a line with a way to its rule a button, read with where it leads", async () => {
+    const onPress = jest.fn();
+    await render(
+      <WhyLedger
+        {...props}
+        lines={[{ label: "Section", text: "In Technology.", change: { label: "Change Technology", onPress } }]}
+      />,
+    );
+    const row = screen.getByRole("button", { name: "Section. In Technology." });
+    expect(row.props.accessibilityHint).toBe("Change Technology");
+    await fireEvent.press(row);
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
   it("links to the Paper's rules when there is a way there, and not otherwise", async () => {
     const onPress = jest.fn();
     await render(<WhyLedger {...props} rulesLink={{ label: "See The Morning Brief’s rules", onPress }} />);

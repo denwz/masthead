@@ -140,7 +140,7 @@ function parseReason(value: unknown, path: string): Reason | string {
   }
 }
 
-function parseArticle(value: unknown, path: string): Article {
+export function parseArticle(value: unknown, path: string): Article {
   const fields = objectAt(value, path);
   return {
     id: text(fields, "id", path),

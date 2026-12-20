@@ -14,6 +14,18 @@ export { StateMessage, type StateMessageAction, type StateMessageProps } from ".
 export { StoryLink, type StoryLinkProps, type StoryOpening } from "./components/edition/StoryLink";
 export { StoryRow, type StoryRowProps } from "./components/edition/StoryRow";
 export { TextStory, type TextStoryProps } from "./components/edition/TextStory";
+export {
+  type EditorAction,
+  EditorField,
+  type EditorFieldProps,
+  EditorHeading,
+  EditorRow,
+  type EditorRowProps,
+  Stepper,
+  type StepperProps,
+  WordChoice,
+  type WordChoiceProps,
+} from "./components/editor/Editor";
 export { Rule, type RuleProps, type RuleWeight } from "./components/Rule";
 export { PaperShelf, type PaperShelfProps, paperShelfTestId, type ShelfPageEntry } from "./components/shelf/PaperShelf";
 export { ShelfPage, type ShelfFrontPageView, type ShelfPageProps } from "./components/shelf/ShelfPage";

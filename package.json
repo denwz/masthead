@@ -11,6 +11,7 @@
     "reader:web": "pnpm --filter @masthead/reader web",
     "budget": "node scripts/check-bundle-budget.mjs",
     "e2e": "pnpm --filter @masthead/reader e2e",
+    "e2e:served": "pnpm --filter @masthead/reader e2e:served",
     "ingest": "pnpm --filter @masthead/ingest ingest",
     "feed-report": "pnpm --filter @masthead/ingest feed-report",
     "edition": "pnpm --filter @masthead/edition edition",

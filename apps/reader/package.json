@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "jest",
-    "e2e": "JAVA_HOME=\"${JAVA_HOME:-$(brew --prefix openjdk)/libexec/openjdk.jdk/Contents/Home}\" maestro test e2e"
+    "e2e": "JAVA_HOME=\"${JAVA_HOME:-$(brew --prefix openjdk)/libexec/openjdk.jdk/Contents/Home}\" maestro test e2e",
+    "e2e:served": "JAVA_HOME=\"${JAVA_HOME:-$(brew --prefix openjdk)/libexec/openjdk.jdk/Contents/Home}\" maestro test e2e/served"
   },
   "dependencies": {
     "@masthead/core": "workspace:*",

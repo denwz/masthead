@@ -24,6 +24,9 @@ export const readingThisOne = "You’re reading this one";
 /** The quiet link under the colophon. */
 export const readAnotherPaper = "Read another paper";
 
+/** The shelf page of the reader's own Paper (spec 009, decision 11). */
+export const ownPaperDescription = "Your own paper, printed on this phone from your rules.";
+
 /**
  * What VoiceOver reads for one page: the name, whether it is being read, the description and the lead with
  * its source, as a story in the Edition reads; the lead is today's or, for a quiet Paper, dated (decision 11).
@@ -42,4 +45,10 @@ export function shelfPageLabel(
     parts.push(`${when}: ${page.frontPage.lead.headline}. ${page.frontPage.lead.source}`);
   }
   return parts.join(" ");
+}
+
+/** When the reader's own Paper could not be read and was kept aside (spec 009, "Error"). */
+export function ownPaperKeptAside(openedInstead: string | null): string {
+  const kept = "Your own paper couldn’t be read, so it was put aside on this phone.";
+  return openedInstead === null ? `${kept} Pick a paper to read.` : `${kept} ${openedInstead} opened instead.`;
 }

@@ -1,7 +1,8 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import { act, render, screen } from "@testing-library/react-native";
+import { act, render, screen, waitFor } from "@testing-library/react-native";
 import { Text } from "react-native";
 
+import { ownPaperStoreFrom } from "../own/OwnPaperStore";
 import { chosenPaperFrom, useChosenPaper } from "./ChosenPaper";
 import type { ChosenPaperFile } from "./ChosenPaperFile";
 
@@ -89,6 +90,48 @@ describe("the chosen Paper", () => {
     await expect(chosenPaperFrom(fileHolding(null), noLog).choose("sports-pages")).rejects.toThrow(
       "sports-pages is not a Starter Paper",
     );
+  });
+});
+
+describe("the reader's own Paper as the chosen one", () => {
+  it("is chosen only once it exists, and follows its name as the reader renames it", async () => {
+    const own = ownPaperStoreFrom(
+      { readSync: () => null, write: async () => undefined, keepAside: () => undefined },
+      noLog,
+    );
+    const chosen = chosenPaperFrom(fileHolding(null), noLog, own);
+    await expect(chosen.choose("yours")).rejects.toThrow(/nor the reader's own/);
+
+    await own.edit({ kind: "renamePaper", name: "My Brief" }, "morning-brief");
+    await chosen.choose("yours");
+    expect(chosen.current()).toEqual({ id: "yours", name: "My Brief" });
+    const listener = jest.fn();
+    chosen.subscribe(listener);
+    await own.edit({ kind: "renamePaper", name: "The Brief" });
+    expect(chosen.current()).toEqual({ id: "yours", name: "The Brief" });
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("is none when the phone remembers the reader's own Paper but it cannot be read", () => {
+    const own = ownPaperStoreFrom(
+      { readSync: () => null, write: async () => undefined, keepAside: () => undefined },
+      noLog,
+    );
+    expect(chosenPaperFrom(fileHolding(JSON.stringify({ paperId: "yours" })), noLog, own).current()).toBeNull();
+  });
+
+  it("opens, and remembers, the Starter Paper an unusable own Paper came from", async () => {
+    const own = ownPaperStoreFrom(
+      {
+        readSync: () => JSON.stringify({ version: 9, from: "world-desk" }),
+        write: async () => undefined,
+        keepAside: () => undefined,
+      },
+      noLog,
+    );
+    const file = fileHolding(JSON.stringify({ paperId: "yours" }));
+    expect(chosenPaperFrom(file, noLog, own).current()).toEqual({ id: "world-desk", name: "The World Desk" });
+    await waitFor(() => expect(file.written).toEqual([JSON.stringify({ paperId: "world-desk" })]));
   });
 });
 

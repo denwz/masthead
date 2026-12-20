@@ -1,6 +1,6 @@
 # 009 — Edit your paper
 
-Status: Ready
+Status: Shipped (denwz/masthead#30, merged 20 Dec 2026)
 Milestone: M2
 Design: picked on 20 Dec 2026 (decision 5): direction A, Contents, in docs/design/009-edit/. Screenshots in light and dark, at default and largest text, drawn on the iPhone 18 Pro simulator from the fixture Paper after a few edits. The three directions of the round are there too (`round-*.png`). The prototype is on the unmerged branch `spike/009-editor-prototype`, a reference and never imported.
 
@@ -45,7 +45,7 @@ Tenet 1 is "The reader is the editor". Today every reader reads a Starter Paper 
 ## States
 - **Loading:** the editor reads the Paper from the phone, with nothing shown until it has (under 100 ms). Printing waits for the pool, as an Edition waits today.
 - **Empty:** a Paper with no Sections, or a Section with no sources, says so in place, with the way to add one.
-- **Error:** a Paper file that cannot be read is kept aside, the reader is told, and the Starter Paper it came from opens.
+- **Error:** a Paper file that cannot be read is kept aside, the reader is told, and the Starter Paper it came from opens (decision 16).
 - **Offline:** editing works offline; printing uses the saved pool (item 4).
 - **Largest Dynamic Type, Dark, VoiceOver order:** from the design round.
 
@@ -60,7 +60,7 @@ Tenet 1 is "The reader is the editor". Today every reader reads a Starter Paper 
 - **Does anything here use engagement for selection?** No. The reader's own settings, the articles and time are the only inputs, as in spec 003. The editor records nothing (item 7).
 - **Does it add a notification, badge or infinite surface?** No. The editor ends with the Paper's Sections; nothing nudges the reader to edit.
 - **Does it delay the first story?** No. First launch still opens on Pick your paper. The reader's Paper prints from a pool fetched like an Edition.
-- **Performance risk?** The pool is larger than one Edition (estimate: a few hundred Stories, about 200–400 KB of JSON, smaller compressed). Assembly is about 4 ms an Edition on an M2 Mac (packages/core bench), so under 100 ms on a phone is expected and measured (Fast criterion).
+- **Performance risk?** The pool is larger than one Edition: production held 952 articles from active sources in the 60 hours a pool covers on 20 Dec 2026, about 430 KB of text, so about 0.7 MB of JSON before compression, fetched once a day. Assembly is about 4 ms an Edition on an M2 Mac (packages/core bench), so under 100 ms on a phone is expected and measured (Fast criterion).
 - **Private by design (tenet 9).** The reader's rules never leave the phone (item 3). This is the main reason to print on the phone.
 - **Respect the publisher (tenet 8).** Only catalogue sources, already licence-reviewed (spec 002), as today.
 
@@ -82,3 +82,16 @@ None.
 8. **Every change is saved at once.** There is no Save button: "Done" closes the editor. Only removing a Section that has sources asks first.
 9. **At the largest text**, a row's trailing action ("Bring back", "Remove", "Add") goes under its text, as the ledger's labels do from `singleColumnFontScale`. Everything else wraps; nothing is cut.
 10. **The editor opens** from "Edit this paper" at the end of the Edition (item 1) and from a line of "Why is this here?" in the reader's own Paper (item 5), as a modal stack with its own paper, like the Paper's rules (spec 008, decision 8).
+
+## Decisions made while building (20 Dec 2026)
+11. **The reader's own Paper comes first on the shelf**, described as "Your own paper, printed on this phone from your rules." It is the way back to it after reading another paper. Once it exists, Starter Papers no longer offer "Edit this paper": this spec has one Paper of the reader's own.
+12. **"Why is this here?" in the reader's own Paper.** Each line that comes from a rule (Section, the place within a Section, trust) says "Change <Section>" and opens that Section's page, with the Paper page beneath it. The front page's place, the coverage and the time are not rules and lead nowhere. The sentences say "your" ("your Science section", "Every source in your paper") rather than the Paper's name. The link to the Paper's rules becomes "Edit this paper", because the read-only rules page does not show what the Paper leaves out.
+13. **The first Edition of the reader's Paper prints when the editor closes**, however it closes, with every change of that visit; while the Paper is still a copy, the Paper page says "Your paper prints when you're done." in place of "Changes print in tomorrow's paper." After that, the saved Edition stays until a newer pool, so changes print in the next Edition (item 2).
+14. **Add a source** names, under each source, the Starter Papers that print it ("Printed in The World Desk and The Morning Brief"). The pool carries source names only; a line on what each source covers waits until the pool carries the catalogue's descriptions. The sheet fetches the pool's names when it opens, with offline and error states.
+15. **Reordering is two links on the Section page**, "Move <Section> up" and "Move <Section> down", so it needs no dragging (Accessibility criterion). The one-field sheet makes its one change with "Save" or the return key; decision 8's "no Save button" is about the editor as a whole.
+16. **An unusable Paper file** is moved aside on the phone (`own-paper.unreadable-<time>.json`) and never overwritten. The Starter Paper it names opens, with a line under the masthead: "Your own paper couldn't be read, so it was put aside on this phone. The Morning Brief opened instead." When it names none, the shelf opens with that line.
+17. **The end-to-end flow runs against the local Edition server**: `apps/reader/e2e/served/edit.yaml`, with `pnpm e2e:served`, after `pnpm edition:deliver` and `pnpm edition:serve`, and Metro started with `EXPO_PUBLIC_EDITIONS_URL=http://localhost:8090`. The fixture Edition's sources are not the catalogue's, so a copy of a Starter Paper prints nothing from the fixture pool.
+
+## Measured
+- **Fast:** printing the reader's Paper took 23 to 36 ms after the pool was read, on the iPhone 18 Pro simulator in a development build, from a local pool of 336 stories (272 KB) on 20 Dec 2026. A real iPhone's figure is still to be taken.
+

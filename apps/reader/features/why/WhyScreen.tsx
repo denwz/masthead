@@ -1,4 +1,4 @@
-import { type EditionBundle, findEditionItem } from "@masthead/core";
+import { type EditionBundle, findEditionItem, ownPaperId } from "@masthead/core";
 import { space, StateMessage, usePalette, WhyLedger } from "@masthead/ui";
 import { router } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
@@ -6,10 +6,37 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { notInPaper } from "../article/ArticleWords";
 import { shownEdition } from "../edition/CurrentEdition";
-import { closeLabel, closingLine, explanation, rulesLinkLabel, rulesWords, whyHeading } from "./WhyWords";
+import { beginEditing } from "../edit/EditSession";
+import { editThisPaper } from "../edit/EditWords";
+import { closeLabel, closingLine, explanation, rulesLinkLabel, rulesWords, whyHeading, withChanges } from "./WhyWords";
 
 function close(): void {
   router.back();
+}
+
+/** The editor at a Section of the reader's own Paper (spec 009, item 5). */
+function openSection(sectionId: string): void {
+  beginEditing(undefined);
+  router.push({ pathname: "/edit/section/[id]", params: { id: sectionId } }, { withAnchor: true });
+}
+
+/**
+ * The way to the Paper's rules. The reader's own Paper has rules the read-only page does not show, such as
+ * what it leaves out, so it opens the editor, which shows them all (spec 009, decision 12).
+ */
+function rulesLink(bundle: EditionBundle): { label: string; onPress: () => void } | undefined {
+  if (bundle.paper.id === ownPaperId) {
+    return {
+      label: editThisPaper,
+      onPress: () => {
+        beginEditing(undefined);
+        router.push("/edit");
+      },
+    };
+  }
+  return rulesWords(bundle) === null
+    ? undefined
+    : { label: rulesLinkLabel(bundle.paper.name), onPress: () => router.push("/rules") };
 }
 
 /**
@@ -40,13 +67,9 @@ export function WhyScreen({
         <WhyLedger
           heading={whyHeading}
           headline={item.article.title}
-          lines={explanation(bundle, item)}
+          lines={withChanges(bundle, item, explanation(bundle, item), openSection)}
           closing={closingLine}
-          rulesLink={
-            rulesWords(bundle) === null
-              ? undefined
-              : { label: rulesLinkLabel(bundle.paper.name), onPress: () => router.push("/rules") }
-          }
+          rulesLink={rulesLink(bundle)}
         />
       ) : (
         <View style={styles.missing}>

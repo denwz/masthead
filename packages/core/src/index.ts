@@ -41,3 +41,15 @@ export type { StarterPaper, StarterSection } from "./StarterPapers.ts";
 export { findStarterPaper, paperOf, starterPapers } from "./StarterPapers.ts";
 export type { ParsedShelf, Shelf, ShelfEntry, ShelfFrontPage } from "./Shelf.ts";
 export { parseShelf, printShelf, shelfFrontPage, shelfNextCount, shelfVersion } from "./Shelf.ts";
+export type { OwnPaper, PaperEdit, ParsedOwnPaper } from "./OwnPaper.ts";
+export {
+  editPaper,
+  maxSectionBudget,
+  ownPaperFrom,
+  ownPaperId,
+  ownPaperVersion,
+  parseOwnPaper,
+  starterPapersPrinting,
+} from "./OwnPaper.ts";
+export type { ParsedStoryPool, StoryPool } from "./Pool.ts";
+export { parseStoryPool, printOwnEdition, storyPoolVersion } from "./Pool.ts";

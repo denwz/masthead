@@ -5,10 +5,14 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { editingFrom } from "../edit/EditSession";
 import { RulesScreen } from "./RulesScreen";
 import { WhyScreen } from "./WhyScreen";
 
 jest.mock("expo-router", () => ({ router: { back: jest.fn(), push: jest.fn() } }));
+jest.mock("../own/OwnPaperFile", () => ({
+  ownPaperFile: { readSync: () => null, write: async () => undefined, keepAside: () => undefined },
+}));
 
 const phone = {
   frame: { x: 0, y: 0, width: 402, height: 874 },
@@ -66,6 +70,19 @@ describe("WhyScreen", () => {
     await openWhy("news-3");
     await fireEvent.press(screen.getByRole("link", { name: "See The Morning Brief’s rules" }));
     expect(router.push).toHaveBeenCalledWith("/rules");
+  });
+
+  it("in the reader's own Paper, leads each line from a rule, and the rules link, to the editor", async () => {
+    const bundle = fixtureBundle();
+    await openWhy("lead", { ...bundle, paper: { ...bundle.paper, id: "yours" } });
+    await fireEvent.press(screen.getByRole("button", { name: /^Section\. In News/ }));
+    expect(router.push).toHaveBeenLastCalledWith(
+      { pathname: "/edit/section/[id]", params: { id: "news" } },
+      { withAnchor: true },
+    );
+    await fireEvent.press(screen.getByRole("link", { name: "Edit this paper" }));
+    expect(router.push).toHaveBeenLastCalledWith("/edit");
+    expect(editingFrom()).toBeUndefined();
   });
 
   it("has no link to the rules when the Edition does not carry them", async () => {

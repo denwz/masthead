@@ -1,9 +1,9 @@
-import { describe, expect, it } from "@jest/globals";
+import { describe, expect, it, jest } from "@jest/globals";
 import { type EditionBundle, type EditionItem, findEditionItem, parseEditionBundle, type Reason } from "@masthead/core";
 import fixture from "@masthead/core/fixtures/EditionBundle.json";
 
 import { published } from "../article/ArticleWords";
-import { closingLine, explanation, ordinal, rulesLinkLabel, rulesWords } from "./WhyWords";
+import { closingLine, explanation, ordinal, rulesLinkLabel, rulesWords, withChanges } from "./WhyWords";
 
 const parsed = parseEditionBundle(fixture);
 if (!parsed.ok) {
@@ -153,6 +153,42 @@ describe("explanation", () => {
       paper: { ...bundle.paper, sections: bundle.paper.sections.filter((section) => section.id !== "news") },
     };
     expect(text(explanation(noSection, story("news-2")), "Place")).toBeUndefined();
+  });
+});
+
+describe("withChanges", () => {
+  const own: EditionBundle = { ...bundle, paper: { ...bundle.paper, id: "yours" } };
+  const changeable = (lines: ReturnType<typeof withChanges>): string[] =>
+    lines.filter((line) => line.change !== undefined).map((line) => line.label);
+
+  it("leads every line that comes from a rule to the story's Section, in the reader's own Paper", () => {
+    const item = story("technology-1");
+    const open = jest.fn();
+    const lines = withChanges(own, item, explanation(own, item), open);
+    expect(changeable(lines)).toEqual(["Section", "Place", "Trust"]);
+    expect(lines[0]?.change?.label).toBe("Change Technology");
+    lines[0]?.change?.onPress();
+    expect(open).toHaveBeenCalledWith("technology");
+  });
+
+  it("says “your” in the reader's own Paper rather than its name", () => {
+    const item = story("technology-1");
+    const lines = explanation(own, item);
+    expect(text(lines, "Section")).toMatch(/^In Technology, because your Technology section takes stories from /);
+    expect(text(lines, "Trust")).toBe("Every source in your paper counts the same.");
+  });
+
+  it("leaves the front page's place alone, which no Section's rule decides", () => {
+    const item = story("lead");
+    expect(changeable(withChanges(own, item, explanation(own, item), jest.fn()))).not.toContain("Place");
+  });
+
+  it("changes nothing in a Starter Paper, or for a story without a Section", () => {
+    const item = story("technology-1");
+    const lines = explanation(bundle, item);
+    expect(withChanges(bundle, item, lines, jest.fn())).toBe(lines);
+    const loose = withReasons("technology-1", []);
+    expect(withChanges(own, loose, [], jest.fn())).toEqual([]);
   });
 });
 
