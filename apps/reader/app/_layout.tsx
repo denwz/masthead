@@ -71,6 +71,15 @@ export default function RootLayout(): React.JSX.Element | null {
         />
         <Stack.Screen name="rules" options={{ presentation: "modal" }} />
         <Stack.Screen name="edit" options={{ presentation: "modal" }} />
+        <Stack.Screen
+          name="time-spike-sheet"
+          options={{
+            presentation: "formSheet",
+            sheetAllowedDetents: [0.75, 1],
+            sheetGrabberVisible: true,
+            contentStyle: { backgroundColor: palette.paper },
+          }}
+        />
       </Stack>
     </>
   );
