@@ -54,7 +54,7 @@ describe("the fixture Edition", () => {
     const { edition } = parsed.bundle;
     for (const { article } of [...edition.frontPage, ...edition.sections.flatMap((section) => section.items)]) {
       assert.match(article.canonicalUrl, /^https:\/\/example\.org\//);
-      assert.match(article.imageUrl ?? "https://images.masthead.invalid/", /^https:\/\/images\.masthead\.invalid\//);
+      assert.match(article.imageUrl ?? "https://images.slowpaper.invalid/", /^https:\/\/images\.slowpaper\.invalid\//);
     }
   });
 });

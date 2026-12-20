@@ -1,8 +1,8 @@
-import { articleMeasure, PaperScreen, Rule, space, StateMessage, Type } from "@masthead/ui";
+import { articleMeasure, PaperScreen, Rule, space, StateMessage, Type } from "@slowpaper/ui";
 import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 
-import { readPayloads } from "../../modules/masthead-metrics";
+import { readPayloads } from "../../modules/slowpaper-metrics";
 import {
   covers,
   intro,

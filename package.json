@@ -1,5 +1,5 @@
 {
-  "name": "masthead",
+  "name": "slowpaper",
   "private": true,
   "packageManager": "pnpm@11.3.0",
   "engines": {
@@ -7,20 +7,20 @@
   },
   "scripts": {
     "check": "turbo run typecheck lint test",
-    "reader:ios": "pnpm --filter @masthead/reader ios",
-    "reader:web": "pnpm --filter @masthead/reader web",
+    "reader:ios": "pnpm --filter @slowpaper/reader ios",
+    "reader:web": "pnpm --filter @slowpaper/reader web",
     "budget": "node scripts/check-bundle-budget.mjs",
-    "e2e": "pnpm --filter @masthead/reader e2e",
-    "e2e:served": "pnpm --filter @masthead/reader e2e:served",
-    "ingest": "pnpm --filter @masthead/ingest ingest",
-    "feed-report": "pnpm --filter @masthead/ingest feed-report",
-    "edition": "pnpm --filter @masthead/edition edition",
-    "edition:serve": "pnpm --filter @masthead/edition edition:serve",
-    "edition:deliver": "pnpm --filter @masthead/edition edition:deliver",
+    "e2e": "pnpm --filter @slowpaper/reader e2e",
+    "e2e:served": "pnpm --filter @slowpaper/reader e2e:served",
+    "ingest": "pnpm --filter @slowpaper/ingest ingest",
+    "feed-report": "pnpm --filter @slowpaper/ingest feed-report",
+    "edition": "pnpm --filter @slowpaper/edition edition",
+    "edition:serve": "pnpm --filter @slowpaper/edition edition:serve",
+    "edition:deliver": "pnpm --filter @slowpaper/edition edition:deliver",
     "format": "prettier --write ."
   },
   "devDependencies": {
-    "@masthead/config": "workspace:*",
+    "@slowpaper/config": "workspace:*",
     "prettier": "^3.10.2",
     "turbo": "^2.11.14"
   }

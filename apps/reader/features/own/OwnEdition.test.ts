@@ -1,5 +1,5 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import { findStarterPaper, ownPaperFrom, parseEditionBundle, type StarterPaper } from "@masthead/core";
+import { findStarterPaper, ownPaperFrom, parseEditionBundle, type StarterPaper } from "@slowpaper/core";
 
 import type { FetchedJson } from "../edition/EditionSource";
 import { fixturePool, ownEditionSource, poolSource } from "./OwnEdition";

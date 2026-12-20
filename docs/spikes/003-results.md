@@ -1,6 +1,6 @@
 # 003 — Edition build time (architecture risk 4)
 
-Spec: [003-edition-assembly](../specs/003-edition-assembly.md) · Code: `packages/core` (`pnpm --filter @masthead/core bench`)
+Spec: [003-edition-assembly](../specs/003-edition-assembly.md) · Code: `packages/core` (`pnpm --filter @slowpaper/core bench`)
 Status: **Risk 4 retired for assembly (13 Dec 2026).** One core builds 100,000 Editions in about 6.5 minutes on a laptop and 7.3 minutes on a GitHub runner, against a 30-minute window. Scheduling, storage, bundles and images come with the edition service and are not measured here.
 
 ## Answer
@@ -25,7 +25,7 @@ Seeded synthetic catalogue (seed 3): 2,000 sources, 50,000 articles over 48 hour
 | Editions per second, one core | 257 | 229 | ≥ 56 in total | |
 | Stories per Edition | 26.00 (every Section full) | 26.00 | | |
 
-Both machines built the same catalogue (25,649 Stories), so the seed repeats across machines. The runner column is from the CI run on f31d1ee (PR #6). CI runs `pnpm --filter @masthead/core bench --check`, which exits 1 above the CI limit. Checked by running a copy with the limits set near zero: it exits 1 and names both measurements.
+Both machines built the same catalogue (25,649 Stories), so the seed repeats across machines. The runner column is from the CI run on f31d1ee (PR #6). CI runs `pnpm --filter @slowpaper/core bench --check`, which exits 1 above the CI limit. Checked by running a copy with the limits set near zero: it exits 1 and names both measurements.
 
 ## Clustering quality
 

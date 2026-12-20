@@ -1,4 +1,4 @@
-const base = require("@masthead/config/eslint/base");
-const packageBoundaries = require("@masthead/config/eslint/packageBoundaries");
+const base = require("@slowpaper/config/eslint/base");
+const packageBoundaries = require("@slowpaper/config/eslint/packageBoundaries");
 
 module.exports = [...base, ...packageBoundaries];

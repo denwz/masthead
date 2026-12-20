@@ -49,15 +49,15 @@ jobs:
         run: pnpm check
 
       - name: Migrations on Postgres 17
-        run: pnpm --filter @masthead/db db:migrate
+        run: pnpm --filter @slowpaper/db db:migrate
         env:
           INGEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
 
       - name: Edition build benchmark (spec 003, fails at twice the target)
-        run: pnpm --filter @masthead/core bench --check
+        run: pnpm --filter @slowpaper/core bench --check
 
       - name: iOS bundle budget (ADR 0002, condition 5)
         run: pnpm budget
 
       - name: Web export
-        run: pnpm --filter @masthead/reader exec expo export --platform web
+        run: pnpm --filter @slowpaper/reader exec expo export --platform web

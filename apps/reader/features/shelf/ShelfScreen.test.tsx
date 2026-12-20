@@ -1,6 +1,6 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import { parseEditionBundle, printShelf, starterPapers } from "@masthead/core";
-import fixture from "@masthead/core/fixtures/EditionBundle.json";
+import { parseEditionBundle, printShelf, starterPapers } from "@slowpaper/core";
+import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";

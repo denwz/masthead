@@ -1,5 +1,5 @@
 {
-  "name": "@masthead/edition",
+  "name": "@slowpaper/edition",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -12,12 +12,12 @@
     "edition:deliver": "node src/DeliverCli.ts"
   },
   "dependencies": {
-    "@masthead/core": "workspace:*",
-    "@masthead/db": "workspace:*",
+    "@slowpaper/core": "workspace:*",
+    "@slowpaper/db": "workspace:*",
     "drizzle-orm": "^0.45.4"
   },
   "devDependencies": {
-    "@masthead/config": "workspace:*",
+    "@slowpaper/config": "workspace:*",
     "@types/node": "^24.19.5",
     "eslint": "^9.39.5",
     "globals": "^17.15.0",

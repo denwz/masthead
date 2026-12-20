@@ -27,7 +27,7 @@ describe("the development Edition server", () => {
   let base: string;
 
   before(async () => {
-    dir = await mkdtemp(join(tmpdir(), "masthead-edition-"));
+    dir = await mkdtemp(join(tmpdir(), "slowpaper-edition-"));
     storage = folderStorage(dir);
     ({ server, base } = await listen(storage));
   });

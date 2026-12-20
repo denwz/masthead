@@ -8,7 +8,7 @@ importers:
 
   .:
     devDependencies:
-      '@masthead/config':
+      '@slowpaper/config':
         specifier: workspace:*
         version: link:packages/config
       prettier:
@@ -20,10 +20,10 @@ importers:
 
   apps/reader:
     dependencies:
-      '@masthead/core':
+      '@slowpaper/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@masthead/ui':
+      '@slowpaper/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       '@react-native-community/netinfo':
@@ -93,7 +93,7 @@ importers:
       '@jest/globals':
         specifier: ^30.5.2
         version: 30.5.2
-      '@masthead/config':
+      '@slowpaper/config':
         specifier: workspace:*
         version: link:../../packages/config
       '@react-native/jest-preset':
@@ -142,7 +142,7 @@ importers:
 
   packages/core:
     devDependencies:
-      '@masthead/config':
+      '@slowpaper/config':
         specifier: workspace:*
         version: link:../config
       '@types/node':
@@ -170,7 +170,7 @@ importers:
         specifier: ^4.3.0
         version: 4.3.0
     devDependencies:
-      '@masthead/config':
+      '@slowpaper/config':
         specifier: workspace:*
         version: link:../config
       '@types/node':
@@ -210,7 +210,7 @@ importers:
       '@jest/globals':
         specifier: ^30.5.2
         version: 30.5.2
-      '@masthead/config':
+      '@slowpaper/config':
         specifier: workspace:*
         version: link:../config
       '@react-native/jest-preset':
@@ -252,17 +252,17 @@ importers:
 
   services/edition:
     dependencies:
-      '@masthead/core':
+      '@slowpaper/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@masthead/db':
+      '@slowpaper/db':
         specifier: workspace:*
         version: link:../../packages/db
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@electric-sql/pglite@0.6.3)(postgres@4.3.0)
     devDependencies:
-      '@masthead/config':
+      '@slowpaper/config':
         specifier: workspace:*
         version: link:../../packages/config
       '@types/node':
@@ -280,10 +280,10 @@ importers:
 
   services/ingest:
     dependencies:
-      '@masthead/core':
+      '@slowpaper/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@masthead/db':
+      '@slowpaper/db':
         specifier: workspace:*
         version: link:../../packages/db
       drizzle-orm:
@@ -302,7 +302,7 @@ importers:
         specifier: ^3.1.2
         version: 3.1.2
     devDependencies:
-      '@masthead/config':
+      '@slowpaper/config':
         specifier: workspace:*
         version: link:../../packages/config
       '@types/node':

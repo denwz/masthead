@@ -1,4 +1,4 @@
-import type { IndexedSection, LayoutRow } from "@masthead/core";
+import type { IndexedSection, LayoutRow } from "@slowpaper/core";
 
 type QuietSectionRow = Extract<LayoutRow, { kind: "quietSection" }>;
 type EndRow = Extract<LayoutRow, { kind: "end" }>;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { dayEdition, nightEdition } from "@masthead/ui";
+import { dayEdition, nightEdition } from "@slowpaper/ui";
 
 import appConfig from "../../app.json";
 

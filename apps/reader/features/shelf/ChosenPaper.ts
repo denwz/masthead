@@ -1,4 +1,4 @@
-import { findStarterPaper, ownPaperId } from "@masthead/core";
+import { findStarterPaper, ownPaperId } from "@slowpaper/core";
 import { useSyncExternalStore } from "react";
 
 import { type OwnPaperStore, ownPaperStore } from "../own/OwnPaperStore";

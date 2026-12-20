@@ -2,7 +2,7 @@ import type { OwnPaperFile } from "./OwnPaperFile";
 
 export type { OwnPaperFile } from "./OwnPaperFile";
 
-const key = "masthead.own-paper";
+const key = "slowpaper.own-paper";
 
 /** The web reader keeps the reader's own Paper in the browser's local storage. */
 export const ownPaperFile: OwnPaperFile = {

@@ -1,4 +1,4 @@
-appId: app.masthead.reader
+appId: app.slowpaper.reader
 name: A long press on the masthead opens the diagnostics screen in development builds
 # Needs a development build. A simulator has no MetricKit readings, so the screen shows its empty state (spec 005).
 ---

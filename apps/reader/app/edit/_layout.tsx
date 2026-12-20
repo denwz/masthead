@@ -1,4 +1,4 @@
-import { usePalette } from "@masthead/ui";
+import { usePalette } from "@slowpaper/ui";
 import { Stack } from "expo-router";
 import { useEffect } from "react";
 

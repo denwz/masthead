@@ -3,7 +3,7 @@
 Date: 2026-12-05 · Status: **Accepted with conditions** (2026-12-06, from the M0 spike; older iPhones are measured during M1 through TestFlight, see condition 1)
 
 ## Context
-Masthead targets iPhone first, then iPad, web and Android. The experience must feel native: fast scrolling, refined typography, tactile transitions. The team is small and builds mostly with agents, so the number of codebases matters a lot.
+Slowpaper targets iPhone first, then iPad, web and Android. The experience must feel native: fast scrolling, refined typography, tactile transitions. The team is small and builds mostly with agents, so the number of codebases matters a lot.
 
 ## Decision
 One TypeScript client built with Expo (React Native, New Architecture), Expo Router, Reanimated, FlashList and expo-image, shipped to iOS, iPadOS, web and later Android.

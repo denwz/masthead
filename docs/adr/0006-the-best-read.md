@@ -5,7 +5,7 @@ Date: 2026-12-18 · Status: Accepted
 ## Context
 Tenet 7, "Respect the publisher", did two jobs. It kept us legal: honour licences, never rewrite or pass off others' work. It also asked us to "send readers to journalism", which spec 006 read as showing the publisher's page as published, with its own layout and ads. That reading made Safari Reader on the publisher's page look like a breach, although Safari Reader copies nothing, stores nothing and rewrites nothing: the publisher's server sends the page and the reader's own browser reformats it.
 
-Every seed source is `link_only` (spec 002), so in M1 almost all reading happens on publishers' pages. If the tenets put the publisher's layout first, the reader gets the ads, pop-ups and clutter that Masthead exists to take away.
+Every seed source is `link_only` (spec 002), so in M1 almost all reading happens on publishers' pages. If the tenets put the publisher's layout first, the reader gets the ads, pop-ups and clutter that Slowpaper exists to take away.
 
 ## Decision
 1. **A new tenet 7, "The best read":** wherever a story is read, in the paper or on the publisher's page, we give the calmest reading we can (reader mode, no ads, pop-ups or clutter), within what the licence allows.

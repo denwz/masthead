@@ -50,10 +50,10 @@ jobs:
           cache: pnpm
 
       - name: Install the edition service only
-        run: pnpm install --frozen-lockfile --filter "@masthead/edition..."
+        run: pnpm install --frozen-lockfile --filter "@slowpaper/edition..."
 
       - name: Migrate the database
-        run: pnpm --filter @masthead/db db:migrate
+        run: pnpm --filter @slowpaper/db db:migrate
 
       - name: Deliver
-        run: pnpm --filter @masthead/edition edition:deliver
+        run: pnpm --filter @slowpaper/edition edition:deliver

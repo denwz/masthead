@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { typeRoleNames } from "@masthead/ui";
+import { typeRoleNames } from "@slowpaper/ui";
 import { render, screen } from "@testing-library/react-native";
 
 import { specimenSamples } from "./Samples";

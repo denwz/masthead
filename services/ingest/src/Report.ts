@@ -1,4 +1,4 @@
-import { openConfiguredDatabase } from "@masthead/db";
+import { openConfiguredDatabase } from "@slowpaper/db";
 
 import { buildFeedReport, renderFeedReport } from "./FeedReport.ts";
 import { createHostQueue, politeGapMs, systemClock } from "./HostQueue.ts";

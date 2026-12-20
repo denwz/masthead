@@ -1,4 +1,4 @@
-import { type EditionBundle, layoutEdition, type LayoutRow, ownPaperId, type PrintedStory } from "@masthead/core";
+import { type EditionBundle, layoutEdition, type LayoutRow, ownPaperId, type PrintedStory } from "@slowpaper/core";
 import {
   articleMeasure,
   Brief,
@@ -18,7 +18,7 @@ import {
   StoryRow,
   TextStory,
   Type,
-} from "@masthead/ui";
+} from "@slowpaper/ui";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { Image } from "expo-image";
 import { type Href, Link, router } from "expo-router";

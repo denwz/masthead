@@ -1,5 +1,5 @@
-import type { Paper, PaperEdit } from "@masthead/core";
-import { EditorField, EditorHeading, EditorRow, space, TextLink, Type } from "@masthead/ui";
+import type { Paper, PaperEdit } from "@slowpaper/core";
+import { EditorField, EditorHeading, EditorRow, space, TextLink, Type } from "@slowpaper/ui";
 import { router } from "expo-router";
 import { useState } from "react";
 import { AccessibilityInfo, StyleSheet, View } from "react-native";

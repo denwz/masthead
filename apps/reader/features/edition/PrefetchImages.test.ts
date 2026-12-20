@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
-import { type EditionBundle, parseEditionBundle } from "@masthead/core";
-import fixture from "@masthead/core/fixtures/EditionBundle.json";
+import { type EditionBundle, parseEditionBundle } from "@slowpaper/core";
+import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
 
 import { imageUrlsOf, prefetchConcurrency, prefetchImages } from "./PrefetchImages";
 

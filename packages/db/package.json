@@ -1,5 +1,5 @@
 {
-  "name": "@masthead/db",
+  "name": "@slowpaper/db",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -19,7 +19,7 @@
     "postgres": "^4.3.0"
   },
   "devDependencies": {
-    "@masthead/config": "workspace:*",
+    "@slowpaper/config": "workspace:*",
     "@types/node": "^24.19.5",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9.39.5",

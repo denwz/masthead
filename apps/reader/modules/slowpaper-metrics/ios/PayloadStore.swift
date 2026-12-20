@@ -22,7 +22,7 @@ enum PayloadStore {
         try manager.removeItem(at: old)
       }
     } catch {
-      NSLog("MastheadMetrics could not keep a MetricKit payload: %@", error.localizedDescription)
+      NSLog("SlowpaperMetrics could not keep a MetricKit payload: %@", error.localizedDescription)
     }
   }
 

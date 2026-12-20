@@ -1,4 +1,4 @@
-import { parseStoryPool } from "@masthead/core";
+import { parseStoryPool } from "@slowpaper/core";
 import { useCallback, useEffect, useState } from "react";
 
 import { lastPrintedEdition } from "../edition/CurrentEdition";

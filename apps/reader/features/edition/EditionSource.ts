@@ -1,4 +1,4 @@
-import fixtureBundle from "@masthead/core/fixtures/EditionBundle.json";
+import fixtureBundle from "@slowpaper/core/fixtures/EditionBundle.json";
 import NetInfo from "@react-native-community/netinfo";
 
 /** What asking for a JSON file, such as today's Edition, came to, before its contents are checked. */

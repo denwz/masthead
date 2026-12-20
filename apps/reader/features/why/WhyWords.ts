@@ -5,8 +5,8 @@ import {
   ownPaperId,
   type Reason,
   type TrustTier,
-} from "@masthead/core";
-import type { LedgerLine, PaperRulesViewProps } from "@masthead/ui";
+} from "@slowpaper/core";
+import type { LedgerLine, PaperRulesViewProps } from "@slowpaper/ui";
 
 import { published } from "../article/ArticleWords";
 

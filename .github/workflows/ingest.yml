@@ -39,10 +39,10 @@ jobs:
           cache: pnpm
 
       - name: Install the ingest service only
-        run: pnpm install --frozen-lockfile --filter "@masthead/ingest..."
+        run: pnpm install --frozen-lockfile --filter "@slowpaper/ingest..."
 
       - name: Migrate the database
-        run: pnpm --filter @masthead/db db:migrate
+        run: pnpm --filter @slowpaper/db db:migrate
 
       - name: Ingest pass
-        run: pnpm --filter @masthead/ingest ingest
+        run: pnpm --filter @slowpaper/ingest ingest

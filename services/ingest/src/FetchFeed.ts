@@ -1,6 +1,6 @@
 import { retryAfter } from "./Backoff.ts";
 
-export const userAgent = "Masthead-FeedFetcher/0.1";
+export const userAgent = "Slowpaper-FeedFetcher/0.1";
 
 export type FetchLimits = {
   timeoutMs: number;

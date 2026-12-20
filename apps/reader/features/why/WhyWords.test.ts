@@ -1,6 +1,6 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import { type EditionBundle, type EditionItem, findEditionItem, parseEditionBundle, type Reason } from "@masthead/core";
-import fixture from "@masthead/core/fixtures/EditionBundle.json";
+import { type EditionBundle, type EditionItem, findEditionItem, parseEditionBundle, type Reason } from "@slowpaper/core";
+import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
 
 import { published } from "../article/ArticleWords";
 import { closingLine, explanation, ordinal, rulesLinkLabel, rulesWords, withChanges } from "./WhyWords";

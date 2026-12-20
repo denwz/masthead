@@ -1,5 +1,5 @@
-import { type EditionBundle, findEditionItem, ownPaperId } from "@masthead/core";
-import { space, StateMessage, usePalette, WhyLedger } from "@masthead/ui";
+import { type EditionBundle, findEditionItem, ownPaperId } from "@slowpaper/core";
+import { space, StateMessage, usePalette, WhyLedger } from "@slowpaper/ui";
 import { router } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";

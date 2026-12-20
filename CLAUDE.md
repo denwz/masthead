@@ -1,4 +1,4 @@
-# Masthead
+# Slowpaper
 
 A calm, finite, daily newspaper the reader edits themselves. Mobile/tablet first (iOS → iPad → web → Android). Not a feed, not social.
 
@@ -12,6 +12,9 @@ A calm, finite, daily newspaper the reader edits themselves. Mobile/tablet first
 7. The best read: reader mode where allowed, no ads or clutter, within the licence.
 8. Respect the publisher: honour licences (a hard rule), credit and link the source, never rewrite.
 9. Private by design: analytics never reach the edition builder.
+
+## Product name
+The app was called Masthead until 20 Dec 2026 (docs/naming-ledger.md); the GitHub repository and the Supabase project still carry that name. A masthead is also the paper's nameplate, so the `Masthead` component and the `masthead` type roles keep their names.
 
 ## Domain words
 Paper, Edition, Section, Source, Story, Article, Rule, Starter Paper, Clipping, Back Issues, Developing Story. Definitions: docs/02-product-spec.md §1. Use them in code and copy.
@@ -37,7 +40,7 @@ Paper, Edition, Section, Source, Story, Article, Rule, Starter Paper, Clipping, 
 - `pnpm ingest` / `pnpm feed-report` — one ingest pass / the feed-quality report; local PGlite unless `INGEST_DATABASE_URL` is set
 - `pnpm edition --paper morning-brief` / `pnpm edition:serve` — build one Starter Paper's Edition bundle / serve Editions and the shelf at http://localhost:8090/papers/…; run the reader with `EXPO_PUBLIC_EDITIONS_URL=http://localhost:8090`, or without it to show the fixture shelf and Edition
 - `pnpm edition:deliver [--at <time>]` — publish every Paper's Edition that is due (spec 005); a local folder unless the Supabase storage variables are set (README, "Delivery")
-- `pnpm --filter @masthead/core bench` — edition build benchmark; `--check` fails at twice the target (CI runs it)
+- `pnpm --filter @slowpaper/core bench` — edition build benchmark; `--check` fails at twice the target (CI runs it)
 - Backend packages run TypeScript directly on Node 24 and test with `node --test`; the app and packages/ui use Jest
 
 ## How we work

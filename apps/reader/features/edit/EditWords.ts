@@ -1,4 +1,4 @@
-import type { TrustTier } from "@masthead/core";
+import type { TrustTier } from "@slowpaper/core";
 
 /** The editor's words (docs/specs/009-edit-your-paper.md, decision 6). */
 

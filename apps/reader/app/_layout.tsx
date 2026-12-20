@@ -1,4 +1,4 @@
-import { useEditionFonts, usePalette } from "@masthead/ui";
+import { useEditionFonts, usePalette } from "@slowpaper/ui";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -9,7 +9,7 @@ import { useReduceMotion } from "../features/app-shell/useReduceMotion";
 import { diagnosticsEnabled } from "../features/diagnostics/Diagnostics";
 import { registerEditionDownload } from "../features/edition/BackgroundDownload";
 import { removeRetiredSavedEdition } from "../features/edition/SavedEdition";
-import { startCollecting } from "../modules/masthead-metrics";
+import { startCollecting } from "../modules/slowpaper-metrics";
 
 SplashScreen.preventAutoHideAsync();
 

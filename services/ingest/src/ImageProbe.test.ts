@@ -45,7 +45,7 @@ describe("image probe", () => {
   it("reads the width from the first bytes, asking only for those", async () => {
     assert.equal(await probeImageWidth(`${origin}/wide.png`), 1200);
     assert.equal(lastHeaders.range, "bytes=0-65535");
-    assert.equal(lastHeaders["user-agent"], "Masthead-FeedFetcher/0.1");
+    assert.equal(lastHeaders["user-agent"], "Slowpaper-FeedFetcher/0.1");
   });
 
   it("gives null for a missing image or one it cannot read", async () => {

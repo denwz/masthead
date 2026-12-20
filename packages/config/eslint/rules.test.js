@@ -69,7 +69,7 @@ describe("import boundaries", () => {
   });
 
   it("lets a service import a shared package", async () => {
-    const code = 'import { thing } from "@masthead/db";';
+    const code = 'import { thing } from "@slowpaper/db";';
     expect(await ruleIdsFor(serviceConfig, serviceFile, code)).not.toContain("no-restricted-imports");
   });
 
@@ -88,7 +88,7 @@ describe("import boundaries", () => {
 describe("services/edition stays clear of analytics", () => {
   it.each([
     ["analytics code by path", 'import { track } from "../../shared/analytics/track";'],
-    ["an analytics package", 'import { track } from "@masthead/analytics";'],
+    ["an analytics package", 'import { track } from "@slowpaper/analytics";'],
     ["a vendor analytics package", 'import { track } from "@vendor/analytics-sdk";'],
     ["a product analytics client", 'import { PostHog } from "posthog-node";'],
     ["an app", 'import { thing } from "../../../apps/reader/thing";'],
@@ -98,8 +98,8 @@ describe("services/edition stays clear of analytics", () => {
   });
 
   it.each([
-    ["edition assembly", 'import { assembleEdition } from "@masthead/core";'],
-    ["the database", 'import { openConfiguredDatabase } from "@masthead/db";'],
+    ["edition assembly", 'import { assembleEdition } from "@slowpaper/core";'],
+    ["the database", 'import { openConfiguredDatabase } from "@slowpaper/db";'],
     ["a Node built-in", 'import { createServer } from "node:http";'],
   ])("lets it import %s", async (_case, code) => {
     expect(await ruleIdsFor(editionConfig, editionFile, code)).not.toContain("no-restricted-imports");
@@ -108,13 +108,13 @@ describe("services/edition stays clear of analytics", () => {
 
 describe("purity of packages/core", () => {
   it.each([
-    ["the database package", 'import { thing } from "@masthead/db";'],
+    ["the database package", 'import { thing } from "@slowpaper/db";'],
     ["a database driver", 'import postgres from "postgres";'],
     ["analytics code by path", 'import { track } from "../../shared/analytics/track";'],
-    ["an analytics package", 'import { track } from "@masthead/analytics";'],
+    ["an analytics package", 'import { track } from "@slowpaper/analytics";'],
     ["a vendor analytics package", 'import { track } from "@vendor/analytics-sdk";'],
-    ["a service package", 'import { runPass } from "@masthead/ingest";'],
-    ["any other workspace package", 'import { palette } from "@masthead/ui";'],
+    ["a service package", 'import { runPass } from "@slowpaper/ingest";'],
+    ["any other workspace package", 'import { palette } from "@slowpaper/ui";'],
     ["a service", 'import { thing } from "../../../services/edition/thing";'],
     ["a node: built-in", 'import { readFileSync } from "node:fs";'],
     ["a bare built-in", 'import { readFileSync } from "fs";'],
@@ -149,7 +149,7 @@ describe("purity of packages/core", () => {
   });
 
   it("lets core's lint config import the shared config", async () => {
-    const code = 'import base from "@masthead/config/eslint/base.js";\nexport default [...base];';
+    const code = 'import base from "@slowpaper/config/eslint/base.js";\nexport default [...base];';
     expect(await ruleIdsFor(coreConfig, "packages/core/eslint.config.js", code)).not.toContain("no-restricted-imports");
   });
 

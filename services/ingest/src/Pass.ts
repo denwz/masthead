@@ -1,6 +1,6 @@
 import { and, eq, inArray, lt, notInArray, or } from "drizzle-orm";
 
-import { article, fetchLog, source, type Database, type FetchOutcome, fetchOutcomes } from "@masthead/db";
+import { article, fetchLog, source, type Database, type FetchOutcome, fetchOutcomes } from "@slowpaper/db";
 
 import { nextAttemptAfterFailure } from "./Backoff.ts";
 import type { CatalogueSource } from "./Catalogue.ts";

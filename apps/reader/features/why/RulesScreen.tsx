@@ -1,5 +1,5 @@
-import type { EditionBundle } from "@masthead/core";
-import { PaperRulesClose, PaperRulesView, space, StateMessage, usePalette } from "@masthead/ui";
+import type { EditionBundle } from "@slowpaper/core";
+import { PaperRulesClose, PaperRulesView, space, StateMessage, usePalette } from "@slowpaper/ui";
 import { router } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";

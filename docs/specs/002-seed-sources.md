@@ -12,7 +12,7 @@ M0 ends with "ingestion of 50 seed sources" (docs/02-product-spec.md §9). Two o
 The Starter Papers in J1 ("first launch to first story in 5 seconds") are only as good as the feeds behind them. If the feeds are thin, we need to know before M1 builds the edition on them. This spec ingests a curated catalogue of permitted sources (31 after review; decision 6) politely for a measurement week, scores each one, and decides which sources make each Starter Paper. The ingestion service and database it builds are the ones M1 keeps.
 
 ## What to build
-1. **Seed catalogue.** `services/ingest/seed/Sources.ts`: sources whose terms permit Masthead's use (decision 6), English-language and international, at least 4 for each of the five Starter Papers available at launch. Those are The Morning Brief, The Technology Ledger, The World Desk, The Sports Pages and The Culture Review. The Local Gazette waits, because it needs the reader's location. Each source has:
+1. **Seed catalogue.** `services/ingest/seed/Sources.ts`: sources whose terms permit Slowpaper's use (decision 6), English-language and international, at least 4 for each of the five Starter Papers available at launch. Those are The Morning Brief, The Technology Ledger, The World Desk, The Sports Pages and The Culture Review. The Local Gazette waits, because it needs the reader's location. Each source has:
    - publisher and homepage;
    - feed URL;
    - Starter Paper(s);
@@ -36,7 +36,7 @@ The Starter Papers in J1 ("first launch to first story in 5 seconds") are only a
    - **Conditional GET:** it sends the stored ETag and Last-Modified, and a 304 response is logged without parsing.
    - **Per host:** one request in flight at a time, at least 10 seconds apart. Each request has a 15-second timeout, a 5 MB response cap, and follows at most 5 redirects.
    - **Respect:** robots.txt rules for the feed path are honoured. 429 and 503 responses with Retry-After are honoured. 410 Gone marks the source `gone`. Repeated failures back off, doubling up to 24 hours.
-   - **Identity:** a User-Agent naming Masthead's feed fetcher.
+   - **Identity:** a User-Agent naming Slowpaper's feed fetcher.
    - **Formats:** RSS 2.0, Atom 1.0 and JSON Feed 1.1 are parsed into one Article shape.
    - **Normalisation never rewrites a publisher's words:**
      - the canonical URL drops tracking parameters (`utm_*`, `fbclid`, `gclid`, `mc_*`) and the fragment;

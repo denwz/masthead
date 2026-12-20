@@ -1,5 +1,5 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import fixture from "@masthead/core/fixtures/EditionBundle.json";
+import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
 import * as BackgroundTask from "expo-background-task";
 import * as TaskManager from "expo-task-manager";
 

@@ -1,5 +1,5 @@
-import fixtureBundle from "@masthead/core/fixtures/EditionBundle.json";
-import { parseEditionBundle, printShelf, type Shelf, starterPapers } from "@masthead/core";
+import fixtureBundle from "@slowpaper/core/fixtures/EditionBundle.json";
+import { parseEditionBundle, printShelf, type Shelf, starterPapers } from "@slowpaper/core";
 
 import { editionsBase, type FetchedJson, fetchJson } from "../edition/EditionSource";
 

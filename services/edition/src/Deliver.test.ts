@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
-import { parseEditionBundle, parseShelf, parseStoryPool, type StarterPaper, starterPapers } from "@masthead/core";
-import { article, edition, openDatabase, type OpenDatabase, source } from "@masthead/db";
+import { parseEditionBundle, parseShelf, parseStoryPool, type StarterPaper, starterPapers } from "@slowpaper/core";
+import { article, edition, openDatabase, type OpenDatabase, source } from "@slowpaper/db";
 
 import { deliver, type DeliveryDependencies } from "./Deliver.ts";
 import { folderStorage, type FolderStorage } from "./FolderStorage.ts";
@@ -59,7 +59,7 @@ describe("deliver", () => {
   beforeEach(async () => {
     database = await openDatabase();
     await database.migrate();
-    root = await mkdtemp(join(tmpdir(), "masthead-deliver-"));
+    root = await mkdtemp(join(tmpdir(), "slowpaper-deliver-"));
     storage = folderStorage(root);
     logged = [];
     await database.db.insert(source).values({

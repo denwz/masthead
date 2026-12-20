@@ -13,8 +13,8 @@ import {
   type StoryPool,
   storyPoolVersion,
   toEditionBundle,
-} from "@masthead/core";
-import { article, type Database, source } from "@masthead/db";
+} from "@slowpaper/core";
+import { article, type Database, source } from "@slowpaper/db";
 import { and, eq, gt, inArray, lte } from "drizzle-orm";
 
 /** The sources' articles first seen after `earliest` and up to `cutoff`. */

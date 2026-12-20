@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
-import { findStarterPaper, layoutEdition, parseEditionBundle, type StarterPaper } from "@masthead/core";
-import { article, openDatabase, type OpenDatabase, source } from "@masthead/db";
+import { findStarterPaper, layoutEdition, parseEditionBundle, type StarterPaper } from "@slowpaper/core";
+import { article, openDatabase, type OpenDatabase, source } from "@slowpaper/db";
 
 import { buildEditionBundle } from "./BuildBundle.ts";
 

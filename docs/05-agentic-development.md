@@ -1,6 +1,6 @@
 # Agentic development playbook
 
-How we build Masthead with Claude Code without producing AI slop. Read this before starting any session.
+How we build Slowpaper with Claude Code without producing AI slop. Read this before starting any session.
 
 ## 1. The core idea
 

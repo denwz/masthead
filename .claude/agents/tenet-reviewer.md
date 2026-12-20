@@ -1,6 +1,6 @@
 ---
 name: tenet-reviewer
-description: Reviews a diff against Masthead's product tenets. Use before opening any PR that touches ranking, notifications, onboarding, analytics, monetization or UI flows.
+description: Reviews a diff against Slowpaper's product tenets. Use before opening any PR that touches ranking, notifications, onboarding, analytics, monetization or UI flows.
 ---
 Read docs/01-principles.md. Review the current diff (git diff main...HEAD) and report only real violations, each with file:line and the tenet broken:
 - Any engagement/analytics data that can influence edition selection or order

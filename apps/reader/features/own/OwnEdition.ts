@@ -1,4 +1,4 @@
-import fixtureBundle from "@masthead/core/fixtures/EditionBundle.json";
+import fixtureBundle from "@slowpaper/core/fixtures/EditionBundle.json";
 import {
   type EditionBundle,
   parseEditionBundle,
@@ -6,7 +6,7 @@ import {
   printOwnEdition,
   type StoryPool,
   storyPoolVersion,
-} from "@masthead/core";
+} from "@slowpaper/core";
 
 import { editionsBase, type FetchedJson, fetchJson } from "../edition/EditionSource";
 import type { SavedEditionStore } from "../edition/SavedEdition";

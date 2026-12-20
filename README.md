@@ -1,4 +1,6 @@
-# Masthead (working name)
+# Slowpaper
+
+Called Masthead until 20 Dec 2026 (see docs/naming-ledger.md); the GitHub repository and the Supabase project keep that name.
 
 Your own newspaper: a calm, finite daily edition built from the sources and subjects you choose.
 

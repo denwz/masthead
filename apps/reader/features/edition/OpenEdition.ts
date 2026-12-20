@@ -1,4 +1,4 @@
-import { type EditionBundle, parseEditionBundle } from "@masthead/core";
+import { type EditionBundle, parseEditionBundle } from "@slowpaper/core";
 
 import type { FetchedJson } from "./EditionSource";
 import type { SavedEditionStore } from "./SavedEdition";

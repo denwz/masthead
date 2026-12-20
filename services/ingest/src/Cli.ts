@@ -1,4 +1,4 @@
-import { openConfiguredDatabase } from "@masthead/db";
+import { openConfiguredDatabase } from "@slowpaper/db";
 
 import { seedSources } from "../seed/Sources.ts";
 import { createHostQueue, politeGapMs, systemClock } from "./HostQueue.ts";

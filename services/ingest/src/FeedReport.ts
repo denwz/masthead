@@ -1,4 +1,4 @@
-import { article, fetchLog, source, type Database } from "@masthead/db";
+import { article, fetchLog, source, type Database } from "@slowpaper/db";
 import { desc } from "drizzle-orm";
 
 import { starterPapers, type StarterPaper } from "./Catalogue.ts";

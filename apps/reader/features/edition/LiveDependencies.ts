@@ -1,4 +1,4 @@
-import { ownPaperId } from "@masthead/core";
+import { ownPaperId } from "@slowpaper/core";
 import { Image } from "expo-image";
 
 import { ownEditionSource, poolSource } from "../own/OwnEdition";
