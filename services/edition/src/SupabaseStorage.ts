@@ -8,6 +8,9 @@ export type SupabaseStorageConfig = {
   key: string;
 };
 
+/** How many objects one delete request names; Supabase takes up to 1,000. */
+const removeBatch = 500;
+
 export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 
 /** Supabase answers some errors with HTTP 400 and the real status in the body. */
@@ -63,6 +66,20 @@ export function supabaseStorage(config: SupabaseStorageConfig, fetchImpl: Fetche
         return null;
       }
       throw new Error(`Reading ${path} from ${config.bucket} failed with ${status}: ${text}`);
+    },
+    remove: async (paths) => {
+      for (let start = 0; start < paths.length; start += removeBatch) {
+        const prefixes = paths.slice(start, start + removeBatch);
+        const response = await fetchImpl(`${base}/${config.bucket}`, {
+          method: "DELETE",
+          headers: { ...auth, "content-type": "application/json" },
+          body: JSON.stringify({ prefixes }),
+        });
+        if (!response.ok) {
+          const { status, text } = await statusOf(response);
+          throw new Error(`Deleting ${prefixes.length} objects from ${config.bucket} failed with ${status}: ${text}`);
+        }
+      }
     },
   };
 }

@@ -1,6 +1,8 @@
 import {
   type Edition,
   type EditionBundle,
+  editionHour,
+  hourStart,
   parseEditionBundle,
   parseShelf,
   printShelf,
@@ -8,14 +10,15 @@ import {
   type StarterPaper,
 } from "@slowpaper/core";
 import { type Database, edition } from "@slowpaper/db";
-import { and, desc, eq, lt } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, lt, ne, or } from "drizzle-orm";
 
 import { buildEditionBundle, buildStoryPool } from "./BuildBundle.ts";
-import { isDue, isLate, minutesLate, todayFor } from "./Schedule.ts";
+import { editionRetentionMs, isDatedHour, minutesLate, poolRetentionMs } from "./Schedule.ts";
 import {
   datedCacheControl,
   datedPath,
   type EditionStorage,
+  hourPath,
   latestCacheControl,
   latestPath,
   poolId,
@@ -34,38 +37,46 @@ export type DeliveryDependencies = {
 };
 
 export type DeliveryReport = {
-  published: { paperId: string; date: string; storyCount: number }[];
-  /** Papers whose build failed in this run; the next run tries again. */
-  failed: { paperId: string; date: string }[];
-  /** Papers whose delivery time has passed with no Edition for today. */
-  late: { paperId: string; date: string }[];
-  /** Editions this run published after their delivery time: they missed it, so the run fails once. */
-  publishedLate: { paperId: string; date: string; minutesLate: number }[];
+  /** The UTC hour of the run, "YYYY-MM-DDTHH": every Edition it publishes is that hour's. */
+  hour: string;
+  published: { paperId: string; storyCount: number }[];
+  /** Papers whose build failed in this run: their Edition for the hour is missing, so the run fails. */
+  failed: { paperId: string }[];
+  /** Editions and pools published after the hour's on-time mark: the run fails once (spec 010, item 9). */
+  publishedLate: { paperId: string; minutesLate: number }[];
   /** What became of `papers/shelf.json`: a failure fails the run, after every Paper has had its turn. */
   shelf: "written" | "unchanged" | "failed";
-  /** What became of today's story pool: a failure fails the run, after every Paper has had its turn. */
-  pool: "published" | "unchanged" | "notDue" | "failed";
+  /** What became of the hour's story pool: a failure fails the run, after every Paper has had its turn. */
+  pool: "published" | "unchanged" | "failed";
+  /** How many expired hourly files retention deleted, or "failed", which fails the run last of all. */
+  removed: number | "failed";
 };
 
-async function isPublished(db: Database, paperId: string, date: string): Promise<boolean> {
+/** Rows of hourly Editions from the day before this long before the hour are the previous Edition. */
+const previousBeforeMs = 23 * 60 * 60 * 1000;
+
+async function isPublished(db: Database, paperId: string, hour: string): Promise<boolean> {
   const rows = await db
     .select({ id: edition.id })
     .from(edition)
-    .where(and(eq(edition.paperId, paperId), eq(edition.date, date)));
+    .where(and(eq(edition.paperId, paperId), eq(edition.hour, hour)));
   return rows.length > 0;
 }
 
-/** The Paper's last published Edition before `date`, read back from storage. */
+/**
+ * The Edition this hour's leaves out (spec 010, item 1): the latest cut off more than 23 hours before the
+ * hour began, which is the same hour's Edition the day before, read back from storage.
+ */
 async function previousEdition(
   { db, storage, log }: DeliveryDependencies,
   paperId: string,
-  date: string,
+  hour: string,
 ): Promise<Edition | null> {
   const [row] = await db
     .select({ path: edition.path })
     .from(edition)
-    .where(and(eq(edition.paperId, paperId), lt(edition.date, date)))
-    .orderBy(desc(edition.date))
+    .where(and(eq(edition.paperId, paperId), lt(edition.cutoff, new Date(hourStart(hour) - previousBeforeMs))))
+    .orderBy(desc(edition.cutoff))
     .limit(1);
   if (row === undefined) {
     return null;
@@ -92,35 +103,45 @@ function logUnknownReasons(log: (line: string) => void, kinds: string[], path: s
 }
 
 /**
- * Builds and publishes today's Edition of one Paper. When an earlier run stored the dated Edition but
- * stopped before recording it, the stored copy is the printed Edition and is published as it is.
+ * Writes an hour's file unless an earlier run already did, and gives the text that stands there: a run that
+ * stopped after storing it but before recording it published that copy, which is kept as it is.
+ */
+async function putHour(storage: EditionStorage, path: string, json: string): Promise<string> {
+  if ((await storage.put(path, json, { cacheControl: datedCacheControl, overwrite: false })) === "exists") {
+    return (await storage.get(path)) as string;
+  }
+  return json;
+}
+
+/**
+ * Builds and publishes one Paper's Edition for the hour, at its hourly path and as the latest, and as its
+ * dated Edition when it is the first of the day to serve the Paper's own delivery time (spec 010, item 10).
  */
 async function publish(
   dependencies: DeliveryDependencies,
   paper: StarterPaper,
-  date: string,
+  hour: string,
 ): Promise<{ storyCount: number; publishedAt: number }> {
   const { db, storage, clock } = dependencies;
   const cutoff = clock();
-  const bundle = await buildEditionBundle(db, paper, cutoff, await previousEdition(dependencies, paper.id, date));
+  const bundle = await buildEditionBundle(db, paper, cutoff, await previousEdition(dependencies, paper.id, hour));
   const builtAt = clock();
-  const path = datedPath(paper.id, date);
-  let json = `${JSON.stringify(bundle)}\n`;
-  let printed = bundle;
-  if ((await storage.put(path, json, { cacheControl: datedCacheControl, overwrite: false })) === "exists") {
-    const stored = (await storage.get(path)) as string;
-    const parsed = parseEditionBundle(JSON.parse(stored));
-    if (!parsed.ok) {
-      throw new Error(`The Edition already stored at ${path} is unusable: ${parsed.reason}`);
-    }
-    json = stored;
-    printed = parsed.bundle;
+  const path = hourPath(paper.id, hour);
+  const json = await putHour(storage, path, `${JSON.stringify(bundle)}\n`);
+  const parsed = parseEditionBundle(JSON.parse(json));
+  if (!parsed.ok) {
+    throw new Error(`The Edition already stored at ${path} is unusable: ${parsed.reason}`);
+  }
+  const printed = parsed.bundle;
+  if (isDatedHour(paper, hour)) {
+    await storage.put(datedPath(paper.id, printed.date), json, { cacheControl: datedCacheControl, overwrite: false });
   }
   await storage.put(latestPath(paper.id), json, { cacheControl: latestCacheControl, overwrite: true });
   const publishedAt = clock();
   await db.insert(edition).values({
     paperId: paper.id,
-    date,
+    date: printed.date,
+    hour,
     cutoff: new Date(printed.edition.cutoff),
     builtAt: new Date(builtAt),
     publishedAt: new Date(publishedAt),
@@ -181,90 +202,116 @@ async function writeShelf(dependencies: DeliveryDependencies): Promise<"written"
   return "written";
 }
 
-/** The date of the pool in storage as the latest, or null when there is none or it is not a pool. */
-async function latestPoolDate({ storage, log }: DeliveryDependencies): Promise<string | null> {
-  const text = await storage.get(latestPath(poolId));
-  if (text === null) {
-    return null;
-  }
-  const json: unknown = JSON.parse(text);
-  const date = typeof json === "object" && json !== null && "date" in json ? json.date : null;
-  if (typeof date !== "string") {
-    log("The latest story pool has no date and is published afresh.");
-    return null;
-  }
-  return date;
-}
-
 /**
- * Publishes today's story pool once it is due, on the Starter Papers' shared schedule, dated and as the
- * latest (spec 009, item 4). A pool already published for today is left alone.
+ * Publishes the hour's story pool (spec 010, item 2), at its hourly path and as the latest, unless this
+ * hour's is already published. Its date is the Starter Papers' local day.
  */
-async function publishPool(dependencies: DeliveryDependencies): Promise<"published" | "unchanged" | "notDue"> {
-  const schedule = dependencies.papers[0];
-  const now = dependencies.clock();
-  if (schedule === undefined || !isDue(schedule, now, false)) {
-    return "notDue";
+async function publishPool(
+  dependencies: DeliveryDependencies,
+  hour: string,
+): Promise<{ result: "published" | "unchanged"; publishedAt: number }> {
+  const { db, storage, clock, papers } = dependencies;
+  if (await isPublished(db, poolId, hour)) {
+    return { result: "unchanged", publishedAt: clock() };
   }
-  const date = todayFor(schedule, now);
-  if ((await latestPoolDate(dependencies)) === date) {
-    return "unchanged";
-  }
-  const pool = await buildStoryPool(dependencies.db, now, schedule.timezone);
-  const path = datedPath(poolId, date);
-  let json = `${JSON.stringify(pool)}\n`;
-  if (
-    (await dependencies.storage.put(path, json, { cacheControl: datedCacheControl, overwrite: false })) === "exists"
-  ) {
-    json = (await dependencies.storage.get(path)) as string;
-  }
-  await dependencies.storage.put(latestPath(poolId), json, { cacheControl: latestCacheControl, overwrite: true });
+  const cutoff = clock();
+  const pool = await buildStoryPool(db, cutoff, papers[0]?.timezone ?? "UTC");
+  const builtAt = clock();
+  const path = hourPath(poolId, hour);
+  const json = await putHour(storage, path, `${JSON.stringify(pool)}\n`);
+  await storage.put(latestPath(poolId), json, { cacheControl: latestCacheControl, overwrite: true });
+  const publishedAt = clock();
+  await db.insert(edition).values({
+    paperId: poolId,
+    date: pool.date,
+    hour,
+    cutoff: new Date(cutoff),
+    builtAt: new Date(builtAt),
+    publishedAt: new Date(publishedAt),
+    path,
+  });
   dependencies.note(
-    `Published the story pool for ${date}: ${pool.stories.length} stories, ${Math.round(json.length / 1024)} KB.`,
+    `Published the story pool for ${hour}Z: ${pool.stories.length} stories, ${Math.round(json.length / 1024)} KB.`,
   );
-  return "published";
+  return { result: "published", publishedAt };
 }
 
 /**
- * One delivery run (spec 005, item 1): publishes every Paper whose Edition is due today and not yet
- * published, then says which Papers are late: still missing after their delivery time, or published by
- * this run after it. Then it writes the shelf of Starter Papers (spec 007). Safe to run again: it builds
- * only what is missing.
+ * Deletes hourly Editions older than 7 days and hourly pools older than 2 (spec 010, item 10), and notes
+ * on each row that its file is gone. Dated Editions are kept.
+ */
+async function removeExpired(dependencies: DeliveryDependencies, now: number): Promise<number> {
+  const { db, storage } = dependencies;
+  const expired = await db
+    .select({ id: edition.id, path: edition.path })
+    .from(edition)
+    .where(
+      and(
+        isNotNull(edition.hour),
+        isNull(edition.removedAt),
+        or(
+          and(eq(edition.paperId, poolId), lt(edition.cutoff, new Date(now - poolRetentionMs))),
+          and(ne(edition.paperId, poolId), lt(edition.cutoff, new Date(now - editionRetentionMs))),
+        ),
+      ),
+    );
+  if (expired.length === 0) {
+    return 0;
+  }
+  await storage.remove(expired.map((row) => row.path));
+  await db
+    .update(edition)
+    .set({ removedAt: new Date(now) })
+    .where(
+      inArray(
+        edition.id,
+        expired.map((row) => row.id),
+      ),
+    );
+  dependencies.note(`Deleted ${expired.length} expired hourly files.`);
+  return expired.length;
+}
+
+/**
+ * One hourly run (spec 010, item 3): publishes every Paper's Edition for the hour that is not yet published,
+ * then the hour's story pool and the shelf of Starter Papers (spec 007), then deletes what has expired. Says
+ * which Editions it published late. Safe to run again within the hour: it builds only what is missing.
  */
 export async function deliver(dependencies: DeliveryDependencies): Promise<DeliveryReport> {
+  const hour = editionHour(dependencies.clock());
   const report: DeliveryReport = {
+    hour,
     published: [],
     failed: [],
-    late: [],
     publishedLate: [],
     shelf: "unchanged",
-    pool: "notDue",
+    pool: "unchanged",
+    removed: 0,
   };
   for (const paper of dependencies.papers) {
-    const now = dependencies.clock();
-    const date = todayFor(paper, now);
-    let published = await isPublished(dependencies.db, paper.id, date);
-    if (isDue(paper, now, published)) {
-      try {
-        const { storyCount, publishedAt } = await publish(dependencies, paper, date);
-        published = true;
-        report.published.push({ paperId: paper.id, date, storyCount });
-        dependencies.note(`Published ${paper.name} for ${date}: ${storyCount} stories.`);
-        const late = minutesLate(paper, publishedAt);
-        if (late > 0) {
-          report.publishedLate.push({ paperId: paper.id, date, minutesLate: late });
-        }
-      } catch (cause) {
-        dependencies.log(`Building ${paper.name} for ${date} failed`, cause);
-        report.failed.push({ paperId: paper.id, date });
-      }
+    if (await isPublished(dependencies.db, paper.id, hour)) {
+      continue;
     }
-    if (isLate(paper, dependencies.clock(), published)) {
-      report.late.push({ paperId: paper.id, date });
+    try {
+      const { storyCount, publishedAt } = await publish(dependencies, paper, hour);
+      report.published.push({ paperId: paper.id, storyCount });
+      dependencies.note(`Published ${paper.name} for ${hour}Z: ${storyCount} stories.`);
+      const late = minutesLate(hour, publishedAt);
+      if (late > 0) {
+        report.publishedLate.push({ paperId: paper.id, minutesLate: late });
+      }
+    } catch (cause) {
+      dependencies.log(`Building ${paper.name} for ${hour}Z failed`, cause);
+      report.failed.push({ paperId: paper.id });
     }
   }
   try {
-    report.pool = await publishPool(dependencies);
+    const { result, publishedAt } = await publishPool(dependencies, hour);
+    report.pool = result;
+    const late = minutesLate(hour, publishedAt);
+    if (result === "published" && late > 0) {
+      report.publishedLate.push({ paperId: poolId, minutesLate: late });
+    }
   } catch (cause) {
     dependencies.log("Publishing the story pool failed", cause);
     report.pool = "failed";
@@ -274,6 +321,12 @@ export async function deliver(dependencies: DeliveryDependencies): Promise<Deliv
   } catch (cause) {
     dependencies.log("Writing the shelf failed", cause);
     report.shelf = "failed";
+  }
+  try {
+    report.removed = await removeExpired(dependencies, dependencies.clock());
+  } catch (cause) {
+    dependencies.log("Deleting expired hourly files failed", cause);
+    report.removed = "failed";
   }
   return report;
 }

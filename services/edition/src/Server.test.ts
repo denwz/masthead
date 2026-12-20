@@ -76,6 +76,7 @@ describe("the development Edition server", () => {
       get: async () => {
         throw new Error("disk error");
       },
+      remove: async () => undefined,
     };
     const running = await listen(broken);
     const logged = mock.method(console, "error", () => undefined);

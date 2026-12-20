@@ -39,6 +39,14 @@ describe("folder storage", () => {
     assert.equal(await storage.get("a.json"), "third");
   });
 
+  it("removes objects with their Cache-Control, passing over one that is not there", async () => {
+    const storage = folderStorage(root);
+    await storage.put("papers/p/hours/2027-01-10T05Z.json", "{}", { cacheControl: "immutable", overwrite: false });
+    await storage.remove(["papers/p/hours/2027-01-10T05Z.json", "papers/p/hours/2027-01-10T06Z.json"]);
+    assert.equal(await storage.get("papers/p/hours/2027-01-10T05Z.json"), null);
+    assert.equal(await storage.cacheControl("papers/p/hours/2027-01-10T05Z.json"), null);
+  });
+
   it("passes on errors other than a missing or existing file", async () => {
     const storage = folderStorage(root);
     await writeFile(join(root, "papers"), "a file where a folder should be");

@@ -79,4 +79,28 @@ describe("Supabase storage", () => {
     assert.equal(await storage.get("a.json"), null);
     await assert.rejects(storage.get("a.json"), /failed with 403/);
   });
+
+  it("deletes objects with the key, 500 to a request, and fails on an error", async () => {
+    const { fetchImpl, calls } = stub(
+      new Response("[]", { status: 200 }),
+      new Response("[]", { status: 200 }),
+      new Response('{"statusCode":"403"}', { status: 400 }),
+    );
+    const storage = supabaseStorage(config, fetchImpl);
+    const paths = Array.from({ length: 501 }, (_, index) => `papers/p/hours/${index}.json`);
+    await storage.remove(paths);
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0]?.url, "https://abcd.supabase.co/storage/v1/object/editions");
+    assert.equal(calls[0]?.init.method, "DELETE");
+    assert.deepEqual(JSON.parse(calls[0]?.init.body as string), { prefixes: paths.slice(0, 500) });
+    assert.deepEqual(JSON.parse(calls[1]?.init.body as string), { prefixes: paths.slice(500) });
+    assert.equal((calls[0]?.init.headers as Record<string, string>).authorization, "Bearer service-key");
+    await assert.rejects(storage.remove(["a.json"]), /Deleting 1 objects from editions failed with 403/);
+  });
+
+  it("sends nothing to delete no objects", async () => {
+    const { fetchImpl, calls } = stub();
+    await supabaseStorage(config, fetchImpl).remove([]);
+    assert.equal(calls.length, 0);
+  });
 });
