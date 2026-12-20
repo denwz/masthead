@@ -28,7 +28,7 @@ Paper, Edition, Section, Source, Story, Article, Rule, Starter Paper, Clipping, 
 - services/ingest — feed fetching, normalisation and the feed-quality report (spec 002)
 - services/edition — builds Edition bundles from ingested articles (spec 004) and delivers each Paper's before its delivery time to storage (spec 005); never imports analytics, enforced by lint
 - Not created yet; each arrives with the first spec that needs it: services/api (backend)
-- docs/ — vision, principles, spec, architecture, design, adr/, specs/
+- docs/ — vision, principles, spec, architecture, design, launch plan, adr/, specs/
 - spikes/ — throwaway prototypes; never imported by apps/ or services/
 
 ## Commands

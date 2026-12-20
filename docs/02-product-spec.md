@@ -116,6 +116,8 @@ Comments, social features, video, podcasts, paywalled-content bypassing, AI summ
 | **M4 Beyond today** | Back Issues, Weekend edition, Follow a story, iPad broadsheet. App Store launch. |
 | **M5** | Paid tier, Android. |
 
+Changed 20 Dec 2026: the App Store launch comes after M2, with the launch essentials, and the M3 and M4 features follow as updates. See docs/06-launch-plan.md.
+
 ## 10. Open questions
 
 1. ~~Product name~~ Decided: Slowpaper (docs/naming-ledger.md). Masthead identity (the nameplate's style) is still open.
