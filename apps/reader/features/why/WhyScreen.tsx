@@ -29,35 +29,38 @@ export function WhyScreen({
   const bundle = shown();
   const item = bundle === null ? null : findEditionItem(bundle, storyKey);
   return (
-    <View style={[styles.sheet, { backgroundColor: palette.paper }]} onAccessibilityEscape={close} testID="why-sheet">
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom }} testID="why">
-        {bundle !== null && item !== null ? (
-          <WhyLedger
-            heading={whyHeading}
-            headline={item.article.title}
-            lines={explanation(bundle, item)}
-            closing={closingLine}
-            rulesLink={
-              rulesWords(bundle) === null
-                ? undefined
-                : { label: rulesLinkLabel(bundle.paper.name), onPress: () => router.push("/rules") }
-            }
+    // The ScrollView is the sheet's root: a flex: 1 wrapper collapses to nothing inside a form sheet.
+    <ScrollView
+      style={{ backgroundColor: palette.paper }}
+      contentContainerStyle={{ paddingBottom: insets.bottom }}
+      onAccessibilityEscape={close}
+      testID="why"
+    >
+      {bundle !== null && item !== null ? (
+        <WhyLedger
+          heading={whyHeading}
+          headline={item.article.title}
+          lines={explanation(bundle, item)}
+          closing={closingLine}
+          rulesLink={
+            rulesWords(bundle) === null
+              ? undefined
+              : { label: rulesLinkLabel(bundle.paper.name), onPress: () => router.push("/rules") }
+          }
+        />
+      ) : (
+        <View style={styles.missing}>
+          <StateMessage
+            title={notInPaper.title}
+            body={notInPaper.body}
+            action={{ label: closeLabel, onPress: close }}
           />
-        ) : (
-          <View style={styles.missing}>
-            <StateMessage
-              title={notInPaper.title}
-              body={notInPaper.body}
-              action={{ label: closeLabel, onPress: close }}
-            />
-          </View>
-        )}
-      </ScrollView>
-    </View>
+        </View>
+      )}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  sheet: { flex: 1 },
   missing: { paddingHorizontal: space.l },
 });

@@ -89,7 +89,7 @@ describe("WhyScreen", () => {
 
   it("closes on the escape gesture", async () => {
     await openWhy("lead");
-    await fireEvent(screen.getByTestId("why-sheet"), "accessibilityEscape");
+    await fireEvent(screen.getByTestId("why"), "accessibilityEscape");
     expect(router.back).toHaveBeenCalled();
   });
 });

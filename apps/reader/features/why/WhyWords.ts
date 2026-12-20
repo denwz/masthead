@@ -55,9 +55,9 @@ function sameTrust(bundle: EditionBundle, tier: TrustTier): boolean {
 }
 
 const trustEffect: Record<TrustTier, string> = {
-  trusted: "so its stories count for more",
-  normal: "so its stories count as they are",
-  occasional: "so its stories count for less",
+  trusted: ", so its stories count for more",
+  normal: ": its stories count neither more nor less",
+  occasional: ", so its stories count for less",
 };
 
 function sectionLine(bundle: EditionBundle, reason: Extract<Reason, { kind: "section" }>): string | null {
@@ -137,7 +137,7 @@ export function explanation(bundle: EditionBundle, item: EditionItem): LedgerLin
         ? `Every source in ${bundle.paper.name} counts the same.`
         : trusted === null
           ? null
-          : `You count ${trusted} as ${trust.tier}, ${trustEffect[trust.tier]}.`,
+          : `You count ${trusted} as ${trust.tier}${trustEffect[trust.tier]}.`,
     );
   }
 

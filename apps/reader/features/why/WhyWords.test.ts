@@ -99,7 +99,7 @@ describe("explanation", () => {
       text(explanation(mixed, withReasons("news-2", [{ kind: "trust", sourceId: "valley-post", tier }])), "Trust");
     expect(trust("trusted")).toBe("You count Valley Post as trusted, so its stories count for more.");
     expect(trust("occasional")).toBe("You count Valley Post as occasional, so its stories count for less.");
-    expect(trust("normal")).toBe("You count Valley Post as normal, so its stories count as they are.");
+    expect(trust("normal")).toBe("You count Valley Post as normal: its stories count neither more nor less.");
   });
 
   it("judges trust from the story alone in a bundle printed before the rules travelled with it", () => {

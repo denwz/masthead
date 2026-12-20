@@ -1,6 +1,6 @@
 # 007 — Starter Papers and Pick your paper
 
-Status: Building (branch feat/007-starter-papers)
+Status: Shipped (denwz/masthead#22, merged 19 Dec 2026)
 Milestone: M1
 Design: signed off on 19 Dec 2026 (decision 7): direction B, the Newsstand, in docs/design/007-shelf/. Screenshots of every state, in light and dark, at default and largest text, drawn on the iPhone 18 Pro simulator from the real Edition of 19 Dec, with each Paper's stories taken from a Section of The Masthead Daily. The three directions of the round are there too (`round-*.png`). The prototype is on the unmerged branch `spike/007-shelf-prototype`, a reference and never imported.
 
