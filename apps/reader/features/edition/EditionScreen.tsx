@@ -1,8 +1,9 @@
-import { type EditionBundle, layoutEdition, type LayoutRow, type PrintedStory } from "@masthead/core";
+import { type EditionBundle, layoutEdition, type LayoutRow, ownPaperId, type PrintedStory } from "@masthead/core";
 import {
   articleMeasure,
   Brief,
   Colophon,
+  type ColophonAction,
   LeadStory,
   Masthead,
   PaperScreen,
@@ -29,6 +30,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useReduceMotion } from "../app-shell/useReduceMotion";
 import { diagnosticsEnabled } from "../diagnostics/Diagnostics";
 import { startTapTiming } from "../diagnostics/TapTimer";
+import { beginEditing } from "../edit/EditSession";
+import { editThisPaper } from "../edit/EditWords";
+import { useOwnPaper } from "../own/OwnPaperStore";
 import type { ReadPaper } from "../shelf/ChosenPaper";
 import { readAnotherPaper } from "../shelf/ShelfWords";
 import { rememberEdition } from "./CurrentEdition";
@@ -117,6 +121,8 @@ function DiagnosticsDoor({ children }: { children: ReactNode }): React.JSX.Eleme
 
 type RowContext = {
   notice: EditionNotice;
+  /** The quiet links after the colophon. */
+  endLinks: ColophonAction[];
   reduceMotion: boolean;
   columns: 1 | 2;
   onOpenSection: (sectionId: string) => void;
@@ -210,7 +216,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
             line={words.line}
             nextLine={words.nextLine}
             detail={row.storyCount === 0 ? undefined : words.detail}
-            action={{ label: readAnotherPaper, onPress: openShelf }}
+            actions={context.endLinks}
           />
         </Column>
       );
@@ -233,7 +239,14 @@ function PrintedEdition({ bundle, notice }: { bundle: EditionBundle; notice: Edi
       list.current?.scrollToIndex({ index, animated: true, viewOffset: -(insets.top + space.m) });
     }
   };
-  const context: RowContext = { notice, reduceMotion, columns, onOpenSection };
+  const ownPaper = useOwnPaper();
+  const context: RowContext = {
+    notice,
+    endLinks: endLinks(bundle.paper.id, ownPaper !== null),
+    reduceMotion,
+    columns,
+    onOpenSection,
+  };
 
   useEffect(() => {
     rememberEdition(bundle);
@@ -277,6 +290,25 @@ function Notice({
       </ScrollView>
     </PaperScreen>
   );
+}
+
+/**
+ * The links at the end of the Edition: another paper (spec 007, item 6), and the editor (spec 009, item 1). A
+ * Starter Paper is copied on the first edit, so it offers the editor only until the reader has a Paper of their
+ * own (decision 11).
+ */
+export function endLinks(paperId: string, hasOwnPaper: boolean): ColophonAction[] {
+  const another = { label: readAnotherPaper, onPress: openShelf };
+  if (paperId !== ownPaperId && hasOwnPaper) {
+    return [another];
+  }
+  const from = paperId === ownPaperId ? undefined : paperId;
+  return [another, { label: editThisPaper, onPress: () => openEditor(from) }];
+}
+
+function openEditor(from: string | undefined): void {
+  beginEditing(from);
+  router.push("/edit");
 }
 
 /** The shelf, opened from the end of the Edition to read another paper (spec 007, item 6). */

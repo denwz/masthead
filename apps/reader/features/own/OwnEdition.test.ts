@@ -97,7 +97,7 @@ describe("printing the reader's own Paper", () => {
 
 describe("poolSource", () => {
   it("fetches the pool beside the Editions, uses the fixture in development, and fails a release build without one", async () => {
-    const fetchImpl = jest.fn(async () => new Response(JSON.stringify({ version: 1 }), { status: 200 }));
+    const fetchImpl = jest.fn<(url: string) => Promise<Response>>(async () => new Response("{}", { status: 200 }));
     const original = globalThis.fetch;
     globalThis.fetch = fetchImpl as unknown as typeof fetch;
     try {

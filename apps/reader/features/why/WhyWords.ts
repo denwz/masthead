@@ -1,4 +1,11 @@
-import { constants, type EditionBundle, type EditionItem, type Reason, type TrustTier } from "@masthead/core";
+import {
+  constants,
+  type EditionBundle,
+  type EditionItem,
+  ownPaperId,
+  type Reason,
+  type TrustTier,
+} from "@masthead/core";
 import type { LedgerLine, PaperRulesViewProps } from "@masthead/ui";
 
 import { published } from "../article/ArticleWords";
@@ -153,6 +160,33 @@ export function explanation(bundle: EditionBundle, item: EditionItem): LedgerLin
     );
   }
   return lines;
+}
+
+/** The lines that lead to a rule the reader can change: everything that comes from the story's Section. */
+const changeableLabels = new Set(["Section", "Place", "Trust", "Source"]);
+
+/**
+ * In the reader's own Paper, each line that comes from a rule leads to the Section that holds it (spec 009,
+ * item 5). The front page's place, coverage and time are not rules, so they lead nowhere; nor does any line in
+ * a Starter Paper, which keeps spec 008's read-only explanation.
+ */
+export function withChanges(
+  bundle: EditionBundle,
+  item: EditionItem,
+  lines: LedgerLine[],
+  openSection: (sectionId: string) => void,
+): LedgerLine[] {
+  const section = reasonOf(item, "section");
+  const name = section === undefined ? null : sectionName(bundle, section.sectionId);
+  if (bundle.paper.id !== ownPaperId || section === undefined || name === null) {
+    return lines;
+  }
+  const onFrontPage = reasonOf(item, "front_page") !== undefined;
+  return lines.map((line) =>
+    changeableLabels.has(line.label) && !(line.label === "Place" && onFrontPage)
+      ? { ...line, change: { label: `Change ${name}`, onPress: () => openSection(section.sectionId) } }
+      : line,
+  );
 }
 
 function storiesLine(count: number): string {

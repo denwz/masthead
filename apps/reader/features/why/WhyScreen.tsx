@@ -6,10 +6,17 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { notInPaper } from "../article/ArticleWords";
 import { shownEdition } from "../edition/CurrentEdition";
-import { closeLabel, closingLine, explanation, rulesLinkLabel, rulesWords, whyHeading } from "./WhyWords";
+import { beginEditing } from "../edit/EditSession";
+import { closeLabel, closingLine, explanation, rulesLinkLabel, rulesWords, whyHeading, withChanges } from "./WhyWords";
 
 function close(): void {
   router.back();
+}
+
+/** The editor at a Section of the reader's own Paper (spec 009, item 5). */
+function openSection(sectionId: string): void {
+  beginEditing(undefined);
+  router.push({ pathname: "/edit/section/[id]", params: { id: sectionId } });
 }
 
 /**
@@ -40,7 +47,7 @@ export function WhyScreen({
         <WhyLedger
           heading={whyHeading}
           headline={item.article.title}
-          lines={explanation(bundle, item)}
+          lines={withChanges(bundle, item, explanation(bundle, item), openSection)}
           closing={closingLine}
           rulesLink={
             rulesWords(bundle) === null

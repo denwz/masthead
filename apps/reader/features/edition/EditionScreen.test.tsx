@@ -6,10 +6,15 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { findStarterPaper } from "@masthead/core";
 
-import { EditionScreen } from "./EditionScreen";
+import { editingFrom } from "../edit/EditSession";
+import { EditionScreen, endLinks } from "./EditionScreen";
 import type { FetchedJson } from "./EditionSource";
 import type { EditionDependencies } from "./OpenEdition";
 import { notArrivedRetryMs } from "./useEdition";
+
+jest.mock("../own/OwnPaperFile", () => ({
+  ownPaperFile: { readSync: () => null, write: async () => undefined, keepAside: () => undefined },
+}));
 
 jest.mock("expo-router", () => {
   const { cloneElement } = jest.requireActual<typeof import("react")>("react");
@@ -173,8 +178,11 @@ describe("EditionScreen", () => {
     await print(source({ kind: "fetched", json: quiet }));
     expect(await screen.findByText("A quiet day.")).toBeOnTheScreen();
     expect(screen.getByText("That’s the paper for Monday, 14 December.")).toBeOnTheScreen();
-    // The only link on a quiet day is the one to read another paper: there are no stories to open.
-    expect(screen.getAllByRole("link")).toEqual([screen.getByRole("link", { name: "Read another paper" })]);
+    // The only links on a quiet day are the ones after the colophon: there are no stories to open.
+    expect(screen.getAllByRole("link")).toEqual([
+      screen.getByRole("link", { name: "Read another paper" }),
+      screen.getByRole("link", { name: "Edit this paper" }),
+    ]);
   });
 
   it("ends with a quiet link to read another paper, which opens the shelf from the Edition", async () => {
@@ -186,5 +194,33 @@ describe("EditionScreen", () => {
     await print(source({ kind: "fetched", json: quiet }));
     await fireEvent.press(await screen.findByRole("link", { name: "Read another paper" }));
     expect(router.push).toHaveBeenCalledWith({ pathname: "/shelf", params: { from: "edition" } });
+  });
+
+  it("ends with the editor, opened on a copy of the Starter Paper being read", async () => {
+    const quiet = {
+      ...fixture,
+      sources: {},
+      edition: { ...fixture.edition, frontPage: [], sections: [], storyCount: 0 },
+    };
+    await print(source({ kind: "fetched", json: quiet }));
+    await fireEvent.press(await screen.findByRole("link", { name: "Edit this paper" }));
+    expect(router.push).toHaveBeenCalledWith("/edit");
+    expect(editingFrom()).toBe(fixture.paper.id);
+  });
+});
+
+describe("the links at the end of the Edition", () => {
+  const labels = (paperId: string, hasOwnPaper: boolean): string[] =>
+    endLinks(paperId, hasOwnPaper).map((link) => link.label);
+
+  it("offer the editor on a Starter Paper until the reader has their own, and always on their own", () => {
+    expect(labels("morning-brief", false)).toEqual(["Read another paper", "Edit this paper"]);
+    expect(labels("morning-brief", true)).toEqual(["Read another paper"]);
+    expect(labels("yours", true)).toEqual(["Read another paper", "Edit this paper"]);
+  });
+
+  it("open the reader's own Paper in the editor, not a copy", () => {
+    endLinks("yours", true)[1]?.onPress();
+    expect(editingFrom()).toBeUndefined();
   });
 });

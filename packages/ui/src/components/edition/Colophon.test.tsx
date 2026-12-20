@@ -33,12 +33,25 @@ describe("Colophon", () => {
 
   it("ends with a quiet link in the accent when given one, after the colophon", async () => {
     const onPress = jest.fn();
-    await render(<Colophon {...props} action={{ label: "Read another paper", onPress }} />);
+    await render(<Colophon {...props} actions={[{ label: "Read another paper", onPress }]} />);
 
     const link = screen.getByRole("link", { name: "Read another paper" });
     expect(StyleSheet.flatten(screen.getByText("Read another paper").props.style).color).toBe(dayEdition.accent);
     await fireEvent.press(link);
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it("ends with every link it is given, in order", async () => {
+    const links = [
+      { label: "Read another paper", onPress: () => undefined },
+      { label: "Edit this paper", onPress: () => undefined },
+    ];
+    await render(<Colophon {...props} actions={links} />);
+    expect(screen.getAllByRole("link").map((link) => link.props.accessibilityLabel ?? "")).toHaveLength(2);
+    expect(screen.getAllByText(/paper$/).map((text) => text.props.children)).toEqual([
+      "Read another paper",
+      "Edit this paper",
+    ]);
   });
 
   it("has no link unless given one", async () => {
