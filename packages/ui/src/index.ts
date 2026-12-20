@@ -1,6 +1,11 @@
 export { Article, type ArticleAction, type ArticleProps } from "./components/article/Article";
 export { BackToPaper, type BackToPaperProps } from "./components/article/BackToPaper";
 export { Brief, type BriefProps } from "./components/edition/Brief";
+export {
+  DeliveryTimeView,
+  type DeliveryTimeShortcut,
+  type DeliveryTimeViewProps,
+} from "./components/delivery/DeliveryTimeView";
 export { Colophon, type ColophonAction, type ColophonProps } from "./components/edition/Colophon";
 export { ImageWell, type ImageWellProps } from "./components/edition/ImageWell";
 export { LeadStory, type LeadStoryProps } from "./components/edition/LeadStory";
