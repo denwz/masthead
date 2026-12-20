@@ -2,7 +2,7 @@ import { describe, expect, it, jest } from "@jest/globals";
 import { ownPaperFrom, findStarterPaper, type StarterPaper } from "@masthead/core";
 
 import type { OwnPaperFile } from "./OwnPaperFile";
-import { ownPaperStoreFrom } from "./OwnPaperStore";
+import { ownPaperStoreFrom, PaperNotSaved } from "./OwnPaperStore";
 
 jest.mock("./OwnPaperFile", () => ({
   ownPaperFile: { readSync: () => null, write: async () => undefined, keepAside: () => undefined },
@@ -86,7 +86,7 @@ describe("the reader's own Paper", () => {
     }
   });
 
-  it("logs a file it cannot read, keep aside or save, and keeps the edit for this run", async () => {
+  it("logs a file it cannot read, keep aside or save, and undoes an edit it cannot save", async () => {
     const log = jest.fn();
     const failing: OwnPaperFile = {
       readSync: () => {
@@ -99,8 +99,10 @@ describe("the reader's own Paper", () => {
     };
     const store = ownPaperStoreFrom(failing, log);
     expect(store.current()).toBeNull();
-    await store.edit({ kind: "renamePaper", name: "Mine" }, "morning-brief");
-    expect(store.current()?.paper.name).toBe("Mine");
+    await expect(store.edit({ kind: "renamePaper", name: "Mine" }, "morning-brief")).rejects.toBeInstanceOf(
+      PaperNotSaved,
+    );
+    expect(store.current()).toBeNull();
 
     const stuck: OwnPaperFile = {
       readSync: () => "{",

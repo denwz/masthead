@@ -4,8 +4,8 @@ import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
 
 import { type CatalogueState, useCatalogue } from "./Catalogue";
-import { EditorPage } from "./EditorPage";
-import { useEditedPaper } from "./EditSession";
+import { EditorPage, NoPaper } from "./EditorPage";
+import { makeEdit, useEditedPaper } from "./EditSession";
 import {
   addLabel,
   addSourceLine,
@@ -16,7 +16,6 @@ import {
   inYourSection,
   printedIn,
 } from "./EditWords";
-import { makeEdit } from "./PaperEditorScreen";
 
 function close(): void {
   router.back();
@@ -108,10 +107,14 @@ export function AddSource({
   );
 }
 
-export function AddSourceScreen({ sectionId }: { sectionId: string }): React.JSX.Element | null {
+export function AddSourceScreen({ sectionId }: { sectionId: string }): React.JSX.Element {
   const paper = useEditedPaper();
   const { state, retry } = useCatalogue();
-  return paper === null ? null : <AddSource paper={paper} sectionId={sectionId} catalogue={state} retry={retry} />;
+  return paper === null ? (
+    <NoPaper />
+  ) : (
+    <AddSource paper={paper} sectionId={sectionId} catalogue={state} retry={retry} />
+  );
 }
 
 const styles = StyleSheet.create({

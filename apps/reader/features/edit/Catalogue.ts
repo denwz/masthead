@@ -90,9 +90,3 @@ export function useCatalogue(fetchPool: () => Promise<FetchedJson> = livePool): 
     }, []),
   };
 }
-
-/** Every source name known, and the catalogue's once it arrives. */
-export function useNames(): Record<string, string> {
-  const { state } = useCatalogue();
-  return state.kind === "ready" ? { ...knownNames(), ...state.names } : knownNames();
-}

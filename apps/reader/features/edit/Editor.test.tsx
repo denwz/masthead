@@ -8,17 +8,17 @@ import {
   type StarterPaper,
 } from "@masthead/core";
 import fixture from "@masthead/core/fixtures/EditionBundle.json";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { Alert } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { ownPaperStoreFrom } from "../own/OwnPaperStore";
+import { ownPaperStoreFrom, PaperNotSaved } from "../own/OwnPaperStore";
 import { chosenPaperFrom } from "../shelf/ChosenPaper";
 import { AddSource } from "./AddSourceScreen";
 import { rememberEdition } from "../edition/CurrentEdition";
 import { forgetCatalogue, knownNames, loadCatalogue } from "./Catalogue";
-import { applyEdit, beginEditing, editingFrom, finishEditing } from "./EditSession";
+import { applyEdit, beginEditing, editingFrom, finishEditing, makeEdit } from "./EditSession";
 import { budgetLabel, printedIn, removeSectionQuestion } from "./EditWords";
 import { Field, fieldEdit, isFieldKind } from "./FieldScreen";
 import { PaperEditor } from "./PaperEditorScreen";
@@ -231,6 +231,19 @@ describe("the one-field sheet", () => {
     expect(screen.queryByText("That’s already in your paper.")).toBeNull();
   });
 
+  it("says when the phone could not save the change", async () => {
+    const edit = jest.fn<(change: PaperEdit) => Promise<void>>(async () => {
+      throw new PaperNotSaved(new Error("Disk full"));
+    });
+    await show(<Field kind="addSection" paper={paper} sectionId="" names={names} edit={edit} />);
+    await fireEvent.changeText(screen.getByLabelText("Name"), "Space");
+    await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+    expect(
+      await screen.findByText("That change couldn’t be saved on this phone, so it was undone. Try again."),
+    ).toBeOnTheScreen();
+    expect(router.back).not.toHaveBeenCalled();
+  });
+
   it("leaves out a source from the Paper's sources, except one already left out", async () => {
     const edit = jest.fn<(change: PaperEdit) => Promise<void>>(async () => undefined);
     await show(<Field kind="leaveOut" paper={paper} sectionId="" names={names} edit={edit} />);
@@ -280,6 +293,37 @@ describe("making your own Paper", () => {
     beginEditing("morning-brief");
     await act(() => finishEditing({ own, chosen }));
     expect(chosen.current()?.id).toBe("morning-brief");
+  });
+
+  it("says on the page when a change could not be saved, and clears it with the next that works", async () => {
+    let failing = true;
+    const own = ownPaperStoreFrom(
+      {
+        readSync: () => null,
+        write: async () => {
+          if (failing) {
+            throw new Error("Disk full");
+          }
+        },
+        keepAside: () => undefined,
+      },
+      jest.fn(),
+    );
+    const error = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    beginEditing("morning-brief");
+    await show(<PaperEditor paper={paper} names={names} edit={jest.fn()} />);
+    await act(async () => makeEdit({ kind: "renamePaper", name: "Mine" }, own));
+    expect(
+      await screen.findByText("That change couldn’t be saved on this phone, so it was undone. Try again."),
+    ).toBeOnTheScreen();
+    expect(own.current()).toBeNull();
+    failing = false;
+    await act(async () => makeEdit({ kind: "renamePaper", name: "Mine" }, own));
+    await waitFor(() => expect(screen.queryByText(/couldn’t be saved/)).toBeNull());
+    await act(async () => makeEdit({ kind: "setBudget", sectionId: "news", budget: 11 }, own));
+    expect(await screen.findByText("That change doesn’t fit your paper, so nothing changed.")).toBeOnTheScreen();
+    error.mockRestore();
+    beginEditing(undefined);
   });
 
   it("says when the copy prints", async () => {

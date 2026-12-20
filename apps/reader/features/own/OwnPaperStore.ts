@@ -17,7 +17,8 @@ export type OwnPaperStore = {
   current: () => OwnPaper | null;
   /**
    * Applies one edit at once for this run, then saves it on the phone (decision 8). The first edit copies
-   * the Starter Paper `from` names. An edit that does not fit the Paper throws, and nothing changes.
+   * the Starter Paper `from` names. An edit that does not fit the Paper throws, and nothing changes; one the
+   * phone cannot save is undone and throws PaperNotSaved.
    */
   edit: (edit: PaperEdit, from?: string) => Promise<OwnPaper>;
   /**
@@ -29,6 +30,17 @@ export type OwnPaperStore = {
 };
 
 type Log = (message: string, cause?: unknown) => void;
+
+/** An edit the phone could not save: it is undone, and the editor says so (decision 8). */
+export class PaperNotSaved extends Error {
+  readonly reason: unknown;
+
+  constructor(reason: unknown) {
+    super("Your paper could not be saved on the phone");
+    this.name = "PaperNotSaved";
+    this.reason = reason;
+  }
+}
 
 /** The Starter Paper an unusable stored Paper names as the one it was copied from, if it still does. */
 function starterNamedIn(json: unknown): string | null {
@@ -100,6 +112,12 @@ export function ownPaperStoreFrom(file: OwnPaperFile, log: Log): OwnPaperStore {
         await file.write(JSON.stringify({ version: ownPaperVersion, ...next }));
       } catch (cause) {
         log("Your paper could not be saved on the phone", cause);
+        // Undone, unless a later edit has already been made on top of it.
+        if (own === next) {
+          own = base;
+          listeners.forEach((listener) => listener());
+        }
+        throw new PaperNotSaved(cause);
       }
       return next;
     },

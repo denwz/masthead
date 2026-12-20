@@ -30,6 +30,13 @@ export const noSections = {
   body: "Add a section, then choose the sources it takes stories from.",
 };
 export const noSources = "No sources yet. Add one, or a word to look for.";
+export const noPaper = {
+  title: "There’s no paper to edit",
+  body: "Open a paper, then choose “Edit this paper” at the end of it.",
+};
+/** Said under the page's title when a change did not happen (decision 8). */
+export const notSaved = "That change couldn’t be saved on this phone, so it was undone. Try again.";
+export const didNotFit = "That change doesn’t fit your paper, so nothing changed.";
 export const sectionGone = {
   title: "This section is gone",
   body: "It was removed from your paper.",

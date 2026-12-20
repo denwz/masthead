@@ -1,11 +1,11 @@
 import type { Paper, PaperEdit, Rule } from "@masthead/core";
-import { EditorHeading, EditorRow, space, StateMessage, TextLink, Type } from "@masthead/ui";
+import { EditorHeading, EditorRow, space, TextLink, Type } from "@masthead/ui";
 import { router } from "expo-router";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 
-import { nameOf, useNames } from "./Catalogue";
-import { EditorPage } from "./EditorPage";
-import { applyEdit, editingFrom, useEditedPaper } from "./EditSession";
+import { knownNames, nameOf } from "./Catalogue";
+import { EditorPage, NoPaper } from "./EditorPage";
+import { editingFrom, makeEdit, useEditedPaper } from "./EditSession";
 import {
   addSectionLabel,
   bringBackLabel,
@@ -25,10 +25,6 @@ import {
 
 function close(): void {
   router.back();
-}
-
-export function makeEdit(change: PaperEdit): void {
-  applyEdit(change).catch((cause: unknown) => console.error("The edit could not be made", cause));
 }
 
 function sourcesOf(paper: Paper, sectionId: string, names: Record<string, string>): string | undefined {
@@ -123,19 +119,14 @@ export function PaperEditor({
 
 export function PaperEditorScreen(): React.JSX.Element {
   const paper = useEditedPaper();
-  const names = useNames();
-  if (paper === null) {
-    return (
-      <View style={styles.missing}>
-        <StateMessage title={noSections.title} body={noSections.body} action={{ label: doneLabel, onPress: close }} />
-      </View>
-    );
-  }
-  return <PaperEditor paper={paper} names={names} isCopy={editingFrom() !== undefined} />;
+  return paper === null ? (
+    <NoPaper />
+  ) : (
+    <PaperEditor paper={paper} names={knownNames()} isCopy={editingFrom() !== undefined} />
+  );
 }
 
 const styles = StyleSheet.create({
-  missing: { flex: 1, justifyContent: "center", paddingHorizontal: space.l },
   empty: { marginVertical: space.s },
   closing: { marginTop: space.xl },
 });

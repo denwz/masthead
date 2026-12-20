@@ -4,8 +4,9 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { AccessibilityInfo, StyleSheet, View } from "react-native";
 
-import { nameOf, useNames } from "./Catalogue";
-import { EditorPage } from "./EditorPage";
+import { knownNames, nameOf } from "./Catalogue";
+import { EditorPage, NoPaper } from "./EditorPage";
+import { PaperNotSaved } from "../own/OwnPaperStore";
 import { applyEdit, useEditedPaper } from "./EditSession";
 import {
   alreadyThere,
@@ -13,6 +14,7 @@ import {
   fieldWords,
   leaveOutSourceLabel,
   leaveOutSourcesHeading,
+  notSaved,
   saveLabel,
 } from "./EditWords";
 
@@ -71,15 +73,16 @@ export function Field({
   edit?: (change: PaperEdit) => Promise<void>;
 }): React.JSX.Element {
   const [text, setText] = useState(() => startingText(kind, paper, sectionId));
-  const [refused, setRefused] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
   const words = fieldWords[kind];
 
   const submit = async (change: PaperEdit): Promise<void> => {
     try {
       await edit(change);
-    } catch {
-      setRefused(true);
-      AccessibilityInfo.announceForAccessibility(alreadyThere);
+    } catch (cause) {
+      const said = cause instanceof PaperNotSaved ? notSaved : alreadyThere;
+      setRefused(said);
+      AccessibilityInfo.announceForAccessibility(said);
       return;
     }
     close();
@@ -102,15 +105,15 @@ export function Field({
           value={text}
           onChangeText={(value) => {
             setText(value);
-            setRefused(false);
+            setRefused(null);
           }}
           onSubmit={save}
         />
-        {refused ? (
-          <Type role="summary" tone="muted">
-            {alreadyThere}
+        {refused === null ? null : (
+          <Type role="summary" tone="ink">
+            {refused}
           </Type>
-        ) : null}
+        )}
         <TextLink label={saveLabel} role="button" onPress={save} />
       </View>
       {kind === "leaveOut" ? (
@@ -140,10 +143,9 @@ export function Field({
   );
 }
 
-export function FieldScreen({ kind, sectionId }: { kind: FieldKind; sectionId: string }): React.JSX.Element | null {
+export function FieldScreen({ kind, sectionId }: { kind: FieldKind; sectionId: string }): React.JSX.Element {
   const paper = useEditedPaper();
-  const names = useNames();
-  return paper === null ? null : <Field kind={kind} paper={paper} sectionId={sectionId} names={names} />;
+  return paper === null ? <NoPaper /> : <Field kind={kind} paper={paper} sectionId={sectionId} names={knownNames()} />;
 }
 
 const styles = StyleSheet.create({

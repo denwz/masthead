@@ -3,9 +3,9 @@ import { EditorHeading, EditorRow, Rule, space, StateMessage, Stepper, TextLink,
 import { router } from "expo-router";
 import { Alert, StyleSheet, View } from "react-native";
 
-import { nameOf, useNames } from "./Catalogue";
-import { EditorPage } from "./EditorPage";
-import { useEditedPaper } from "./EditSession";
+import { knownNames, nameOf } from "./Catalogue";
+import { EditorPage, NoPaper } from "./EditorPage";
+import { makeEdit, useEditedPaper } from "./EditSession";
 import {
   addSourceLabel,
   addWordLabel,
@@ -28,7 +28,6 @@ import {
   wordsHeading,
   wordsLine,
 } from "./EditWords";
-import { makeEdit } from "./PaperEditorScreen";
 
 function back(): void {
   router.back();
@@ -177,10 +176,9 @@ export function SectionEditor({
   );
 }
 
-export function SectionEditorScreen({ sectionId }: { sectionId: string }): React.JSX.Element | null {
+export function SectionEditorScreen({ sectionId }: { sectionId: string }): React.JSX.Element {
   const paper = useEditedPaper();
-  const names = useNames();
-  return paper === null ? null : <SectionEditor paper={paper} sectionId={sectionId} names={names} />;
+  return paper === null ? <NoPaper /> : <SectionEditor paper={paper} sectionId={sectionId} names={knownNames()} />;
 }
 
 const styles = StyleSheet.create({
