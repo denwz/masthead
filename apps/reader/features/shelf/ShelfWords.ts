@@ -24,6 +24,9 @@ export const readingThisOne = "You’re reading this one";
 /** The quiet link under the colophon. */
 export const readAnotherPaper = "Read another paper";
 
+/** The shelf page of the reader's own Paper (spec 009, decision 11). */
+export const ownPaperDescription = "Your own paper, printed on this phone from your rules.";
+
 /**
  * What VoiceOver reads for one page: the name, whether it is being read, the description and the lead with
  * its source, as a story in the Edition reads; the lead is today's or, for a quiet Paper, dated (decision 11).

@@ -1,10 +1,4 @@
-import {
-  type EditionBundle,
-  layoutEdition,
-  type LayoutRow,
-  type PrintedStory,
-  type StarterPaper,
-} from "@masthead/core";
+import { type EditionBundle, layoutEdition, type LayoutRow, type PrintedStory } from "@masthead/core";
 import {
   articleMeasure,
   Brief,
@@ -35,6 +29,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useReduceMotion } from "../app-shell/useReduceMotion";
 import { diagnosticsEnabled } from "../diagnostics/Diagnostics";
 import { startTapTiming } from "../diagnostics/TapTimer";
+import type { ReadPaper } from "../shelf/ChosenPaper";
 import { readAnotherPaper } from "../shelf/ShelfWords";
 import { rememberEdition } from "./CurrentEdition";
 import { liveDependencies } from "./LiveDependencies";
@@ -294,7 +289,7 @@ export function EditionScreen({
   paper,
   dependencies,
 }: {
-  paper: StarterPaper;
+  paper: ReadPaper;
   /** Where the Edition comes from; tests pass their own. */
   dependencies?: () => EditionDependencies;
 }): React.JSX.Element {

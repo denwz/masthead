@@ -1,5 +1,8 @@
+import { ownPaperId } from "@masthead/core";
 import { Image } from "expo-image";
 
+import { ownEditionSource, poolSource } from "../own/OwnEdition";
+import { ownPaperStore } from "../own/OwnPaperStore";
 import { editionSource } from "./EditionSource";
 import type { EditionDependencies } from "./OpenEdition";
 import { savedEditionStore } from "./SavedEdition";
@@ -14,9 +17,13 @@ function note(message: string, cause?: unknown): void {
 
 /** The device's own store, network, clock and image cache, for one Paper's Edition. */
 export function liveDependencies(paperId: string): EditionDependencies {
+  const store = savedEditionStore(paperId);
   return {
-    store: savedEditionStore(paperId),
-    fetchEdition: editionSource(paperId),
+    store,
+    fetchEdition:
+      paperId === ownPaperId
+        ? ownEditionSource({ fetchPool: poolSource(), own: ownPaperStore, store, clock: () => performance.now(), note })
+        : editionSource(paperId),
     now: Date.now(),
     log,
     note,
