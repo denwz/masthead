@@ -1,4 +1,4 @@
-import { space, usePalette } from "@masthead/ui";
+import { space, usePalette } from "@slowpaper/ui";
 import { Text, View } from "react-native";
 
 type FontLoadErrorProps = {

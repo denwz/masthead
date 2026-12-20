@@ -66,7 +66,7 @@ const cores = Math.ceil(target.editions / (perSecond * target.windowSeconds));
 const multiSource = stories.filter((story) => new Set(story.articles.map((article) => article.sourceId)).size > 1);
 
 const lines = [
-  `Masthead edition benchmark: seed ${seed}, Node ${process.version}, ${cpus()[0]?.model ?? "unknown CPU"}`,
+  `Slowpaper edition benchmark: seed ${seed}, Node ${process.version}, ${cpus()[0]?.model ?? "unknown CPU"}`,
   `Catalogue: ${whole(sourceCount)} sources, ${whole(recent.length)} articles in 48 h + ${whole(newHour.length)} new, ${whole(stories.length)} Stories (${whole(multiSource.length)} from more than one source)`,
   "",
   "| Measurement | Result | Target | CI limit |",

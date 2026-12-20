@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
-import fixture from "@masthead/core/fixtures/EditionBundle.json";
+import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { findStarterPaper } from "@masthead/core";
+import { findStarterPaper } from "@slowpaper/core";
 
 import { editingFrom } from "../edit/EditSession";
 import { type OwnPaperStore, ownPaperStoreFrom } from "../own/OwnPaperStore";

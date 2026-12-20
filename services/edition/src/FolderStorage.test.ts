@@ -10,7 +10,7 @@ describe("folder storage", () => {
   let root: string;
 
   beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), "masthead-storage-"));
+    root = await mkdtemp(join(tmpdir(), "slowpaper-storage-"));
   });
 
   afterEach(async () => {

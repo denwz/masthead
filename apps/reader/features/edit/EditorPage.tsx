@@ -1,4 +1,4 @@
-import { space, StateMessage, TextLink, Type, usePalette } from "@masthead/ui";
+import { space, StateMessage, TextLink, Type, usePalette } from "@slowpaper/ui";
 import { router } from "expo-router";
 import type { ReactNode } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";

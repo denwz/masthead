@@ -1,5 +1,5 @@
 {
-  "name": "@masthead/core",
+  "name": "@slowpaper/core",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -14,7 +14,7 @@
     "bench": "node bench/Bench.ts"
   },
   "devDependencies": {
-    "@masthead/config": "workspace:*",
+    "@slowpaper/config": "workspace:*",
     "@types/node": "^24.19.5",
     "eslint": "^9.39.5",
     "globals": "^17.15.0",

@@ -1,4 +1,4 @@
-import type { LicenceMode } from "@masthead/db";
+import type { LicenceMode } from "@slowpaper/db";
 
 /** The Starter Papers available at launch (docs/02-product-spec.md, J1). The Local Gazette waits. */
 export const starterPapers = [

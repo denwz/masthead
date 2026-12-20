@@ -1,5 +1,5 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import { findStarterPaper, type StarterPaper } from "@masthead/core";
+import { findStarterPaper, type StarterPaper } from "@slowpaper/core";
 import { render, screen } from "@testing-library/react-native";
 
 import HomeRoute from "../../app/index";

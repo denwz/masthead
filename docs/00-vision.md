@@ -1,6 +1,6 @@
 # Vision
 
-> Product name: **Slowpaper** (chosen 20 Dec 2026, docs/naming-ledger.md). The codename **Masthead** stays in package names, the bundle ID and the deep-link scheme.
+> Product name: **Slowpaper** (chosen 20 Dec 2026, docs/naming-ledger.md). The working codename was Masthead.
 
 ## The one-liner
 

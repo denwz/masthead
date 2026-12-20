@@ -1,4 +1,4 @@
-appId: app.masthead.reader
+appId: app.slowpaper.reader
 name: A story explains why it is in the paper, and the Paper's rules open from there
 # Needs a development build with no EXPO_PUBLIC_EDITIONS_URL, so it prints the fixture Edition (spec 008).
 ---

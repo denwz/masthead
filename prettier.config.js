@@ -1,1 +1,1 @@
-module.exports = require("@masthead/config/prettier.config.js");
+module.exports = require("@slowpaper/config/prettier.config.js");

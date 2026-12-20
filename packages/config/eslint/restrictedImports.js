@@ -4,12 +4,12 @@ const spikes = {
 };
 
 const appsAndServices = {
-  group: ["**/apps/**", "**/services/**", "@masthead/reader"],
+  group: ["**/apps/**", "**/services/**", "@slowpaper/reader"],
   message: "Packages are shared building blocks and must not depend on apps or services.",
 };
 
 const apps = {
-  group: ["**/apps/**", "@masthead/reader"],
+  group: ["**/apps/**", "@slowpaper/reader"],
   message: "Services run on the server and must not depend on apps.",
 };
 

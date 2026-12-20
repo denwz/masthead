@@ -1,5 +1,5 @@
 {
-  "extends": ["expo/tsconfig.base", "@masthead/config/tsconfig.base.json"],
+  "extends": ["expo/tsconfig.base", "@slowpaper/config/tsconfig.base.json"],
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
   "compilerOptions": {
     "allowImportingTsExtensions": true

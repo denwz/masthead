@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { configuredStorage, parseDeliverOptions, parseEditionOptions } from "./Options.ts";
-import { findStarterPaper } from "@masthead/core";
+import { findStarterPaper } from "@slowpaper/core";
 
 const now = Date.UTC(2026, 11, 14, 9, 0);
 

@@ -4,7 +4,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
-import { article, fetchLog, openDatabase, source, type OpenDatabase } from "@masthead/db";
+import { article, fetchLog, openDatabase, source, type OpenDatabase } from "@slowpaper/db";
 import { asc, eq } from "drizzle-orm";
 
 import type { CatalogueSource } from "./Catalogue.ts";
@@ -118,7 +118,7 @@ describe("ingest pass", () => {
     const conditional = requests.filter((request) => request.path === "/feed.xml")[1];
     assert.equal(conditional?.headers["if-none-match"], '"v1"');
     assert.equal(conditional?.headers["if-modified-since"], "Sun, 13 Dec 2026 07:00:00 GMT");
-    assert.equal(conditional?.headers["user-agent"], "Masthead-FeedFetcher/0.1");
+    assert.equal(conditional?.headers["user-agent"], "Slowpaper-FeedFetcher/0.1");
   });
 
   it("stores an article once when a feed without validators sends it again, keeping when it was first seen", async () => {

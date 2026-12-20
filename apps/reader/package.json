@@ -1,5 +1,5 @@
 {
-  "name": "@masthead/reader",
+  "name": "@slowpaper/reader",
   "version": "0.0.0",
   "private": true,
   "main": "expo-router/entry",
@@ -14,8 +14,8 @@
     "e2e:served": "JAVA_HOME=\"${JAVA_HOME:-$(brew --prefix openjdk)/libexec/openjdk.jdk/Contents/Home}\" maestro test e2e/served"
   },
   "dependencies": {
-    "@masthead/core": "workspace:*",
-    "@masthead/ui": "workspace:*",
+    "@slowpaper/core": "workspace:*",
+    "@slowpaper/ui": "workspace:*",
     "@react-native-community/netinfo": "12.0.1",
     "@shopify/flash-list": "~2.3.3",
     "expo": "~58.1.1",
@@ -40,7 +40,7 @@
   },
   "devDependencies": {
     "@jest/globals": "^30.5.2",
-    "@masthead/config": "workspace:*",
+    "@slowpaper/config": "workspace:*",
     "@react-native/jest-preset": "^0.88.1",
     "@testing-library/react-native": "^14.1.1",
     "@types/react": "~19.3.3",

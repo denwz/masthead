@@ -5,7 +5,7 @@ import {
   type ShelfFrontPage,
   shelfFrontPage,
   type StarterPaper,
-} from "@masthead/core";
+} from "@slowpaper/core";
 
 import type { FetchedJson } from "../edition/EditionSource";
 import type { SavedEditionStore } from "../edition/SavedEdition";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { starterPapers } from "@masthead/core";
+import { starterPapers } from "@slowpaper/core";
 
 import { shortDate } from "../edition/Words";
 import { firstLaunch, shelfPageLabel } from "./ShelfWords";

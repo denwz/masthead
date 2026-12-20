@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { starterPapers as starterPaperDefinitions } from "@masthead/core";
-import { licenceModes } from "@masthead/db";
+import { starterPapers as starterPaperDefinitions } from "@slowpaper/core";
+import { licenceModes } from "@slowpaper/db";
 
 import { starterPapers } from "../src/Catalogue.ts";
 import { seedSources } from "./Sources.ts";

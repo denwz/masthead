@@ -68,4 +68,4 @@ The type specimen is a developer screen, but it follows the rules:
 1. **GitHub repository:** private `denwx/masthead`, added as `origin`. `main` was pushed once to seed it; after that it changes only through pull requests.
 2. **Home route:** the type specimen, until M1's edition spec replaces it.
 3. **Test runner:** Jest (jest-expo) with React Native Testing Library everywhere, `packages/ui` included. Amended 13 Dec 2026 by spec 002, decision 5: backend packages use Node's built-in test runner.
-4. **Bundle ID:** `app.masthead.reader` for now. Revisit before M1's first TestFlight upload if the product name changes.
+4. **Bundle ID:** `app.masthead.reader` for now. Revisit before M1's first TestFlight upload if the product name changes. (Changed to `app.slowpaper.reader` with the name, 20 Dec 2026.)

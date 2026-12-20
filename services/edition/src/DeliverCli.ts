@@ -1,8 +1,8 @@
-import { openConfiguredDatabase } from "@masthead/db";
+import { openConfiguredDatabase } from "@slowpaper/db";
 
 import { deliver } from "./Deliver.ts";
 import { configuredStorage, parseDeliverOptions } from "./Options.ts";
-import { starterPapers } from "@masthead/core";
+import { starterPapers } from "@slowpaper/core";
 
 const options = parseDeliverOptions(process.argv.slice(2), Date.now());
 if (!options.ok) {

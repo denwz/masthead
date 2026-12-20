@@ -1,4 +1,4 @@
-import { findStarterPaper, ownPaperFrom, ownPaperId, type Paper, type PaperEdit } from "@masthead/core";
+import { findStarterPaper, ownPaperFrom, ownPaperId, type Paper, type PaperEdit } from "@slowpaper/core";
 import { useMemo, useSyncExternalStore } from "react";
 import { AccessibilityInfo } from "react-native";
 

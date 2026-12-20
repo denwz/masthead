@@ -1,4 +1,4 @@
-appId: app.masthead.reader
+appId: app.slowpaper.reader
 name: The reader makes The Morning Brief their own, and the phone prints it with their changes
 # Needs the reader on Metro started with EXPO_PUBLIC_EDITIONS_URL=http://localhost:8090, and
 # pnpm edition:serve with a story pool from pnpm edition:deliver (spec 009). The fixture Edition's sources

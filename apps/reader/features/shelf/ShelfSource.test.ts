@@ -1,5 +1,5 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import { parseShelf, starterPapers } from "@masthead/core";
+import { parseShelf, starterPapers } from "@slowpaper/core";
 
 import { editionFetchTimeoutMs, type FetchedJson } from "../edition/EditionSource";
 import { shelfFetchTimeoutMs, shelfSource } from "./ShelfSource";

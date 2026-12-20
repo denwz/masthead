@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it, jest } from "@jest/globals";
-import type { PaperEdit } from "@masthead/core";
+import type { PaperEdit } from "@slowpaper/core";
 import { act, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 

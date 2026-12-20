@@ -6,8 +6,8 @@ import {
   type PaperEdit,
   parseEditionBundle,
   type StarterPaper,
-} from "@masthead/core";
-import fixture from "@masthead/core/fixtures/EditionBundle.json";
+} from "@slowpaper/core";
+import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { Alert } from "react-native";

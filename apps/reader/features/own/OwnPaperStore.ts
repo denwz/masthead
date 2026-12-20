@@ -6,7 +6,7 @@ import {
   ownPaperVersion,
   type PaperEdit,
   parseOwnPaper,
-} from "@masthead/core";
+} from "@slowpaper/core";
 import { useSyncExternalStore } from "react";
 
 import { type OwnPaperFile, ownPaperFile } from "./OwnPaperFile";

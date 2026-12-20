@@ -1,4 +1,4 @@
-appId: app.masthead.reader
+appId: app.slowpaper.reader
 name: A fresh install picks The Morning Brief from the fixture shelf
 # Flows run in no set order and share the app's data, so each one that reads the Edition starts afresh.
 # Clearing the app's data also clears the development client's last server, so it is opened again at
@@ -6,7 +6,7 @@ name: A fresh install picks The Morning Brief from the fixture shelf
 ---
 - launchApp:
     clearState: true
-- openLink: "masthead://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081"
+- openLink: "slowpaper://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081"
 # A fresh simulator asks before the development client opens the app's link.
 - tapOn:
     text: "Open"

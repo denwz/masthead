@@ -5,7 +5,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { DiagnosticsScreen } from "./DiagnosticsScreen";
 import payload from "./fixtures/MetricPayload.json";
 
-jest.mock("../../modules/masthead-metrics", () => ({ readPayloads: jest.fn(async () => []) }));
+jest.mock("../../modules/slowpaper-metrics", () => ({ readPayloads: jest.fn(async () => []) }));
 
 const phone = {
   frame: { x: 0, y: 0, width: 402, height: 874 },

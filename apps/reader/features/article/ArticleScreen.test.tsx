@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { type EditionBundle, parseEditionBundle } from "@masthead/core";
-import fixture from "@masthead/core/fixtures/EditionBundle.json";
-import { dayEdition } from "@masthead/ui";
+import { type EditionBundle, parseEditionBundle } from "@slowpaper/core";
+import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
+import { dayEdition } from "@slowpaper/ui";
 import NetInfo, { type NetInfoState } from "@react-native-community/netinfo";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";

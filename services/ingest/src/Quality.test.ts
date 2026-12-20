@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { FetchOutcome } from "@masthead/db";
+import type { FetchOutcome } from "@slowpaper/db";
 
 import type { StarterPaper } from "./Catalogue.ts";
 import {

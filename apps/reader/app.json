@@ -1,18 +1,18 @@
 {
   "expo": {
     "name": "Slowpaper",
-    "slug": "masthead",
+    "slug": "slowpaper",
     "version": "0.1.0",
     "orientation": "default",
-    "scheme": "masthead",
+    "scheme": "slowpaper",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "app.masthead.reader",
+      "bundleIdentifier": "app.slowpaper.reader",
       "appleTeamId": "4BB5PGXCP3",
       "supportsTablet": true
     },
     "android": {
-      "package": "app.masthead.reader"
+      "package": "app.slowpaper.reader"
     },
     "web": {
       "output": "single"

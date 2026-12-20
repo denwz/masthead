@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-import { type StarterPaper, starterPapers } from "@masthead/core";
+import { type StarterPaper, starterPapers } from "@slowpaper/core";
 
 import { folderStorage } from "./FolderStorage.ts";
 import type { EditionStorage } from "./Storage.ts";

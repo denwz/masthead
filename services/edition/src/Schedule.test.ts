@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { findStarterPaper, type StarterPaper } from "@masthead/core";
+import { findStarterPaper, type StarterPaper } from "@slowpaper/core";
 import { isDue, isLate, minutesLate, todayFor } from "./Schedule.ts";
 
 const morningBrief = findStarterPaper("morning-brief") as StarterPaper;

@@ -1,4 +1,4 @@
-const base = require("@masthead/config/eslint/base");
-const styles = require("@masthead/config/eslint/styles");
+const base = require("@slowpaper/config/eslint/base");
+const styles = require("@slowpaper/config/eslint/styles");
 
 module.exports = [...base, ...styles];

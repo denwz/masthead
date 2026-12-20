@@ -1,4 +1,4 @@
-import { type EditionBundle, parseEditionBundle } from "@masthead/core";
+import { type EditionBundle, parseEditionBundle } from "@slowpaper/core";
 
 import { chosenPaper } from "../shelf/ChosenPaper";
 import { savedEditionStore } from "./SavedEdition";

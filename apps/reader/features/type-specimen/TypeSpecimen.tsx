@@ -1,4 +1,4 @@
-import { articleMeasure, Rule, space, Type, usePalette } from "@masthead/ui";
+import { articleMeasure, Rule, space, Type, usePalette } from "@slowpaper/ui";
 import { ScrollView, View } from "react-native";
 
 import { specimenSamples } from "./Samples";

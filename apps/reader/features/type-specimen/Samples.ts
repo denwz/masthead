@@ -1,4 +1,4 @@
-import type { PaletteTone, TypeRoleName } from "@masthead/ui";
+import type { PaletteTone, TypeRoleName } from "@slowpaper/ui";
 
 export type SpecimenSample = {
   role: TypeRoleName;

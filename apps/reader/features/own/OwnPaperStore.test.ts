@@ -1,5 +1,5 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import { ownPaperFrom, findStarterPaper, type StarterPaper } from "@masthead/core";
+import { ownPaperFrom, findStarterPaper, type StarterPaper } from "@slowpaper/core";
 
 import type { OwnPaperFile } from "./OwnPaperFile";
 import { ownPaperStoreFrom, PaperNotSaved } from "./OwnPaperStore";

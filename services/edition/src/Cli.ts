@@ -1,4 +1,4 @@
-import { openConfiguredDatabase } from "@masthead/db";
+import { openConfiguredDatabase } from "@slowpaper/db";
 
 import { buildEditionBundle } from "./BuildBundle.ts";
 import { folderStorage } from "./FolderStorage.ts";

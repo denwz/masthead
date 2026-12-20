@@ -118,7 +118,7 @@ Comments, social features, video, podcasts, paywalled-content bypassing, AI summ
 
 ## 10. Open questions
 
-1. Product name and masthead identity.
+1. ~~Product name~~ Decided: Slowpaper (docs/naming-ledger.md). Masthead identity (the nameplate's style) is still open.
 2. Licensing stance and source directory (curated vs. open).
 3. Do AI-assisted features belong in v1 at all?
 4. Pricing and the free/paid line.

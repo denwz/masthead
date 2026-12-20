@@ -1,4 +1,4 @@
-import type { ShelfFrontPage } from "@masthead/core";
+import type { ShelfFrontPage } from "@slowpaper/core";
 
 import { shortDate } from "../edition/Words";
 

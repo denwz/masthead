@@ -1,4 +1,4 @@
-import type { EditionBundle } from "@masthead/core";
+import type { EditionBundle } from "@slowpaper/core";
 
 /** Images fetched at once, so prefetching never crowds out the Edition the reader is scrolling. */
 export const prefetchConcurrency = 3;

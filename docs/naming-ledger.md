@@ -1,6 +1,6 @@
 # Naming ledger
 
-Status: **Decided, 20 Dec 2026: Slowpaper.** Only what readers see is renamed: the app's display name and the docs. The codename Masthead stays in package names (`@masthead/*`), the bundle ID `app.masthead.reader` (TestFlight builds already use it, and an App Store Connect app can't change its bundle ID), the `masthead://` scheme and the EAS slug.
+Status: **Decided, 20 Dec 2026: Slowpaper.** The rename covers the app's name, the bundle ID (`app.slowpaper.reader`), the `slowpaper://` scheme, the EAS slug, the `@slowpaper/*` packages and the docs. No App Store Connect app had been created yet, so the bundle ID could still change. The GitHub repository and the Supabase project keep the name `masthead` for now.
 
 ## Why we need a new name
 
@@ -55,7 +55,7 @@ All of these are clear on both stores. ".app" means the bare name on .app is fre
 ## Next steps
 
 - [ ] Register slowpaper.app. (Decided: .app only for now. getslowpaper.com and theslowpaper.com were also free on 20 Dec 2026.)
-- [ ] App Store Connect: rename the existing app record to Slowpaper. That reserves the name.
+- [ ] App Store Connect: create the app as Slowpaper with the bundle ID `app.slowpaper.reader`. That reserves the name.
 - [ ] Play Console: create the app as Slowpaper.
 - [ ] Trademark search in USPTO, EUIPO and UK IPO, classes 9 and 41. A web search on 20 Dec 2026 found no Slowpaper mark, only a web-magazine template and a Minecraft server fork with that name on GitHub.
 

@@ -8,7 +8,7 @@ const purity =
 /** Core is the base of the workspace: it imports no other workspace package, so none can carry engagement data in. */
 const serverOnly = {
   group: [
-    "@masthead/*",
+    "@slowpaper/*",
     "**/packages/db/**",
     "drizzle-orm",
     "drizzle-orm/*",

@@ -1,6 +1,6 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import fixture from "@masthead/core/fixtures/EditionBundle.json";
-import { parseEditionBundle, printShelf, shelfFrontPage, starterPapers } from "@masthead/core";
+import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
+import { parseEditionBundle, printShelf, shelfFrontPage, starterPapers } from "@slowpaper/core";
 
 import type { FetchedJson } from "../edition/EditionSource";
 import type { SavedEditionStore } from "../edition/SavedEdition";

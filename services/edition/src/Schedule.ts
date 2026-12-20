@@ -1,6 +1,6 @@
-import { deliveryOn, editionDate } from "@masthead/core";
+import { deliveryOn, editionDate } from "@slowpaper/core";
 
-import type { StarterPaper } from "@masthead/core";
+import type { StarterPaper } from "@slowpaper/core";
 
 /** Editions are built this long before delivery (spec 005, decision 3). */
 export const buildLeadMs = 60 * 60 * 1000;

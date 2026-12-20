@@ -1,4 +1,4 @@
-import { truncationMark } from "@masthead/core";
+import { truncationMark } from "@slowpaper/core";
 import { decodeHTML } from "entities";
 
 import type { FeedImage, FeedItem } from "./ParseFeed.ts";

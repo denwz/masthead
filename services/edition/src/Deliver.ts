@@ -6,8 +6,8 @@ import {
   printShelf,
   type Shelf,
   type StarterPaper,
-} from "@masthead/core";
-import { type Database, edition } from "@masthead/db";
+} from "@slowpaper/core";
+import { type Database, edition } from "@slowpaper/db";
 import { and, desc, eq, lt } from "drizzle-orm";
 
 import { buildEditionBundle, buildStoryPool } from "./BuildBundle.ts";

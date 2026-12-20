@@ -1,8 +1,8 @@
-appId: app.masthead.reader
+appId: app.slowpaper.reader
 name: The type specimen shows every role
 ---
 - launchApp
-- openLink: "masthead://specimen"
+- openLink: "slowpaper://specimen"
 # A fresh simulator asks before opening the app's link.
 - tapOn:
     text: "Open"

@@ -1,7 +1,7 @@
 import globals from "globals";
 
-import base from "@masthead/config/eslint/base.js";
-import packageBoundaries from "@masthead/config/eslint/packageBoundaries.js";
+import base from "@slowpaper/config/eslint/base.js";
+import packageBoundaries from "@slowpaper/config/eslint/packageBoundaries.js";
 
 export default [
   ...base,

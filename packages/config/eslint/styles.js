@@ -1,10 +1,10 @@
 const colourKeys =
   "color|backgroundColor|borderColor|borderTopColor|borderRightColor|borderBottomColor|borderLeftColor|tintColor|shadowColor|textDecorationColor|overlayColor";
 
-const colourMessage = "Colours come from @masthead/ui: use usePalette() or a tone on <Type> and <Rule>.";
-const typeMessage = "Type comes from @masthead/ui: use <Type role> instead of setting fonts or sizes by hand.";
+const colourMessage = "Colours come from @slowpaper/ui: use usePalette() or a tone on <Type> and <Rule>.";
+const typeMessage = "Type comes from @slowpaper/ui: use <Type role> instead of setting fonts or sizes by hand.";
 
-/** For code in apps/: colours, fonts and type sizes may only come from @masthead/ui. */
+/** For code in apps/: colours, fonts and type sizes may only come from @slowpaper/ui. */
 module.exports = [
   {
     rules: {

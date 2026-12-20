@@ -1,4 +1,4 @@
-import { type ShelfFrontPage, starterPapers } from "@masthead/core";
+import { type ShelfFrontPage, starterPapers } from "@slowpaper/core";
 import {
   BackToPaper,
   PaperScreen,
@@ -7,7 +7,7 @@ import {
   type ShelfPageEntry,
   space,
   Type,
-} from "@masthead/ui";
+} from "@slowpaper/ui";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
-import { article, fetchLog, openDatabase, source, type OpenDatabase } from "@masthead/db";
+import { article, fetchLog, openDatabase, source, type OpenDatabase } from "@slowpaper/db";
 
 import { buildFeedReport, renderFeedReport, reportWindow } from "./FeedReport.ts";
 import { createHostQueue, type Clock } from "./HostQueue.ts";

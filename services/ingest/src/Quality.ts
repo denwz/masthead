@@ -1,5 +1,5 @@
-import { isUsableStandfirst } from "@masthead/core";
-import type { FetchOutcome } from "@masthead/db";
+import { isUsableStandfirst } from "@slowpaper/core";
+import type { FetchOutcome } from "@slowpaper/db";
 
 import type { StarterPaper } from "./Catalogue.ts";
 

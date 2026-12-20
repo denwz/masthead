@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
 
-import type { EditionBundle } from "@masthead/core";
+import type { EditionBundle } from "@slowpaper/core";
 
 import { type EditionDependencies, type EditionState, openEdition, refreshSaved } from "./OpenEdition";
 import { prefetchImages } from "./PrefetchImages";
