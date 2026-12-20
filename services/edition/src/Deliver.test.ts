@@ -4,12 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
-import { parseEditionBundle, parseShelf, type StarterPaper, starterPapers } from "@masthead/core";
+import { parseEditionBundle, parseShelf, parseStoryPool, type StarterPaper, starterPapers } from "@masthead/core";
 import { article, edition, openDatabase, type OpenDatabase, source } from "@masthead/db";
 
 import { deliver, type DeliveryDependencies } from "./Deliver.ts";
 import { folderStorage, type FolderStorage } from "./FolderStorage.ts";
-import { datedPath, type EditionStorage, latestPath, shelfPath } from "./Storage.ts";
+import { datedPath, type EditionStorage, latestPath, poolId, shelfPath } from "./Storage.ts";
 
 const minute = 60 * 1000;
 const hour = 60 * minute;
@@ -91,7 +91,14 @@ describe("deliver", () => {
 
   it("builds nothing before the build time", async () => {
     const report = await deliver(dependencies(buildTime - minute));
-    assert.deepEqual(report, { published: [], failed: [], late: [], publishedLate: [], shelf: "written" });
+    assert.deepEqual(report, {
+      published: [],
+      failed: [],
+      late: [],
+      publishedLate: [],
+      shelf: "written",
+      pool: "notDue",
+    });
     assert.equal(await storage.get(latest), null);
   });
 
@@ -134,7 +141,14 @@ describe("deliver", () => {
     assert.deepEqual(report.publishedLate, [{ paperId: "harbour-gazette", date: "2027-01-10", minutesLate: 22 }]);
 
     const next = await deliver(dependencies(buildTime + 97 * minute));
-    assert.deepEqual(next, { published: [], failed: [], late: [], publishedLate: [], shelf: "unchanged" });
+    assert.deepEqual(next, {
+      published: [],
+      failed: [],
+      late: [],
+      publishedLate: [],
+      shelf: "unchanged",
+      pool: "unchanged",
+    });
   });
 
   it("never rebuilds or overwrites a published Edition", async () => {
@@ -153,7 +167,14 @@ describe("deliver", () => {
 
     const report = await deliver(dependencies(buildTime + 20 * minute));
 
-    assert.deepEqual(report, { published: [], failed: [], late: [], publishedLate: [], shelf: "unchanged" });
+    assert.deepEqual(report, {
+      published: [],
+      failed: [],
+      late: [],
+      publishedLate: [],
+      shelf: "unchanged",
+      pool: "unchanged",
+    });
     assert.equal(await storage.get(dated), bytes);
     assert.equal(await readLatest(), bytes);
     assert.deepEqual(await database.db.select().from(edition), rows);
@@ -357,5 +378,58 @@ describe("deliver", () => {
     assert.equal(report.published.length, 1);
     assert.equal(report.shelf, "failed");
     assert.match(logged.join("\n"), /Writing the shelf failed/);
+  });
+  it("publishes today's story pool with the Editions, dated and as the latest, once a day", async () => {
+    const report = await deliver(dependencies(buildTime));
+
+    assert.equal(report.pool, "published");
+    const latestPool = (await storage.get(latestPath(poolId))) as string;
+    assert.equal(await storage.get(datedPath(poolId, "2027-01-10")), latestPool);
+    assert.equal(await storage.cacheControl(latestPath(poolId)), "public, max-age=60");
+    const parsed = parseStoryPool(JSON.parse(latestPool));
+    assert.equal(parsed.ok, true);
+    assert.deepEqual(parsed.ok && parsed.pool.sources, { harbour: "The Harbour Courier" });
+    assert.equal(parsed.ok && parsed.pool.date, "2027-01-10");
+    assert.equal(parsed.ok && parsed.pool.cutoff, buildTime);
+    assert.deepEqual(parsed.ok && parsed.pool.stories.map((story) => story.articles[0]?.title), [
+      "Coastal towns agree a shared plan to hold back winter storms",
+    ]);
+
+    assert.equal((await deliver(dependencies(buildTime + 15 * minute))).pool, "unchanged");
+  });
+
+  it("publishes a pool a stopped run left dated as it is, and replaces a latest pool without a date", async () => {
+    const stored = '{"version":1,"date":"2027-01-10","cutoff":1,"sources":{},"stories":[]}\n';
+    await storage.put(datedPath(poolId, "2027-01-10"), stored, { cacheControl: "x", overwrite: false });
+    await storage.put(latestPath(poolId), "{}", { cacheControl: "x", overwrite: true });
+
+    const report = await deliver(dependencies(buildTime));
+
+    assert.equal(report.pool, "published");
+    assert.equal(await storage.get(latestPath(poolId)), stored);
+    assert.match(logged.join("\n"), /The latest story pool has no date/);
+  });
+
+  it("publishes no pool without a Paper to take the schedule from", async () => {
+    assert.equal((await deliver(dependencies(buildTime, { papers: [] }))).pool, "notDue");
+  });
+
+  it("fails the pool, after publishing every Paper and the shelf, when it cannot be written", async () => {
+    const noPool: EditionStorage = {
+      description: "a store that refuses the pool",
+      put: async (path, body, options) => {
+        if (path.startsWith(`papers/${poolId}/`)) {
+          throw new Error("storage refused the pool");
+        }
+        return storage.put(path, body, options);
+      },
+      get: (path) => storage.get(path),
+    };
+    const report = await deliver(dependencies(buildTime, { storage: noPool }));
+
+    assert.equal(report.published.length, 1);
+    assert.equal(report.shelf, "written");
+    assert.equal(report.pool, "failed");
+    assert.match(logged.join("\n"), /Publishing the story pool failed/);
   });
 });

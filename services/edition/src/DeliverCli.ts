@@ -40,7 +40,7 @@ try {
     console.log("Nothing was due.");
   }
   const troubles = report.failed.length + report.late.length + report.publishedLate.length;
-  process.exitCode = troubles > 0 || report.shelf === "failed" ? 1 : 0;
+  process.exitCode = troubles > 0 || report.shelf === "failed" || report.pool === "failed" ? 1 : 0;
 } finally {
   await database.close();
 }

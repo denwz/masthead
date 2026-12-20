@@ -60,7 +60,7 @@ Tenet 1 is "The reader is the editor". Today every reader reads a Starter Paper 
 - **Does anything here use engagement for selection?** No. The reader's own settings, the articles and time are the only inputs, as in spec 003. The editor records nothing (item 7).
 - **Does it add a notification, badge or infinite surface?** No. The editor ends with the Paper's Sections; nothing nudges the reader to edit.
 - **Does it delay the first story?** No. First launch still opens on Pick your paper. The reader's Paper prints from a pool fetched like an Edition.
-- **Performance risk?** The pool is larger than one Edition (estimate: a few hundred Stories, about 200–400 KB of JSON, smaller compressed). Assembly is about 4 ms an Edition on an M2 Mac (packages/core bench), so under 100 ms on a phone is expected and measured (Fast criterion).
+- **Performance risk?** The pool is larger than one Edition: production held 952 articles from active sources in the 60 hours a pool covers on 20 Dec 2026, about 430 KB of text, so about 0.7 MB of JSON before compression, fetched once a day. Assembly is about 4 ms an Edition on an M2 Mac (packages/core bench), so under 100 ms on a phone is expected and measured (Fast criterion).
 - **Private by design (tenet 9).** The reader's rules never leave the phone (item 3). This is the main reason to print on the phone.
 - **Respect the publisher (tenet 8).** Only catalogue sources, already licence-reviewed (spec 002), as today.
 

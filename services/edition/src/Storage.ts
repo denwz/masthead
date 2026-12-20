@@ -31,3 +31,6 @@ export const shelfPath = "papers/shelf.json";
 export function latestPath(paperId: string): string {
   return `papers/${paperId}/latest.json`;
 }
+
+/** The day's story pool the phone prints the reader's own Paper from (spec 009, item 4). */
+export const poolId = "pool";
