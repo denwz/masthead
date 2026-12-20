@@ -1,6 +1,6 @@
 # 009 — Edit your paper
 
-Status: Draft
+Status: Ready
 Milestone: M2
 Design: needed. A design round before the build, as for specs 004, 006, 007 and 008: the editor's screens, every state, in light and dark, at default and largest text.
 
@@ -25,7 +25,7 @@ Tenet 1 is "The reader is the editor". Today every reader reads a Starter Paper 
 
    Every change is saved at once, and shows in the next Edition (item 4). Nothing asks to confirm except removing a Section that has sources.
 3. **Rules stay on the phone.** The reader's Paper is kept in the app's Documents, in its own backups, like the chosen Paper (spec 007, item 5). It is never sent to us. There is no account in this spec.
-4. **The phone prints the reader's Paper** (open question 1). Each delivery run also publishes the day's **story pool**: every Story clustered from the catalogue's active sources in the Edition window, with its Articles, at `papers/pool/latest.json` and its dated path. The app fetches the pool as it fetches an Edition today (spec 005), and assembles the reader's Paper with `assembleEdition` from packages/core, which already does no I/O. The Edition it prints is a normal bundle, carrying its rules and reasons (spec 008), saved like any other.
+4. **The phone prints the reader's Paper** (decision 1). Each delivery run also publishes the day's **story pool**: every Story clustered from the catalogue's active sources in the Edition window, with its Articles, at `papers/pool/latest.json` and its dated path. The app fetches the pool as it fetches an Edition today (spec 005), and assembles the reader's Paper with `assembleEdition` from packages/core, which already does no I/O. The Edition it prints is a normal bundle, carrying its rules and reasons (spec 008), saved like any other.
 5. **"Why is this here?" adjusts.** For the reader's own Paper, each line of the explanation links to what made it: the Section line to the Section, the trust line to the source's trust, the source-cap line to the Section's sources. Starter Papers keep spec 008's read-only explanation.
 6. **Delivery time.** The reader's Paper prints when the pool for its date arrives, at or after 06:30 in Europe/London, as Starter Papers do. A time of the reader's choosing waits for a later spec.
 7. **Nothing is counted.** The editor records, logs and sends nothing about what the reader changes (tenet 9).
@@ -50,7 +50,7 @@ Tenet 1 is "The reader is the editor". Today every reader reads a Starter Paper 
 - **Largest Dynamic Type, Dark, VoiceOver order:** from the design round.
 
 ## Out of scope
-- Sources outside the reviewed catalogue: pasting a URL and OPML import and export. They need licence checks and ingest per reader, and get their own spec (open question 2).
+- Sources outside the reviewed catalogue: pasting a URL and OPML import and export. They need licence checks and ingest per reader, and get their own spec (decision 2).
 - Accounts and sync across devices (docs/02-product-spec.md §6).
 - More than one Paper of the reader's own, and any paid tier (M5).
 - A delivery time or edition length of the reader's choosing.
@@ -65,7 +65,10 @@ Tenet 1 is "The reader is the editor". Today every reader reads a Starter Paper 
 - **Respect the publisher (tenet 8).** Only catalogue sources, already licence-reviewed (spec 002), as today.
 
 ## Open questions
-1. **Where is the reader's Paper printed?** Recommended: on the phone, from a daily story pool (item 4). The rules stay private with no account, and packages/core already runs anywhere. The alternative is the server building each reader's Paper, which needs an account or device id, stores every reader's rules, and grows with readers.
-2. **Own sources now or next?** Recommended: next, in spec 010 ("Add your own sources": paste a URL, OPML import and export). The market research suggests fetching such feeds on the phone, which keeps the public bucket to licence-cleared sources only. This spec stays with the reviewed catalogue.
-3. **How does editing start?** Recommended: as a copy of the Starter Paper being read (item 1). The alternative is a blank Paper, which is slower to a good first Edition.
-4. **Free-tier limits now?** Recommended: none until the paid tier (M5). The planned free limit of about 15 sources (docs/02-product-spec.md §6) belongs with the pricing decision, not with the editor.
+None.
+
+## Decisions (20 Dec 2026)
+1. **The reader's Paper is printed on the phone**, from a daily story pool that delivery publishes (item 4). The rules stay on the phone with no account, and packages/core's assembly runs there unchanged. The server never builds a reader's Paper.
+2. **Own sources come next, in spec 010** ("Add your own sources": paste a URL, OPML import and export), fetched on the phone so the public bucket holds only licence-cleared sources. This spec uses the reviewed catalogue only.
+3. **Editing starts as a copy of the Starter Paper being read** (item 1), not a blank Paper.
+4. **No free-tier limits** until the paid tier (M5). The planned limit of about 15 sources (docs/02-product-spec.md §6) is decided with pricing.
