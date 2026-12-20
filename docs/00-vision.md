@@ -1,6 +1,6 @@
 # Vision
 
-> Working codename: **Masthead**. Rename freely; the codename only lives in docs and package names.
+> Product name: **Slowpaper** (chosen 20 Dec 2026, docs/naming-ledger.md). The codename **Masthead** stays in package names, the bundle ID and the deep-link scheme.
 
 ## The one-liner
 
