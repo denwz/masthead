@@ -1,0 +1,79 @@
+import { assembleEdition } from "./Assemble.ts";
+import { type EditionBundle, parseArticle, toEditionBundle } from "./Bundle.ts";
+import type { Edition, Paper, Story } from "./Domain.ts";
+import { checked, fail, listAt, number, objectAt, text, textAt } from "./Parse.ts";
+import { indexStoriesBySource, storiesForPaper } from "./StoryIndex.ts";
+
+export const storyPoolVersion = 1;
+
+/**
+ * Every Story clustered from the catalogue's active sources for one day's Editions, with each source's name
+ * (spec 009, item 4). The phone prints the reader's own Paper from it, so their rules never leave the phone.
+ */
+export type StoryPool = {
+  version: typeof storyPoolVersion;
+  /** The day's date where Starter Papers are read, "YYYY-MM-DD". */
+  date: string;
+  /** The same cutoff as that day's Starter Paper Editions. */
+  cutoff: number;
+  sources: Record<string, string>;
+  stories: Story[];
+};
+
+export type ParsedStoryPool = { ok: true; pool: StoryPool } | { ok: false; reason: string };
+
+/**
+ * The reader's Paper printed from the pool, exactly as the server prints a Paper from the same articles.
+ * A source the pool no longer names (it left the catalogue) is left out instead of failing. The window
+ * starts where the reader's last Edition ended, so nothing it printed is printed again.
+ */
+export function printOwnEdition(paper: Paper, pool: StoryPool, previous: Edition | null): EditionBundle {
+  const printable: Paper = { ...paper, sources: paper.sources.filter((source) => source.sourceId in pool.sources) };
+  const stories = storiesForPaper(indexStoriesBySource(pool.stories), printable);
+  const edition = assembleEdition(
+    printable,
+    stories,
+    previous !== null && previous.paperId === paper.id ? previous : null,
+    pool.cutoff,
+  );
+  return toEditionBundle(printable, edition, pool.sources);
+}
+
+function parseStory(value: unknown, path: string): Story {
+  const fields = objectAt(value, path);
+  const articles = listAt(fields.articles, `${path}.articles`);
+  if (articles.length === 0) {
+    fail(`${path}.articles`, "is empty");
+  }
+  return {
+    key: text(fields, "key", path),
+    articles: articles.map((entry, index) => parseArticle(entry, `${path}.articles[${index}]`)),
+  };
+}
+
+/** Reads a story pool; anything that does not fit is refused with the reason. */
+export function parseStoryPool(json: unknown): ParsedStoryPool {
+  const result = checked((): StoryPool => {
+    const path = "pool";
+    const fields = objectAt(json, path);
+    if (fields.version !== storyPoolVersion) {
+      fail(`${path}.version`, `is not ${storyPoolVersion}`);
+    }
+    const sources = Object.fromEntries(
+      Object.entries(objectAt(fields.sources, `${path}.sources`)).map(([id, name]) => [
+        id,
+        textAt(name, `${path}.sources.${id}`),
+      ]),
+    );
+    return {
+      version: storyPoolVersion,
+      date: text(fields, "date", path),
+      cutoff: number(fields, "cutoff", path),
+      sources,
+      stories: listAt(fields.stories, `${path}.stories`).map((entry, index) =>
+        parseStory(entry, `${path}.stories[${index}]`),
+      ),
+    };
+  });
+  return result.ok ? { ok: true, pool: result.value } : result;
+}
