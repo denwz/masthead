@@ -11,6 +11,7 @@ import {
   nextDelivery,
   ownDelivery,
   readerHour,
+  stepDeliveryTime,
 } from "./Delivery.ts";
 import { paper } from "./testing/Builders.ts";
 
@@ -167,5 +168,18 @@ describe("editionHour and hourStart", () => {
   it("rejects an hour that is not YYYY-MM-DDTHH", () => {
     assert.throws(() => hourStart("2026-12-20"), /YYYY-MM-DDTHH/);
     assert.throws(() => hourStart("2026-12-20T24"), /YYYY-MM-DDTHH/);
+  });
+});
+
+describe("stepDeliveryTime", () => {
+  it("moves a quarter hour either way, past midnight too", () => {
+    assert.equal(stepDeliveryTime("06:30", 1), "06:45");
+    assert.equal(stepDeliveryTime("06:00", -1), "05:45");
+    assert.equal(stepDeliveryTime("23:45", 1), "00:00");
+    assert.equal(stepDeliveryTime("00:00", -1), "23:45");
+  });
+
+  it("rejects a time that is not a quarter hour", () => {
+    assert.throws(() => stepDeliveryTime("06:10", 1), /quarter hour/);
   });
 });

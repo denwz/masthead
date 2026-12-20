@@ -34,6 +34,7 @@ function dependencies(fetched: FetchedJson, overrides: Partial<EditionDependenci
     },
     fetchEdition: async () => fetched,
     now: Date.UTC(2026, 11, 14, 9, 0),
+    clock: { deliveryTime: "06:30", timezone: "Europe/London" },
     log: () => undefined,
     note: () => undefined,
     prefetch: async (url) => {

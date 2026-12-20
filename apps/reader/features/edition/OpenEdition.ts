@@ -1,4 +1,11 @@
-import { type EditionBundle, parseEditionBundle } from "@slowpaper/core";
+import {
+  type DeliveryClock,
+  type EditionBundle,
+  forReader,
+  lastDelivery,
+  parseEditionBundle,
+  retime,
+} from "@slowpaper/core";
 
 import type { FetchedJson } from "./EditionSource";
 import type { SavedEditionStore } from "./SavedEdition";
@@ -20,8 +27,11 @@ export type EditionState =
 
 export type EditionDependencies = {
   store: SavedEditionStore;
-  fetchEdition: () => Promise<FetchedJson>;
+  /** The reader's Edition for a delivery (docs/specs/010-your-morning.md, item 4). */
+  fetchEdition: (delivery: number) => Promise<FetchedJson>;
   now: number;
+  /** The reader's delivery time and the phone's timezone, which date and time every Edition (items 5 to 7). */
+  clock: DeliveryClock;
   /** A fault: something that should have worked did not. */
   log: (message: string, cause?: unknown) => void;
   /** An expected condition worth recording, such as being offline. */
@@ -45,7 +55,16 @@ function newer(fetched: EditionBundle, saved: EditionBundle | null): EditionBund
   return saved !== null && saved.edition.cutoff > fetched.edition.cutoff ? saved : fetched;
 }
 
-async function readSaved({ store, log }: EditionDependencies): Promise<EditionBundle | null> {
+/**
+ * The saved Edition as the reader reads it now: its date stays, and the next one comes at the reader's
+ * delivery time where the phone is now (items 6 and 7).
+ */
+async function readSaved(dependencies: EditionDependencies): Promise<EditionBundle | null> {
+  const saved = await readSavedAsPrinted(dependencies);
+  return saved === null ? null : retime(saved, dependencies.clock);
+}
+
+async function readSavedAsPrinted({ store, log }: EditionDependencies): Promise<EditionBundle | null> {
   let text: string | null;
   try {
     text = await store.read();
@@ -83,7 +102,7 @@ async function save({ store, log }: EditionDependencies, bundle: EditionBundle):
 async function fetchBundle(
   dependencies: EditionDependencies,
 ): Promise<{ kind: "bundle"; bundle: EditionBundle } | { kind: "offline" } | { kind: "unusable" }> {
-  const fetched = await dependencies.fetchEdition();
+  const fetched = await dependencies.fetchEdition(lastDelivery(dependencies.clock, dependencies.now));
   if (fetched.kind === "offline") {
     dependencies.note("Today's Edition could not be fetched: offline", fetched.cause);
     return { kind: "offline" };
@@ -100,7 +119,7 @@ async function fetchBundle(
   if (parsed.unknownReasons.length > 0) {
     dependencies.note(`Today's Edition has reasons this app leaves out: ${parsed.unknownReasons.join(", ")}`);
   }
-  return { kind: "bundle", bundle: parsed.bundle };
+  return { kind: "bundle", bundle: forReader(parsed.bundle, dependencies.clock) };
 }
 
 /**

@@ -1,4 +1,4 @@
-import { type ShelfFrontPage, starterPapers } from "@slowpaper/core";
+import { editionDate, type ShelfFrontPage, starterPapers } from "@slowpaper/core";
 import {
   BackToPaper,
   PaperScreen,
@@ -13,6 +13,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 
+import { phoneTimezone } from "../delivery/DeliveryTime";
 import { savedEditionStore } from "../edition/SavedEdition";
 import { localDate, shortDate } from "../edition/Words";
 import { type OwnPaperStore, ownPaperStore, useOwnPaper } from "../own/OwnPaperStore";
@@ -64,6 +65,14 @@ function useShelf(dependencies: () => ShelfDependencies): OpenedShelf | null {
   return shelf;
 }
 
+/**
+ * A front page dated where the reader is: the phone's calendar date of the Edition's cutoff (spec 010, item
+ * 5). A shelf printed before front pages carried their cutoff keeps the date it was printed with.
+ */
+export function datedWhereRead(frontPage: ShelfFrontPage, timezone: string): ShelfFrontPage {
+  return frontPage.cutoff === null ? frontPage : { ...frontPage, date: editionDate(frontPage.cutoff, timezone) };
+}
+
 function frontPageView(frontPage: ShelfFrontPage): ShelfFrontPageView {
   const { lead } = frontPage;
   return {
@@ -97,6 +106,7 @@ export function ShelfScreen({
   chosen = deviceChosenPaper,
   own = ownPaperStore,
   now = Date.now,
+  timezone = phoneTimezone(),
 }: {
   /** Opened from the end of an Edition, with the Paper being read framed and the way back to it above. */
   fromEdition: boolean;
@@ -105,6 +115,8 @@ export function ShelfScreen({
   chosen?: ChosenPaper;
   own?: OwnPaperStore;
   now?: () => number;
+  /** The phone's timezone; tests pass their own. */
+  timezone?: string;
 }): React.JSX.Element {
   const shelf = useShelf(dependencies);
   const reading = useChosenPaper(chosen);
@@ -133,7 +145,8 @@ export function ShelfScreen({
     ...starterPapers,
   ];
   const pages: ShelfPageEntry[] = papers.map((paper) => {
-    const frontPage = shelf?.frontPages.get(paper.id) ?? null;
+    const printed = shelf?.frontPages.get(paper.id) ?? null;
+    const frontPage = printed === null ? null : datedWhereRead(printed, timezone);
     const isCurrent = paper.id === current?.id;
     return {
       id: paper.id,

@@ -1,6 +1,7 @@
-import { parseStoryPool } from "@slowpaper/core";
+import { lastDelivery, parseStoryPool } from "@slowpaper/core";
 import { useCallback, useEffect, useState } from "react";
 
+import { readerClock } from "../delivery/DeliveryTime";
 import { lastPrintedEdition } from "../edition/CurrentEdition";
 import type { FetchedJson } from "../edition/EditionSource";
 import { poolSource } from "../own/OwnEdition";
@@ -55,7 +56,12 @@ export function forgetCatalogue(): void {
   fetchedNames = null;
 }
 
-const livePool = poolSource();
+const readerPool = poolSource();
+
+/** The pool of the reader's last delivery: any pool names every active source. */
+function livePool(): Promise<FetchedJson> {
+  return readerPool(lastDelivery(readerClock(), Date.now()));
+}
 
 export function useCatalogue(fetchPool: () => Promise<FetchedJson> = livePool): {
   state: CatalogueState;

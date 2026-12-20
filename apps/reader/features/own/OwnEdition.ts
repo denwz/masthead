@@ -3,12 +3,13 @@ import {
   type EditionBundle,
   parseEditionBundle,
   parseStoryPool,
+  poolPaperId,
   printOwnEdition,
   type StoryPool,
   storyPoolVersion,
 } from "@slowpaper/core";
 
-import { editionsBase, type FetchedJson, fetchJson } from "../edition/EditionSource";
+import { editionsBase, type FetchedJson, fetchForDelivery } from "../edition/EditionSource";
 import type { SavedEditionStore } from "../edition/SavedEdition";
 import type { OwnPaperStore } from "./OwnPaperStore";
 
@@ -30,13 +31,22 @@ export function fixturePool(): StoryPool {
   };
 }
 
-/** Where the day's story pool comes from: papers/pool/latest.json, beside the Editions (spec 009, item 4). */
+/** A story pool's cutoff, or null when it is not a pool the app can read. */
+export function poolCutoff(json: unknown): number | null {
+  const parsed = parseStoryPool(json);
+  return parsed.ok ? parsed.pool.cutoff : null;
+}
+
+/**
+ * Where the reader's story pool comes from: the hourly pool for their delivery, beside the Editions, as for
+ * a Starter Paper's Edition (spec 009, item 4; spec 010, item 2).
+ */
 export function poolSource(
   base: string | null = editionsBase(),
   isDevelopment: boolean = __DEV__,
-): () => Promise<FetchedJson> {
+): (delivery: number) => Promise<FetchedJson> {
   if (base !== null) {
-    return () => fetchJson(`${base}/papers/pool/latest.json`);
+    return (delivery) => fetchForDelivery(base, poolPaperId, delivery, poolCutoff);
   }
   if (isDevelopment) {
     return async () => ({ kind: "fetched", json: fixturePool() });
@@ -45,7 +55,7 @@ export function poolSource(
 }
 
 export type OwnEditionDependencies = {
-  fetchPool: () => Promise<FetchedJson>;
+  fetchPool: (delivery: number) => Promise<FetchedJson>;
   own: OwnPaperStore;
   /** The reader's last printed Edition, where today's window starts. */
   store: SavedEditionStore;
@@ -77,9 +87,9 @@ async function lastPrinted(store: SavedEditionStore): Promise<EditionBundle | nu
  * shape of a fetched Edition, so saving, offline reading and the notices work as for a Starter Paper. Only
  * the pool is fetched: the reader's rules never leave the phone.
  */
-export function ownEditionSource(dependencies: OwnEditionDependencies): () => Promise<FetchedJson> {
-  return async () => {
-    const fetched = await dependencies.fetchPool();
+export function ownEditionSource(dependencies: OwnEditionDependencies): (delivery: number) => Promise<FetchedJson> {
+  return async (delivery) => {
+    const fetched = await dependencies.fetchPool(delivery);
     if (fetched.kind !== "fetched") {
       return fetched;
     }

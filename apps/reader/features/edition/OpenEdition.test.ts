@@ -13,14 +13,17 @@ const today: EditionBundle = parsed.bundle;
 const yesterday: EditionBundle = {
   ...today,
   date: "2026-12-13",
-  edition: { ...today.edition, cutoff: today.edition.cutoff - 86_400_000, nextDelivery: today.edition.cutoff },
+  edition: { ...today.edition, cutoff: today.edition.cutoff - 86_400_000, nextDelivery: Date.UTC(2026, 11, 14, 6, 30) },
 };
-const duringToday = today.edition.cutoff + 3_600_000;
+/** 06:30 in London on 14 December 2026: today's delivery time. */
+const duringToday = Date.UTC(2026, 11, 14, 6, 30);
+const london = { deliveryTime: "06:30", timezone: "Europe/London" };
 
 function dependencies(saved: EditionBundle | string | null, fetched: FetchedJson) {
   const written: string[] = [];
   const logged: string[] = [];
   const noted: string[] = [];
+  const asked: number[] = [];
   const deps: EditionDependencies = {
     store: {
       read: async () => (saved === null || typeof saved === "string" ? saved : JSON.stringify(saved)),
@@ -28,8 +31,12 @@ function dependencies(saved: EditionBundle | string | null, fetched: FetchedJson
         written.push(json);
       },
     },
-    fetchEdition: async () => fetched,
+    fetchEdition: async (delivery) => {
+      asked.push(delivery);
+      return fetched;
+    },
     now: duringToday,
+    clock: london,
     log: (message) => {
       logged.push(message);
     },
@@ -38,7 +45,7 @@ function dependencies(saved: EditionBundle | string | null, fetched: FetchedJson
     },
     prefetch: async () => true,
   };
-  return { deps, written, logged, noted };
+  return { deps, written, logged, noted, asked };
 }
 
 const offline: FetchedJson = { kind: "offline", cause: new TypeError("Network request failed") };
@@ -145,6 +152,49 @@ describe("openEdition", () => {
       "The saved Edition could not be read",
       "Today's Edition could not be saved for offline reading",
     ]);
+  });
+});
+
+describe("the reader's morning (spec 010)", () => {
+  it("asks for the Edition of today's delivery once its time has passed", async () => {
+    const { deps, asked } = dependencies(null, fetchedToday);
+    await openEdition(deps);
+    expect(asked).toEqual([Date.UTC(2026, 11, 14, 6, 30)]);
+  });
+
+  it("keeps yesterday's before today's delivery time, and fetches nothing", async () => {
+    const before = { deliveryTime: "07:00", timezone: "Europe/London" };
+    const { deps, asked } = dependencies(yesterday, fetchedToday);
+    const opened = await openEdition({ ...deps, clock: before, now: Date.UTC(2026, 11, 14, 6, 45) });
+    expect(opened.state.kind === "ready" && opened.state.bundle.date).toBe("2026-12-13");
+    expect(asked).toEqual([]);
+  });
+
+  it("dates the Edition where the reader is, with their next delivery", async () => {
+    const sydney = { deliveryTime: "06:30", timezone: "Australia/Sydney" };
+    const { deps, written } = dependencies(null, fetchedToday);
+    const opened = await openEdition({ ...deps, clock: sydney, now: Date.UTC(2026, 11, 14, 22, 0) });
+    expect(opened.state.kind === "ready" && opened.state.bundle.date).toBe("2026-12-15");
+    expect(opened.state.kind === "ready" && opened.state.bundle.paper.timezone).toBe("Australia/Sydney");
+    expect(JSON.parse(written[0] as string).date).toBe("2026-12-15");
+  });
+
+  it("keeps the saved Edition after a new time or a trip, and brings the next at the new time where the phone is", async () => {
+    const later = { deliveryTime: "07:15", timezone: "Europe/London" };
+    const { deps } = dependencies(today, fetchedToday);
+    const opened = await openEdition({ ...deps, clock: later });
+    expect(opened.state).toEqual({
+      kind: "ready",
+      bundle: { ...today, edition: { ...today.edition, nextDelivery: Date.UTC(2026, 11, 15, 7, 15) } },
+      notice: null,
+    });
+
+    const losAngeles = { deliveryTime: "06:30", timezone: "America/Los_Angeles" };
+    const moved = await openEdition({ ...deps, clock: losAngeles, now: Date.UTC(2026, 11, 14, 22, 0) });
+    expect(moved.state.kind === "ready" && moved.state.bundle.date).toBe("2026-12-14");
+    expect(moved.state.kind === "ready" && moved.state.bundle.edition.nextDelivery).toBe(
+      Date.UTC(2026, 11, 15, 14, 30),
+    );
   });
 });
 

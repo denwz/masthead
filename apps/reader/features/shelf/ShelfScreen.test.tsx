@@ -9,7 +9,7 @@ import type { FetchedJson } from "../edition/EditionSource";
 import { type OwnPaperStore, ownPaperStoreFrom } from "../own/OwnPaperStore";
 import { chosenPaperFrom } from "./ChosenPaper";
 import type { ShelfDependencies } from "./OpenShelf";
-import { ShelfScreen } from "./ShelfScreen";
+import { datedWhereRead, ShelfScreen } from "./ShelfScreen";
 import { offlineLine } from "./ShelfWords";
 
 jest.mock("expo-router", () => ({
@@ -78,6 +78,24 @@ async function open(
 }
 
 const today: FetchedJson = { kind: "fetched", json: fixtureShelf() };
+
+describe("a front page's date", () => {
+  const frontPage = {
+    date: "2026-12-20",
+    cutoff: Date.UTC(2026, 11, 20, 18, 5),
+    lead: { headline: "Ferries return", standfirst: null, source: "The Courier", imageUrl: null },
+    next: [],
+  };
+
+  it("is the day its Edition was cut off where the reader is (spec 010, item 5)", () => {
+    expect(datedWhereRead(frontPage, "Australia/Sydney").date).toBe("2026-12-21");
+    expect(datedWhereRead(frontPage, "Europe/London").date).toBe("2026-12-20");
+  });
+
+  it("stays as printed on a shelf from before front pages carried their cutoff", () => {
+    expect(datedWhereRead({ ...frontPage, cutoff: null }, "Australia/Sydney").date).toBe("2026-12-20");
+  });
+});
 
 describe("Pick your paper", () => {
   it("shows only the heading and its line while the shelf is on its way", async () => {

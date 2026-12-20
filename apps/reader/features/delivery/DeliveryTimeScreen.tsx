@@ -1,0 +1,76 @@
+import { DeliveryTimeView, space, TextLink, Type, usePalette } from "@slowpaper/ui";
+import { router } from "expo-router";
+import { useState } from "react";
+import { ScrollView, StyleSheet } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { shownEdition } from "../edition/CurrentEdition";
+import { doneLabel } from "../edit/EditWords";
+import { type DeliveryTime, deliveryTime, phoneTimezone, readerClock, useDeliveryTime } from "./DeliveryTime";
+import {
+  deliveryTimeLabel,
+  deliveryTimeNote,
+  deliveryTimeShortcuts,
+  deliveryTimeTitle,
+  footLine,
+  shortcutLabel,
+} from "./DeliveryWords";
+
+function done(): void {
+  router.back();
+}
+
+/**
+ * The Delivery time sheet (docs/specs/010-your-morning.md, decisions 5 to 8), opened from the end of the
+ * Edition. Every change is kept at once; Done closes it. It works offline: it only changes what the phone
+ * asks for next.
+ */
+export function DeliveryTimeScreen({
+  store = deliveryTime,
+  timezone = phoneTimezone(),
+  shownDate = shownEdition()?.date ?? null,
+  now: givenNow,
+}: {
+  store?: DeliveryTime;
+  timezone?: string;
+  /** The date of the Edition on screen, which the change leaves as it is. */
+  shownDate?: string | null;
+  /** When the sheet opened; tests pass their own. */
+  now?: number;
+}): React.JSX.Element {
+  const palette = usePalette();
+  const insets = useSafeAreaInsets();
+  const time = useDeliveryTime(store);
+  const [now] = useState(() => givenNow ?? Date.now());
+  // A form sheet collapses a flex View at its root, so the scroll view is the root.
+  return (
+    <ScrollView
+      style={{ backgroundColor: palette.paper }}
+      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxl }]}
+      onAccessibilityEscape={done}
+      testID="delivery-time"
+    >
+      <TextLink label={doneLabel} onPress={done} role="button" />
+      <Type role="sectionTitle" accessibilityRole="header">
+        {deliveryTimeTitle}
+      </Type>
+      <Type role="summary" tone="muted" style={styles.note}>
+        {deliveryTimeNote}
+      </Type>
+      <DeliveryTimeView
+        time={time}
+        label={deliveryTimeLabel}
+        onStep={store.step}
+        shortcuts={deliveryTimeShortcuts.map((shortcut) => ({ time: shortcut, current: shortcut === time }))}
+        shortcutLabel={shortcutLabel}
+        onChoose={store.choose}
+        footLine={footLine(readerClock(time, timezone), shownDate, now)}
+      />
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { paddingHorizontal: space.l, paddingTop: space.m },
+  note: { marginTop: space.xs, marginBottom: space.l },
+});

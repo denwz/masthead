@@ -42,6 +42,7 @@ export {
   onTimeMs,
   ownDelivery,
   readerHour,
+  stepDeliveryTime,
 } from "./Delivery.ts";
 export { forReader, readerDate, retime } from "./Reader.ts";
 export type { StoryFactors } from "./Scoring.ts";

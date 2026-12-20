@@ -131,6 +131,17 @@ export function isQuarterHour(time: string): boolean {
   return quarterHourPattern.test(time);
 }
 
+/** A delivery time a quarter hour later (1) or earlier (-1), wrapping past midnight (spec 010, decision 6). */
+export function stepDeliveryTime(time: string, direction: 1 | -1): string {
+  if (!isQuarterHour(time)) {
+    throw new Error(`Delivery time must be a quarter hour, got "${time}"`);
+  }
+  const minutesInDay = 24 * 60;
+  const minutes =
+    (Number(time.slice(0, 2)) * 60 + Number(time.slice(3)) + direction * 15 + minutesInDay) % minutesInDay;
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
 /** The UTC hour an instant falls in, "YYYY-MM-DDTHH": the name of an hourly Edition (spec 010, item 1). */
 export function editionHour(instant: number): string {
   return new Date(instant).toISOString().slice(0, 13);

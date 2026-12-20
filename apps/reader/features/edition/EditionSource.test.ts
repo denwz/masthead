@@ -1,6 +1,16 @@
 import { describe, expect, it, jest } from "@jest/globals";
 
-import { editionSource, editionsBase, type Fetcher, fetchJson, fixturePaperId } from "./EditionSource";
+import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
+
+import {
+  editionCutoff,
+  editionSource,
+  editionsBase,
+  type Fetcher,
+  fetchForDelivery,
+  fetchJson,
+  fixturePaperId,
+} from "./EditionSource";
 
 const url = "http://localhost:8090/edition.json";
 
@@ -50,6 +60,22 @@ describe("fetchJson", () => {
     expect(fetched).toEqual({ kind: "failed", reason: `${url} answered 503` });
   });
 
+  it("marks a missing file, as a 404 or as Supabase's 400 with the 404 inside", async () => {
+    expect(await fetchJson(url, answering(new Response("", { status: 404 })))).toEqual({
+      kind: "failed",
+      reason: `${url} answered 404`,
+      missing: true,
+    });
+    const supabase = Response.json({ statusCode: "404", error: "not_found" }, { status: 400 });
+    expect(await fetchJson(url, answering(supabase))).toEqual({
+      kind: "failed",
+      reason: `${url} answered 400`,
+      missing: true,
+    });
+    const refused = Response.json({ statusCode: "403" }, { status: 400 });
+    expect(await fetchJson(url, answering(refused))).toEqual({ kind: "failed", reason: `${url} answered 400` });
+  });
+
   it("calls an answer that is not JSON a failure", async () => {
     const fetched = await fetchJson(url, answering(new Response("<html>", { status: 200 })));
     expect(fetched.kind).toBe("failed");
@@ -64,30 +90,88 @@ describe("editionsBase", () => {
   });
 });
 
+/** 06:30 in London on 14 December 2026, served by the Edition of 05Z. */
+const delivery = Date.UTC(2026, 11, 14, 6, 30);
+
+describe("fetchForDelivery", () => {
+  const base = "https://cdn.example/editions";
+  const network = async (): Promise<boolean> => true;
+  const missing = (): Response => Response.json({ statusCode: "404" }, { status: 400 });
+
+  function server(...responses: Response[]): { fetchImpl: Fetcher; urls: string[] } {
+    const urls: string[] = [];
+    const fetchImpl = jest.fn<Fetcher>(async (requested) => {
+      urls.push(requested);
+      return responses.shift() ?? new Response("", { status: 500 });
+    });
+    return { fetchImpl, urls };
+  }
+
+  it("fetches the hour starting an hour before the delivery, and nothing else when it is there", async () => {
+    const { fetchImpl, urls } = server(Response.json(fixture));
+    const fetched = await fetchForDelivery(base, "morning-brief", delivery, editionCutoff, fetchImpl, network);
+    expect(fetched).toEqual({ kind: "fetched", json: fixture });
+    expect(urls).toEqual([`${base}/papers/morning-brief/hours/2026-12-14T05Z.json`]);
+  });
+
+  it("falls back to the latest when the hour is missing, if it was cut off before the delivery", async () => {
+    const { fetchImpl, urls } = server(missing(), Response.json(fixture));
+    const fetched = await fetchForDelivery(base, "morning-brief", delivery, editionCutoff, fetchImpl, network);
+    expect(fetched).toEqual({ kind: "fetched", json: fixture });
+    expect(urls[1]).toBe(`${base}/papers/morning-brief/latest.json`);
+  });
+
+  it("refuses a latest cut off at or after the delivery", async () => {
+    const { fetchImpl } = server(missing(), Response.json(fixture));
+    const early = fixture.edition.cutoff;
+    const fetched = await fetchForDelivery(base, "morning-brief", early, editionCutoff, fetchImpl, network);
+    expect(fetched.kind === "failed" && fetched.reason).toMatch(/answered 400, and the latest was cut off after/);
+  });
+
+  it("passes on any other failure of the hour, and of the latest", async () => {
+    const down = server(new Response("down", { status: 503 }));
+    const fetched = await fetchForDelivery(base, "morning-brief", delivery, editionCutoff, down.fetchImpl, network);
+    expect(fetched.kind === "failed" && fetched.reason).toMatch(/answered 503$/);
+    expect(down.urls).toHaveLength(1);
+
+    const both = server(missing(), missing());
+    const latest = await fetchForDelivery(base, "morning-brief", delivery, editionCutoff, both.fetchImpl, network);
+    expect(latest.kind === "failed" && latest.reason).toBe(`${base}/papers/morning-brief/latest.json answered 400`);
+  });
+
+  it("leaves a latest it cannot read for the caller to reject", async () => {
+    const { fetchImpl } = server(missing(), Response.json({ version: 9 }));
+    expect(await fetchForDelivery(base, "morning-brief", delivery, editionCutoff, fetchImpl, network)).toEqual({
+      kind: "fetched",
+      json: { version: 9 },
+    });
+  });
+});
+
 describe("editionSource", () => {
-  it("reads a Paper's latest Edition under the base address", async () => {
+  it("reads the reader's hourly Edition of a Paper under the base address", async () => {
     const fetch = jest.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json({ version: 1 }));
-    expect(await editionSource("world-desk", "https://cdn.example/editions", false)()).toEqual({
+    expect(await editionSource("world-desk", "https://cdn.example/editions", false)(delivery)).toEqual({
       kind: "fetched",
       json: { version: 1 },
     });
-    expect(fetch.mock.calls[0]?.[0]).toBe("https://cdn.example/editions/papers/world-desk/latest.json");
+    expect(fetch.mock.calls[0]?.[0]).toBe("https://cdn.example/editions/papers/world-desk/hours/2026-12-14T05Z.json");
     fetch.mockRestore();
   });
 
   it("prints the fixture Edition for its Paper in a development build with no address", async () => {
-    const fetched = await editionSource(fixturePaperId, null, true)();
+    const fetched = await editionSource(fixturePaperId, null, true)(delivery);
     expect(fetched.kind === "fetched" && (fetched.json as { paper: { name: string } }).paper.name).toBe(
       "The Morning Brief",
     );
   });
 
   it("has not got the other Papers' Editions in a development build with no address", async () => {
-    expect((await editionSource("world-desk", null, true)()).kind).toBe("offline");
+    expect((await editionSource("world-desk", null, true)(delivery)).kind).toBe("offline");
   });
 
   it("has no Edition in a release build with no address", async () => {
-    expect(await editionSource("morning-brief", null, false)()).toEqual({
+    expect(await editionSource("morning-brief", null, false)(delivery)).toEqual({
       kind: "failed",
       reason: "EXPO_PUBLIC_EDITIONS_URL was not set for this build",
     });

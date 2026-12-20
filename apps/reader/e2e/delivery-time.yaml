@@ -1,0 +1,24 @@
+appId: app.slowpaper.reader
+name: The reader changes their delivery time from the end of the Edition, and it survives a restart
+# Needs a development build with no EXPO_PUBLIC_EDITIONS_URL, so it prints the fixture Edition (spec 010).
+---
+- runFlow: subflows/open-morning-brief.yaml
+- scrollUntilVisible:
+    element: "Change the time"
+    direction: DOWN
+    timeout: 30000
+- assertVisible: "Next edition 06:30\\."
+- tapOn: "Change the time"
+- assertVisible: "Delivery time"
+- assertVisible: "Your paper arrives at this time every day, wherever your phone is\\."
+- tapOn: "Set 07:30"
+- assertVisible: ".*your paper arrives at 07:30\\..*"
+- tapOn: "Done"
+- assertVisible: "Next edition 07:30\\."
+- stopApp
+- launchApp
+- scrollUntilVisible:
+    element: "Change the time"
+    direction: DOWN
+    timeout: 30000
+- assertVisible: "Next edition 07:30\\."
