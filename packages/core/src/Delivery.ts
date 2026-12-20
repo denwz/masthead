@@ -10,6 +10,9 @@ const datePattern = /^(\d{4})-(\d{2})-(\d{2})$/;
 /** A delivery time and the timezone it is read in: a Paper's, or the reader's (docs/specs/010-your-morning.md). */
 export type DeliveryClock = Pick<Paper, "deliveryTime" | "timezone">;
 
+/** An hourly Edition is on time when published within this long of the top of its hour (spec 010, item 9). */
+export const onTimeMs = 30 * 60 * 1000;
+
 /** The delivery time a reader starts with (spec 010, item 6). */
 export const firstDeliveryTime = "06:30";
 

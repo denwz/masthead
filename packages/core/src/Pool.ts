@@ -10,6 +10,9 @@ export const storyPoolVersion = 1;
  * Every Story clustered from the catalogue's active sources for one day's Editions, with each source's name
  * (spec 009, item 4). The phone prints the reader's own Paper from it, so their rules never leave the phone.
  */
+/** The paper id the story pool is published and recorded under (docs/specs/010-your-morning.md, item 2). */
+export const poolPaperId = "pool";
+
 export type StoryPool = {
   version: typeof storyPoolVersion;
   /** The day's date where Starter Papers are read, "YYYY-MM-DD". */

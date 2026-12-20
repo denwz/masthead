@@ -1,10 +1,10 @@
--- Starts the Deliver Editions and Hourly ingest workflows on time (ADR 0007, spec 005 decision 1).
+-- Starts the Hourly run workflow on time (ADR 0007, ADR 0008, spec 010 item 3).
 -- GitHub starts this repository's scheduled runs hours late, so pg_cron in the Supabase project calls
 -- GitHub's workflow_dispatch instead. pg_cron keeps UTC.
 --
 -- Not a Drizzle migration: PGlite has no pg_cron or pg_net. Run it in the SQL editor of the hosted
 -- project, once the GitHub token is in Vault as `github_dispatch_token` (README, "Delivery").
--- Running it again replaces the function and both jobs.
+-- Running it again replaces the function and the job, and removes the two jobs from before spec 010.
 
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
@@ -41,9 +41,19 @@ end;
 $$;
 revoke all on function dispatch.workflow(text) from public, anon, authenticated;
 
--- Every 15 minutes from 04:00 to 07:45 UTC: a 05:30 build and 06:30 delivery in Europe/London fall in
--- it in both GMT and BST, with time to catch up. A Paper delivered at another time needs it widened.
-select cron.schedule('deliver-editions', '*/15 4-7 * * *', $$select dispatch.workflow('deliver.yml')$$);
+-- Before spec 010, delivery ran every 15 minutes from 04:00 to 07:45 UTC and ingest once an hour, as two
+-- jobs. One hourly run does both now.
+do $$
+begin
+  if exists (select 1 from cron.job where jobname = 'deliver-editions') then
+    perform cron.unschedule('deliver-editions');
+  end if;
+  if exists (select 1 from cron.job where jobname = 'hourly-ingest') then
+    perform cron.unschedule('hourly-ingest');
+  end if;
+end;
+$$;
 
--- At 7 minutes past every hour, as spec 002 asks.
-select cron.schedule('hourly-ingest', '7 * * * *', $$select dispatch.workflow('ingest.yml')$$);
+-- At 7 minutes past every hour, as spec 002 asks of the ingest pass; the hour's Editions follow it and are
+-- on time until half past (spec 010, item 9).
+select cron.schedule('hourly-run', '7 * * * *', $$select dispatch.workflow('hourly.yml')$$);

@@ -1,10 +1,7 @@
-import { deliveryOn, hourStart, readerHour, type StarterPaper } from "@slowpaper/core";
+import { deliveryOn, hourStart, onTimeMs, readerHour, type StarterPaper } from "@slowpaper/core";
 
 const minuteMs = 60 * 1000;
 const dayMs = 24 * 60 * minuteMs;
-
-/** An hourly Edition is on time when published within this long of the top of its hour (spec 010, item 9). */
-export const onTimeMs = 30 * minuteMs;
 
 /** How long hourly Editions are kept, and hourly pools (spec 010, item 10). */
 export const editionRetentionMs = 7 * dayMs;

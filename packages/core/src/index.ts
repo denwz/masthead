@@ -39,6 +39,7 @@ export {
   isQuarterHour,
   lastDelivery,
   nextDelivery,
+  onTimeMs,
   ownDelivery,
   readerHour,
 } from "./Delivery.ts";
@@ -65,4 +66,4 @@ export {
   starterPapersPrinting,
 } from "./OwnPaper.ts";
 export type { ParsedStoryPool, StoryPool } from "./Pool.ts";
-export { parseStoryPool, printOwnEdition, storyPoolVersion } from "./Pool.ts";
+export { parseStoryPool, poolPaperId, printOwnEdition, storyPoolVersion } from "./Pool.ts";

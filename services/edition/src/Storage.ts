@@ -1,3 +1,5 @@
+import { poolPaperId } from "@slowpaper/core";
+
 /** Where published Editions are kept and served from (spec 005, item 3). */
 export type EditionStorage = {
   /** Names the store in logs, without secrets. */
@@ -40,4 +42,4 @@ export function latestPath(paperId: string): string {
 }
 
 /** The day's story pool the phone prints the reader's own Paper from (spec 009, item 4). */
-export const poolId = "pool";
+export const poolId = poolPaperId;
