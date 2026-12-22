@@ -16,7 +16,10 @@ class TestPhone {
   answer: NotificationPermission = "allowed";
   disk: string | null = null;
   scheduled: string[] = [];
+  /** In Notification Center now. */
   delivered = 0;
+  /** Ever. */
+  came = 0;
   asked = 0;
   failing: Error | null = null;
   log = jest.fn();
@@ -40,6 +43,9 @@ class TestPhone {
     },
     clearDelivered: async () => {
       this.delivered = 0;
+    },
+    clearOlder: async () => {
+      this.delivered = Math.min(this.delivered, 1);
     },
     onTap: () => () => undefined,
   };
@@ -73,7 +79,9 @@ class TestPhone {
   passTo(instant: number): void {
     this.now = instant;
     const wall = new Date(instant).toISOString().slice(0, 16);
-    this.delivered += this.scheduled.filter((arrival) => arrival <= wall).length;
+    const come = this.scheduled.filter((arrival) => arrival <= wall).length;
+    this.delivered += come;
+    this.came += come;
     this.scheduled = this.scheduled.filter((arrival) => arrival > wall);
   }
 }
@@ -284,14 +292,27 @@ describe("the morning notification", () => {
       phone.passTo(december(day, 7));
       await phone.launch().downloaded(`2026-12-${day}`);
       expect(phone.scheduled).toHaveLength(Math.max(0, 29 - day));
+      expect(phone.delivered).toBe(1);
     }
-    expect(phone.delivered).toBe(7);
+    expect(phone.came).toBe(7);
 
     phone.isOpen = true;
     phone.shownDate = "2026-12-31";
     await phone.open();
     expect(phone.scheduled).toHaveLength(7);
     expect(phone.scheduled[0]).toBe("2027-01-01T06:30");
+  });
+
+  it("still sets the week when the older notifications cannot be cleared, and logs it", async () => {
+    const phone = new TestPhone();
+    await (await phone.open()).turn(true);
+    phone.notifications.clearOlder = async () => {
+      throw new Error("not now");
+    };
+    phone.passTo(december(23, 7));
+    await phone.launch().downloaded("2026-12-23");
+    expect(phone.log).toHaveBeenCalledWith("Older notifications could not be cleared", expect.any(Error));
+    expect(phone.scheduled).toEqual(at0630.slice(1));
   });
 
   it("moves to the new clock on a download after a trip", async () => {

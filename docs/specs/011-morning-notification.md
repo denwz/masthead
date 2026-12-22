@@ -24,7 +24,7 @@ A printed paper lands on the doormat, and the reader knows it is there. Slowpape
 5. **When.** At the reader's delivery time, on the phone's clock, once for each Edition. The days come from the same rule as "Next edition" (`packages/core`, `deliveryAfter`), so the first one is the next Edition the reader has not received. A plain daily repeat would be wrong: a reader who has today's paper and moves the time from 06:30 to 18:00 would be told at 18:00 today about a paper that comes tomorrow.
 6. **A week ahead.** The phone holds the next seven notifications. They are set again whenever the app opens, the delivery time changes, the switch changes, or the background download runs because of a new Edition. Only a reader opening the app extends the week, so after seven days unopened the notification stops. Opening the app starts it again.
 7. **Tapping it** opens the app on today's Edition. If the reader left the app on another screen, such as the shelf or a story, it returns to the Edition.
-8. **Clearing.** Opening the app, from the notification or not, removes Slowpaper's notifications from Notification Center. If the app is open at the delivery time, no banner appears.
+8. **Clearing.** Opening the app, from the notification or not, removes Slowpaper's notifications from Notification Center. A background download that brings a new Edition removes all but the newest (decision 14). If the app is open at the delivery time, no banner appears.
 9. **On the phone only.** Local notifications through `expo-notifications`, with its remote notifications turned off, so the app has no push entitlement, no push token and no new server. The choice is kept on the phone, next to the delivery time.
 
 ## Acceptance criteria
@@ -101,11 +101,8 @@ None left: see the decisions.
 11. **Tapping the notification opens today's Edition even if the app stayed in memory overnight**, and closes the publisher's page if the reader left one open. A new day's Edition starts at its masthead, not where the reader left the last one.
 12. **A phone restored from a backup** keeps the choice but iOS has not been asked there. The switch shows off until the reader turns it on, because nothing else may bring up iOS's question (item 2).
 13. **A delivery time the clocks repeat**, in the hour when summer time ends, can bring that day's notification an hour before the Edition: iOS takes the first of the two and spec 010 the second. It happens once a year, and only for delivery times in that hour of the night.
+14. **Older ones make way for the newest** (owner's choice, 22 December 2026). When a background download brings a new Edition, the app removes all but the newest of its notifications from Notification Center, so a reader who stays away usually finds one line. iOS decides when downloads run, so on some days a few remain; opening the app still clears them all (item 8).
 
 ## Measured
 
 - **Bundle (Fast), 22 December 2026.** 2.96 MiB of 3 with everything in, from 2.91 before. The cold start has not been measured.
-
-## To look at in the build
-
-- **Unopened days pile up.** Item 8 clears Slowpaper's notifications only when the app opens, so a reader who stays away for a week finds up to seven identical ones in Notification Center. Look for a way to keep only the newest, and bring it to the owner before changing item 6 or 8.

@@ -3,7 +3,9 @@
 // sound. Without a handler iOS shows none while the app is open (spec 011, item 8).
 import { cancelAllScheduledNotificationsAsync } from "expo-notifications/build/cancelAllScheduledNotificationsAsync";
 import { dismissAllNotificationsAsync } from "expo-notifications/build/dismissAllNotificationsAsync";
+import { dismissNotificationAsync } from "expo-notifications/build/dismissNotificationAsync";
 import { getAllScheduledNotificationsAsync } from "expo-notifications/build/getAllScheduledNotificationsAsync";
+import { getPresentedNotificationsAsync } from "expo-notifications/build/getPresentedNotificationsAsync";
 import { getPermissionsAsync, requestPermissionsAsync } from "expo-notifications/build/NotificationPermissions";
 import type { NotificationPermissionsStatus } from "expo-notifications/build/NotificationPermissions.types";
 import { SchedulableTriggerInputTypes } from "expo-notifications/build/Notifications.types";
@@ -43,6 +45,10 @@ export const phoneNotifications: PhoneNotifications | null = {
     (await getAllScheduledNotificationsAsync()).map(({ identifier }) => identifier.slice(identifierPrefix.length)),
   cancelScheduled: cancelAllScheduledNotificationsAsync,
   clearDelivered: dismissAllNotificationsAsync,
+  clearOlder: async () => {
+    const delivered = (await getPresentedNotificationsAsync()).map(({ request }) => request.identifier).sort();
+    await Promise.all(delivered.slice(0, -1).map((identifier) => dismissNotificationAsync(identifier)));
+  },
   onTap: (listener) => {
     const subscription = addNotificationResponseReceivedListener(listener);
     return () => subscription.remove();

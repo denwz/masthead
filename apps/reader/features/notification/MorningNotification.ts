@@ -23,7 +23,10 @@ export type MorningNotification = {
   editionSettled: () => Promise<void>;
   /** Sets the next seven again, while the reader is in the app (item 6). */
   refresh: () => Promise<void>;
-  /** A background download brought the Edition of this date: sets what is left of the week again, never more. */
+  /**
+   * A background download brought the Edition of this date: sets what is left of the week again, never more,
+   * and leaves only the newest of the notifications that have come (decision 14).
+   */
   downloaded: (date: string) => Promise<void>;
   clearDelivered: () => Promise<void>;
 };
@@ -251,6 +254,11 @@ export function morningNotificationFrom({
     refresh,
     downloaded: (date) =>
       queue(async () => {
+        try {
+          await phone.clearOlder();
+        } catch (cause) {
+          log("Older notifications could not be cleared", cause);
+        }
         const last = choice().week.at(-1);
         if (last === undefined) {
           return;

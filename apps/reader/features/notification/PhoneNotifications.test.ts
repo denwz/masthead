@@ -1,6 +1,8 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { dismissAllNotificationsAsync } from "expo-notifications/build/dismissAllNotificationsAsync";
+import { dismissNotificationAsync } from "expo-notifications/build/dismissNotificationAsync";
 import { getAllScheduledNotificationsAsync } from "expo-notifications/build/getAllScheduledNotificationsAsync";
+import { getPresentedNotificationsAsync } from "expo-notifications/build/getPresentedNotificationsAsync";
 import { getPermissionsAsync, requestPermissionsAsync } from "expo-notifications/build/NotificationPermissions";
 import { SchedulableTriggerInputTypes } from "expo-notifications/build/Notifications.types";
 import { addNotificationResponseReceivedListener } from "expo-notifications/build/NotificationsEmitter";
@@ -12,6 +14,10 @@ jest.mock("expo-notifications/build/cancelAllScheduledNotificationsAsync", () =>
   cancelAllScheduledNotificationsAsync: jest.fn(),
 }));
 jest.mock("expo-notifications/build/dismissAllNotificationsAsync", () => ({ dismissAllNotificationsAsync: jest.fn() }));
+jest.mock("expo-notifications/build/dismissNotificationAsync", () => ({ dismissNotificationAsync: jest.fn() }));
+jest.mock("expo-notifications/build/getPresentedNotificationsAsync", () => ({
+  getPresentedNotificationsAsync: jest.fn(),
+}));
 jest.mock("expo-notifications/build/getAllScheduledNotificationsAsync", () => ({
   getAllScheduledNotificationsAsync: jest.fn(),
 }));
@@ -77,6 +83,27 @@ describe("the phone's notifications", () => {
     expect(await phone.permission()).toBe("refused");
     jest.mocked(getPermissionsAsync).mockResolvedValueOnce(status("undetermined"));
     expect(await phone.permission()).toBe("notAsked");
+  });
+
+  it("clear all but the newest, and nothing when there is one or none", async () => {
+    const delivered = (...dates: string[]) =>
+      dates.map((date) => ({ request: { identifier: `arrival-${date}` } })) as Awaited<
+        ReturnType<typeof getPresentedNotificationsAsync>
+      >;
+    jest
+      .mocked(getPresentedNotificationsAsync)
+      .mockResolvedValueOnce(delivered("2026-12-31", "2027-01-01", "2026-12-30"));
+    await phone.clearOlder();
+    expect(jest.mocked(dismissNotificationAsync).mock.calls.map(([identifier]) => identifier)).toEqual([
+      "arrival-2026-12-30",
+      "arrival-2026-12-31",
+    ]);
+    jest.mocked(dismissNotificationAsync).mockClear();
+    jest.mocked(getPresentedNotificationsAsync).mockResolvedValueOnce(delivered("2027-01-01"));
+    await phone.clearOlder();
+    jest.mocked(getPresentedNotificationsAsync).mockResolvedValueOnce([]);
+    await phone.clearOlder();
+    expect(dismissNotificationAsync).not.toHaveBeenCalled();
   });
 
   it("clear Notification Center, and stop telling of taps when asked", async () => {

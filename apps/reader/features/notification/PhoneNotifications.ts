@@ -12,6 +12,8 @@ export type PhoneNotifications = {
   cancelScheduled: () => Promise<void>;
   /** Takes the ones that have come out of Notification Center. */
   clearDelivered: () => Promise<void>;
+  /** Takes all but the newest of them out. */
+  clearOlder: () => Promise<void>;
   /** Tells of each tap on one while the app is running; the answer stops it. */
   onTap: (listener: () => void) => () => void;
 };
