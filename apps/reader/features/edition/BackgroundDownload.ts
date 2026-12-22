@@ -1,6 +1,7 @@
 import * as BackgroundTask from "expo-background-task";
 import * as TaskManager from "expo-task-manager";
 
+import { morningNotification } from "../notification/MorningNotification";
 import { chosenPaper } from "../shelf/ChosenPaper";
 import { liveDependencies } from "./LiveDependencies";
 import { downloadEdition, type EditionDependencies } from "./OpenEdition";
@@ -29,6 +30,7 @@ export async function runEditionDownload(
   try {
     const download = await downloadEdition(dependencies);
     if (download.outcome === "saved") {
+      await morningNotification?.downloaded(download.bundle.date);
       await prefetchImages(download.bundle, dependencies.prefetch, dependencies.note);
     }
     return download.outcome === "failed"

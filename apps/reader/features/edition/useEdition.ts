@@ -5,6 +5,7 @@ import type { EditionBundle } from "@slowpaper/core";
 
 import { type EditionDependencies, type EditionState, openEdition, refreshSaved } from "./OpenEdition";
 import { prefetchImages } from "./PrefetchImages";
+import { onOpenTodaysEdition } from "./TodaysEdition";
 
 /** How often a reader waiting for today's paper, offline or because it is late, is checked on. */
 export const notArrivedRetryMs = 30_000;
@@ -96,6 +97,13 @@ export function useEdition(dependencies: () => EditionDependencies): {
       subscription.remove();
     };
   }, [isWaiting]);
+
+  // While the first Edition is still loading, it is today's already.
+  const isLoading = state.kind === "loading";
+  useEffect(
+    () => (isLoading ? undefined : onOpenTodaysEdition(() => setAttempt((previous) => previous + 1))),
+    [isLoading],
+  );
 
   return {
     state,

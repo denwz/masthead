@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import type { MorningNotification } from "../notification/MorningNotification";
 import { deliveryTimeFrom } from "./DeliveryTime";
 import { DeliveryTimeScreen } from "./DeliveryTimeScreen";
 
@@ -13,7 +14,7 @@ const phone = {
   insets: { top: 62, left: 0, right: 0, bottom: 34 },
 };
 
-async function open() {
+async function open(notification: MorningNotification | null = null) {
   const store = deliveryTimeFrom({ readSync: () => null, write: async () => undefined }, jest.fn());
   await render(
     <SafeAreaProvider initialMetrics={phone}>
@@ -22,6 +23,7 @@ async function open() {
         timezone="Europe/London"
         shownDate="2026-12-21"
         now={Date.UTC(2026, 11, 21, 9, 0)}
+        notification={notification}
       />
     </SafeAreaProvider>,
   );
@@ -49,6 +51,23 @@ describe("the Delivery time sheet", () => {
     expect(store.current()).toBe("07:30");
     expect(screen.getByText("From tomorrow, your paper arrives at 07:30. Today’s stays as it is.")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Set 07:30" }).props.accessibilityState).toEqual({ selected: true });
+  });
+
+  it("offers the morning notification under the time, and nothing where there is none", async () => {
+    const done = async (): Promise<void> => undefined;
+    await open({
+      current: () => "off",
+      subscribe: () => () => undefined,
+      turn: done,
+      editionSettled: done,
+      refresh: done,
+      downloaded: done,
+      clearDelivered: done,
+    });
+    expect(screen.getByRole("switch", { name: "Tell me when it arrives" })).toBeOnTheScreen();
+    await screen.unmount();
+    await open(null);
+    expect(screen.queryByRole("switch")).toBeNull();
   });
 
   it("closes with Done, or the escape gesture", async () => {

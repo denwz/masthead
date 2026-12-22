@@ -19,9 +19,21 @@ const analytics = {
   message: "services/edition builds Editions from the reader's own rules: analytics code must never reach it.",
 };
 
+/**
+ * The package's index brings its push code, which takes the bundle past 3 MiB (ADR 0002, condition 5), and its
+ * handler shows notifications over the open app, with a sound (docs/specs/011-morning-notification.md, item 8).
+ */
+const notificationsWhole = [
+  { name: "expo-notifications", message: "Import the one file you need from expo-notifications/build." },
+  {
+    name: "expo-notifications/build/NotificationsHandler",
+    message: "It shows notifications over the open app, with a sound.",
+  },
+];
+
 /** no-restricted-imports keeps only its last configuration, so every config passes the full list. */
 function restrictedImports(patterns, paths = []) {
   return ["error", { paths, patterns }];
 }
 
-module.exports = { analytics, apps, spikes, appsAndServices, restrictedImports };
+module.exports = { analytics, apps, spikes, appsAndServices, notificationsWhole, restrictedImports };
