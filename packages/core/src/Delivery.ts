@@ -64,15 +64,9 @@ function followingDay(date: LocalDate): LocalDate {
   return shiftedDay(date, 1);
 }
 
-type Clock = { formatter: Intl.DateTimeFormat; hour: number; minute: number };
-
-function clockOf(paper: DeliveryClock): Clock {
-  const match = deliveryTimePattern.exec(paper.deliveryTime);
-  if (match === null) {
-    throw new Error(`Delivery time must be HH:MM, got "${paper.deliveryTime}"`);
-  }
-  const formatter = new Intl.DateTimeFormat("en-US", {
-    timeZone: paper.timezone,
+function wallClockFormatter(timezone: string): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
     hourCycle: "h23",
     year: "numeric",
     month: "numeric",
@@ -81,7 +75,16 @@ function clockOf(paper: DeliveryClock): Clock {
     minute: "numeric",
     second: "numeric",
   });
-  return { formatter, hour: Number(match[1]), minute: Number(match[2]) };
+}
+
+type Clock = { formatter: Intl.DateTimeFormat; hour: number; minute: number };
+
+function clockOf(paper: DeliveryClock): Clock {
+  const match = deliveryTimePattern.exec(paper.deliveryTime);
+  if (match === null) {
+    throw new Error(`Delivery time must be HH:MM, got "${paper.deliveryTime}"`);
+  }
+  return { formatter: wallClockFormatter(paper.timezone), hour: Number(match[1]), minute: Number(match[2]) };
 }
 
 function localDayOf(formatter: Intl.DateTimeFormat, instant: number): LocalDate {
@@ -129,6 +132,48 @@ export function deliveryAfter(clock: DeliveryClock, date: string): number {
   const { formatter, hour, minute } = clockOf(clock);
   const day = { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
   return instantOf(formatter, followingDay(day), hour, minute);
+}
+
+function dateText({ year, month, day }: LocalDate): string {
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+/** What a clock on the wall shows in the zone, "YYYY-MM-DDTHH:MM". */
+export function wallClock(instant: number, timezone: string): string {
+  const formatter = wallClockFormatter(timezone);
+  const local = partsIn(formatter, instant);
+  const time = [local.hour, local.minute].map((part) => String(part).padStart(2, "0")).join(":");
+  return `${dateText(localDayOf(formatter, instant))}T${time}`;
+}
+
+/** How many arrivals the phone is told of ahead: a week (docs/specs/011-morning-notification.md, item 6). */
+export const arrivalsAhead = 7;
+
+/**
+ * When the reader's next Editions arrive, as their own clock will show it, one a day from the Edition after
+ * the last one received (spec 011, items 5 and 6). Deliveries that have passed are left out, and so are
+ * those after the date in `until`.
+ */
+export function arrivals(
+  clock: DeliveryClock,
+  { received, now, until }: { received: string | null; now: number; until?: string },
+): string[] {
+  const { formatter } = clockOf(clock);
+  const yesterday = dateText(shiftedDay(localDayOf(formatter, now), -1));
+  let day = received !== null && received > yesterday ? received : yesterday;
+  const week: string[] = [];
+  while (week.length < arrivalsAhead) {
+    const delivery = deliveryAfter(clock, day);
+    const arrival = wallClock(delivery, clock.timezone);
+    day = arrival.slice(0, 10);
+    if (until !== undefined && day > until) {
+      break;
+    }
+    if (delivery > now) {
+      week.push(arrival);
+    }
+  }
+  return week;
 }
 
 /** Whether a delivery time is one a reader can choose: a quarter hour, 00:00 to 23:45 (spec 010, item 6). */
