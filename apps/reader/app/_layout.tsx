@@ -6,6 +6,7 @@ import { useEffect } from "react";
 
 import { FontLoadError } from "../features/app-shell/FontLoadError";
 import { useReduceMotion } from "../features/app-shell/useReduceMotion";
+import { useSplashScreen } from "../features/app-shell/useSplashScreen";
 import { diagnosticsEnabled } from "../features/diagnostics/Diagnostics";
 import { registerEditionDownload } from "../features/edition/BackgroundDownload";
 import { removeRetiredSavedEdition } from "../features/edition/SavedEdition";
@@ -18,6 +19,7 @@ export default function RootLayout(): React.JSX.Element | null {
   const fonts = useEditionFonts();
   const reduceMotion = useReduceMotion();
   const isSettled = fonts.ready || fonts.error !== null;
+  useSplashScreen(isSettled, palette.paper);
 
   useEffect(() => {
     registerEditionDownload();
@@ -32,19 +34,6 @@ export default function RootLayout(): React.JSX.Element | null {
       console.error("Edition fonts failed to load", fonts.error);
     }
   }, [fonts.error]);
-
-  useEffect(() => {
-    async function hideSplash(): Promise<void> {
-      try {
-        await SplashScreen.hideAsync();
-      } catch (error) {
-        console.error("Could not hide the splash screen", error);
-      }
-    }
-    if (isSettled) {
-      hideSplash();
-    }
-  }, [isSettled]);
 
   // Keep the splash screen up until the fonts settle, so text never flashes in the system font.
   if (!isSettled) {
