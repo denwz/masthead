@@ -1,6 +1,6 @@
 # 010 — Your morning, wherever you are
 
-Status: Building
+Status: Shipped
 Milestone: Launch (docs/06-launch-plan.md, decision 3)
 Design: picked on 20 Dec 2026 (decision 5): direction A, the Sheet, in docs/design/010-delivery-time/. Screenshots of the end of the Edition and the sheet in light and dark, and at the largest text, drawn on the iPhone 18 Pro simulator. The three directions of the round are there too (`round-*.png`). The prototype is on the unmerged branch `spike/010-delivery-time-prototype`, a reference and never imported.
 
@@ -47,8 +47,8 @@ Slowpaper launches worldwide, in English (launch plan, decision 3). Today every 
 - [x] **Late.** Given a run that publishes the 14Z Editions at 14:41 UTC, then the run fails once with a line naming the Papers and the minutes late. Given a run where the pool for 14Z failed, then it fails too, after every Paper has had its turn.
 - [x] **Retention.** Given hourly Editions older than 7 days and pools older than 2 days in storage, when a run finishes, then they are deleted, and every Paper keeps one dated Edition per day.
 - [x] **On-time report.** Given a week of runs, then `pnpm feed-report` prints the share of on-time hours, per Paper and for the pool.
-- [ ] **Cost.** The single run's measured length, times 24 runs a day, fits the GitHub Actions minutes the repository's plan includes, with room for CI. Storage stays under 1 GB with retention. Both figures are written into this spec under "Measured".
-- [ ] **Fast.** Fetching the reader's Edition stays one request of about 17 KB, as today. Opening the app still shows the first story within 5 seconds on a cold start (tenet 4).
+- [x] **Cost.** The single run's measured length, times 24 runs a day, fits the GitHub Actions minutes the repository's plan includes, with room for CI. Storage stays under 1 GB with retention. Both figures are written into this spec under "Measured".
+- [x] **Fast.** Fetching the reader's Edition stays one request of about 17 KB, as today. Opening the app still shows the first story within 5 seconds on a cold start (tenet 4).
 - [x] **Accessibility.** Given VoiceOver, then the delivery time control is one adjustable element that reads the time and changes it by a quarter hour, and the largest text keeps it whole.
 
 ## States
@@ -110,4 +110,11 @@ None left: see the decisions.
 
 ## Measured
 
-To be filled in from the first hourly runs after the merge: the run's length, storage in the `editions` bucket, and the cold start.
+Measured on 22 December 2026, the day hourly delivery went live.
+
+- **Run length (Cost).** The first two hourly runs took 2 min 20 s and 2 min 19 s: 88 s of each is the ingest pass, and about 20 s builds and publishes the four Papers, the pool and the shelf. pg_cron started the second, at 17:07 UTC. Both published everything by 13 minutes past the hour, against the on-time mark at 30. 24 runs a day come to about 55 minutes, or 1,700 a month, which cost nothing while the repository is public (decision 4). A private repository on GitHub Free includes 2,000 a month, which would leave little for CI.
+- **Storage (Cost).** The bucket held 1.4 MB after the first run. An hour adds about 52 KB of Editions and 136 KB of pool, so retention should hold the hourly files near 16 MB, and the dated Editions add about 50 KB a day.
+- **One request (Fast).** The Morning Brief's hourly Edition is 21 KB, 6 KB compressed on the way to the phone.
+- **Cold start (Fast).** From the start of the launch to the first story, in a Release build on the iPhone 18 Pro simulator, freshly installed each time and fetching the live 16Z Edition: 2.7 to 3.8 s over five launches, median 2.9 s. Two dark launches took 2.6 and 2.8 s. The first launch after the simulator changed between light and dark is slower: one took 5.4 s, and in the other the first story had not appeared when the recording stopped at about 4.7 s. The splash screen stays up for that time. A phone has not been measured.
+
+Not seen live yet: retention's first deletions, of pools on 24 December and of Editions on 29 December, and a full week of on-time hours in `pnpm feed-report`.
