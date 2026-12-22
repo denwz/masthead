@@ -2,7 +2,7 @@
 
 Status: Ready
 Milestone: Launch (docs/06-launch-plan.md, decision 4)
-Design: a design round before the build, next: the switch, its refused state and the notification itself, in light and dark, at the default and largest text.
+Design: picked on 22 Dec 2026 (decision 5): direction B, Off and On in words, in docs/design/011-morning-notification/. The switch off, on, refused and when it could not be set, and the notification, in light and dark, at the default and largest text. The three directions of the round are there too (`round-*.png`). They were drawn with the web build in Chrome at iPhone size, not on the simulator: iOS draws the sheet's edge and the whole notification itself, the app icon is not designed yet, and lines may break elsewhere at the largest text.
 
 ## Why
 
@@ -17,7 +17,7 @@ A printed paper lands on the doormat, and the reader knows it is there. Slowpape
 
 ## What to build
 
-1. **The switch.** The Delivery time sheet (spec 010), opened with "Change the time" at the end of the Edition, gains one switch under the time: "Tell me when it arrives". It is off by default. Nothing else in the app mentions the notification: no prompt, card or reminder.
+1. **The switch.** The Delivery time sheet (spec 010), opened with "Change the time" at the end of the Edition, gains one switch under the time: "Tell me when it arrives", set as the words Off and On (decision 5) with a line under it saying how quiet it is (decision 6). It is off by default. Nothing else in the app mentions the notification: no prompt, card or reminder.
 2. **Asking iOS.** Turning the switch on is the only thing that brings up iOS's permission question, and only the first time. The app asks for banners alone: no sounds and no badges.
 3. **Refused.** If the reader refuses, or turns notifications off later in the Settings app, the switch shows off, with a line saying that notifications are off for Slowpaper in Settings and a link that opens them there. When the reader comes back having allowed them, the switch turns on if they had asked for it.
 4. **The notification.** One line, "Your paper is ready.", under the app's name. It never carries a headline, a story, a count, a picture or the Paper's name, which may be private on a lock screen. It makes no sound and sets no badge.
@@ -54,7 +54,8 @@ A printed paper lands on the doormat, and the reader knows it is there. Slowpape
 - **Error:** if iOS cannot schedule, the switch goes back to off with "The notification could not be set." and the fault is logged. If the stored choice cannot be read, the switch is off.
 - **Offline:** everything works offline. If the phone is offline at the delivery time, the notification still comes, and the app opens on the saved Edition with its existing notice (spec 005).
 - **Late paper:** on a day the Edition is late, the notification still comes, and the app shows yesterday's Edition with the late line, as today. No second notification follows. Editions are due 30 minutes before the delivery time, 99% of the time (spec 010, item 9).
-- **Largest Dynamic Type, Dark:** in the design round.
+- **Largest Dynamic Type:** Off and On move under the label. The switch is below the fold of the sheet when it opens, and the reader scrolls to it.
+- **Dark:** as drawn in the design round.
 - **VoiceOver order:** after the common times and the line at the foot of the time, before the end of the sheet.
 
 ## Out of scope
@@ -85,3 +86,12 @@ None left: see the decisions.
 2. **It stops after seven days unopened** (item 6), and starts again when the reader opens the app.
 3. **It says "Your paper is ready."** (item 4), the vision's own words, on every day and for every Paper.
 4. **It is silent** (item 4): it lights the screen and makes no sound, so the app never asks iOS for sounds.
+
+## Decisions from the design round (22 Dec 2026)
+
+5. **Direction B, Off and On in words.** "Tell me when it arrives" with Off and On at the end of the row, the chosen one in ink and underlined, as the editor's word choices are (spec 009, decision 7). The whole row takes the tap, because the words are small. VoiceOver still reads one switch with its label and state (Accessibility criterion).
+6. **A line under the switch says how quiet it is**: "One quiet line a day. No sound, no badge." When notifications are refused, it gives way to "Notifications are off for Slowpaper in Settings." and the link "Open Settings"; when the notification could not be set, to that line (States, Error).
+
+## To look at in the build
+
+- **Unopened days pile up.** Item 8 clears Slowpaper's notifications only when the app opens, so a reader who stays away for a week finds up to seven identical ones in Notification Center. Look for a way to keep only the newest, and bring it to the owner before changing item 6 or 8.
