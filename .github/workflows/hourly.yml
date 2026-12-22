@@ -1,0 +1,67 @@
+name: Hourly run
+
+# One run an hour (spec 010, item 3): a polite pass over the sources (spec 002), then each Starter Paper's
+# Edition for the hour, the hour's story pool and the shelf, and retention (spec 010). pg_cron in the
+# Supabase project starts it at 7 minutes past every hour through workflow_dispatch
+# (packages/db/supabase/dispatch.sql, ADR 0007, ADR 0008). Delivery runs even when the pass fails, so the
+# hour's Editions still go out from what was fetched before; the run then fails, which raises the alarm.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: delivery
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  hourly:
+    name: Fetch the sources and publish the hour's Editions
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      INGEST_DATABASE_URL: ${{ secrets.INGEST_DATABASE_URL }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      EDITION_BUCKET: ${{ secrets.EDITION_BUCKET }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - name: Check the secrets
+        run: |
+          missing=""
+          for name in INGEST_DATABASE_URL SUPABASE_URL EDITION_BUCKET SUPABASE_SERVICE_ROLE_KEY; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing. The README sections 'Measurement database' and 'Delivery' have the steps."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install the ingest and edition services only
+        run: pnpm install --frozen-lockfile --filter "@slowpaper/ingest..." --filter "@slowpaper/edition..."
+
+      - name: Migrate the database
+        run: pnpm --filter @slowpaper/db db:migrate
+
+      - name: Ingest pass
+        id: ingest
+        continue-on-error: true
+        run: pnpm --filter @slowpaper/ingest ingest
+
+      - name: Deliver the hour's Editions
+        run: pnpm --filter @slowpaper/edition edition:deliver
+
+      - name: Fail the run when the ingest pass failed
+        if: steps.ingest.outcome == 'failure'
+        run: |
+          echo "::error::The ingest pass failed; the hour's Editions were built from earlier passes."
+          exit 1

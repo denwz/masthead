@@ -118,13 +118,22 @@ describe("database", () => {
     path: "papers/masthead-daily/editions/2027-01-10.json",
   };
 
-  it("rejects a second Edition of one Paper on one date", async () => {
+  it("keeps the rows from before hourly Editions, which have no hour, and one Edition per Paper and hour", async () => {
     await database.db.insert(edition).values(exampleEdition);
-    await assert.rejects(database.db.insert(edition).values({ ...exampleEdition, path: "elsewhere.json" }));
-    await database.db.insert(edition).values({ ...exampleEdition, date: "2027-01-11" });
+    await database.db.insert(edition).values({ ...exampleEdition, path: "elsewhere.json" });
+    const hourly = {
+      ...exampleEdition,
+      hour: "2027-01-10T14",
+      path: "papers/masthead-daily/hours/2027-01-10T14Z.json",
+    };
+    await database.db.insert(edition).values(hourly);
+    await assert.rejects(database.db.insert(edition).values(hourly));
+    await database.db.insert(edition).values({ ...hourly, paperId: "pool" });
   });
 
-  it("rejects an Edition date that is not YYYY-MM-DD", async () => {
+  it("rejects an Edition date that is not YYYY-MM-DD, or an hour that is not YYYY-MM-DDTHH", async () => {
     await assert.rejects(database.db.insert(edition).values({ ...exampleEdition, date: "10 January 2027" }));
+    await assert.rejects(database.db.insert(edition).values({ ...exampleEdition, hour: "2027-01-10T24" }));
+    await assert.rejects(database.db.insert(edition).values({ ...exampleEdition, hour: "2027-01-10" }));
   });
 });

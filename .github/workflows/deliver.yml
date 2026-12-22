@@ -1,18 +1,18 @@
-name: Deliver Editions
+name: Deliver Editions (fallback)
 
-# Builds and publishes each Paper's Edition before its delivery time (spec 005). A run builds only what
-# is due and missing, so it catches up after a late or skipped run, and fails when an Edition is late.
-# pg_cron in the Supabase project starts it every 15 minutes from 04:00 to 07:45 UTC through
-# workflow_dispatch (packages/db/supabase/dispatch.sql, ADR 0007). GitHub's own schedule starts runs
-# hours late, so it is only the fallback: if dispatching stops, one of these runs still raises the
-# late alarm.
+# The fallback for the hourly run (spec 010, ADR 0008): delivery only, at 50 minutes past every hour on
+# GitHub's own schedule. It delivers the hour whose on-time mark passed last (--fallback), so a run GitHub
+# starts in the next hour never builds that hour before its ingest pass. When the hourly run has published
+# the hour, it builds nothing. When dispatching has stopped, it publishes the hour's Editions late, which
+# fails the run and raises the alarm. GitHub starts scheduled runs late, sometimes by hours, so it is never
+# the way Editions go out on time.
 on:
   schedule:
-    - cron: "50 5-7 * * *"
+    - cron: "50 * * * *"
   workflow_dispatch:
 
 concurrency:
-  group: deliver
+  group: delivery
   cancel-in-progress: false
 
 permissions:
@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   deliver:
-    name: Build and publish due Editions
+    name: Publish the hour's Editions if the hourly run has not
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -56,4 +56,4 @@ jobs:
         run: pnpm --filter @slowpaper/db db:migrate
 
       - name: Deliver
-        run: pnpm --filter @slowpaper/edition edition:deliver
+        run: pnpm --filter @slowpaper/edition edition:deliver --fallback

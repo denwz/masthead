@@ -5,7 +5,8 @@ import { type EditionStorage, latestPath } from "./Storage.ts";
 /** Kept from spec 004, so a reader started with that address still gets the Paper's latest Edition. */
 export const editionPath = "/edition.json";
 
-const objectPath = /^\/(papers\/(?:shelf|[a-z0-9-]+\/(?:latest|editions\/\d{4}-\d{2}-\d{2}))\.json)$/;
+const objectPath =
+  /^\/(papers\/(?:shelf|[a-z0-9-]+\/(?:latest|editions\/\d{4}-\d{2}-\d{2}|hours\/\d{4}-\d{2}-\d{2}T\d{2}Z))\.json)$/;
 
 function send(response: ServerResponse, status: number, text: string): void {
   response.writeHead(status, { "content-type": "text/plain; charset=utf-8" });
@@ -13,8 +14,8 @@ function send(response: ServerResponse, status: number, text: string): void {
 }
 
 /**
- * Serves Editions from storage as the CDN will, at /papers/<paper>/latest.json and
- * /papers/<paper>/editions/<date>.json, and the shelf at /papers/shelf.json. Nothing is cached, so a new build shows at once in development.
+ * Serves Editions from storage as the CDN will, at /papers/<paper>/latest.json,
+ * /papers/<paper>/editions/<date>.json and /papers/<paper>/hours/<hour>Z.json, and the shelf at /papers/shelf.json. Nothing is cached, so a new build shows at once in development.
  */
 export function createEditionServer(storage: EditionStorage, defaultPaperId: string): Server {
   return createServer((request, response) => {

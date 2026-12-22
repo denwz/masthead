@@ -1,7 +1,18 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { deliveryOn, nextDelivery } from "./Delivery.ts";
+import {
+  deliveryAfter,
+  deliveryOn,
+  editionHour,
+  hourStart,
+  isQuarterHour,
+  lastDelivery,
+  nextDelivery,
+  ownDelivery,
+  readerHour,
+  stepDeliveryTime,
+} from "./Delivery.ts";
 import { paper } from "./testing/Builders.ts";
 
 const london = paper({ deliveryTime: "06:30", timezone: "Europe/London" });
@@ -60,7 +71,128 @@ describe("deliveryOn", () => {
     assert.equal(deliveryOn(early, Date.UTC(2027, 2, 28, 12, 0)), Date.UTC(2027, 2, 28, 1, 30));
   });
 
+  it("keeps a skipped time on its own day when the clocks skip midnight, west of UTC", () => {
+    // Santiago skips from 00:00 to 01:00 on 6 September 2026, from UTC-4 to UTC-3: 00:15 comes out 01:15.
+    const santiago = paper({ deliveryTime: "00:15", timezone: "America/Santiago" });
+    assert.equal(deliveryOn(santiago, Date.UTC(2026, 8, 6, 12, 0)), Date.UTC(2026, 8, 6, 4, 15));
+    assert.equal(deliveryAfter(santiago, "2026-09-05"), Date.UTC(2026, 8, 6, 4, 15));
+    assert.equal(ownDelivery(santiago, Date.UTC(2026, 8, 6, 3, 20)), Date.UTC(2026, 8, 6, 4, 15));
+  });
+
+  it("takes the later of a time the clocks repeat", () => {
+    const early = paper({ deliveryTime: "01:30", timezone: "Europe/London" });
+    assert.equal(deliveryOn(early, Date.UTC(2027, 9, 31, 12, 0)), Date.UTC(2027, 9, 31, 1, 30));
+  });
+
   it("rejects a delivery time that is not HH:MM", () => {
     assert.throws(() => deliveryOn(paper({ deliveryTime: "7" }), 0), /HH:MM/);
+  });
+});
+
+function at(deliveryTime: string, timezone: string): { deliveryTime: string; timezone: string } {
+  return { deliveryTime, timezone };
+}
+
+describe("readerHour", () => {
+  it("is the UTC hour that starts one hour before the delivery, in Kolkata (UTC+5:30)", () => {
+    const delivery = deliveryOn(at("06:30", "Asia/Kolkata"), Date.UTC(2026, 11, 21, 3, 0));
+    assert.equal(delivery, Date.UTC(2026, 11, 21, 1, 0));
+    assert.equal(readerHour(delivery), "2026-12-21T00");
+  });
+
+  it("works for a timezone on the quarter hour, Kathmandu (UTC+5:45)", () => {
+    const delivery = deliveryOn(at("06:30", "Asia/Kathmandu"), Date.UTC(2026, 11, 21, 3, 0));
+    assert.equal(readerHour(delivery), "2026-12-20T23");
+  });
+
+  it("is the 18Z Edition of the day before for 06:30 in Sydney (UTC+11)", () => {
+    const delivery = deliveryOn(at("06:30", "Australia/Sydney"), Date.UTC(2026, 11, 20, 22, 0));
+    assert.equal(delivery, Date.UTC(2026, 11, 20, 19, 30));
+    assert.equal(readerHour(delivery), "2026-12-20T18");
+  });
+
+  it("is 10Z for 06:30 in New York, and 06Z for 07:15 in London", () => {
+    assert.equal(readerHour(deliveryOn(at("06:30", "America/New_York"), Date.UTC(2026, 11, 21, 15))), "2026-12-21T10");
+    assert.equal(readerHour(deliveryOn(at("07:15", "Europe/London"), Date.UTC(2026, 11, 22, 12))), "2026-12-22T06");
+  });
+
+  it("falls on the day before for a delivery just after midnight", () => {
+    assert.equal(readerHour(deliveryOn(at("00:15", "Europe/London"), Date.UTC(2026, 11, 21, 12))), "2026-12-20T23");
+  });
+
+  it("follows the clocks on both sides of a daylight-saving change", () => {
+    const london = at("06:30", "Europe/London");
+    assert.equal(readerHour(deliveryOn(london, Date.UTC(2027, 2, 27, 12))), "2027-03-27T05");
+    assert.equal(readerHour(deliveryOn(london, Date.UTC(2027, 2, 28, 12))), "2027-03-28T04");
+  });
+});
+
+describe("lastDelivery", () => {
+  it("is yesterday's delivery until today's time has come, then today's", () => {
+    const london = at("07:00", "Europe/London");
+    assert.equal(lastDelivery(london, Date.UTC(2026, 11, 21, 6, 45)), Date.UTC(2026, 11, 20, 7, 0));
+    assert.equal(lastDelivery(london, Date.UTC(2026, 11, 21, 7, 0)), Date.UTC(2026, 11, 21, 7, 0));
+  });
+
+  it("uses the reader's local day", () => {
+    // 01:30 on 21 December in Kolkata is still 20 December in UTC, and before the 06:30 delivery there.
+    const kolkata = at("06:30", "Asia/Kolkata");
+    assert.equal(lastDelivery(kolkata, Date.UTC(2026, 11, 20, 20, 0)), Date.UTC(2026, 11, 20, 1, 0));
+  });
+});
+
+describe("ownDelivery", () => {
+  it("is the first delivery time at or after the cutoff", () => {
+    const london = at("06:30", "Europe/London");
+    assert.equal(ownDelivery(london, Date.UTC(2026, 11, 21, 5, 5)), Date.UTC(2026, 11, 21, 6, 30));
+    assert.equal(ownDelivery(london, Date.UTC(2026, 11, 21, 6, 30)), Date.UTC(2026, 11, 21, 6, 30));
+    assert.equal(ownDelivery(london, Date.UTC(2026, 11, 21, 6, 31)), Date.UTC(2026, 11, 22, 6, 30));
+  });
+});
+
+describe("deliveryAfter", () => {
+  it("is the delivery time on the following local day", () => {
+    assert.equal(deliveryAfter(at("06:30", "America/Los_Angeles"), "2026-12-21"), Date.UTC(2026, 11, 22, 14, 30));
+  });
+
+  it("rejects a date that is not YYYY-MM-DD", () => {
+    assert.throws(() => deliveryAfter(at("06:30", "Europe/London"), "21 December"), /YYYY-MM-DD/);
+  });
+});
+
+describe("isQuarterHour", () => {
+  it("accepts every quarter hour of the day and nothing else", () => {
+    assert.equal(isQuarterHour("00:00"), true);
+    assert.equal(isQuarterHour("07:15"), true);
+    assert.equal(isQuarterHour("23:45"), true);
+    assert.equal(isQuarterHour("07:10"), false);
+    assert.equal(isQuarterHour("24:00"), false);
+    assert.equal(isQuarterHour("7:15"), false);
+  });
+});
+
+describe("editionHour and hourStart", () => {
+  it("name the UTC hour of an instant and give back its start", () => {
+    const hour = editionHour(Date.UTC(2026, 11, 20, 14, 41));
+    assert.equal(hour, "2026-12-20T14");
+    assert.equal(hourStart(hour), Date.UTC(2026, 11, 20, 14, 0));
+  });
+
+  it("rejects an hour that is not YYYY-MM-DDTHH", () => {
+    assert.throws(() => hourStart("2026-12-20"), /YYYY-MM-DDTHH/);
+    assert.throws(() => hourStart("2026-12-20T24"), /YYYY-MM-DDTHH/);
+  });
+});
+
+describe("stepDeliveryTime", () => {
+  it("moves a quarter hour either way, past midnight too", () => {
+    assert.equal(stepDeliveryTime("06:30", 1), "06:45");
+    assert.equal(stepDeliveryTime("06:00", -1), "05:45");
+    assert.equal(stepDeliveryTime("23:45", 1), "00:00");
+    assert.equal(stepDeliveryTime("00:00", -1), "23:45");
+  });
+
+  it("rejects a time that is not a quarter hour", () => {
+    assert.throws(() => stepDeliveryTime("06:10", 1), /quarter hour/);
   });
 });

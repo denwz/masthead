@@ -1,6 +1,6 @@
 # ADR 0007 — Start the scheduled workflows from Supabase pg_cron
 
-Date: 2026-12-19 · Status: Accepted
+Date: 2026-12-19 · Status: Accepted. Decisions 2 to 4 are amended by ADR 0008: one hourly run, dispatched at 7 minutes past the hour, with an hourly GitHub fallback.
 
 ## Context
 ADR 0005 runs `pnpm edition:deliver` from a GitHub Actions schedule every 15 minutes. It expected GitHub to start some runs late or skip a few, and relied on the 60-minute build lead and catching up to absorb that.

@@ -1,7 +1,20 @@
 import type { Paper } from "./Domain.ts";
 
-const dayMs = 24 * 60 * 60 * 1000;
+const hourMs = 60 * 60 * 1000;
+const dayMs = 24 * hourMs;
 const deliveryTimePattern = /^([01]\d|2[0-3]):([0-5]\d)$/;
+const quarterHourPattern = /^([01]\d|2[0-3]):(00|15|30|45)$/;
+const hourPattern = /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3])$/;
+const datePattern = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** A delivery time and the timezone it is read in: a Paper's, or the reader's (docs/specs/010-your-morning.md). */
+export type DeliveryClock = Pick<Paper, "deliveryTime" | "timezone">;
+
+/** An hourly Edition is on time when published within this long of the top of its hour (spec 010, item 9). */
+export const onTimeMs = 30 * 60 * 1000;
+
+/** The delivery time a reader starts with (spec 010, item 6). */
+export const firstDeliveryTime = "06:30";
 
 type LocalDate = { year: number; month: number; day: number };
 
@@ -27,24 +40,33 @@ function offsetAt(formatter: Intl.DateTimeFormat, instant: number): number {
   return wallClock - Math.floor(instant / 1000) * 1000;
 }
 
+const offsetSearchMs = 14 * 60 * 60 * 1000;
+
 /**
- * The instant a local date and time happen in the zone. The offset is checked twice so the answer holds
- * on the days the clocks change; a time the clocks skip comes out an hour later, at the same instant.
+ * The instant a local date and time happen in the zone, tried with the offsets in force half a day before
+ * and after. A time the clocks repeat is its later instant. A time the clocks skip comes out an hour later,
+ * on the same day, whether the clocks skip it going east of UTC (Cairo) or west (Santiago, at midnight).
  */
 function instantOf(formatter: Intl.DateTimeFormat, date: LocalDate, hour: number, minute: number): number {
   const asIfUtc = Date.UTC(date.year, date.month - 1, date.day, hour, minute);
-  const firstGuess = asIfUtc - offsetAt(formatter, asIfUtc);
-  return asIfUtc - offsetAt(formatter, firstGuess);
+  const before = offsetAt(formatter, asIfUtc - offsetSearchMs);
+  const after = offsetAt(formatter, asIfUtc + offsetSearchMs);
+  const happens = [after, before].find((offset) => offsetAt(formatter, asIfUtc - offset) === offset);
+  return asIfUtc - (happens ?? before);
+}
+
+function shiftedDay(date: LocalDate, days: number): LocalDate {
+  const next = new Date(Date.UTC(date.year, date.month - 1, date.day) + days * dayMs);
+  return { year: next.getUTCFullYear(), month: next.getUTCMonth() + 1, day: next.getUTCDate() };
 }
 
 function followingDay(date: LocalDate): LocalDate {
-  const next = new Date(Date.UTC(date.year, date.month - 1, date.day) + dayMs);
-  return { year: next.getUTCFullYear(), month: next.getUTCMonth() + 1, day: next.getUTCDate() };
+  return shiftedDay(date, 1);
 }
 
 type Clock = { formatter: Intl.DateTimeFormat; hour: number; minute: number };
 
-function clockOf(paper: Pick<Paper, "deliveryTime" | "timezone">): Clock {
+function clockOf(paper: DeliveryClock): Clock {
   const match = deliveryTimePattern.exec(paper.deliveryTime);
   if (match === null) {
     throw new Error(`Delivery time must be HH:MM, got "${paper.deliveryTime}"`);
@@ -68,18 +90,77 @@ function localDayOf(formatter: Intl.DateTimeFormat, instant: number): LocalDate 
 }
 
 /** The Paper's delivery time on the day the instant falls on, where the Paper is read. */
-export function deliveryOn(paper: Pick<Paper, "deliveryTime" | "timezone">, instant: number): number {
+export function deliveryOn(paper: DeliveryClock, instant: number): number {
   const { formatter, hour, minute } = clockOf(paper);
   return instantOf(formatter, localDayOf(formatter, instant), hour, minute);
+}
+
+/** The Edition's own delivery: the first delivery time at or after its cutoff. */
+export function ownDelivery(clock: DeliveryClock, cutoff: number): number {
+  const { formatter, hour, minute } = clockOf(clock);
+  const cutoffDay = localDayOf(formatter, cutoff);
+  const sameDay = instantOf(formatter, cutoffDay, hour, minute);
+  return sameDay >= cutoff ? sameDay : instantOf(formatter, followingDay(cutoffDay), hour, minute);
 }
 
 /**
  * When the Edition after this one is delivered. This Edition is delivered at the first delivery time at
  * or after its cutoff; the next one comes at the same local time the following day.
  */
-export function nextDelivery(paper: Pick<Paper, "deliveryTime" | "timezone">, cutoff: number): number {
-  const { formatter, hour, minute } = clockOf(paper);
-  const cutoffDay = localDayOf(formatter, cutoff);
-  const ownDay = instantOf(formatter, cutoffDay, hour, minute) >= cutoff ? cutoffDay : followingDay(cutoffDay);
-  return instantOf(formatter, followingDay(ownDay), hour, minute);
+export function nextDelivery(clock: DeliveryClock, cutoff: number): number {
+  const { formatter, hour, minute } = clockOf(clock);
+  return instantOf(formatter, followingDay(localDayOf(formatter, ownDelivery(clock, cutoff))), hour, minute);
+}
+
+/** The latest delivery at or before the instant: today's once it has passed, yesterday's until then. */
+export function lastDelivery(clock: DeliveryClock, now: number): number {
+  const { formatter, hour, minute } = clockOf(clock);
+  const today = localDayOf(formatter, now);
+  const todays = instantOf(formatter, today, hour, minute);
+  return todays <= now ? todays : instantOf(formatter, shiftedDay(today, -1), hour, minute);
+}
+
+/** The delivery time on the day after a local date, "YYYY-MM-DD", where the clock is read. */
+export function deliveryAfter(clock: DeliveryClock, date: string): number {
+  const match = datePattern.exec(date);
+  if (match === null) {
+    throw new Error(`Date must be YYYY-MM-DD, got "${date}"`);
+  }
+  const { formatter, hour, minute } = clockOf(clock);
+  const day = { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+  return instantOf(formatter, followingDay(day), hour, minute);
+}
+
+/** Whether a delivery time is one a reader can choose: a quarter hour, 00:00 to 23:45 (spec 010, item 6). */
+export function isQuarterHour(time: string): boolean {
+  return quarterHourPattern.test(time);
+}
+
+/** A delivery time a quarter hour later (1) or earlier (-1), wrapping past midnight (spec 010, decision 6). */
+export function stepDeliveryTime(time: string, direction: 1 | -1): string {
+  if (!isQuarterHour(time)) {
+    throw new Error(`Delivery time must be a quarter hour, got "${time}"`);
+  }
+  const minutesInDay = 24 * 60;
+  const minutes =
+    (Number(time.slice(0, 2)) * 60 + Number(time.slice(3)) + direction * 15 + minutesInDay) % minutesInDay;
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+/** The UTC hour an instant falls in, "YYYY-MM-DDTHH": the name of an hourly Edition (spec 010, item 1). */
+export function editionHour(instant: number): string {
+  return new Date(instant).toISOString().slice(0, 13);
+}
+
+/** When an hourly Edition's hour starts. */
+export function hourStart(hour: string): number {
+  if (!hourPattern.test(hour)) {
+    throw new Error(`Hour must be YYYY-MM-DDTHH, got "${hour}"`);
+  }
+  return Date.parse(`${hour}:00:00Z`);
+}
+
+/** The hourly Edition for a delivery: the UTC hour that starts one hour before it (spec 010, item 4). */
+export function readerHour(delivery: number): string {
+  return editionHour(delivery - hourMs);
 }

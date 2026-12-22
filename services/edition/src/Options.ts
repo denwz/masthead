@@ -43,19 +43,27 @@ export function parseEditionOptions(
   return { ok: true, options: { paper, cutoff } };
 }
 
-export type ParsedDeliverOptions = { ok: true; now: number } | { ok: false; message: string };
+export type ParsedDeliverOptions = { ok: true; now: number; fallback: boolean } | { ok: false; message: string };
 
-/** `--at <time>` runs delivery as if it were that time; otherwise it is now. */
+/**
+ * `--at <time>` runs delivery as if it were that time; otherwise it is now. `--fallback` delivers the hour
+ * whose on-time mark passed last, for the fallback run (ADR 0008).
+ */
 export function parseDeliverOptions(args: readonly string[], now: number): ParsedDeliverOptions {
-  const { values } = parseArgs({ args: [...args], options: { at: { type: "string" } }, strict: true });
+  const { values } = parseArgs({
+    args: [...args],
+    options: { at: { type: "string" }, fallback: { type: "boolean", default: false } },
+    strict: true,
+  });
+  const fallback = values.fallback;
   if (values.at === undefined) {
-    return { ok: true, now };
+    return { ok: true, now, fallback };
   }
   const at = Date.parse(values.at);
   if (Number.isNaN(at)) {
     return { ok: false, message: `--at "${values.at}" is not a time, such as 2026-12-14T05:30:00Z.` };
   }
-  return { ok: true, now: at };
+  return { ok: true, now: at, fallback };
 }
 
 const supabaseVariables = ["SUPABASE_URL", "EDITION_BUCKET", "SUPABASE_SERVICE_ROLE_KEY"] as const;

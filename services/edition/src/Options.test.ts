@@ -47,11 +47,16 @@ describe("parseEditionOptions", () => {
 
 describe("parseDeliverOptions", () => {
   it("runs at now, or at the time --at names", () => {
-    assert.deepEqual(parseDeliverOptions([], 1_000), { ok: true, now: 1_000 });
+    assert.deepEqual(parseDeliverOptions([], 1_000), { ok: true, now: 1_000, fallback: false });
     assert.deepEqual(parseDeliverOptions(["--at", "2027-01-10T05:30:00Z"], 1_000), {
       ok: true,
       now: Date.UTC(2027, 0, 10, 5, 30),
+      fallback: false,
     });
+  });
+
+  it("marks the fallback run", () => {
+    assert.deepEqual(parseDeliverOptions(["--fallback"], 1_000), { ok: true, now: 1_000, fallback: true });
   });
 
   it("refuses an --at that is not a time", () => {

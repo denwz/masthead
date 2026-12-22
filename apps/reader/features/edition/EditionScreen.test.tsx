@@ -6,12 +6,17 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { findStarterPaper } from "@slowpaper/core";
 
+import { deliveryTimeFrom } from "../delivery/DeliveryTime";
 import { editingFrom } from "../edit/EditSession";
 import { type OwnPaperStore, ownPaperStoreFrom } from "../own/OwnPaperStore";
 import { EditionScreen, endLinks } from "./EditionScreen";
 import type { FetchedJson } from "./EditionSource";
 import type { EditionDependencies } from "./OpenEdition";
 import { notArrivedRetryMs } from "./useEdition";
+
+jest.mock("../delivery/DeliveryTimeFile", () => ({
+  deliveryTimeFile: { readSync: () => null, write: async () => undefined },
+}));
 
 jest.mock("../own/OwnPaperFile", () => ({
   ownPaperFile: { readSync: () => null, write: async () => undefined, keepAside: () => undefined },
@@ -61,6 +66,7 @@ function source(
     store: { read: async () => saved, write: async () => undefined },
     fetchEdition: typeof fetched === "function" ? fetched : async () => fetched,
     now: duringToday,
+    clock: { deliveryTime: "06:30", timezone: "Europe/London" },
     log: () => undefined,
     note: () => undefined,
     prefetch: async () => true,
@@ -181,6 +187,7 @@ describe("EditionScreen", () => {
     expect(screen.getByText("That’s the paper for Monday, 14 December.")).toBeOnTheScreen();
     // The only links on a quiet day are the ones after the colophon: there are no stories to open.
     expect(screen.getAllByRole("link")).toEqual([
+      screen.getByRole("link", { name: "Change the time" }),
       screen.getByRole("link", { name: "Read another paper" }),
       screen.getByRole("link", { name: "Edit this paper" }),
     ]);
@@ -226,6 +233,31 @@ describe("an own Paper put aside", () => {
         "Your own paper couldn’t be read, so it was put aside on this phone. The Morning Brief opened instead.",
       ),
     ).toBeOnTheScreen();
+  });
+});
+
+describe("the delivery time at the end of the Edition (spec 010)", () => {
+  it("offers Change the time under Next edition, which opens the Delivery time sheet", async () => {
+    await print(source({ kind: "fetched", json: fixture }));
+    await fireEvent.press(await screen.findByRole("link", { name: "Change the time" }));
+    expect(router.push).toHaveBeenCalledWith("/delivery-time");
+  });
+
+  it("moves Next edition to a new time at once, and leaves the Edition as it is", async () => {
+    const delivery = deliveryTimeFrom({ readSync: () => null, write: async () => undefined }, jest.fn());
+    await render(
+      <SafeAreaProvider initialMetrics={phone}>
+        <EditionScreen
+          paper={morningBrief}
+          dependencies={source({ kind: "fetched", json: fixture })}
+          delivery={delivery}
+        />
+      </SafeAreaProvider>,
+    );
+    expect(await screen.findByText("Next edition 06:30.")).toBeOnTheScreen();
+    await act(async () => delivery.choose("07:15"));
+    expect(screen.getByText("Next edition 07:15.")).toBeOnTheScreen();
+    expect(screen.getByText("That’s the paper for Monday, 14 December.")).toBeOnTheScreen();
   });
 });
 

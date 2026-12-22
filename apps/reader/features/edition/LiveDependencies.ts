@@ -2,6 +2,7 @@ import { ownPaperId } from "@slowpaper/core";
 import { Image } from "expo-image";
 
 import { ownEditionSource, poolSource } from "../own/OwnEdition";
+import { readerClock } from "../delivery/DeliveryTime";
 import { ownPaperStore } from "../own/OwnPaperStore";
 import { editionSource } from "./EditionSource";
 import type { EditionDependencies } from "./OpenEdition";
@@ -25,6 +26,7 @@ export function liveDependencies(paperId: string): EditionDependencies {
         ? ownEditionSource({ fetchPool: poolSource(), own: ownPaperStore, store, clock: () => performance.now(), note })
         : editionSource(paperId),
     now: Date.now(),
+    clock: readerClock(),
     log,
     note,
     prefetch: (url) => Image.prefetch(url, "disk"),

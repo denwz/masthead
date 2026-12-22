@@ -1,4 +1,11 @@
-import { type EditionBundle, layoutEdition, type LayoutRow, ownPaperId, type PrintedStory } from "@slowpaper/core";
+import {
+  type EditionBundle,
+  layoutEdition,
+  type LayoutRow,
+  ownPaperId,
+  type PrintedStory,
+  retime,
+} from "@slowpaper/core";
 import {
   articleMeasure,
   Brief,
@@ -23,11 +30,13 @@ import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { Image } from "expo-image";
 import { type Href, Link, router } from "expo-router";
 import type { ReactElement, ReactNode } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useReduceMotion } from "../app-shell/useReduceMotion";
+import { type DeliveryTime, deliveryTime, readerClock, useDeliveryTime } from "../delivery/DeliveryTime";
+import { changeTheTime } from "../delivery/DeliveryWords";
 import { diagnosticsEnabled } from "../diagnostics/Diagnostics";
 import { startTapTiming } from "../diagnostics/TapTimer";
 import { beginEditing } from "../edit/EditSession";
@@ -123,6 +132,8 @@ type RowContext = {
   notice: EditionNotice;
   /** The quiet links after the colophon. */
   endLinks: ColophonAction[];
+  /** "Change the time", under "Next edition" (spec 010, decision 5). */
+  nextAction: ColophonAction;
   /** Says the reader's own Paper was put aside and this one opened instead (spec 009, "Error"). */
   keptAside: string | null;
   reduceMotion: boolean;
@@ -222,6 +233,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
             paperName={row.paperName}
             line={words.line}
             nextLine={words.nextLine}
+            nextAction={context.nextAction}
             detail={row.storyCount === 0 ? undefined : words.detail}
             actions={context.endLinks}
           />
@@ -232,14 +244,19 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
 }
 
 function PrintedEdition({
-  bundle,
+  bundle: printed,
   notice,
   own,
+  delivery,
 }: {
   bundle: EditionBundle;
   notice: EditionNotice;
   own: OwnPaperStore;
+  delivery: DeliveryTime;
 }): React.JSX.Element {
+  // A new delivery time or timezone moves "Next edition" at once; the Edition itself stays (spec 010, item 6).
+  const time = useDeliveryTime(delivery);
+  const bundle = useMemo(() => retime(printed, readerClock(time)), [printed, time]);
   const { fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const list = useRef<FlashListRef<LayoutRow>>(null);
@@ -258,6 +275,7 @@ function PrintedEdition({
   const context: RowContext = {
     notice,
     endLinks: endLinks(bundle.paper.id, ownPaper !== null),
+    nextAction: { label: changeTheTime, onPress: openDeliveryTime },
     keptAside: own.keptAside()?.from === bundle.paper.id ? ownPaperKeptAside(bundle.paper.name) : null,
     reduceMotion,
     columns,
@@ -327,6 +345,10 @@ function openEditor(from: string | undefined): void {
   router.push("/edit");
 }
 
+function openDeliveryTime(): void {
+  router.push("/delivery-time");
+}
+
 /** The shelf, opened from the end of the Edition to read another paper (spec 007, item 6). */
 function openShelf(): void {
   router.push({ pathname: "/shelf", params: { from: "edition" } });
@@ -337,12 +359,15 @@ export function EditionScreen({
   paper,
   dependencies,
   own = ownPaperStore,
+  delivery = deliveryTime,
 }: {
   paper: ReadPaper;
   /** Where the Edition comes from; tests pass their own. */
   dependencies?: () => EditionDependencies;
   /** The reader's own Paper; tests pass their own. */
   own?: OwnPaperStore;
+  /** The reader's delivery time; tests pass their own. */
+  delivery?: DeliveryTime;
 }): React.JSX.Element {
   const live = useCallback(() => liveDependencies(paper.id), [paper.id]);
   const { state, retry } = useEdition(dependencies ?? live);
@@ -350,7 +375,7 @@ export function EditionScreen({
     case "loading":
       return <Notice paperName={paper.name} title="" body="" />;
     case "ready":
-      return <PrintedEdition bundle={state.bundle} notice={state.notice} own={own} />;
+      return <PrintedEdition bundle={state.bundle} notice={state.notice} own={own} delivery={delivery} />;
     case "error":
       return (
         <Notice

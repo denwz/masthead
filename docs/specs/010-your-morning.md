@@ -1,6 +1,6 @@
 # 010 — Your morning, wherever you are
 
-Status: Ready
+Status: Building
 Milestone: Launch (docs/06-launch-plan.md, decision 3)
 Design: picked on 20 Dec 2026 (decision 5): direction A, the Sheet, in docs/design/010-delivery-time/. Screenshots of the end of the Edition and the sheet in light and dark, and at the largest text, drawn on the iPhone 18 Pro simulator. The three directions of the round are there too (`round-*.png`). The prototype is on the unmerged branch `spike/010-delivery-time-prototype`, a reference and never imported.
 
@@ -34,22 +34,22 @@ Slowpaper launches worldwide, in English (launch plan, decision 3). Today every 
 
 ## Acceptance criteria
 
-- [ ] **Hourly.** Given an ingested database and a clock at 14:10 UTC, when the hourly run runs, then each Starter Paper has an Edition at `papers/<id>/hours/<date>T14Z.json` and as `latest.json`, the pool has one for 14Z, and the `edition` table has a row per Paper for that hour.
-- [ ] **Again.** Given the run for 14Z has published every Paper, when it runs again within the hour, then nothing is built or written again.
-- [ ] **Window.** Given hourly Editions for 14Z yesterday and today, then today's leaves out every story yesterday's 14Z Edition carried, and covers the 24 hours before its cutoff.
-- [ ] **Which Edition.** Given a delivery time of 06:30 in Asia/Kolkata (UTC+5:30), when the phone asks for the 21 Dec Edition, then it fetches the hourly Edition of 00Z on 21 Dec: 06:30 there is 01:00 UTC, and the hour starting one hour earlier is 00Z. Tested for timezones on the hour, the half and the quarter hour, both sides of a daylight-saving change, and a delivery time just after midnight.
-- [ ] **Before the time.** Given a delivery time of 07:00 and a clock at 06:45 local, then the phone shows yesterday's Edition and does not fetch a new one.
-- [ ] **Missing hour.** Given the hourly file the phone wants answers 404, then it fetches `latest.json`, and shows it only if that Edition's cutoff is before the reader's delivery time.
-- [ ] **Your date.** Given a reader in Australia/Sydney (UTC+11) with a delivery time of 06:30, then their Edition is the one of 18Z on 20 Dec, the masthead reads "Monday, 21 December 2026", and "Next edition" names 06:30.
-- [ ] **Choose.** Given the end of the Edition, when the reader sets 07:15, then "Next edition" says 07:15, tomorrow's Edition is the one of the hour starting at 06:15 local, rounded down to its UTC hour, and today's Edition is unchanged. The choice survives restarting the app.
-- [ ] **Own Paper.** Given the reader's own Paper and a delivery time of 06:30 in America/New_York, then the phone prints it from the pool of 10Z (06:30 there is 11:30 UTC; the pool is published by 10:30 UTC), and its masthead shows the New York date.
-- [ ] **Travel.** Given a reader in Europe/London who moves the phone to America/Los_Angeles after reading, then the next Edition arrives at their delivery time in Los Angeles, and the Edition on the phone is unchanged.
-- [ ] **Late.** Given a run that publishes the 14Z Editions at 14:41 UTC, then the run fails once with a line naming the Papers and the minutes late. Given a run where the pool for 14Z failed, then it fails too, after every Paper has had its turn.
-- [ ] **Retention.** Given hourly Editions older than 7 days and pools older than 2 days in storage, when a run finishes, then they are deleted, and every Paper keeps one dated Edition per day.
-- [ ] **On-time report.** Given a week of runs, then `pnpm feed-report` prints the share of on-time hours, per Paper and for the pool.
+- [x] **Hourly.** Given an ingested database and a clock at 14:10 UTC, when the hourly run runs, then each Starter Paper has an Edition at `papers/<id>/hours/<date>T14Z.json` and as `latest.json`, the pool has one for 14Z, and the `edition` table has a row per Paper for that hour.
+- [x] **Again.** Given the run for 14Z has published every Paper, when it runs again within the hour, then nothing is built or written again.
+- [x] **Window.** Given hourly Editions for 14Z yesterday and today, then today's leaves out every story yesterday's 14Z Edition carried, and covers the 24 hours before its cutoff.
+- [x] **Which Edition.** Given a delivery time of 06:30 in Asia/Kolkata (UTC+5:30), when the phone asks for the 21 Dec Edition, then it fetches the hourly Edition of 00Z on 21 Dec: 06:30 there is 01:00 UTC, and the hour starting one hour earlier is 00Z. Tested for timezones on the hour, the half and the quarter hour, both sides of a daylight-saving change, and a delivery time just after midnight.
+- [x] **Before the time.** Given a delivery time of 07:00 and a clock at 06:45 local, then the phone shows yesterday's Edition and does not fetch a new one.
+- [x] **Missing hour.** Given the hourly file the phone wants answers 404, then it fetches `latest.json`, and shows it only if that Edition's cutoff is before the reader's delivery time.
+- [x] **Your date.** Given a reader in Australia/Sydney (UTC+11) with a delivery time of 06:30, then their Edition is the one of 18Z on 20 Dec, the masthead reads "Monday, 21 December 2026", and "Next edition" names 06:30.
+- [x] **Choose.** Given the end of the Edition, when the reader sets 07:15, then "Next edition" says 07:15, tomorrow's Edition is the one of the hour starting at 06:15 local, rounded down to its UTC hour, and today's Edition is unchanged. The choice survives restarting the app.
+- [x] **Own Paper.** Given the reader's own Paper and a delivery time of 06:30 in America/New_York, then the phone prints it from the pool of 10Z (06:30 there is 11:30 UTC; the pool is published by 10:30 UTC), and its masthead shows the New York date.
+- [x] **Travel.** Given a reader in Europe/London who moves the phone to America/Los_Angeles after reading, then the next Edition arrives at their delivery time in Los Angeles, and the Edition on the phone is unchanged.
+- [x] **Late.** Given a run that publishes the 14Z Editions at 14:41 UTC, then the run fails once with a line naming the Papers and the minutes late. Given a run where the pool for 14Z failed, then it fails too, after every Paper has had its turn.
+- [x] **Retention.** Given hourly Editions older than 7 days and pools older than 2 days in storage, when a run finishes, then they are deleted, and every Paper keeps one dated Edition per day.
+- [x] **On-time report.** Given a week of runs, then `pnpm feed-report` prints the share of on-time hours, per Paper and for the pool.
 - [ ] **Cost.** The single run's measured length, times 24 runs a day, fits the GitHub Actions minutes the repository's plan includes, with room for CI. Storage stays under 1 GB with retention. Both figures are written into this spec under "Measured".
 - [ ] **Fast.** Fetching the reader's Edition stays one request of about 17 KB, as today. Opening the app still shows the first story within 5 seconds on a cold start (tenet 4).
-- [ ] **Accessibility.** Given VoiceOver, then the delivery time control is one adjustable element that reads the time and changes it by a quarter hour, and the largest text keeps it whole.
+- [x] **Accessibility.** Given VoiceOver, then the delivery time control is one adjustable element that reads the time and changes it by a quarter hour, and the largest text keeps it whole.
 
 ## States
 
@@ -92,3 +92,22 @@ None left: see the decisions.
 6. **The time is set large, between − and +**, which step it by a quarter hour and keep stepping while held, wrapping past midnight. VoiceOver reads the three as one adjustable element, "Delivery time, 06:30", changed by a quarter hour with a swipe (Accessibility criterion).
 7. **Five common times to jump to**: 05:30, 06:30, 07:30, 08:30 and 18:00, under the stepper; the chosen one is in ink, the others muted. They are shortcuts, not a recommendation, and never reorder.
 8. **Every change saves at once**, as in the editor, and the line at the foot of the sheet says when it takes effect: "From tomorrow, your paper arrives at 07:15. Today’s stays as it is." "Done" closes the sheet. "Next edition" then names the new time.
+
+## Decisions made while building (20 Dec 2026)
+
+9. **The dated Edition** (item 10) is the first hourly Edition at or after the hour that serves each Paper's own delivery, 06:30 London for every Starter Paper. It is written to `papers/<id>/editions/<date>.json` once and never replaced or deleted.
+10. **The pool is recorded in the `edition` table as paper `pool`**, so its on-time share and retention come from the same rows as the Papers'. It has no dated files: Back Issues reprint Starter Papers, and the reader's own Paper is printed on the phone.
+11. **The previous Edition** for an hour's window (item 1) is the newest one cut off more than 23 hours before the hour: the same hour yesterday when it was published, otherwise the one before it.
+12. **Late is measured from the on-time mark**, half past the hour, and a run that deletes expired files and fails to fails too, after everything else is published.
+13. **pg_cron starts the hourly run at 7 minutes past the hour**, as spec 002's ingest asks; the fallback runs at 50 minutes past on GitHub's schedule.
+14. **The phone re-dates every Edition with its own clock**, when it is fetched and each time it opens: the date of the reader's delivery that the cutoff serves, the phone's timezone, and the next delivery on the day after that date. "Next edition" therefore follows a new time or a trip at once, and the Edition itself stays (items 6 and 7).
+15. **The sheet's foot line** names when the new time starts from the Edition on screen: "From tomorrow, your paper arrives at 07:15. Today’s stays as it is." once today's paper is there, and "From today, your paper arrives at 07:15." while the phone still has an older one.
+16. **Shelf front pages carry their cutoff**, so the shelf dates them where the reader is; shelves printed before keep their printed date.
+17. **The fixture Edition's cutoff moved to 05:30 UTC** on 14 December 2026, so it is the 14 December paper in London and in Amsterdam, where the simulator runs.
+18. **An Edition's cutoff stays inside its hour.** A run that crosses into the next hour cuts off at the hour's last millisecond, so it never prints past the deliveries its hour serves.
+19. **The fallback run delivers the hour whose on-time mark passed last** (`--fallback`). GitHub starts it late, sometimes in the next hour, and it must not build that hour before the hourly run's ingest pass.
+20. **Times the clocks skip** come out an hour later on the same day in every zone, including Santiago and Havana, which skip midnight.
+
+## Measured
+
+To be filled in from the first hourly runs after the merge: the run's length, storage in the `editions` bucket, and the cold start.

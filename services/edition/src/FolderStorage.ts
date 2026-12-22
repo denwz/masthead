@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 import type { EditionStorage } from "./Storage.ts";
@@ -52,6 +52,12 @@ export function folderStorage(root: string): FolderStorage {
       return "written";
     },
     get: (path) => readIfThere(fileOf(path)),
+    remove: async (paths) => {
+      for (const path of paths) {
+        await rm(fileOf(path), { force: true });
+        await rm(cacheFileOf(path), { force: true });
+      }
+    },
     cacheControl: (path) => readIfThere(cacheFileOf(path)),
   };
 }

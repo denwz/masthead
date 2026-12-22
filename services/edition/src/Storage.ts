@@ -1,3 +1,5 @@
+import { poolPaperId } from "@slowpaper/core";
+
 /** Where published Editions are kept and served from (spec 005, item 3). */
 export type EditionStorage = {
   /** Names the store in logs, without secrets. */
@@ -13,6 +15,8 @@ export type EditionStorage = {
   ) => Promise<"written" | "exists">;
   /** The object's text, or null when there is none. */
   get: (path: string) => Promise<string | null>;
+  /** Deletes objects; a path with no object is passed over. */
+  remove: (paths: readonly string[]) => Promise<void>;
 };
 
 /** A dated Edition never changes, so caches may keep it for a year. */
@@ -26,6 +30,11 @@ export function datedPath(paperId: string, date: string): string {
 }
 
 /** The shelf of Starter Papers the app opens on (spec 007, item 3). */
+/** An hourly Edition, or the hour's story pool: the UTC hour of the run (docs/specs/010-your-morning.md, item 1). */
+export function hourPath(paperId: string, hour: string): string {
+  return `papers/${paperId}/hours/${hour}Z.json`;
+}
+
 export const shelfPath = "papers/shelf.json";
 
 export function latestPath(paperId: string): string {
@@ -33,4 +42,4 @@ export function latestPath(paperId: string): string {
 }
 
 /** The day's story pool the phone prints the reader's own Paper from (spec 009, item 4). */
-export const poolId = "pool";
+export const poolId = poolPaperId;

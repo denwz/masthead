@@ -54,6 +54,24 @@ describe("Colophon", () => {
     ]);
   });
 
+  it("puts the next action right under the next line, before the links after the colophon", async () => {
+    const onPress = jest.fn();
+    await render(
+      <Colophon
+        {...props}
+        detail="22 stories."
+        nextAction={{ label: "Change the time", onPress }}
+        actions={[{ label: "Read another paper", onPress: () => undefined }]}
+      />,
+    );
+
+    const texts = screen.getAllByText(/./).map((text) => text.props.children);
+    expect(texts.indexOf("Change the time")).toBe(texts.indexOf(props.nextLine) + 1);
+    expect(texts.indexOf("Change the time")).toBeLessThan(texts.indexOf("Read another paper"));
+    await fireEvent.press(screen.getByRole("link", { name: "Change the time" }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
   it("has no link unless given one", async () => {
     await render(<Colophon {...props} />);
     expect(screen.queryByRole("link")).toBeNull();

@@ -1,6 +1,7 @@
 import { openConfiguredDatabase } from "@slowpaper/db";
 
 import { deliver } from "./Deliver.ts";
+import { fallbackHour } from "./Schedule.ts";
 import { configuredStorage, parseDeliverOptions } from "./Options.ts";
 import { starterPapers } from "@slowpaper/core";
 
@@ -25,22 +26,24 @@ try {
     storage: configured.storage,
     papers: starterPapers,
     clock: () => Date.now() + offset,
+    ...(options.fallback ? { hour: fallbackHour(options.now) } : {}),
     log: (message, cause) => console.error(message, ...(cause === undefined ? [] : [cause])),
     note: (message) => console.log(message),
   });
-  for (const late of report.late) {
-    console.error(`Late: ${late.paperId} has no Edition for ${late.date}, and its delivery time has passed.`);
+  for (const { paperId } of report.failed) {
+    console.error(`Missing: ${paperId} has no Edition for ${report.hour}Z.`);
   }
   for (const late of report.publishedLate) {
     console.error(
-      `Late: ${late.paperId} for ${late.date} was published ${late.minutesLate} minutes after its delivery time.`,
+      `Late: ${late.paperId} for ${report.hour}Z was published ${late.minutesLate} minutes after its on-time mark.`,
     );
   }
-  if (report.published.length === 0 && report.failed.length === 0 && report.late.length === 0) {
-    console.log("Nothing was due.");
+  if (report.published.length === 0 && report.failed.length === 0 && report.pool === "unchanged") {
+    console.log(`Everything for ${report.hour}Z was already published.`);
   }
-  const troubles = report.failed.length + report.late.length + report.publishedLate.length;
-  process.exitCode = troubles > 0 || report.shelf === "failed" || report.pool === "failed" ? 1 : 0;
+  const troubles = report.failed.length + report.publishedLate.length;
+  const failedSteps = [report.shelf, report.pool, report.removed].includes("failed");
+  process.exitCode = troubles > 0 || failedSteps ? 1 : 0;
 } finally {
   await database.close();
 }

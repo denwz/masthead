@@ -9,6 +9,8 @@ export type ColophonProps = {
   /** Closes the Edition, such as "That's the paper for Monday, 14 December." */
   line: string;
   nextLine: string;
+  /** A quiet link right under the next line, "Change the time" (docs/specs/010-your-morning.md, decision 5). */
+  nextAction?: ColophonAction;
   /** What the Edition held. Left out on a quiet day. */
   detail?: string;
   /** Quiet links after the colophon, such as "Read another paper" (spec 007, item 6) and "Edit this paper" (spec 009). */
@@ -17,7 +19,14 @@ export type ColophonProps = {
 
 export type ColophonAction = { label: string; onPress: () => void };
 
-export function Colophon({ paperName, line, nextLine, detail, actions = [] }: ColophonProps): React.JSX.Element {
+export function Colophon({
+  paperName,
+  line,
+  nextLine,
+  nextAction,
+  detail,
+  actions = [],
+}: ColophonProps): React.JSX.Element {
   return (
     <View style={styles.colophon} accessibilityRole="summary">
       <Rule weight="heavy" tone="ink" />
@@ -31,6 +40,17 @@ export function Colophon({ paperName, line, nextLine, detail, actions = [] }: Co
         <Type role="standfirst" style={styles.centred}>
           {nextLine}
         </Type>
+        {nextAction ? (
+          <Pressable
+            accessibilityRole="link"
+            onPress={nextAction.onPress}
+            style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+          >
+            <Type role="sectionLabel" tone="accent" style={styles.centred}>
+              {nextAction.label}
+            </Type>
+          </Pressable>
+        ) : null}
         {detail ? (
           <Type role="credit" tone="muted" style={[styles.centred, styles.spaced]}>
             {detail}

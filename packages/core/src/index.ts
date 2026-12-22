@@ -29,7 +29,22 @@ export { constants } from "./Constants.ts";
 export type { TrustOf } from "./Duplicates.ts";
 export { distinctArticles } from "./Duplicates.ts";
 export { assembleEdition } from "./Assemble.ts";
-export { deliveryOn, nextDelivery } from "./Delivery.ts";
+export type { DeliveryClock } from "./Delivery.ts";
+export {
+  deliveryAfter,
+  deliveryOn,
+  editionHour,
+  firstDeliveryTime,
+  hourStart,
+  isQuarterHour,
+  lastDelivery,
+  nextDelivery,
+  onTimeMs,
+  ownDelivery,
+  readerHour,
+  stepDeliveryTime,
+} from "./Delivery.ts";
+export { forReader, readerDate, retime } from "./Reader.ts";
 export type { StoryFactors } from "./Scoring.ts";
 export { scoreStory } from "./Scoring.ts";
 export { indexStoriesBySource, storiesForPaper } from "./StoryIndex.ts";
@@ -52,4 +67,4 @@ export {
   starterPapersPrinting,
 } from "./OwnPaper.ts";
 export type { ParsedStoryPool, StoryPool } from "./Pool.ts";
-export { parseStoryPool, printOwnEdition, storyPoolVersion } from "./Pool.ts";
+export { parseStoryPool, poolPaperId, printOwnEdition, storyPoolVersion } from "./Pool.ts";

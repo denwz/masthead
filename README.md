@@ -39,30 +39,30 @@ If `pod install` fails with `Unicode Normalization not appropriate for ASCII-8BI
 1. Create a Supabase project; the free tier is enough.
 2. Under **Connect**, copy the **Session pooler** connection string. The direct connection is IPv6-only, and GitHub's hosted runners have no IPv6.
 3. Save it as the repository secret `INGEST_DATABASE_URL` (Settings → Secrets and variables → Actions).
-4. Start the week from Actions → **Hourly ingest** → Run workflow, or `gh workflow run ingest.yml`. After that, Supabase starts it at 7 minutes past every hour (see "Delivery", step 4).
+4. Start the week from Actions → **Hourly run** → Run workflow, or `gh workflow run hourly.yml`. After that, Supabase starts it at 7 minutes past every hour (see "Delivery", step 4). Each run ingests, then delivers (spec 010).
 5. Read the results without leaving the connection string in your shell history:
    ```bash
    read -rs INGEST_DATABASE_URL && export INGEST_DATABASE_URL && pnpm feed-report
    ```
 
-## Delivery (spec 005)
-Delivery is on. **Deliver Editions** runs every 15 minutes from 04:00 to 07:45 UTC and publishes to the public `editions` bucket of the `masthead` Supabase project (Frankfurt). **Hourly ingest** fills the same project's database. GitHub ran their schedules only every few hours, so pg_cron in the Supabase project starts both workflows instead (ADR 0007). Each run publishes every Starter Paper's Edition at `papers/<paper>/latest.json` and its dated path, then the day's story pool at `papers/pool/latest.json` and `papers/pool/editions/<date>.json`, from which the app prints the reader's own Paper (spec 009), then the shelf at `papers/shelf.json` (spec 007). The TestFlight and production profiles in `apps/reader/eas.json` set `EXPO_PUBLIC_EDITIONS_URL` to that bucket's address, and the app reads both under it. Without the Supabase variables, `pnpm edition:deliver` publishes to a local folder (`services/edition/.editions`).
+## Delivery (specs 005 and 010)
+Delivery is on. The **Hourly run** ingests into the `masthead` Supabase project's database (Frankfurt), then publishes each Starter Paper's Edition for the hour to the public `editions` bucket, at `papers/<paper>/hours/<YYYY-MM-DDTHH>Z.json` and `papers/<paper>/latest.json`, then the hour's story pool at `papers/pool/hours/…` and `papers/pool/latest.json`, from which the app prints the reader's own Paper (spec 009), then the shelf at `papers/shelf.json` (spec 007). The first hourly Edition from each Paper's own delivery hour is also kept at its dated path, `papers/<paper>/editions/<date>.json`. Hourly Editions are deleted after 7 days and pools after 2. The phone fetches the hour that starts an hour before the reader's delivery time (ADR 0008). GitHub ran scheduled workflows only every few hours, so pg_cron in the Supabase project starts the Hourly run at 7 minutes past every hour (ADR 0007). **Deliver Editions (fallback)** runs on GitHub's own schedule at 50 minutes past the hour: it builds nothing for an hour already published, and raises the late alarm when dispatching has stopped. A run fails when an hour's Edition or pool is missing, failed, or published more than 30 minutes after the hour. The TestFlight and production profiles in `apps/reader/eas.json` set `EXPO_PUBLIC_EDITIONS_URL` to that bucket's address, and the app reads both under it. Without the Supabase variables, `pnpm edition:deliver` publishes to a local folder (`services/edition/.editions`). Locally, the app opens the hour before its delivery time, so deliver that hour first, for example `pnpm edition:deliver --at 2026-12-20T04:05:00Z` for 06:30 in Amsterdam.
 
 To set it up again, for example in a new project:
 
 1. In the Supabase project, create a **public** Storage bucket, for example `editions`.
 2. Add the repository secrets: `INGEST_DATABASE_URL` (the **Session pooler** connection string, see "Measurement database"), `SUPABASE_URL` (Project Settings → API), `EDITION_BUCKET` (the bucket's name) and `SUPABASE_SERVICE_ROLE_KEY` (the service role key, which can write to the bucket).
-3. Turn on the **Hourly ingest** and **Deliver Editions** workflows (Actions → the workflow → Enable). Each run migrates the database first.
+3. Turn on the **Hourly run** and **Deliver Editions (fallback)** workflows (Actions → the workflow → Enable). The Hourly run migrates the database first.
 4. Start the workflows on time from Supabase:
    1. On GitHub, create a fine-grained personal access token (Settings → Developer settings → Fine-grained tokens): resource owner `denwz`, only the `masthead` repository, repository permission **Actions: Read and write**. Give it an expiry and note the date.
    2. In the Supabase project, open **Vault** (Integrations → Vault), add a secret named `github_dispatch_token`, and paste the token there. It belongs nowhere else.
    3. Run `packages/db/supabase/dispatch.sql` in the project's SQL editor. Running it again is safe.
-   4. Check it in the SQL editor after the next quarter hour. Each dispatch GitHub accepted has status 204:
+   4. Check it in the SQL editor after 7 minutes past the next hour. Each dispatch GitHub accepted has status 204:
       ```sql
       select created, status_code, content from net._http_response order by created desc limit 10;
       select jobname, schedule, active from cron.job;
       ```
-   When the token expires, dispatching stops and Deliver Editions falls back to GitHub's schedule, whose runs raise the late alarm. Make a new token and replace the Vault secret's value.
+   When the token expires, dispatching stops and Deliver Editions (fallback) publishes on GitHub's schedule, late, which raises the alarm; ingest stops until the token is replaced. Make a new token and replace the Vault secret's value.
 5. Point `EXPO_PUBLIC_EDITIONS_URL` in `apps/reader/eas.json` at `https://<project>.supabase.co/storage/v1/object/public/<bucket>`.
 
 TestFlight also needs a paid Apple Developer Program membership and an Expo account: `eas build --profile testflight`, then `eas submit --profile testflight`.

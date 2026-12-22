@@ -1,0 +1,60 @@
+import { describe, expect, it, jest } from "@jest/globals";
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import { router } from "expo-router";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+import { deliveryTimeFrom } from "./DeliveryTime";
+import { DeliveryTimeScreen } from "./DeliveryTimeScreen";
+
+jest.mock("expo-router", () => ({ router: { back: jest.fn() } }));
+
+const phone = {
+  frame: { x: 0, y: 0, width: 402, height: 874 },
+  insets: { top: 62, left: 0, right: 0, bottom: 34 },
+};
+
+async function open() {
+  const store = deliveryTimeFrom({ readSync: () => null, write: async () => undefined }, jest.fn());
+  await render(
+    <SafeAreaProvider initialMetrics={phone}>
+      <DeliveryTimeScreen
+        store={store}
+        timezone="Europe/London"
+        shownDate="2026-12-21"
+        now={Date.UTC(2026, 11, 21, 9, 0)}
+      />
+    </SafeAreaProvider>,
+  );
+  return store;
+}
+
+describe("the Delivery time sheet", () => {
+  it("names itself, says what the time does, and shows the reader's time", async () => {
+    await open();
+    expect(screen.getByRole("header", { name: "Delivery time" })).toBeOnTheScreen();
+    expect(screen.getByText("Your paper arrives at this time every day, wherever your phone is.")).toBeOnTheScreen();
+    expect(screen.getByRole("adjustable", { name: "Delivery time" }).props.accessibilityValue).toEqual({
+      text: "06:30",
+    });
+    expect(screen.getByText("From tomorrow, your paper arrives at 06:30. Today’s stays as it is.")).toBeOnTheScreen();
+  });
+
+  it("keeps a new time at once, from the stepper or a common time", async () => {
+    const store = await open();
+    await fireEvent(screen.getByRole("adjustable", { name: "Delivery time" }), "accessibilityAction", {
+      nativeEvent: { actionName: "increment" },
+    });
+    expect(store.current()).toBe("06:45");
+    await fireEvent.press(screen.getByRole("button", { name: "Set 07:30" }));
+    expect(store.current()).toBe("07:30");
+    expect(screen.getByText("From tomorrow, your paper arrives at 07:30. Today’s stays as it is.")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Set 07:30" }).props.accessibilityState).toEqual({ selected: true });
+  });
+
+  it("closes with Done, or the escape gesture", async () => {
+    await open();
+    await fireEvent.press(screen.getByRole("button", { name: "Done" }));
+    await fireEvent(screen.getByTestId("delivery-time"), "accessibilityEscape");
+    expect(router.back).toHaveBeenCalledTimes(2);
+  });
+});

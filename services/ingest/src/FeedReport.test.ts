@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
-import { article, fetchLog, openDatabase, source, type OpenDatabase } from "@slowpaper/db";
+import { article, edition, fetchLog, openDatabase, source, type OpenDatabase } from "@slowpaper/db";
 
 import { buildFeedReport, renderFeedReport, reportWindow } from "./FeedReport.ts";
 import { createHostQueue, type Clock } from "./HostQueue.ts";
@@ -56,6 +56,28 @@ describe("feed-quality report", () => {
   afterEach(async () => {
     await database.close();
   });
+
+  /** A source fetched every hour for one full day, so the report has a window. */
+  async function passesOfACourier(): Promise<void> {
+    await database.db.insert(source).values({
+      id: "courier",
+      publisher: "The Example Courier",
+      homepage: "https://courier.example",
+      feedUrl: "https://courier.example/feed.xml",
+      papers: ["world-desk"],
+      language: "en",
+      licenceMode: "link_only",
+      licenceEvidence: "https://courier.example/licence",
+    });
+    await database.db.insert(fetchLog).values(
+      hourly("2026-12-14T23:07:00Z", 25).map((startedAt) => ({
+        sourceId: "courier",
+        startedAt,
+        durationMs: 120,
+        outcome: "fetched" as const,
+      })),
+    );
+  }
 
   it("scores sources from the database, sampling image widths the feed left out", async () => {
     const { db } = database;
@@ -117,6 +139,52 @@ describe("feed-quality report", () => {
       text,
       /\| World Desk \| 1 \| 3 \| 100% \| not usable: only 1 usable source, too few new stories a day \|/,
     );
+  });
+
+  it("prints the share of on-time hours this week, per Paper and for the pool", async () => {
+    const { db } = database;
+    await passesOfACourier();
+    const hours = hourly("2026-12-21T00:00:00Z", 4);
+    const published = (paperId: string, start: Date, minutes: number) => ({
+      paperId,
+      date: "2026-12-21",
+      hour: start.toISOString().slice(0, 13),
+      cutoff: start,
+      builtAt: start,
+      publishedAt: new Date(start.getTime() + minutes * 60 * 1000),
+      path: `papers/${paperId}/hours/${start.toISOString().slice(0, 13)}Z.json`,
+    });
+    await db
+      .insert(edition)
+      .values([
+        ...hours.map((start) => published("morning-brief", start, 10)),
+        ...hours.slice(0, 3).map((start, index) => published("pool", start, index === 0 ? 41 : 30)),
+        { ...published("world-desk", new Date("2026-12-10T05:00:00Z"), 5), hour: null },
+      ]);
+
+    const report = await buildFeedReport({
+      db,
+      queue: createHostQueue({ gapMs: 0, clock }),
+      probe: async () => null,
+      now: Date.parse("2026-12-21T04:20:00Z"),
+    });
+
+    assert.equal(report.onTime.from, "2026-12-21T00");
+    assert.equal(report.onTime.hours, 4);
+    const text = renderFeedReport(report);
+    assert.match(text, /\| Morning Brief \| 4 of 4 \| 100% \| on target \|/);
+    assert.match(text, /\| World Desk \| 0 of 4 \| 0% \| below 99% \|/);
+    assert.match(text, /\| Story pool \| 2 of 4 \| 50% \| below 99% \|/);
+  });
+
+  it("says when no hourly Edition was published this week", async () => {
+    await passesOfACourier();
+    const report = await buildFeedReport({
+      db: database.db,
+      queue: createHostQueue({ gapMs: 0, clock }),
+      probe: async () => null,
+    });
+    assert.match(renderFeedReport(report), /No hourly Editions have been published in the last week/);
   });
 
   it("says so when no pass has run", async () => {

@@ -10,6 +10,8 @@ jest.mock("./OwnPaperFile", () => ({
 }));
 
 const morningBrief = findStarterPaper("morning-brief") as StarterPaper;
+/** 06:30 in London on 14 December 2026, served by the pool of 05Z. */
+const delivery = Date.UTC(2026, 11, 14, 6, 30);
 const fixtureCopy = {
   ...ownPaperFrom(morningBrief),
   sections: [
@@ -55,7 +57,7 @@ function dependencies(
 describe("printing the reader's own Paper", () => {
   it("prints today's Edition from the pool, as a bundle the Edition screen reads, and says how long it took", async () => {
     const { deps, notes } = dependencies({ kind: "fetched", json: fixturePool() });
-    const fetched = await ownEditionSource(deps)();
+    const fetched = await ownEditionSource(deps)(delivery);
 
     expect(fetched.kind).toBe("fetched");
     const parsed = parseEditionBundle(fetched.kind === "fetched" ? fetched.json : null);
@@ -73,20 +75,22 @@ describe("printing the reader's own Paper", () => {
   });
 
   it("gives back the Edition already printed from this pool, not an empty reprint of it", async () => {
-    const first = await ownEditionSource(dependencies({ kind: "fetched", json: fixturePool() }).deps)();
+    const first = await ownEditionSource(dependencies({ kind: "fetched", json: fixturePool() }).deps)(delivery);
     const saved = JSON.stringify(first.kind === "fetched" ? first.json : null);
     const { deps, notes } = dependencies({ kind: "fetched", json: fixturePool() }, fixtureCopy, saved);
-    const again = await ownEditionSource(deps)();
+    const again = await ownEditionSource(deps)(delivery);
     expect(again).toEqual({ kind: "fetched", json: JSON.parse(saved) });
     expect(notes).toEqual([]);
   });
 
   it("starts the next Edition after the reader's last printed one", async () => {
-    const first = await ownEditionSource(dependencies({ kind: "fetched", json: fixturePool() }).deps)();
+    const first = await ownEditionSource(dependencies({ kind: "fetched", json: fixturePool() }).deps)(delivery);
     const saved = JSON.stringify(first.kind === "fetched" ? first.json : null);
     const pool = fixturePool();
     const later = { ...pool, date: "2026-12-15", cutoff: pool.cutoff + 24 * 60 * 60 * 1000 };
-    const next = await ownEditionSource(dependencies({ kind: "fetched", json: later }, fixtureCopy, saved).deps)();
+    const next = await ownEditionSource(dependencies({ kind: "fetched", json: later }, fixtureCopy, saved).deps)(
+      delivery,
+    );
     const parsed = parseEditionBundle(next.kind === "fetched" ? next.json : null);
     expect(parsed.ok && parsed.bundle.edition.windowStart).toBe(pool.cutoff);
     expect(parsed.ok && parsed.bundle.edition.storyCount).toBe(0);
@@ -95,22 +99,24 @@ describe("printing the reader's own Paper", () => {
   it("prints afresh when the saved Edition cannot be read", async () => {
     const fetched = await ownEditionSource(
       dependencies({ kind: "fetched", json: fixturePool() }, fixtureCopy, "{").deps,
-    )();
+    )(delivery);
     const parsed = parseEditionBundle(fetched.kind === "fetched" ? fetched.json : null);
     expect(parsed.ok && parsed.bundle.edition.storyCount).toBeGreaterThan(0);
   });
 
   it("passes on being offline or a failed fetch, and fails an unusable pool or a missing Paper", async () => {
     const offline: FetchedJson = { kind: "offline", cause: "no network" };
-    expect(await ownEditionSource(dependencies(offline).deps)()).toBe(offline);
-    expect(await ownEditionSource(dependencies({ kind: "fetched", json: { version: 9 } }).deps)()).toEqual({
+    expect(await ownEditionSource(dependencies(offline).deps)(delivery)).toBe(offline);
+    expect(await ownEditionSource(dependencies({ kind: "fetched", json: { version: 9 } }).deps)(delivery)).toEqual({
       kind: "failed",
       reason: "The story pool is unusable: pool.version is not 1",
     });
-    expect(await ownEditionSource(dependencies({ kind: "fetched", json: fixturePool() }, null).deps)()).toEqual({
-      kind: "failed",
-      reason: "There is no paper of your own to print",
-    });
+    expect(await ownEditionSource(dependencies({ kind: "fetched", json: fixturePool() }, null).deps)(delivery)).toEqual(
+      {
+        kind: "failed",
+        reason: "There is no paper of your own to print",
+      },
+    );
   });
 });
 
@@ -120,12 +126,12 @@ describe("poolSource", () => {
     const original = globalThis.fetch;
     globalThis.fetch = fetchImpl as unknown as typeof fetch;
     try {
-      await poolSource("https://cdn.example/editions", false)();
-      expect(fetchImpl.mock.calls[0]?.[0]).toBe("https://cdn.example/editions/papers/pool/latest.json");
+      await poolSource("https://cdn.example/editions", false)(delivery);
+      expect(fetchImpl.mock.calls[0]?.[0]).toBe("https://cdn.example/editions/papers/pool/hours/2026-12-14T05Z.json");
     } finally {
       globalThis.fetch = original;
     }
-    expect(await poolSource(null, true)()).toEqual({ kind: "fetched", json: fixturePool() });
-    expect((await poolSource(null, false)()).kind).toBe("failed");
+    expect(await poolSource(null, true)(delivery)).toEqual({ kind: "fetched", json: fixturePool() });
+    expect((await poolSource(null, false)(delivery)).kind).toBe("failed");
   });
 });

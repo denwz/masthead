@@ -1,5 +1,6 @@
-import { article, fetchLog, source, type Database } from "@slowpaper/db";
-import { desc } from "drizzle-orm";
+import { editionHour, hourStart, onTimeMs, poolPaperId } from "@slowpaper/core";
+import { article, edition, fetchLog, source, type Database } from "@slowpaper/db";
+import { desc, gte, isNotNull, and } from "drizzle-orm";
 
 import { starterPapers, type StarterPaper } from "./Catalogue.ts";
 import type { HostQueue } from "./HostQueue.ts";
@@ -40,11 +41,55 @@ export type SourceReport = {
   articles: ArticleFacts[];
 };
 
+/** How many of the week's hours each Paper, and the pool, had its hourly Edition on time (spec 010, item 9). */
+export type DeliveryShare = { paperId: string; onTimeHours: number };
+
+export type OnTimeReport = {
+  /** The first hour counted: a week before the current hour, or the first hourly Edition if later. */
+  from: string | null;
+  hours: number;
+  shares: DeliveryShare[];
+};
+
 export type FeedReport = {
   window: ReportWindow;
   sources: SourceReport[];
   papers: PaperQuality[];
+  onTime: OnTimeReport;
 };
+
+/** The target share of on-time hours (product spec §7). */
+export const onTimeTarget = 0.99;
+
+/**
+ * The share of the week's whole hours whose Editions were on time, per Starter Paper and for the pool. An
+ * hour with no Edition counts as late, so the share starts from the first hourly Edition.
+ */
+async function onTimeShares(db: Database, now: number): Promise<OnTimeReport> {
+  const end = hourStart(editionHour(now));
+  const weekStart = end - 7 * 24 * hourMs;
+  const rows = (
+    await db
+      .select({ paperId: edition.paperId, hour: edition.hour, publishedAt: edition.publishedAt })
+      .from(edition)
+      .where(and(isNotNull(edition.hour), gte(edition.cutoff, new Date(weekStart))))
+  )
+    .flatMap((row) => (row.hour === null ? [] : [{ ...row, start: hourStart(row.hour) }]))
+    .filter((row) => row.start >= weekStart && row.start < end);
+  if (rows.length === 0) {
+    return { from: null, hours: 0, shares: [] };
+  }
+  const first = Math.min(...rows.map((row) => row.start));
+  return {
+    from: editionHour(first),
+    hours: Math.round((end - first) / hourMs),
+    shares: [...starterPapers, poolPaperId].map((paperId) => ({
+      paperId,
+      onTimeHours: rows.filter((row) => row.paperId === paperId && row.publishedAt.getTime() - row.start <= onTimeMs)
+        .length,
+    })),
+  };
+}
 
 function utcDays(from: Date, to: Date): string[] {
   const days: string[] = [];
@@ -111,10 +156,12 @@ export async function buildFeedReport({
   db,
   queue,
   probe,
+  now = Date.now(),
 }: {
   db: Database;
   queue: HostQueue;
   probe: ImageProbe;
+  now?: number;
 }): Promise<FeedReport> {
   const fetches = await db
     .select({ sourceId: fetchLog.sourceId, startedAt: fetchLog.startedAt, outcome: fetchLog.outcome })
@@ -156,6 +203,7 @@ export async function buildFeedReport({
     window,
     sources: reports,
     papers: starterPapers.map((paper) => assessPaper(paper, reports, window.days, rates)),
+    onTime: await onTimeShares(db, now),
   };
 }
 
@@ -166,6 +214,26 @@ const paperNames: Record<StarterPaper, string> = {
   "sports-pages": "Sports Pages",
   "culture-review": "Culture Review",
 };
+
+function renderOnTime({ from, hours, shares }: OnTimeReport): string {
+  if (from === null) {
+    return "No hourly Editions have been published in the last week.";
+  }
+  const rows = shares.map(({ paperId, onTimeHours }) => {
+    const share = onTimeHours / hours;
+    return [
+      paperId === poolPaperId ? "Story pool" : paperNames[paperId as StarterPaper],
+      `${onTimeHours} of ${hours}`,
+      percent(share),
+      share >= onTimeTarget ? "on target" : "below 99%",
+    ];
+  });
+  return [
+    `Hours from ${from}Z to the current hour, with an Edition published within 30 minutes of the top of the hour.`,
+    "",
+    table(["Paper", "Hours on time", "Share", "Against 99%"], rows),
+  ].join("\n");
+}
 
 function percent(value: number | null): string {
   return value === null ? "–" : `${Math.round(value * 100)}%`;
@@ -259,6 +327,10 @@ export function renderFeedReport(report: FeedReport): string {
     "## Sources",
     "",
     sources,
+    "",
+    "## Delivery",
+    "",
+    renderOnTime(report.onTime),
     "",
   ].join("\n");
 }

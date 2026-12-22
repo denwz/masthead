@@ -6,6 +6,7 @@ import { firstLaunch, shelfPageLabel } from "./ShelfWords";
 
 const frontPage = {
   date: "2026-12-19",
+  cutoff: null,
   lead: { headline: "Smallsat partnerships released", standfirst: null, source: "NASA", imageUrl: null },
   next: [],
 };
