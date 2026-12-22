@@ -35,6 +35,7 @@ In this order. Each item is a spec with a design round where readers see somethi
    - A settings page for the delivery time (010) and the notification (011), and an About page: version, credits, privacy, and "Write to the editor", which opens an email to the support address. In-app Letters stay in M3.
    - The "Make it yours" card after the first Edition (J1, step 4), which leads new readers to the editor.
    - Release settings: version 1.0.0, `ITSAppUsesNonExemptEncryption` set to false (HTTPS only), the diagnostics screen left out of App Store builds (spec 005 already does this).
+   - A still first launch. Today, with no Paper chosen, the shelf slides in over an empty page. It should be the first page the reader sees, already in place when the splash screen goes. The likely cause: the home route draws nothing and redirects to `/shelf`, and that move is animated.
 4. **Spec 013, Slowpaper on the web.** A small site at slowpaper.app with what the stores require: a home page, the privacy policy, a support page with the contact address, and the terms of use. Static pages, no tracking.
 5. **Closing spec 002.** The week's results in docs/spikes/002-results.md, ADR 0003 on images (today they load from the publishers' own hosts), ADR 0004 on the backend, and any source the results drop.
 6. **Hardening on real phones.**
