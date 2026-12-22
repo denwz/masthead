@@ -1,7 +1,8 @@
 import type { CatalogueSource } from "../src/Catalogue.ts";
 
 /**
- * The seed catalogue for the spec 002 measurement week, reviewed 13 Dec 2026 (decision 6): only
+ * The seed catalogue for the spec 002 measurement week, reviewed 13 Dec 2026 (decision 6), with
+ * Today's Document added on 20 Dec 2026 (spec 007, decision 12): only
  * sources whose terms permit a commercial reader app to show headline, excerpt, image and link.
  * That means public domain or an open government licence, Creative Commons without NC, or an
  * explicit feed grant for third-party apps. Each licenceEvidence links to the permission itself.
@@ -316,5 +317,15 @@ export const seedSources: CatalogueSource[] = [
     language: "en",
     licenceMode: "link_only",
     licenceEvidence: "https://wellcomecollection.org",
+  },
+  {
+    id: "nara-todays-document",
+    publisher: "U.S. National Archives (Today's Document)",
+    homepage: "https://todaysdocument.tumblr.com",
+    feedUrl: "https://todaysdocument.tumblr.com/rss",
+    papers: ["culture-review", "morning-brief"],
+    language: "en",
+    licenceMode: "link_only",
+    licenceEvidence: "https://www.archives.gov/global-pages/privacy.html#copyright",
   },
 ];
