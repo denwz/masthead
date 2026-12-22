@@ -1,6 +1,6 @@
 # 011 — The morning notification
 
-Status: Ready
+Status: Building
 Milestone: Launch (docs/06-launch-plan.md, decision 4)
 Design: picked on 22 Dec 2026 (decision 5): direction B, Off and On in words, in docs/design/011-morning-notification/. The switch off, on, refused and when it could not be set, and the notification, in light and dark, at the default and largest text. The three directions of the round are there too (`round-*.png`). They were drawn with the web build in Chrome at iPhone size, not on the simulator: iOS draws the sheet's edge and the whole notification itself, the app icon is not designed yet, and lines may break elsewhere at the largest text.
 
@@ -34,10 +34,10 @@ A printed paper lands on the doormat, and the reader knows it is there. Slowpape
 - [ ] **What is asked.** Given the permission request, then it asks for alerts, and not for sounds or badges.
 - [ ] **Refused.** Given the reader refuses, then the switch is off, the line about Settings and its link show, and nothing is scheduled. Given they then allow notifications in Settings and return, then the switch is on and seven are scheduled.
 - [ ] **Turned off in Settings.** Given the switch is on, when notifications are turned off in the Settings app, then the sheet shows the switch off with the same line.
-- [ ] **Turn off.** Given the switch is on, when the reader turns it off, then nothing is scheduled.
-- [ ] **First day.** Given today's Edition on the phone, a delivery time of 06:30 and a clock at 08:00, when the reader turns the switch on, then the first notification is for 06:30 tomorrow. Given yesterday's Edition and a clock at 05:00, then it is for 06:30 today.
-- [ ] **New time.** Given today's Edition on the phone and seven notifications for 06:30, when the reader sets 18:00 at 10:00, then the old seven are gone and the first new one is for 18:00 tomorrow, not today.
-- [ ] **One a day.** Given any order of opening the app, changing the time and turning the switch off and on, then no two scheduled notifications fall on the same date, and none falls before the next Edition the reader has not received.
+- [x] **Turn off.** Given the switch is on, when the reader turns it off, then nothing is scheduled.
+- [x] **First day.** Given today's Edition on the phone, a delivery time of 06:30 and a clock at 08:00, when the reader turns the switch on, then the first notification is for 06:30 tomorrow. Given yesterday's Edition and a clock at 05:00, then it is for 06:30 today.
+- [x] **New time.** Given today's Edition on the phone and seven notifications for 06:30, when the reader sets 18:00 at 10:00, then the old seven are gone and the first new one is for 18:00 tomorrow, not today.
+- [x] **One a day.** Given any order of opening the app, changing the time and turning the switch off and on, then no two scheduled notifications fall on the same date, and none falls before the next Edition the reader has not received.
 - [ ] **Travel.** Given notifications scheduled in Europe/London for 06:30, when the phone moves to America/Los_Angeles and the app is not opened, then the next one comes at 06:30 in Los Angeles. Given a delivery time the clocks skip, then it comes at the time spec 010 gives that day (decision 20).
 - [ ] **Goes quiet.** Given the switch is on and the app is not opened, when seven notifications have come, then no eighth comes, even if background downloads ran meanwhile. When the reader opens the app, seven are scheduled again.
 - [ ] **What it says.** Given a notification arrives, then it reads "Your paper is ready." under "Slowpaper", without sound, and the app icon has no badge.
@@ -91,6 +91,20 @@ None left: see the decisions.
 
 5. **Direction B, Off and On in words.** "Tell me when it arrives" with Off and On at the end of the row, the chosen one in ink and underlined, as the editor's word choices are (spec 009, decision 7). The whole row takes the tap, because the words are small. VoiceOver still reads one switch with its label and state (Accessibility criterion).
 6. **A line under the switch says how quiet it is**: "One quiet line a day. No sound, no badge." When notifications are refused, it gives way to "Notifications are off for Slowpaper in Settings." and the link "Open Settings"; when the notification could not be set, to that line (States, Error).
+
+## Decisions made while building (22 Dec 2026)
+
+7. **The package is imported file by file** from `expo-notifications/build`. Importing it whole takes the bundle to 3.01 MiB, because its push code comes along; the files this spec needs bring no push code. Lint rejects the whole package, and its foreground handler, which shows notifications over the open app with a sound until told otherwise. Without a handler iOS shows none while the app is open (item 8).
+8. **A day that has had its notification never gets a second one** (tenet 3). On a late day the 06:30 notification comes and the phone still has yesterday's Edition. If the reader then sets 18:00, the next notification is tomorrow's, although the paper itself comes at 18:00. The phone keeps the date of the last notification with the choice. A notification has come when it is no longer waiting on the phone, so a trip west does not bring a second one for the same date.
+9. **A download never adds a day** (item 6). It sets again only the days up to the last one set when the reader last had the app open.
+10. **If a background download cannot set them**, the fault is logged and the choice stays on, because the next open sets the week again. In the app the switch goes back to off, as under States.
+11. **Tapping the notification opens today's Edition even if the app stayed in memory overnight**, and closes the publisher's page if the reader left one open. A new day's Edition starts at its masthead, not where the reader left the last one.
+12. **A phone restored from a backup** keeps the choice but iOS has not been asked there. The switch shows off until the reader turns it on, because nothing else may bring up iOS's question (item 2).
+13. **A delivery time the clocks repeat**, in the hour when summer time ends, can bring that day's notification an hour before the Edition: iOS takes the first of the two and spec 010 the second. It happens once a year, and only for delivery times in that hour of the night.
+
+## Measured
+
+- **Bundle (Fast), 22 December 2026.** 2.96 MiB of 3 with everything in, from 2.91 before. The cold start has not been measured.
 
 ## To look at in the build
 
