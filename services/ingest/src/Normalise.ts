@@ -51,10 +51,27 @@ export function canonicalUrl(link: string, feedUrl: string): string | null {
   return url.toString();
 }
 
+/** Elements that format words without parting them, as a browser shows them. */
+const inlineElements = new Set(
+  (
+    "a abbr acronym b bdi bdo big cite code data del dfn em font i ins kbd label mark nobr q s samp small span " +
+    "strike strong sub sup time tt u var wbr"
+  ).split(" "),
+);
+/** A tag, by its name, or a comment. A "<" before anything else, as in "a < b", is the publisher's own sign. */
+const markup = /<(?:\/?([a-z][a-z0-9-]*)|[!?/])[^>]*>/gi;
+
+/** Postgres stores no NUL character in text, and it shows as nothing. */
+export function withoutNul(text: string): string {
+  return text.replaceAll("\0", "");
+}
+
 export function cleanText(html: string): string {
   const withoutCode = html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, " ");
-  const withoutTags = withoutCode.replace(/<[^>]*>/g, " ");
-  return decodeHTML(withoutTags).replace(/\s+/g, " ").trim();
+  const withoutTags = withoutCode.replace(markup, (_tag, name: string | undefined) =>
+    name === undefined || inlineElements.has(name.toLowerCase()) ? "" : " ",
+  );
+  return withoutNul(decodeHTML(withoutTags)).replace(/\s+/g, " ").trim();
 }
 
 function wordCount(text: string): number {
@@ -105,10 +122,10 @@ export function normaliseItem(item: FeedItem, { feedUrl, seenAt }: NormaliseCont
       base: url,
     })),
   ]
-    .map((candidate) => ({ url: canonicalImageUrl(candidate.url, candidate.base), width: candidate.width ?? null }))
+    .map((candidate) => ({ url: canonicalImageUrl(candidate.url, candidate.base), width: storedWidth(candidate) }))
     .find((candidate) => candidate.url !== null);
   const { publishedAt, estimated } = publishedDate(item.published, seenAt);
-  const guid = item.guid?.trim();
+  const guid = item.guid === undefined ? undefined : withoutNul(item.guid).trim();
 
   return {
     guid: guid === undefined || guid === "" ? url : guid,
@@ -123,6 +140,15 @@ export function normaliseItem(item: FeedItem, { feedUrl, seenAt }: NormaliseCont
     publishedAtEstimated: estimated,
     fullTextWords: contentWords ?? bodyWords,
   };
+}
+
+/** The largest number Postgres keeps in an integer column. */
+const largestInteger = 2 ** 31 - 1;
+
+/** A declared width in whole pixels; null when it is missing or cannot be one. */
+function storedWidth({ width }: FeedImage): number | null {
+  const pixels = Math.round(width ?? Number.NaN);
+  return pixels > 0 && pixels <= largestInteger ? pixels : null;
 }
 
 /** Below this declared width or height, an image in the HTML is a tracking pixel or an icon. */
@@ -160,11 +186,14 @@ function inlineImages(html: string | undefined): FeedImage[] {
   });
 }
 
-/** Image URLs keep their query, which often selects the size; only the fragment goes. */
+/**
+ * Image URLs keep their query, which often selects the size; only the fragment goes. A picture without https
+ * is passed over, because iOS does not load it.
+ */
 function canonicalImageUrl(link: string, feedUrl: string): string | null {
   try {
     const url = new URL(link.trim(), feedUrl);
-    if (url.protocol !== "https:" && url.protocol !== "http:") {
+    if (url.protocol !== "https:") {
       return null;
     }
     url.hash = "";

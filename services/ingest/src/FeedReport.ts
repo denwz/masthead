@@ -1,4 +1,4 @@
-import { editionHour, hourStart, onTimeMs, poolPaperId } from "@slowpaper/core";
+import { editionHour, hourStart, onTimeMs, poolPaperId, starterPapers as deliveredPapers } from "@slowpaper/core";
 import { article, edition, fetchLog, source, type Database } from "@slowpaper/db";
 import { desc, gte, isNotNull, and } from "drizzle-orm";
 
@@ -62,7 +62,7 @@ export type FeedReport = {
 export const onTimeTarget = 0.99;
 
 /**
- * The share of the week's whole hours whose Editions were on time, per Starter Paper and for the pool. An
+ * The share of the week's whole hours whose Editions were on time, per delivered Paper and for the pool. An
  * hour with no Edition counts as late, so the share starts from the first hourly Edition.
  */
 async function onTimeShares(db: Database, now: number): Promise<OnTimeReport> {
@@ -83,7 +83,7 @@ async function onTimeShares(db: Database, now: number): Promise<OnTimeReport> {
   return {
     from: editionHour(first),
     hours: Math.round((end - first) / hourMs),
-    shares: [...starterPapers, poolPaperId].map((paperId) => ({
+    shares: [...deliveredPapers.map((paper) => paper.id), poolPaperId].map((paperId) => ({
       paperId,
       onTimeHours: rows.filter((row) => row.paperId === paperId && row.publishedAt.getTime() - row.start <= onTimeMs)
         .length,

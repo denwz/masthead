@@ -119,6 +119,43 @@ describe("normaliseItem", () => {
     );
   });
 
+  it("passes over pictures without https, which iOS does not load", () => {
+    const article = normalised({
+      images: [{ url: "http://courier.example/a.jpg", width: 1200 }, { url: "https://courier.example/b.jpg" }],
+    });
+    assert.equal(article.imageUrl, "https://courier.example/b.jpg");
+    assert.equal(article.imageWidth, null);
+    assert.equal(normalised({ images: [{ url: "http://courier.example/a.jpg" }] }).imageUrl, null);
+  });
+
+  it("keeps a width the database can hold, and drops one that is no width", () => {
+    const widthOf = (width: number): number | null =>
+      normalised({ images: [{ url: "https://courier.example/a.jpg", width }] }).imageWidth;
+    assert.equal(widthOf(1200), 1200);
+    assert.equal(widthOf(640.4), 640);
+    for (const width of [0, -5, 99_999_999_999, Number.NaN, Number.POSITIVE_INFINITY]) {
+      assert.equal(widthOf(width), null, String(width));
+    }
+  });
+
+  it("drops the NUL character, which Postgres cannot store", () => {
+    const article = normalised({
+      guid: "cour\u0000ier",
+      title: "Har\u0000bour reopens",
+      summaryHtml: "Boats\u0000 return",
+      authors: ["Ida\u0000 Pell"],
+    });
+    assert.deepEqual(
+      [article.guid, article.title, article.standfirst, article.byline],
+      ["courier", "Harbour reopens", "Boats return", "Ida Pell"],
+    );
+  });
+
+  it('does not take a writer\'s own "read more" for a cut-off mark', () => {
+    const article = normalised({ summaryHtml: "<p>The council wants every child in the city to read more.</p>" });
+    assert.equal(article.excerptTruncated, false);
+  });
+
   it("joins several bylines and drops email-only authors", () => {
     assert.equal(normalised({ authors: ["Ida Pell", "Ed Pike"] }).byline, "Ida Pell, Ed Pike");
     assert.equal(normalised({ authors: ["desk@courier.example"] }).byline, null);
@@ -160,5 +197,30 @@ describe("cleanText", () => {
       cleanText("<p>Fish &amp; chips</p>\n<script>track()</script><p>by the  sea&nbsp;front</p>"),
       "Fish & chips by the sea front",
     );
+  });
+
+  it("adds no space where the publisher only formatted a word", () => {
+    for (const [html, text] of [
+      ["The <em>Harbour</em>, reopened", "The Harbour, reopened"],
+      ["<b>W</b>hat now?", "What now?"],
+      ["A new species of <I class='x'>Homo</I>: what it means", "A new species of Homo: what it means"],
+      ["‘<a href='https://courier.example'>Quoted</a>’ words", "‘Quoted’ words"],
+      ["CO<sub>2</sub> levels, to<wbr>day<!-- note -->’s", "CO2 levels, today’s"],
+    ] as const) {
+      assert.equal(cleanText(html), text);
+    }
+  });
+
+  it("still parts words that the markup sets on different lines", () => {
+    assert.equal(
+      cleanText("One<br>two<br/>three<p>four</p><ul><li>five</li><li>six</li></ul>"),
+      "One two three four five six",
+    );
+    assert.equal(cleanText('Before<img src="https://courier.example/a.jpg">after'), "Before after");
+  });
+
+  it("keeps signs that only look like markup", () => {
+    assert.equal(cleanText("if a < b then c > d"), "if a < b then c > d");
+    assert.equal(cleanText("We &lt;3 the sea, <5 miles away>"), "We <3 the sea, <5 miles away>");
   });
 });

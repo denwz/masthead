@@ -5,6 +5,7 @@ name: Hourly run
 # Supabase project starts it at 7 minutes past every hour through workflow_dispatch
 # (packages/db/supabase/dispatch.sql, ADR 0007, ADR 0008). Delivery runs even when the pass fails, so the
 # hour's Editions still go out from what was fetched before; the run then fails, which raises the alarm.
+# The pass fails when more than half of the sources give nothing.
 on:
   workflow_dispatch:
 
@@ -20,13 +21,14 @@ jobs:
     name: Fetch the sources and publish the hour's Editions
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    env:
-      INGEST_DATABASE_URL: ${{ secrets.INGEST_DATABASE_URL }}
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      EDITION_BUCKET: ${{ secrets.EDITION_BUCKET }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
     steps:
+      # Only the steps that use a secret are given it: not the installation, nor the actions from outside.
       - name: Check the secrets
+        env:
+          INGEST_DATABASE_URL: ${{ secrets.INGEST_DATABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          EDITION_BUCKET: ${{ secrets.EDITION_BUCKET }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           missing=""
           for name in INGEST_DATABASE_URL SUPABASE_URL EDITION_BUCKET SUPABASE_SERVICE_ROLE_KEY; do
@@ -51,17 +53,26 @@ jobs:
 
       - name: Migrate the database
         run: pnpm --filter @slowpaper/db db:migrate
+        env:
+          INGEST_DATABASE_URL: ${{ secrets.INGEST_DATABASE_URL }}
 
       - name: Ingest pass
         id: ingest
         continue-on-error: true
         run: pnpm --filter @slowpaper/ingest ingest
+        env:
+          INGEST_DATABASE_URL: ${{ secrets.INGEST_DATABASE_URL }}
 
       - name: Deliver the hour's Editions
         run: pnpm --filter @slowpaper/edition edition:deliver
+        env:
+          INGEST_DATABASE_URL: ${{ secrets.INGEST_DATABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          EDITION_BUCKET: ${{ secrets.EDITION_BUCKET }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
 
       - name: Fail the run when the ingest pass failed
         if: steps.ingest.outcome == 'failure'
         run: |
-          echo "::error::The ingest pass failed; the hour's Editions were built from earlier passes."
+          echo "::error::The ingest pass failed, or more than half of the sources did (see its step); the hour's Editions were built from what had been fetched."
           exit 1

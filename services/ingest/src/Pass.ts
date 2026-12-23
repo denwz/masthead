@@ -1,4 +1,4 @@
-import { and, eq, inArray, lt, notInArray, or } from "drizzle-orm";
+import { and, eq, inArray, lt, max, ne, notInArray, or } from "drizzle-orm";
 
 import { article, fetchLog, source, type Database, type FetchOutcome, fetchOutcomes } from "@slowpaper/db";
 
@@ -6,11 +6,11 @@ import { nextAttemptAfterFailure } from "./Backoff.ts";
 import type { CatalogueSource } from "./Catalogue.ts";
 import { fetchFeed, politeLimits, type FetchLimits, type FetchResult } from "./FetchFeed.ts";
 import type { Clock, HostQueue } from "./HostQueue.ts";
-import { normaliseItem, type NormalisedArticle } from "./Normalise.ts";
+import { normaliseItem, type NormalisedArticle, withoutNul } from "./Normalise.ts";
 import { FeedParseError, parseFeedDocument } from "./ParseFeed.ts";
 import type { RobotsCheck } from "./Robots.ts";
 
-/** Articles are kept for a month: long enough for the measurement week and its report. */
+/** How long an article is kept after its feed was last seen to list it. */
 export const retentionDays = 30;
 
 export type PassOptions = {
@@ -27,7 +27,16 @@ export type PassSummary = {
   outcomes: Record<FetchOutcome, number>;
   newArticles: number;
   deletedArticles: number;
+  /** How many sources the catalogue lists. */
+  sources: number;
+  /** The sources that gave nothing: an error, a wait after errors, a robots.txt refusal or a feed that is gone. */
+  failing: string[];
 };
+
+/** Whether so few sources answered that someone must look: more than half of the catalogue is failing. */
+export function mostSourcesFail({ failing, sources }: Pick<PassSummary, "failing" | "sources">): boolean {
+  return failing.length * 2 > sources;
+}
 
 type SourceRow = typeof source.$inferSelect;
 
@@ -131,6 +140,12 @@ function failed(row: SourceRow, now: Date, until: Date | null = null): Partial<S
   return { consecutiveFailures, nextFetchAfter: until ?? nextAttemptAfterFailure(consecutiveFailures, now) };
 }
 
+/** The database's own complaint: the error around it repeats the whole query with its values. */
+function storageProblem(error: unknown): string {
+  const cause = error instanceof Error && error.cause instanceof Error ? error.cause : error;
+  return withoutNul(cause instanceof Error ? cause.message : String(cause));
+}
+
 async function ingestSource(row: SourceRow, options: PassOptions): Promise<Attempt> {
   const { db, queue, robots, clock, log, limits = politeLimits } = options;
   const now = new Date(clock.now());
@@ -157,7 +172,20 @@ async function ingestSource(row: SourceRow, options: PassOptions): Promise<Attem
     return { result: fetched, startedAt: new Date(started), durationMs: Math.round(clock.now() - started) };
   });
 
-  const attempt = await recordResult(row, result, startedAt, options);
+  let attempt: Attempt;
+  try {
+    attempt = await recordResult(row, result, startedAt, options);
+  } catch (error) {
+    // One feed's odd value costs only that feed. With the database down this write fails too and ends the pass.
+    await db.update(source).set(failed(row, startedAt)).where(eq(source.id, row.id));
+    attempt = {
+      outcome: "error",
+      httpStatus: result.status,
+      itemCount: 0,
+      newCount: 0,
+      error: `Could not be stored: ${storageProblem(error)}`,
+    };
+  }
   if (attempt.error !== null) {
     log(
       `${row.id}: ${attempt.outcome}${attempt.httpStatus === null ? "" : ` (${attempt.httpStatus})`}: ${attempt.error}`,
@@ -222,6 +250,27 @@ async function recordResult(row: SourceRow, result: FetchResult, at: Date, optio
   }
 }
 
+/**
+ * Deletes articles last listed before the cutoff, but never one its feed still listed when the feed was last
+ * read: deleting that would store it again as new. A feed that answers 304 or fails says nothing new about its
+ * list. Sources no longer fetched have no list to wait for.
+ */
+async function deleteUnlisted(db: Database, cutoff: Date): Promise<number> {
+  const lastRead = db
+    .select({ sourceId: fetchLog.sourceId, at: max(fetchLog.startedAt).as("at") })
+    .from(fetchLog)
+    .where(eq(fetchLog.outcome, "fetched"))
+    .groupBy(fetchLog.sourceId)
+    .as("last_read");
+  const expired = db
+    .select({ id: article.id })
+    .from(article)
+    .innerJoin(source, eq(source.id, article.sourceId))
+    .leftJoin(lastRead, eq(lastRead.sourceId, article.sourceId))
+    .where(and(lt(article.fetchedAt, cutoff), or(ne(source.status, "active"), lt(article.fetchedAt, lastRead.at))));
+  return (await db.delete(article).where(inArray(article.id, expired)).returning({ id: article.id })).length;
+}
+
 /** One polite pass over every active source in the catalogue. */
 export async function runPass(options: PassOptions): Promise<PassSummary> {
   const { db, catalogue, clock } = options;
@@ -230,16 +279,24 @@ export async function runPass(options: PassOptions): Promise<PassSummary> {
   await syncCatalogue(db, catalogue);
   const active = await db.select().from(source).where(eq(source.status, "active"));
   const attempts = await Promise.all(active.map((row) => ingestSource(row, options)));
+  const deletedArticles = await deleteUnlisted(
+    db,
+    new Date(passStartedAt.getTime() - retentionDays * 24 * 60 * 60 * 1000),
+  );
 
-  const cutoff = new Date(passStartedAt.getTime() - retentionDays * 24 * 60 * 60 * 1000);
-  const deleted = await db.delete(article).where(lt(article.firstSeenAt, cutoff)).returning({ id: article.id });
-
+  const answered = new Set(
+    active
+      .filter((_, index) => ["fetched", "not_modified"].includes(attempts[index]?.outcome ?? ""))
+      .map((row) => row.id),
+  );
   const outcomes = Object.fromEntries(
     fetchOutcomes.map((outcome) => [outcome, attempts.filter((attempt) => attempt.outcome === outcome).length]),
   ) as Record<FetchOutcome, number>;
   return {
     outcomes,
     newArticles: attempts.reduce((sum, attempt) => sum + attempt.newCount, 0),
-    deletedArticles: deleted.length,
+    deletedArticles,
+    sources: catalogue.length,
+    failing: catalogue.map((entry) => entry.id).filter((id) => !answered.has(id)),
   };
 }

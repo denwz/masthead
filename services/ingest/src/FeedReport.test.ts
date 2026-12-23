@@ -175,6 +175,10 @@ describe("feed-quality report", () => {
     assert.match(text, /\| Morning Brief \| 4 of 4 \| 100% \| on target \|/);
     assert.match(text, /\| World Desk \| 0 of 4 \| 0% \| below 99% \|/);
     assert.match(text, /\| Story pool \| 2 of 4 \| 50% \| below 99% \|/);
+    assert.deepEqual(
+      report.onTime.shares.map((share) => share.paperId),
+      ["morning-brief", "world-desk", "technology-ledger", "culture-review", "pool"],
+    );
   });
 
   it("says when no hourly Edition was published this week", async () => {

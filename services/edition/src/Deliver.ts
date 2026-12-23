@@ -10,7 +10,7 @@ import {
   type StarterPaper,
 } from "@slowpaper/core";
 import { type Database, edition } from "@slowpaper/db";
-import { and, desc, eq, inArray, isNotNull, isNull, lt, ne, or } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, ne, or } from "drizzle-orm";
 
 import { buildEditionBundle, buildStoryPool } from "./BuildBundle.ts";
 import { editionRetentionMs, hourCutoff, isDatedHour, minutesLate, poolRetentionMs } from "./Schedule.ts";
@@ -52,10 +52,17 @@ export type DeliveryReport = {
   pool: "published" | "unchanged" | "failed";
   /** How many expired hourly files retention deleted, or "failed", which fails the run last of all. */
   removed: number | "failed";
+  /**
+   * Hours no run has published, between each Edition or pool of this run and the one before it. They fail this
+   * run only, so an hour that never ran raises one alarm.
+   */
+  missed: { paperId: string; hours: string[] }[];
 };
 
+const hourMs = 60 * 60 * 1000;
+
 /** Rows of hourly Editions from the day before this long before the hour are the previous Edition. */
-const previousBeforeMs = 23 * 60 * 60 * 1000;
+const previousBeforeMs = 23 * hourMs;
 
 async function isPublished(db: Database, paperId: string, hour: string): Promise<boolean> {
   const rows = await db
@@ -63,6 +70,33 @@ async function isPublished(db: Database, paperId: string, hour: string): Promise
     .from(edition)
     .where(and(eq(edition.paperId, paperId), eq(edition.hour, hour)));
   return rows.length > 0;
+}
+
+/** Whether a later hour is already published, as when a fallback run fills in an earlier one. */
+async function isSuperseded(db: Database, paperId: string, hour: string): Promise<boolean> {
+  const rows = await db
+    .select({ id: edition.id })
+    .from(edition)
+    .where(and(eq(edition.paperId, paperId), gt(edition.hour, hour)))
+    .limit(1);
+  return rows.length > 0;
+}
+
+/** The hours before this one without an Edition, back to the last that has one; none before a Paper's first. */
+async function missedHours(db: Database, paperId: string, hour: string): Promise<string[]> {
+  const [previous] = await db
+    .select({ hour: edition.hour })
+    .from(edition)
+    .where(and(eq(edition.paperId, paperId), lt(edition.hour, hour)))
+    .orderBy(desc(edition.hour))
+    .limit(1);
+  const hours: string[] = [];
+  if (previous?.hour) {
+    for (let start = hourStart(previous.hour) + hourMs; start < hourStart(hour); start += hourMs) {
+      hours.push(editionHour(start));
+    }
+  }
+  return hours;
 }
 
 /**
@@ -116,8 +150,9 @@ async function putHour(storage: EditionStorage, path: string, json: string): Pro
 }
 
 /**
- * Builds and publishes one Paper's Edition for the hour, at its hourly path and as the latest, and as its
- * dated Edition when it is the first of the day to serve the Paper's own delivery time (spec 010, item 10).
+ * Builds and publishes one Paper's Edition for the hour: at its hourly path, as the latest unless a later hour
+ * is already published, and as its dated Edition when it is the first of the day to serve the Paper's own
+ * delivery time (spec 010, item 10).
  */
 async function publish(
   dependencies: DeliveryDependencies,
@@ -138,7 +173,9 @@ async function publish(
   if (isDatedHour(paper, hour)) {
     await storage.put(datedPath(paper.id, printed.date), json, { cacheControl: datedCacheControl, overwrite: false });
   }
-  await storage.put(latestPath(paper.id), json, { cacheControl: latestCacheControl, overwrite: true });
+  if (!(await isSuperseded(db, paper.id, hour))) {
+    await storage.put(latestPath(paper.id), json, { cacheControl: latestCacheControl, overwrite: true });
+  }
   const publishedAt = clock();
   await db.insert(edition).values({
     paperId: paper.id,
@@ -205,8 +242,8 @@ async function writeShelf(dependencies: DeliveryDependencies): Promise<"written"
 }
 
 /**
- * Publishes the hour's story pool (spec 010, item 2), at its hourly path and as the latest, unless this
- * hour's is already published. Its date is the Starter Papers' local day.
+ * Publishes the hour's story pool (spec 010, item 2), unless it is already published: at its hourly path, and
+ * as the latest unless a later hour is already published. Its date is the Starter Papers' local day.
  */
 async function publishPool(
   dependencies: DeliveryDependencies,
@@ -221,7 +258,9 @@ async function publishPool(
   const builtAt = clock();
   const path = hourPath(poolId, hour);
   const json = await putHour(storage, path, `${JSON.stringify(pool)}\n`);
-  await storage.put(latestPath(poolId), json, { cacheControl: latestCacheControl, overwrite: true });
+  if (!(await isSuperseded(db, poolId, hour))) {
+    await storage.put(latestPath(poolId), json, { cacheControl: latestCacheControl, overwrite: true });
+  }
   const publishedAt = clock();
   await db.insert(edition).values({
     paperId: poolId,
@@ -277,7 +316,8 @@ async function removeExpired(dependencies: DeliveryDependencies, now: number): P
 /**
  * One hourly run (spec 010, item 3): publishes every Paper's Edition for the hour that is not yet published,
  * then the hour's story pool and the shelf of Starter Papers (spec 007), then deletes what has expired. Says
- * which Editions it published late. Safe to run again within the hour: it builds only what is missing.
+ * which Editions it published late, and which hours before its own were missed. Safe to run again within the
+ * hour: it builds only what is missing.
  */
 export async function deliver(dependencies: DeliveryDependencies): Promise<DeliveryReport> {
   const hour = dependencies.hour ?? editionHour(dependencies.clock());
@@ -289,6 +329,7 @@ export async function deliver(dependencies: DeliveryDependencies): Promise<Deliv
     shelf: "unchanged",
     pool: "unchanged",
     removed: 0,
+    missed: [],
   };
   for (const paper of dependencies.papers) {
     if (await isPublished(dependencies.db, paper.id, hour)) {
@@ -329,6 +370,13 @@ export async function deliver(dependencies: DeliveryDependencies): Promise<Deliv
   } catch (cause) {
     dependencies.log("Deleting expired hourly files failed", cause);
     report.removed = "failed";
+  }
+  const publishedNow = report.published.map(({ paperId }) => paperId);
+  for (const paperId of report.pool === "published" ? [...publishedNow, poolId] : publishedNow) {
+    const hours = await missedHours(dependencies.db, paperId, hour);
+    if (hours.length > 0) {
+      report.missed.push({ paperId, hours });
+    }
   }
   return report;
 }

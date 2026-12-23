@@ -95,8 +95,13 @@ export function jaccard(a: ReadonlySet<string>, b: ReadonlySet<string>): number 
   return union === 0 ? 0 : shared / union;
 }
 
-/** The mark a feed puts at the end of an excerpt it cut short: an ellipsis, "[…]", "Read more" and the like. */
-export const truncationMark = /(…|\.\.\.|\[…\]|\[\.\.\.\]|read more|continue reading)\W*$/i;
+/**
+ * The mark a feed puts at the end of an excerpt it cut short: an ellipsis, "[…]", "Read more" and the like.
+ * "read more" in small letters counts only where a sentence has ended: "wants children to read more." is the
+ * writer's own. What stands before such a mark is captured, to be kept.
+ */
+export const truncationMark =
+  /(?:…|\.\.\.|\[…\]|\[\.\.\.\]|\b(?:R(?:ead|EAD) [Mm](?:ore|ORE)|C(?:ontinue|ONTINUE) [Rr](?:eading|EADING))|(^|[^\p{L}\p{N}\s,;'’-]\s*)(?:read more|continue reading))\W*$/u;
 
 /**
  * The standfirst as the Article view prints it: the feed's own words, and when the feed cut them short,
@@ -109,7 +114,7 @@ export function articleStandfirst(article: Pick<Article, "standfirst" | "excerpt
   }
   let text = standfirst.trimEnd();
   while (truncationMark.test(text)) {
-    text = text.replace(truncationMark, "").trimEnd();
+    text = text.replace(truncationMark, "$1").trimEnd();
   }
   return `${text}…`;
 }

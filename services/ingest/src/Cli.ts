@@ -2,7 +2,7 @@ import { openConfiguredDatabase } from "@slowpaper/db";
 
 import { seedSources } from "../seed/Sources.ts";
 import { createHostQueue, politeGapMs, systemClock } from "./HostQueue.ts";
-import { runPass } from "./Pass.ts";
+import { mostSourcesFail, retentionDays, runPass } from "./Pass.ts";
 import { createRobotsCheck } from "./Robots.ts";
 
 const { database, description } = await openConfiguredDatabase();
@@ -24,8 +24,14 @@ try {
     .join(", ");
   console.log(
     `Done in ${Math.round((Date.now() - startedAt) / 1000)} s: ${outcomes}. ` +
-      `${summary.newArticles} new articles, ${summary.deletedArticles} older than 30 days deleted.`,
+      `${summary.newArticles} new articles, ${summary.deletedArticles} deleted, ${retentionDays} days after their feed last listed them.`,
   );
+  if (mostSourcesFail(summary)) {
+    console.error(
+      `More than half of the sources gave nothing, ${summary.failing.length} of ${summary.sources}: ${summary.failing.join(", ")}.`,
+    );
+    process.exitCode = 1;
+  }
 } finally {
   await database.close();
 }

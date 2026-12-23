@@ -23,13 +23,14 @@ jobs:
     name: Publish the hour's Editions if the hourly run has not
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      INGEST_DATABASE_URL: ${{ secrets.INGEST_DATABASE_URL }}
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      EDITION_BUCKET: ${{ secrets.EDITION_BUCKET }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
     steps:
+      # Only the steps that use a secret are given it: not the installation, nor the actions from outside.
       - name: Check the secrets
+        env:
+          INGEST_DATABASE_URL: ${{ secrets.INGEST_DATABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          EDITION_BUCKET: ${{ secrets.EDITION_BUCKET }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           missing=""
           for name in INGEST_DATABASE_URL SUPABASE_URL EDITION_BUCKET SUPABASE_SERVICE_ROLE_KEY; do
@@ -54,6 +55,13 @@ jobs:
 
       - name: Migrate the database
         run: pnpm --filter @slowpaper/db db:migrate
+        env:
+          INGEST_DATABASE_URL: ${{ secrets.INGEST_DATABASE_URL }}
 
       - name: Deliver
         run: pnpm --filter @slowpaper/edition edition:deliver --fallback
+        env:
+          INGEST_DATABASE_URL: ${{ secrets.INGEST_DATABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          EDITION_BUCKET: ${{ secrets.EDITION_BUCKET }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
