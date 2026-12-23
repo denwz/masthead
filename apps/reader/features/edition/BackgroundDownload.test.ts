@@ -5,6 +5,7 @@ import * as TaskManager from "expo-task-manager";
 
 import { editionDownloadTask, registerEditionDownload, runEditionDownload } from "./BackgroundDownload";
 import type { FetchedJson } from "./EditionSource";
+import { morningNotification } from "../notification/MorningNotification";
 import { liveDependencies } from "./LiveDependencies";
 import type { EditionDependencies } from "./OpenEdition";
 
@@ -16,6 +17,7 @@ let mockChosenPaperId: string | null = null;
 jest.mock("../shelf/ChosenPaper", () => ({
   chosenPaper: { current: () => (mockChosenPaperId === null ? null : { id: mockChosenPaperId }) },
 }));
+jest.mock("../notification/MorningNotification", () => ({ morningNotification: { downloaded: jest.fn() } }));
 jest.mock("./LiveDependencies", () => ({ liveDependencies: jest.fn() }));
 jest.mock("expo-task-manager", () => ({
   defineTask: jest.fn(),
@@ -71,6 +73,14 @@ describe("the background download", () => {
     expect(await runEditionDownload(deps)).toBe(BackgroundTask.BackgroundTaskResult.Success);
     expect(written).toHaveLength(1);
     expect(prefetched.length).toBeGreaterThan(0);
+  });
+
+  it("sets what is left of the week of notifications for a new Edition, and only then", async () => {
+    jest.mocked(morningNotification as NonNullable<typeof morningNotification>).downloaded.mockClear();
+    await runEditionDownload(dependencies({ kind: "failed", reason: "answered 503" }).deps);
+    expect(morningNotification?.downloaded).not.toHaveBeenCalled();
+    await runEditionDownload(dependencies({ kind: "fetched", json: fixture }).deps);
+    expect(morningNotification?.downloaded).toHaveBeenCalledWith("2026-12-14");
   });
 
   it("succeeds without saving when offline, and fails when the server does", async () => {

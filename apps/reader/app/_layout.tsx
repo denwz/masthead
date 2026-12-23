@@ -10,6 +10,7 @@ import { useSplashScreen } from "../features/app-shell/useSplashScreen";
 import { diagnosticsEnabled } from "../features/diagnostics/Diagnostics";
 import { registerEditionDownload } from "../features/edition/BackgroundDownload";
 import { removeRetiredSavedEdition } from "../features/edition/SavedEdition";
+import { useMorningNotification } from "../features/notification/useMorningNotification";
 import { startCollecting } from "../modules/slowpaper-metrics";
 
 SplashScreen.preventAutoHideAsync();
@@ -20,6 +21,7 @@ export default function RootLayout(): React.JSX.Element | null {
   const reduceMotion = useReduceMotion();
   const isSettled = fonts.ready || fonts.error !== null;
   useSplashScreen(isSettled, palette.paper);
+  useMorningNotification(isSettled && fonts.error === null);
 
   useEffect(() => {
     registerEditionDownload();

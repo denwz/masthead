@@ -41,6 +41,7 @@ import { diagnosticsEnabled } from "../diagnostics/Diagnostics";
 import { startTapTiming } from "../diagnostics/TapTimer";
 import { beginEditing } from "../edit/EditSession";
 import { editThisPaper } from "../edit/EditWords";
+import { morningNotification } from "../notification/MorningNotification";
 import { type OwnPaperStore, ownPaperStore, useOwnPaper } from "../own/OwnPaperStore";
 import type { ReadPaper } from "../shelf/ChosenPaper";
 import { ownPaperKeptAside, readAnotherPaper } from "../shelf/ShelfWords";
@@ -371,11 +372,25 @@ export function EditionScreen({
 }): React.JSX.Element {
   const live = useCallback(() => liveDependencies(paper.id), [paper.id]);
   const { state, retry } = useEdition(dependencies ?? live);
+  useEffect(() => {
+    if (state.kind !== "loading") {
+      morningNotification?.editionSettled();
+    }
+  }, [state]);
   switch (state.kind) {
     case "loading":
       return <Notice paperName={paper.name} title="" body="" />;
     case "ready":
-      return <PrintedEdition bundle={state.bundle} notice={state.notice} own={own} delivery={delivery} />;
+      // Another day's Edition starts at its masthead, not where the reader left the last one.
+      return (
+        <PrintedEdition
+          key={state.bundle.date}
+          bundle={state.bundle}
+          notice={state.notice}
+          own={own}
+          delivery={delivery}
+        />
+      );
     case "error":
       return (
         <Notice

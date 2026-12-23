@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { shownEdition } from "../edition/CurrentEdition";
 import { doneLabel } from "../edit/EditWords";
+import { type MorningNotification, morningNotification } from "../notification/MorningNotification";
+import { NotificationSwitch } from "../notification/NotificationSwitch";
 import { type DeliveryTime, deliveryTime, phoneTimezone, readerClock, useDeliveryTime } from "./DeliveryTime";
 import {
   deliveryTimeLabel,
@@ -30,6 +32,7 @@ export function DeliveryTimeScreen({
   timezone = phoneTimezone(),
   shownDate = shownEdition()?.date ?? null,
   now: givenNow,
+  notification = morningNotification,
 }: {
   store?: DeliveryTime;
   timezone?: string;
@@ -37,6 +40,8 @@ export function DeliveryTimeScreen({
   shownDate?: string | null;
   /** When the sheet opened; tests pass their own. */
   now?: number;
+  /** The morning notification, or null where there is none (spec 011); tests pass their own. */
+  notification?: MorningNotification | null;
 }): React.JSX.Element {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
@@ -66,6 +71,7 @@ export function DeliveryTimeScreen({
         onChoose={store.choose}
         footLine={footLine(readerClock(time, timezone), shownDate, now)}
       />
+      {notification === null ? null : <NotificationSwitch notification={notification} />}
     </ScrollView>
   );
 }

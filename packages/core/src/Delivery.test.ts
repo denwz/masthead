@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  arrivals,
+  arrivalsAhead,
   deliveryAfter,
   deliveryOn,
   editionHour,
@@ -12,6 +14,7 @@ import {
   ownDelivery,
   readerHour,
   stepDeliveryTime,
+  wallClock,
 } from "./Delivery.ts";
 import { paper } from "./testing/Builders.ts";
 
@@ -157,6 +160,69 @@ describe("deliveryAfter", () => {
 
   it("rejects a date that is not YYYY-MM-DD", () => {
     assert.throws(() => deliveryAfter(at("06:30", "Europe/London"), "21 December"), /YYYY-MM-DD/);
+  });
+});
+
+describe("arrivals", () => {
+  it("starts tomorrow once today's Edition has been received, and runs a week", () => {
+    assert.deepEqual(arrivals(london, { received: "2026-12-22", now: Date.UTC(2026, 11, 22, 8, 0) }), [
+      "2026-12-23T06:30",
+      "2026-12-24T06:30",
+      "2026-12-25T06:30",
+      "2026-12-26T06:30",
+      "2026-12-27T06:30",
+      "2026-12-28T06:30",
+      "2026-12-29T06:30",
+    ]);
+  });
+
+  it("starts today while the reader still has yesterday's and today's is to come", () => {
+    const week = arrivals(london, { received: "2026-12-21", now: Date.UTC(2026, 11, 22, 5, 0) });
+    assert.equal(week[0], "2026-12-22T06:30");
+    assert.equal(week.length, arrivalsAhead);
+  });
+
+  it("never names today at a later time when today's Edition is already here", () => {
+    const evening = at("18:00", "Europe/London");
+    const week = arrivals(evening, { received: "2026-12-22", now: Date.UTC(2026, 11, 22, 10, 0) });
+    assert.equal(week[0], "2026-12-23T18:00");
+  });
+
+  it("skips deliveries that have passed, when today's Edition is late or the last one is old", () => {
+    const now = Date.UTC(2026, 11, 22, 8, 0);
+    assert.equal(arrivals(london, { received: "2026-12-21", now })[0], "2026-12-23T06:30");
+    assert.equal(arrivals(london, { received: "2025-01-01", now })[0], "2026-12-23T06:30");
+    assert.equal(arrivals(london, { received: "2025-01-01", now }).length, arrivalsAhead);
+  });
+
+  it("starts at the next delivery when no Edition has been received", () => {
+    assert.equal(arrivals(london, { received: null, now: Date.UTC(2026, 11, 22, 5, 0) })[0], "2026-12-22T06:30");
+    assert.equal(arrivals(london, { received: null, now: Date.UTC(2026, 11, 22, 8, 0) })[0], "2026-12-23T06:30");
+  });
+
+  it("ends on the day it is told to, and holds nothing past it", () => {
+    const now = Date.UTC(2026, 11, 22, 8, 0);
+    assert.deepEqual(arrivals(london, { received: "2026-12-22", now, until: "2026-12-24" }), [
+      "2026-12-23T06:30",
+      "2026-12-24T06:30",
+    ]);
+    assert.deepEqual(arrivals(london, { received: "2026-12-22", now, until: "2026-12-22" }), []);
+  });
+
+  it("gives a time the clocks skip as the time the paper comes that day, one a day", () => {
+    const santiago = at("00:15", "America/Santiago");
+    assert.deepEqual(
+      arrivals(santiago, { received: "2026-09-04", now: Date.UTC(2026, 8, 4, 12, 0), until: "2026-09-07" }),
+      ["2026-09-05T00:15", "2026-09-06T01:15", "2026-09-07T00:15"],
+    );
+  });
+});
+
+describe("wallClock", () => {
+  it("is the date and time a clock on the wall shows there", () => {
+    const instant = Date.UTC(2026, 11, 22, 5, 5);
+    assert.equal(wallClock(instant, "Europe/London"), "2026-12-22T05:05");
+    assert.equal(wallClock(instant, "America/Los_Angeles"), "2026-12-21T21:05");
   });
 });
 

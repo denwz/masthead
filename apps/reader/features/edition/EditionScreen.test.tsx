@@ -10,8 +10,10 @@ import { deliveryTimeFrom } from "../delivery/DeliveryTime";
 import { editingFrom } from "../edit/EditSession";
 import { type OwnPaperStore, ownPaperStoreFrom } from "../own/OwnPaperStore";
 import { EditionScreen, endLinks } from "./EditionScreen";
+import { morningNotification } from "../notification/MorningNotification";
 import type { FetchedJson } from "./EditionSource";
 import type { EditionDependencies } from "./OpenEdition";
+import { openTodaysEdition } from "./TodaysEdition";
 import { notArrivedRetryMs } from "./useEdition";
 
 jest.mock("../delivery/DeliveryTimeFile", () => ({
@@ -21,6 +23,8 @@ jest.mock("../delivery/DeliveryTimeFile", () => ({
 jest.mock("../own/OwnPaperFile", () => ({
   ownPaperFile: { readSync: () => null, write: async () => undefined, keepAside: () => undefined },
 }));
+
+jest.mock("../notification/MorningNotification", () => ({ morningNotification: { editionSettled: jest.fn() } }));
 
 jest.mock("expo-router", () => {
   const { cloneElement } = jest.requireActual<typeof import("react")>("react");
@@ -57,6 +61,7 @@ async function print(dependencies: () => EditionDependencies, own?: OwnPaperStor
 }
 
 const duringToday = Date.UTC(2026, 11, 14, 9, 0);
+const dayMs = 24 * 60 * 60 * 1000;
 
 function source(
   fetched: FetchedJson | (() => Promise<FetchedJson>),
@@ -174,6 +179,37 @@ describe("EditionScreen", () => {
     await act(() => jest.advanceTimersByTimeAsync(notArrivedRetryMs));
     await waitFor(() => expect(screen.queryByText(/running late/)).toBeNull());
     expect(screen.getByText("Monday, 14 December 2026")).toBeOnTheScreen();
+  });
+
+  it("opens today's paper in place of yesterday's when the reader taps the morning notification", async () => {
+    const todays = {
+      ...fixture,
+      date: "2026-12-15",
+      edition: { ...fixture.edition, cutoff: fixture.edition.cutoff + dayMs },
+    };
+    const deps = { ...source({ kind: "fetched", json: fixture })() };
+    await print(() => deps);
+    expect(await screen.findByText("Monday, 14 December 2026")).toBeOnTheScreen();
+    deps.now = duringToday + dayMs;
+    deps.fetchEdition = async () => ({ kind: "fetched", json: todays });
+    await act(() => openTodaysEdition());
+    expect(await screen.findByText("Tuesday, 15 December 2026")).toBeOnTheScreen();
+    expect(screen.queryByText("Monday, 14 December 2026")).toBeNull();
+  });
+
+  it("lets the notifications be set only once the Edition, or the message in its place, is on screen", async () => {
+    const settled = jest.mocked(morningNotification as NonNullable<typeof morningNotification>).editionSettled;
+    settled.mockClear();
+    await print(source(() => new Promise<FetchedJson>(() => undefined)));
+    expect(settled).not.toHaveBeenCalled();
+    await screen.unmount();
+    await print(today);
+    await screen.findByText("Monday, 14 December 2026");
+    expect(settled).toHaveBeenCalled();
+    settled.mockClear();
+    await screen.unmount();
+    await print(offlineWithNothing);
+    await waitFor(() => expect(settled).toHaveBeenCalled());
   });
 
   it("prints a quiet day as the masthead, a quiet line and the end", async () => {
