@@ -35,7 +35,7 @@ export function useEdition(dependencies: () => EditionDependencies): {
   state: EditionState;
   retry: () => void;
 } {
-  const [state, setState] = useState<EditionState>({ kind: "loading" });
+  const [latest, setLatest] = useState<EditionState>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -48,7 +48,7 @@ export function useEdition(dependencies: () => EditionDependencies): {
         if (!isCurrent) {
           return;
         }
-        setState(opened.state);
+        setLatest(opened.state);
         if (opened.state.kind === "ready") {
           cancels.push(prefetchWhenIdle(opened.state.bundle, deps));
         }
@@ -59,7 +59,7 @@ export function useEdition(dependencies: () => EditionDependencies): {
             return;
           }
           if (refreshed.network === "offline") {
-            setState({ kind: "ready", bundle: shown, notice: "offline" });
+            setLatest({ kind: "ready", bundle: shown, notice: "offline" });
           }
           if (refreshed.saved !== null) {
             cancels.push(prefetchWhenIdle(refreshed.saved, deps));
@@ -68,7 +68,7 @@ export function useEdition(dependencies: () => EditionDependencies): {
       } catch (cause) {
         deps.log("Opening the Edition failed", cause);
         if (isCurrent) {
-          setState({ kind: "error" });
+          setLatest({ kind: "error" });
         }
       }
     }
@@ -82,8 +82,8 @@ export function useEdition(dependencies: () => EditionDependencies): {
   // While today's paper has not arrived, offline or because it is late, look again every so often, without
   // flashing the loading state.
   const isWaiting =
-    state.kind === "notArrived" ||
-    (state.kind === "ready" && (state.notice === "late" || state.notice === "offlineOlder"));
+    latest.kind === "notArrived" ||
+    (latest.kind === "ready" && (latest.notice === "late" || latest.notice === "offlineOlder"));
   useEffect(() => {
     if (!isWaiting) {
       return undefined;
@@ -94,10 +94,9 @@ export function useEdition(dependencies: () => EditionDependencies): {
 
   // iOS keeps the app in memory overnight, so look again when the reader comes back to it and the paper is no
   // longer today's, or was still loading when they left.
-  const [isDue, setIsDue] = useState(false);
   const onReturn = useEffectEvent(() => {
-    if (state.kind === "ready" ? isOutOfDate(state.bundle, dependencies()) : state.kind !== "error") {
-      setIsDue(true);
+    if (latest.kind === "ready" ? isOutOfDate(latest.bundle, dependencies()) : latest.kind !== "error") {
+      setAttempt((previous) => previous + 1);
     }
   });
   useEffect(() => {
@@ -108,24 +107,26 @@ export function useEdition(dependencies: () => EditionDependencies): {
     });
     return () => subscription.remove();
   }, []);
-  // A story open over the paper still belongs to it, so the paper under it waits until the reader is back.
-  const isInFront = useIsFocused();
-  if (isDue && isInFront && state.kind !== "loading") {
-    setIsDue(false);
-    setAttempt((previous) => previous + 1);
-  }
 
   // While the first Edition is still loading, it is today's already.
-  const isLoading = state.kind === "loading";
+  const isLoading = latest.kind === "loading";
   useEffect(
     () => (isLoading ? undefined : onOpenTodaysEdition(() => setAttempt((previous) => previous + 1))),
     [isLoading],
   );
 
+  // A story open over the paper belongs to it, and so does its "Why is this here?". Whatever arrives meanwhile
+  // waits until the reader is back at the paper.
+  const isInFront = useIsFocused();
+  const [state, setState] = useState(latest);
+  if (state !== latest && (isInFront || state.kind !== "ready")) {
+    setState(latest);
+  }
+
   return {
     state,
     retry: () => {
-      setState({ kind: "loading" });
+      setLatest({ kind: "loading" });
       setAttempt((previous) => previous + 1);
     },
   };

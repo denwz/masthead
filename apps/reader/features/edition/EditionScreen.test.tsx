@@ -10,6 +10,7 @@ import { findStarterPaper } from "@slowpaper/core";
 import { deliveryTimeFrom } from "../delivery/DeliveryTime";
 import { editingFrom } from "../edit/EditSession";
 import { type OwnPaperStore, ownPaperStoreFrom } from "../own/OwnPaperStore";
+import { lastPrintedEdition } from "./CurrentEdition";
 import { EditionScreen, endLinks } from "./EditionScreen";
 import { morningNotification } from "../notification/MorningNotification";
 import type { FetchedJson } from "./EditionSource";
@@ -339,26 +340,80 @@ describe("coming back to the app (spec 010, item 4)", () => {
     expect(await screen.findByText(tuesdays)).toBeOnTheScreen();
   });
 
-  it("leaves the paper under an open story alone until the reader is back at it", async () => {
-    const { deps, fetchEdition } = phone();
-    const dependencies = (): EditionDependencies => deps;
-    const printed = (): React.JSX.Element => (
-      <SafeAreaProvider initialMetrics={phoneMetrics}>
-        <EditionScreen paper={morningBrief} dependencies={dependencies} />
-      </SafeAreaProvider>
-    );
-    await render(printed());
-    await screen.findByText(mondays);
-    fetchEdition.mockClear();
-    fetchEdition.mockResolvedValue({ kind: "fetched", json: tomorrows });
-    mockIsInFront = false;
-    await screen.rerender(printed());
-    deps.now = duringToday + dayMs;
-    await comeBack();
-    expect(fetchEdition).not.toHaveBeenCalled();
-    mockIsInFront = true;
-    await screen.rerender(printed());
-    expect(await screen.findByText(tuesdays)).toBeOnTheScreen();
+  describe("with a story open over the paper", () => {
+    const yesterday = {
+      ...fixture,
+      date: "2026-12-13",
+      edition: { ...fixture.edition, cutoff: fixture.edition.cutoff - dayMs },
+    };
+
+    async function printUnderStories(deps: EditionDependencies): Promise<{ inFront: (now: boolean) => Promise<void> }> {
+      const dependencies = (): EditionDependencies => deps;
+      const printed = (): React.JSX.Element => (
+        <SafeAreaProvider initialMetrics={phoneMetrics}>
+          <EditionScreen paper={morningBrief} dependencies={dependencies} />
+        </SafeAreaProvider>
+      );
+      await render(printed());
+      return {
+        inFront: async (now) => {
+          mockIsInFront = now;
+          await screen.rerender(printed());
+        },
+      };
+    }
+
+    it("keeps the paper of a story left open overnight until the reader is back at it", async () => {
+      const { deps, fetchEdition } = phone();
+      const { inFront } = await printUnderStories(deps);
+      await screen.findByText(mondays);
+      await inFront(false);
+      deps.now = duringToday + dayMs;
+      fetchEdition.mockResolvedValue({ kind: "fetched", json: tomorrows });
+      await comeBack();
+      expect(lastPrintedEdition()?.date).toBe("2026-12-14");
+      await inFront(true);
+      expect(await screen.findByText(tuesdays)).toBeOnTheScreen();
+      expect(lastPrintedEdition()?.date).toBe("2026-12-15");
+    });
+
+    it("keeps the paper of a story opened while today's is still downloading", async () => {
+      const { deps, fetchEdition } = phone();
+      const { inFront } = await printUnderStories(deps);
+      await screen.findByText(mondays);
+      let arrive: (fetched: FetchedJson) => void = () => undefined;
+      fetchEdition.mockReturnValueOnce(
+        new Promise((resolve) => {
+          arrive = resolve;
+        }),
+      );
+      deps.now = duringToday + dayMs;
+      await comeBack();
+      await inFront(false);
+      await act(async () => arrive({ kind: "fetched", json: tomorrows }));
+      expect(lastPrintedEdition()?.date).toBe("2026-12-14");
+      await inFront(true);
+      expect(await screen.findByText(tuesdays)).toBeOnTheScreen();
+    });
+
+    it.each([
+      ["opened offline", offline, /You’re offline/],
+      ["running late", { kind: "fetched", json: yesterday } as FetchedJson, /running late/],
+    ])("keeps yesterday's paper, %s, when today's arrives on its own", async (_why, before, line) => {
+      jest.useFakeTimers();
+      const { deps, fetchEdition } = phone();
+      deps.store = { read: async () => JSON.stringify(yesterday), write: async () => undefined };
+      fetchEdition.mockResolvedValue(before);
+      const { inFront } = await printUnderStories(deps);
+      await screen.findByText(line);
+      await inFront(false);
+      fetchEdition.mockResolvedValue({ kind: "fetched", json: fixture });
+      await act(() => jest.advanceTimersByTimeAsync(notArrivedRetryMs));
+      expect(fetchEdition).toHaveBeenCalledTimes(2);
+      expect(lastPrintedEdition()?.date).toBe("2026-12-13");
+      await inFront(true);
+      expect(await screen.findByText(mondays)).toBeOnTheScreen();
+    });
   });
 
   it("brings today's paper in once a reader who opened yesterday's offline is back online", async () => {
