@@ -1,0 +1,1 @@
+Copied from https://github.com/callstackincubator/agent-skills (`skills/react-native-best-practices`) at commit 59e9d17446a248b21d86f078fcd0bd2d36db1ca4, MIT licence. The screenshots and their references are left out. To update, copy the folder again and change the commit here.

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "maestro": {
+      "command": "sh",
+      "args": [
+        "-c",
+        "[ -n \"$JAVA_HOME\" ] || export JAVA_HOME=\"$(brew --prefix openjdk)/libexec/openjdk.jdk/Contents/Home\"; exec maestro mcp --no-viewer"
+      ],
+      "env": { "MAESTRO_DISABLE_UPDATE_CHECK": "true" }
+    }
+  }
+}
