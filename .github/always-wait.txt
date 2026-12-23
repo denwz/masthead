@@ -33,6 +33,9 @@ packages/ui/src/fonts/
 apps/reader/modules/
 apps/reader/plugins/
 
+# What reaches the reader outside the app
+apps/reader/features/notification/
+
 # How agents work and what they may do
 .github/
 .claude/
