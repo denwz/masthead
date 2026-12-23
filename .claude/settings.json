@@ -10,7 +10,14 @@
       "Bash(git switch:*)",
       "Bash(git worktree:*)"
     ],
-    "ask": ["Bash(git push:*)", "Bash(pnpm add:*)", "Bash(pnpm db:migrate:*)"],
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(pnpm add:*)",
+      "Bash(pnpm db:migrate:*)",
+      "Bash(eas *submit*)",
+      "Bash(*eas-cli*submit*)",
+      "mcp__plugin_expo_expo__build_submit"
+    ],
     "deny": ["Bash(git push --force:*)", "Bash(git push -f:*)", "Read(./.env*)", "Edit(./.env*)", "Write(./.env*)"]
   },
   "hooks": {
@@ -36,5 +43,6 @@
         ]
       }
     ]
-  }
+  },
+  "enabledPlugins": { "expo@claude-plugins-official": true }
 }

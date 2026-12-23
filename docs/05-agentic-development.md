@@ -164,6 +164,11 @@ What the workflow can't enforce: agents use your GitHub account, so GitHub can't
 
 **MCP / tools worth connecting**: Figma (design context), the iOS simulator (screenshots and taps for verification), GitHub (`gh`), Sentry (later).
 
+**Set up in the repo**:
+- The Expo plugin (`.claude/settings.json`): Expo and EAS skills, and Expo's MCP server for builds, logs and TestFlight feedback. Once per machine, run `claude plugin install expo@claude-plugins-official`, then sign in to Expo with `/mcp`. Install it for the user, not the project: a project install only covers one checkout, so new worktrees would miss it. Submitting a build to a store with EAS asks first.
+- Maestro's MCP server (`.mcp.json`): lets Claude inspect the simulator and write and run flows. Claude Code asks you to approve it the first time.
+- The `react-native-best-practices` skill (`.claude/skills/`), copied from Callstack: measuring and fixing slow rendering, start-up and bundle size.
+
 ## 7. Definition of Done
 
 - [ ] Meets every acceptance criterion in the spec
