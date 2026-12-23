@@ -6,7 +6,7 @@
     "node": ">=24 <25"
   },
   "scripts": {
-    "check": "turbo run typecheck lint test",
+    "check": "turbo run typecheck lint test && node --test \"scripts/**/*.test.mjs\"",
     "reader:ios": "pnpm --filter @slowpaper/reader ios",
     "reader:web": "pnpm --filter @slowpaper/reader web",
     "budget": "node scripts/check-bundle-budget.mjs",

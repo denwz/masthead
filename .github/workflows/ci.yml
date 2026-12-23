@@ -4,14 +4,17 @@ on:
   pull_request:
   push:
     branches: [main]
+  # The Automatic merge workflow starts the checks on main after it merges.
+  workflow_dispatch:
 
+# A newer commit stops the checks of the pull request's older one. On main every commit keeps its own run.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Automatic merge looks for a job with this name (scripts/auto-merge/rules.mjs).
   check:
-    name: Check, migrations, benchmark, bundle budget and web export
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:

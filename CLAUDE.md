@@ -33,7 +33,7 @@ Paper, Edition, Section, Source, Story, Article, Rule, Starter Paper, Clipping, 
 
 ## Commands
 - `pnpm install` — Node 24 (`.nvmrc`) and pnpm 11
-- `pnpm check` — typecheck, lint and test every package (Turborepo)
+- `pnpm check` — typecheck, lint and test every package (Turborepo), and test the merge rules in scripts/auto-merge
 - `pnpm reader:ios` / `pnpm reader:web` — run the reader on the iOS simulator / in a browser
 - `pnpm budget` — iOS JS bundle must stay under 3 MiB (ADR 0002)
 - `pnpm e2e` — Maestro flows in apps/reader/e2e, on a running simulator build; `pnpm e2e:served` runs e2e/served against `pnpm edition:serve` (spec 009)
@@ -47,7 +47,9 @@ Paper, Edition, Section, Source, Story, Article, Rule, Starter Paper, Clipping, 
 - Read the feature spec in docs/specs/ before changing code. If code and spec disagree, stop and ask.
 - Plan mode for anything touching > 3 files. Tests first for logic in packages/core.
 - Finish with `/verify` and include evidence (test output, simulator screenshots light/dark, largest Dynamic Type).
-- Conventional Commits; branch per spec (feat/NNN-name). Never push to main, never force-push. Never merge on your own initiative: merge only a branch the user names in chat.
+- Conventional Commits; branch per spec (feat/NNN-name). Never push to main, never force-push. Never merge a pull request yourself.
+- Safe pull requests are merged by the Automatic merge workflow when it is on; everything on `.github/always-wait.txt` waits for Deniz, who merges it by hand (docs/05 §5). Put safe and always-wait changes in separate pull requests.
+- Add `needs-human` to a pull request that needs a check on the simulator or an iPhone, or Deniz's eyes. Never remove `needs-human`, never close a `pause` issue or take its label off, never change the `AUTO_MERGE` variable, and never report a check result yourself.
 
 ## No slop (full list: docs/05-agentic-development.md §3)
 No speculative abstractions, no comments restating code, no swallowed errors, no `any`, no hard-coded styles, no placeholder copy, no gradients/emoji/glass UI, every screen has loading/empty/error/offline.

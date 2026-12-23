@@ -1,0 +1,72 @@
+# Files that always wait for Deniz. A pull request that adds, changes, moves or deletes one of them is never
+# merged by the Automatic merge workflow, whatever its labels, comments or approvals say.
+#
+# The workflow reads this list from main, so a pull request can't change the list it is judged by.
+# "folder/" covers everything in the folder, "*" is any part of one name, "**/" is any folder or none.
+# Capitals don't matter.
+
+# Data, edition logic and services
+packages/db/
+packages/core/
+services/
+**/migrations/
+
+# Product documents, decisions, specs and design picks
+docs/01-principles.md
+docs/02-product-spec.md
+docs/03-architecture.md
+docs/04-design-direction.md
+docs/05-agentic-development.md
+docs/06-launch-plan.md
+docs/adr/
+docs/design/
+docs/specs/
+
+# Design tokens and typefaces
+packages/ui/src/tokens/
+packages/ui/src/fonts/
+
+# The app's identity, native code and store builds
+**/app.json
+**/app.config.*
+**/eas.json
+apps/reader/modules/
+apps/reader/plugins/
+
+# How agents work and what they may do
+.github/
+.claude/
+**/.claude/
+**/CLAUDE.md
+scripts/
+
+# New packages, dependencies and lockfiles
+**/package.json
+**/package-lock.json
+**/pnpm-lock.yaml
+**/pnpm-workspace.yaml
+**/yarn.lock
+**/bun.lock
+**/Podfile.lock
+**/.npmrc
+**/.pnpmfile.*
+**/.gitattributes
+**/.gitmodules
+
+# What decides whether the checks pass
+packages/config/
+turbo.json
+.nvmrc
+**/*.config.js
+**/*.config.cjs
+**/*.config.mjs
+**/*.config.ts
+**/tsconfig*.json
+
+# Privacy and legal text
+**/*privacy*
+**/*privacy*/
+**/*legal*
+**/*legal*/
+**/*licence*
+**/*license*

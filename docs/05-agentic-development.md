@@ -10,7 +10,7 @@ An agent is a fast, capable engineer with no memory between sessions and a conte
 2. **Give it a check it can run.** Every task ends with something that passes or fails: tests, typecheck, a Maestro flow, a screenshot comparison.
 3. **Make the hard rules mechanical.** Anything that must never happen is a hook, a lint rule, a CI check or a permission deny rule, not a sentence in a prompt.
 4. **Small, finished slices.** One feature slice per session, one PR per slice.
-5. **A human owns every merge.** The agent proposes; you review and decide.
+5. **An agent never merges its own work.** Safe changes are merged by a workflow after a separate review (§5). You review and merge the rest.
 
 ## 2. The lifecycle of a feature
 
@@ -25,8 +25,8 @@ Idea ─► Spec ─► Design ─► Plan ─► Build (TDD) ─► Verify ─�
 | **Plan** | Claude in **Plan mode**, reading the spec. | A step list with files to touch and tests to write, approved by you before code. |
 | **Build** | Fresh session, on its own branch/worktree. Tests first for logic. | Code + tests, small commits. |
 | **Verify** | Claude runs `pnpm check` (typecheck, lint, unit), Maestro flows, and screenshots on simulator. | Evidence in the PR: test output, screenshots/recording. |
-| **Review** | A second review pass from a fresh context (`/code-review`), then you. | Comments resolved. |
-| **Merge** | You, squash-merge. | Changelog entry in "Corrections & Amendments" voice if user-facing. |
+| **Review** | A second review pass from a fresh context (`/code-review`), then `claude-review` for safe changes, or you for the rest. | Comments resolved. |
+| **Merge** | The Automatic merge workflow for safe changes, you for the rest (§5). Always a squash-merge. | Changelog entry in "Corrections & Amendments" voice if user-facing. |
 
 Rules of thumb:
 - **New session per task.** Do not let one conversation sprawl across features. Use `/clear` between unrelated tasks.
@@ -113,13 +113,34 @@ Conventions:
 
 ## 5. Git workflow
 
-- **Trunk-based.** `main` is always releasable and protected (PR required, CI green, linear history).
+- **Trunk-based.** `main` is always releasable: every change goes through a PR with CI green, and history stays linear.
 - **Short-lived branches**, merged within 1–3 days: `feat/012-clip-share`, `fix/edition-offline-images`, `chore/upgrade-expo`, `docs/adr-0003-db`. Spec number in the name when there is one.
 - **Conventional Commits**: `feat(edition): add end-of-edition page`, `fix(ingest): honour ETag`, `docs(spec): 004 rules`. Scopes = folder names.
 - **Small commits** that each build; the PR is squash-merged with a clean title.
 - **PRs are small** (aim < 400 changed lines excl. generated). Each PR links its spec, lists acceptance criteria ticked, includes screenshots for UI, and explains any new dependency.
 - **Releases**: tag `vX.Y.Z` on main → EAS build → TestFlight. JS-only fixes may ship via EAS Update; native changes always via a store build.
-- Agents never push to `main`, never force-push shared branches, and merge only a branch the user names in chat.
+- Agents never push to `main`, never force-push shared branches, and never merge a pull request themselves.
+
+### Automatic merging
+
+The **Automatic merge** workflow (`.github/workflows/auto-merge.yml`) merges a pull request without you. It runs from `main` and is off unless the repository variable `AUTO_MERGE` is `on`. It merges only when all of this is true for the newest commit, and it merges exactly that commit:
+
+1. The branch is up to date with `main`, and `check` and every other check on the commit are green. `check` counts only when it comes from a run of `ci.yml` on GitHub Actions.
+2. `claude-review` found nothing blocking. It is a separate Claude that didn't write the code, sees the change only as text and has no tools. It runs last, when everything else is already true.
+3. No file on [`.github/always-wait.txt`](../.github/always-wait.txt) changed. The list is read from `main`. No label, comment or approval changes this: you merge those by hand.
+4. It is not a draft and not from a fork, it has no `needs-human` label, and no open issue has the `pause` label.
+
+After a merge, the workflow starts the checks on `main` itself, because GitHub doesn't start them for a merge made by a workflow. Each run's summary page says why every open pull request was merged or waits.
+
+What agents do:
+- Put safe and always-wait changes in separate pull requests. One always-wait file makes the whole pull request wait.
+- Add `needs-human` when a change needs a check on the simulator or an iPhone, until that check has passed, and when it needs your eyes without being on the list: design picks, privacy and legal text, and anything that costs money or reaches people outside. `claude-review` adds it too when it sees one, and asks once per commit.
+- Bring the branch up to date with `main` when another merge has left it behind.
+- Never remove `needs-human`, close a `pause` issue or take its label off, change `AUTO_MERGE`, or report a check result themselves.
+
+To stop it: open an issue with the label `pause`, or delete the `AUTO_MERGE` variable (Settings → Secrets and variables → Actions → Variables).
+
+What the workflow can't enforce: agents use your GitHub account, so GitHub can't tell them from you. That they don't merge, push to `main`, remove `needs-human` or lift a pause rests on the rules above. Whether a change is a design pick, costs money or needs a phone is a judgement by the agent and `claude-review`, and either can miss one.
 
 ## 6. Claude Code setup for this repo
 
@@ -153,4 +174,4 @@ Conventions:
 - [ ] Performance: no dropped frames on scroll in a release build; no new jank in profiler
 - [ ] Tenet check passed (no engagement → ranking, no new notifications, finite surfaces)
 - [ ] Docs/spec updated if behaviour changed; ADR if a decision changed
-- [ ] Human reviewed and approved
+- [ ] Reviewed: by `claude-review` for a safe change, by you for the rest
