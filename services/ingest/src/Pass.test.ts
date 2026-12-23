@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -10,13 +11,30 @@ import { asc, eq } from "drizzle-orm";
 import type { CatalogueSource } from "./Catalogue.ts";
 import { politeLimits } from "./FetchFeed.ts";
 import { createHostQueue, type Clock } from "./HostQueue.ts";
-import { runPass, type PassOptions, type PassSummary } from "./Pass.ts";
+import { mostSourcesFail, runPass, type PassOptions, type PassSummary } from "./Pass.ts";
 import { createRobotsCheck } from "./Robots.ts";
 
 type Route = (request: IncomingMessage, response: ServerResponse) => void;
 
 const rss = readFileSync(new URL("../fixtures/rss.xml", import.meta.url), "utf8");
 const gapMs = 10_000;
+const hour = 60 * 60 * 1000;
+const day = 24 * hour;
+
+function rssItem(id: string, extra = ""): string {
+  return (
+    `<item><title>Archive story ${id}</title><link>https://archive.example/${id}</link><guid>${id}</guid>` +
+    `<pubDate>Sat, 12 Dec 2026 10:00:00 GMT</pubDate>${extra}</item>`
+  );
+}
+
+function rssOf(...items: string[]): string {
+  return (
+    '<?xml version="1.0"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel>' +
+    `<title>Archive</title><link>https://archive.example</link><description>Stories</description>${items.join("")}` +
+    "</channel></rss>"
+  );
+}
 
 function serve(body: string, headers: Record<string, string> = {}): Route {
   return (_request, response) => {
@@ -243,6 +261,122 @@ describe("ingest pass", () => {
     const later = await pass([entry("courier", "/feed.xml")]);
     assert.equal(later.deletedArticles, 1);
     assert.equal((await database.db.select().from(article)).length, 1);
+  });
+
+  it("keeps an article for as long as its feed lists it, so it never comes back as new", async () => {
+    routes.set("/feed.xml", serve(rssOf(rssItem("one"), rssItem("two"))));
+    const catalogue = [entry("archive", "/feed.xml")];
+    await pass(catalogue);
+    const firstSeen = (await database.db.select().from(article)).map((row) => row.firstSeenAt);
+
+    for (const days of [20, 31, 31]) {
+      now += days * day;
+      const later = await pass(catalogue);
+      assert.equal(later.deletedArticles, 0);
+      assert.equal(later.newArticles, 0);
+    }
+    assert.deepEqual(
+      (await database.db.select().from(article)).map((row) => row.firstSeenAt),
+      firstSeen,
+    );
+  });
+
+  it("keeps an unchanged feed's articles while it answers 304 or fails, however long that lasts", async () => {
+    const catalogue = [entry("archive", "/feed.xml"), entry("busy", "/busy.xml")];
+    routes.set("/feed.xml", serve(rssOf(rssItem("one"))));
+    routes.set("/busy.xml", serve(rss));
+    await pass(catalogue);
+
+    now += 31 * day;
+    routes.set("/feed.xml", (_request, response) => response.writeHead(304).end());
+    assert.equal((await pass(catalogue)).deletedArticles, 0);
+    now += 31 * day;
+    routes.set("/feed.xml", (_request, response) => response.writeHead(500).end());
+    assert.equal((await pass(catalogue)).deletedArticles, 0);
+    now += day;
+    routes.set("/feed.xml", serve(rssOf(rssItem("one"), rssItem("two"))));
+    assert.equal((await pass(catalogue)).newArticles, 1);
+  });
+
+  it("deletes a source's old articles once the source has left the catalogue", async () => {
+    routes.set("/feed.xml", serve(rssOf(rssItem("one"))));
+    await pass([entry("archive", "/feed.xml")]);
+    now += 31 * day;
+    assert.equal((await pass([])).deletedArticles, 1);
+  });
+
+  it("stores a feed's articles whatever widths and invisible characters it gives them", async () => {
+    const image = (width: string): string =>
+      `<media:content url="https://archive.example/a.jpg" medium="image" width="${width}"/>`;
+    routes.set(
+      "/odd.xml",
+      serve(rssOf(rssItem("half", image("640.5")), rssItem("huge", image("99999999999")), rssItem("n\u0000ul"))),
+    );
+    routes.set("/healthy.xml", serve(rss));
+
+    const summary = await pass([entry("odd", "/odd.xml"), entry("healthy", "/healthy.xml")]);
+
+    assert.equal(summary.outcomes.fetched, 2);
+    assert.equal(summary.newArticles, 4);
+    const stored = await database.db.select().from(article).where(eq(article.sourceId, "odd")).orderBy(article.guid);
+    assert.deepEqual(
+      stored.map((row) => [row.guid, row.imageWidth]),
+      [
+        ["half", 641],
+        ["huge", null],
+        ["nul", null],
+      ],
+    );
+  });
+
+  it("logs a feed whose article the database refuses, and still stores the healthy feed", async () => {
+    // Too long for the index on guids, and random, so that compression cannot shorten it.
+    const guid = randomBytes(8_000).toString("hex");
+    routes.set("/odd.xml", serve(rssOf(rssItem(guid))));
+    routes.set("/healthy.xml", serve(rss));
+
+    const summary = await pass([entry("odd", "/odd.xml"), entry("healthy", "/healthy.xml")]);
+
+    assert.equal(summary.outcomes.fetched, 1);
+    assert.equal(summary.outcomes.error, 1);
+    assert.equal(summary.newArticles, 1);
+    const [failure] = await database.db.select().from(fetchLog).where(eq(fetchLog.sourceId, "odd"));
+    assert.match(failure?.error ?? "", /^Could not be stored: index row/);
+    assert.ok((failure?.error ?? "").length < 300);
+    const [row] = await database.db.select().from(source).where(eq(source.id, "odd"));
+    assert.equal(row?.consecutiveFailures, 1);
+  });
+
+  it("says that most sources fail only when more than half of the catalogue gave nothing", async () => {
+    routes.set("/one.xml", serve(rss));
+    routes.set("/two.xml", (_request, response) => response.writeHead(304).end());
+    const half = [
+      entry("one", "/one.xml"),
+      entry("two", "/two.xml"),
+      entry("three", "/3.xml"),
+      entry("four", "/4.xml"),
+    ];
+
+    const even = await pass(half);
+    assert.deepEqual(even.failing, ["three", "four"]);
+    assert.equal(mostSourcesFail(even), false);
+
+    const most = await pass([...half, entry("five", "/5.xml")]);
+    assert.deepEqual(most.failing, ["three", "four", "five"]);
+    assert.equal(mostSourcesFail(most), true);
+  });
+
+  it("goes on counting a source as failing while it backs off and after it is gone", async () => {
+    routes.set("/gone.xml", (_request, response) => response.writeHead(410).end());
+    const catalogue = [entry("down", "/down.xml"), entry("gone", "/gone.xml")];
+    await pass(catalogue);
+    now += hour;
+    await pass(catalogue);
+    now += hour;
+    const third = await pass(catalogue);
+    assert.equal(third.outcomes.skipped_backoff, 1);
+    assert.deepEqual(third.failing, ["down", "gone"]);
+    assert.equal(mostSourcesFail(third), true);
   });
 
   it("stops the pass when the database cannot be written", async () => {

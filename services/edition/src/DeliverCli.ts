@@ -38,10 +38,14 @@ try {
       `Late: ${late.paperId} for ${report.hour}Z was published ${late.minutesLate} minutes after its on-time mark.`,
     );
   }
+  for (const { paperId, hours } of report.missed) {
+    const span = hours.length === 1 ? `${hours[0]}Z` : `${hours.length} hours, ${hours[0]}Z to ${hours.at(-1)}Z`;
+    console.error(`Missed: ${paperId} was never published for ${span}.`);
+  }
   if (report.published.length === 0 && report.failed.length === 0 && report.pool === "unchanged") {
     console.log(`Everything for ${report.hour}Z was already published.`);
   }
-  const troubles = report.failed.length + report.publishedLate.length;
+  const troubles = report.failed.length + report.publishedLate.length + report.missed.length;
   const failedSteps = [report.shelf, report.pool, report.removed].includes("failed");
   process.exitCode = troubles > 0 || failedSteps ? 1 : 0;
 } finally {

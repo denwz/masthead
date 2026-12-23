@@ -107,7 +107,10 @@ describe("containsPhrase", () => {
 
 describe("article standfirst", () => {
   it("is the feed's standfirst as given when the feed did not cut it short", () => {
-    assert.equal(articleStandfirst({ standfirst: "The whole excerpt.", excerptTruncated: false }), "The whole excerpt.");
+    assert.equal(
+      articleStandfirst({ standfirst: "The whole excerpt.", excerptTruncated: false }),
+      "The whole excerpt.",
+    );
   });
 
   it("is null when the feed gave none", () => {
@@ -127,11 +130,43 @@ describe("article standfirst", () => {
       );
     }
   });
+
+  it("keeps the writer's own words before the feed's mark", () => {
+    assert.equal(
+      articleStandfirst({ standfirst: "Children should read more. read more", excerptTruncated: true }),
+      "Children should read more.…",
+    );
+  });
 });
 
 describe("truncation mark", () => {
   it("finds the marks feeds put at the end of a cut-short excerpt", () => {
     assert.equal(truncationMark.test("grow under a controlled setting. The technique not […]"), true);
     assert.equal(truncationMark.test("A whole sentence."), false);
+  });
+
+  it("finds a link to the rest after a word, a sentence or an ellipsis", () => {
+    for (const excerpt of [
+      "The council met on Tuesday Read more",
+      "The council met on Tuesday READ MORE »",
+      "The council met on Tuesday Continue Reading",
+      "The council met on Tuesday. read more",
+      "The council met on Tuesday … continue reading →",
+      "The council met on Tuesday (read more)",
+      "read more",
+    ]) {
+      assert.equal(truncationMark.test(excerpt), true, excerpt);
+    }
+  });
+
+  it("leaves a sentence that ends in those words alone", () => {
+    for (const excerpt of [
+      "The council wants every child to read more.",
+      "Why adults who read more, read more",
+      "Most pupils say they would continue reading.",
+      "Her new book is all about bread more",
+    ]) {
+      assert.equal(truncationMark.test(excerpt), false, excerpt);
+    }
   });
 });

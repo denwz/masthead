@@ -194,6 +194,7 @@ describe("deliver", () => {
       shelf: "unchanged",
       pool: "unchanged",
       removed: 0,
+      missed: [],
     });
     assert.equal(await storage.get(hourly), bytes);
     assert.equal(await readLatest(), bytes);
@@ -237,6 +238,52 @@ describe("deliver", () => {
       cutoffs.map((row) => row.cutoff.getTime()),
       [Date.UTC(2027, 0, 10, 5, 59, 59, 999), Date.UTC(2027, 0, 10, 5, 59, 59, 999)],
     );
+  });
+
+  it("names the hours before its own that no run published, once", async () => {
+    assert.deepEqual((await deliver(dependencies(buildTime))).missed, []);
+    assert.deepEqual((await deliver(dependencies(buildTime + hour))).missed, []);
+
+    const after = await deliver(dependencies(buildTime + 4 * hour));
+    const hours = ["2027-01-10T07", "2027-01-10T08"];
+    assert.deepEqual(after.missed, [
+      { paperId: "harbour-gazette", hours },
+      { paperId: poolId, hours },
+    ]);
+
+    assert.deepEqual((await deliver(dependencies(buildTime + 4 * hour + 10 * minute))).missed, []);
+    assert.deepEqual((await deliver(dependencies(buildTime + 5 * hour))).missed, []);
+  });
+
+  it("does not miss the hours from before a Paper's first Edition", async () => {
+    await deliver(dependencies(buildTime));
+    const report = await deliver(dependencies(buildTime + hour, { papers: [harbourGazette, quietQuarterly] }));
+    assert.deepEqual(report.missed, []);
+  });
+
+  it("names a missed hour of the one Paper whose build failed", async () => {
+    const papers = [harbourGazette, quietQuarterly];
+    await deliver(dependencies(buildTime, { papers }));
+    await deliver(dependencies(buildTime + hour, { papers, storage: refusing(/quiet-quarterly/) }));
+    const report = await deliver(dependencies(buildTime + 2 * hour, { papers }));
+    assert.deepEqual(report.missed, [{ paperId: "quiet-quarterly", hours: ["2027-01-10T06"] }]);
+  });
+
+  it("leaves the latest Edition and pool alone when a fallback run fills in an earlier hour", async () => {
+    await deliver(dependencies(buildTime));
+    await deliver(dependencies(buildTime + 2 * hour));
+    const newest = await readLatest();
+    const newestPool = await storage.get(latestPath(poolId));
+
+    const late = await deliver(dependencies(buildTime + 2 * hour + 10 * minute, { hour: "2027-01-10T06" }));
+
+    assert.equal(late.published.length, 1);
+    assert.equal(late.pool, "published");
+    assert.ok(await storage.get(hourPath("harbour-gazette", "2027-01-10T06")));
+    assert.ok(await storage.get(hourPath(poolId, "2027-01-10T06")));
+    assert.equal(await readLatest(), newest);
+    assert.equal(await storage.get(latestPath(poolId)), newestPool);
+    assert.deepEqual(late.missed, []);
   });
 
   it("publishes an Edition a stopped run left in storage as it is", async () => {
