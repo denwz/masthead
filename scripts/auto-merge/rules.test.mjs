@@ -36,6 +36,8 @@ describe("the always-wait list", () => {
     ".claude/settings.json",
     "CLAUDE.md",
     "apps/reader/claude.md",
+    ".mcp.json",
+    "apps/reader/.mcp.json",
     "scripts/auto-merge/rules.mjs",
     "package.json",
     "packages/new/package.json",

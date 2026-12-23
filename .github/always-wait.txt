@@ -41,6 +41,7 @@ apps/reader/features/notification/
 .claude/
 **/.claude/
 **/CLAUDE.md
+**/.mcp.json
 scripts/
 
 # New packages, dependencies and lockfiles
