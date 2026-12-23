@@ -45,7 +45,7 @@ The Starter Papers in J1 ("first launch to first story in 5 seconds") are only a
      - the image is the first of `media:content`, `media:thumbnail`, an image `enclosure`, or the JSON Feed `image`. Failing those, it is the first `<img>` in the feed's own content or description HTML, skipping any declared smaller than 100 px (tracking pixels, icons) (decision 7).
    - **Idempotent:** an article seen again, by guid or canonical URL within the same source, updates its row rather than duplicating it.
    - Article pages are never fetched. Readability and og:image extraction wait for a licence decision per source.
-5. **Measurement week.** A scheduled GitHub Actions workflow runs `pnpm ingest` hourly for 7 consecutive days against the Supabase database, whose connection string is a repository secret. GitHub can start scheduled runs late or skip them under load; gaps are listed in the results. Articles older than 30 days are deleted.
+5. **Measurement week.** A scheduled GitHub Actions workflow runs `pnpm ingest` hourly for 7 consecutive days against the Supabase database, whose connection string is a repository secret. GitHub can start scheduled runs late or skip them under load; gaps are listed in the results. An article is deleted 30 days after its feed last listed it, and never while the feed, as last read, still lists it, so an old story cannot come back as new. Once a source is gone or has left the catalogue, only the 30 days count.
 6. **Feed-quality report.** `pnpm feed-report` reads the database and prints a Markdown table per source and per Starter Paper:
    - fetch success rate;
    - median new articles per day;
@@ -92,6 +92,7 @@ A Starter Paper is usable when, over the week:
 ## Failure modes
 There is no reader-facing screen, so loading, empty, offline and Dynamic Type states do not apply. Instead:
 - **Feed down, slow or malformed:** logged per fetch and counted in the report; never stops the pass.
+- **Most feeds failing:** when more than half of the catalogue's sources give nothing in a pass, the hourly run fails, which raises the alarm, after the hour's Editions are published. A source gives nothing when its fetch fails, when it is waiting after failures, when robots.txt disallows it, or when it is gone.
 - **Moved feed (301 or 308):** followed and logged. The catalogue is updated by hand, not automatically.
 - **Wrong or missing dates:** `published_at` falls back to first seen and is flagged, so freshness is not overstated.
 - **Odd encodings:** the declared charset is honoured, and undeclared feeds are decoded as UTF-8. Replacement characters are counted in the report.
