@@ -2,6 +2,7 @@ const path = require("node:path");
 const { describe, expect, it } = require("@jest/globals");
 const { ESLint } = require("eslint");
 
+const appBoundaries = require("./appBoundaries");
 const base = require("./base");
 const coreBoundaries = require("./coreBoundaries");
 const editionBoundaries = require("./editionBoundaries");
@@ -19,7 +20,7 @@ async function ruleIdsFor(config, filePath, code) {
   return result.messages.map((message) => message.ruleId);
 }
 
-const appConfig = [...base, ...styles];
+const appConfig = [...base, ...appBoundaries, ...styles];
 const packageConfig = [...base, ...packageBoundaries];
 const appFile = "apps/reader/features/example/Example.tsx";
 const packageFile = "packages/ui/src/Example.tsx";
@@ -76,6 +77,18 @@ describe("import boundaries", () => {
   it("rejects an app importing from a spike", async () => {
     const code = 'import { thing } from "../../../../spikes/edition-spike/src/design/Tokens";';
     expect(await ruleIdsFor(appConfig, appFile, code)).toContain("no-restricted-imports");
+  });
+
+  it.each([
+    ["the whole of expo-notifications", 'import { scheduleNotificationAsync } from "expo-notifications";'],
+    ["its foreground handler", 'import { thing } from "expo-notifications/build/NotificationsHandler";'],
+  ])("rejects an app importing %s", async (_case, code) => {
+    expect(await ruleIdsFor(appConfig, appFile, code)).toContain("no-restricted-imports");
+  });
+
+  it("lets an app import one file of expo-notifications", async () => {
+    const code = 'export { getPermissionsAsync } from "expo-notifications/build/NotificationPermissions";';
+    expect(await ruleIdsFor(appConfig, appFile, code)).not.toContain("no-restricted-imports");
   });
 
   it("rejects explicit any", async () => {

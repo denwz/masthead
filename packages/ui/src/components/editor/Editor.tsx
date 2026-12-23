@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, TextInput, useWindowDimensions, View } from "rea
 import { pressedOpacity, singleColumnFontScale, space, touchTarget } from "../../tokens/Layout";
 import { usePalette } from "../../tokens/Palette";
 import { resolveTypeRole } from "../../tokens/TypeRoles";
+import { ChoiceWord } from "../ChoiceWord";
 import { Rule } from "../Rule";
 import { Type } from "../Type";
 
@@ -111,7 +112,6 @@ export function WordChoice<T extends string>({
   chosen,
   onChoose,
 }: WordChoiceProps<T>): React.JSX.Element {
-  const palette = usePalette();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel} style={styles.choices}>
       {options.map((option) => {
@@ -125,10 +125,7 @@ export function WordChoice<T extends string>({
             onPress={() => onChoose(option.value)}
             style={styles.choice}
           >
-            <Type role="byline" tone={selected ? "ink" : "muted"}>
-              {option.label}
-            </Type>
-            <View style={[styles.underline, { backgroundColor: selected ? palette.ink : "transparent" }]} />
+            <ChoiceWord word={option.label} chosen={selected} />
           </Pressable>
         );
       })}
@@ -237,7 +234,6 @@ const styles = StyleSheet.create({
   pressed: { opacity: pressedOpacity },
   choices: { flexDirection: "row", flexWrap: "wrap", columnGap: space.l },
   choice: { minHeight: touchTarget, justifyContent: "center" },
-  underline: { height: 2, marginTop: 2 },
   stepper: { flexDirection: "row", alignItems: "center", gap: space.m, flexWrap: "wrap" },
   key: {
     width: touchTarget,

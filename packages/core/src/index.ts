@@ -31,6 +31,8 @@ export { distinctArticles } from "./Duplicates.ts";
 export { assembleEdition } from "./Assemble.ts";
 export type { DeliveryClock } from "./Delivery.ts";
 export {
+  arrivals,
+  arrivalsAhead,
   deliveryAfter,
   deliveryOn,
   editionHour,
@@ -43,6 +45,7 @@ export {
   ownDelivery,
   readerHour,
   stepDeliveryTime,
+  wallClock,
 } from "./Delivery.ts";
 export { forReader, readerDate, retime } from "./Reader.ts";
 export type { StoryFactors } from "./Scoring.ts";

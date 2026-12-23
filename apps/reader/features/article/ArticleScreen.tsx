@@ -3,7 +3,6 @@ import { Article, BackToPaper, PaperScreen, space, StateMessage, TextLink, usePa
 import NetInfo from "@react-native-community/netinfo";
 import { Image } from "expo-image";
 import { Link, router, useFocusEffect } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useState } from "react";
 import { AccessibilityInfo, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -12,6 +11,7 @@ import { finishTapTiming } from "../diagnostics/TapTimer";
 import { rememberEdition, savedEdition, shownEdition } from "../edition/CurrentEdition";
 import { whyLinkLabel } from "../why/WhyWords";
 import { fullStoryLabel, notInPaper, offlineNotice, pageFailedNotice, published } from "./ArticleWords";
+import { showPublisherPage } from "./PublisherPage";
 
 type StoryState =
   | { kind: "reading" }
@@ -102,7 +102,7 @@ function Story({ bundle, item }: { bundle: EditionBundle; item: EditionItem }): 
       return;
     }
     try {
-      await WebBrowser.openBrowserAsync(article.canonicalUrl, {
+      await showPublisherPage(article.canonicalUrl, {
         readerMode: true,
         controlsColor: palette.accent,
         toolbarColor: palette.paper,
