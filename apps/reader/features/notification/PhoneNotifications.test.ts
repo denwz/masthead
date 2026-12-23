@@ -4,10 +4,9 @@ import { dismissNotificationAsync } from "expo-notifications/build/dismissNotifi
 import { getAllScheduledNotificationsAsync } from "expo-notifications/build/getAllScheduledNotificationsAsync";
 import { getPresentedNotificationsAsync } from "expo-notifications/build/getPresentedNotificationsAsync";
 import { getPermissionsAsync, requestPermissionsAsync } from "expo-notifications/build/NotificationPermissions";
-import { SchedulableTriggerInputTypes } from "expo-notifications/build/Notifications.types";
 import { addNotificationResponseReceivedListener } from "expo-notifications/build/NotificationsEmitter";
-import { scheduleNotificationAsync } from "expo-notifications/build/scheduleNotificationAsync";
 
+import { scheduleArrival } from "../../modules/slowpaper-notifications";
 import { phoneNotifications } from "./PhoneNotifications.ios";
 
 jest.mock("expo-notifications/build/cancelAllScheduledNotificationsAsync", () => ({
@@ -28,7 +27,7 @@ jest.mock("expo-notifications/build/NotificationPermissions", () => ({
 jest.mock("expo-notifications/build/NotificationsEmitter", () => ({
   addNotificationResponseReceivedListener: jest.fn(),
 }));
-jest.mock("expo-notifications/build/scheduleNotificationAsync", () => ({ scheduleNotificationAsync: jest.fn() }));
+jest.mock("../../modules/slowpaper-notifications", () => ({ scheduleArrival: jest.fn() }));
 
 type Status = Awaited<ReturnType<typeof getPermissionsAsync>>;
 
@@ -44,20 +43,14 @@ function status(name: string): Status {
 const phone = phoneNotifications as NonNullable<typeof phoneNotifications>;
 
 describe("the phone's notifications", () => {
-  it("say one line under the app's name, silently and without a badge, at that time wherever the phone is", async () => {
+  it("say one line at that time on the phone's own clock", async () => {
     await phone.schedule("2026-12-23T06:05");
-    expect(scheduleNotificationAsync).toHaveBeenCalledWith({
-      identifier: "arrival-2026-12-23",
-      content: { body: "Your paper is ready.", sound: false },
-      trigger: {
-        type: SchedulableTriggerInputTypes.CALENDAR,
-        year: 2026,
-        month: 12,
-        day: 23,
-        hour: 6,
-        minute: 5,
-        repeats: false,
-      },
+    expect(scheduleArrival).toHaveBeenCalledWith("arrival-2026-12-23", "Your paper is ready.", {
+      year: 2026,
+      month: 12,
+      day: 23,
+      hour: 6,
+      minute: 5,
     });
   });
 

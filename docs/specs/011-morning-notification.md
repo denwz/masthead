@@ -25,7 +25,7 @@ A printed paper lands on the doormat, and the reader knows it is there. Slowpape
 6. **A week ahead.** The phone holds the next seven notifications. They are set again whenever the app opens, the delivery time changes, the switch changes, or the background download runs because of a new Edition. Only a reader opening the app extends the week, so after seven days unopened the notification stops. Opening the app starts it again.
 7. **Tapping it** opens the app on today's Edition. If the reader left the app on another screen, such as the shelf or a story, it returns to the Edition.
 8. **Clearing.** Opening the app, from the notification or not, removes Slowpaper's notifications from Notification Center. A background download that brings a new Edition removes all but the newest (decision 14). If the app is open at the delivery time, no banner appears.
-9. **On the phone only.** Local notifications through `expo-notifications`, with its remote notifications turned off, so the app has no push entitlement, no push token and no new server. The choice is kept on the phone, next to the delivery time.
+9. **On the phone only.** Local notifications through `expo-notifications`, with its remote notifications turned off, so the app has no push entitlement, no push token and no new server. A small module of our own sets them (decision 15). The choice is kept on the phone, next to the delivery time.
 
 ## Acceptance criteria
 
@@ -103,6 +103,11 @@ None left: see the decisions.
 13. **A delivery time the clocks repeat**, in the hour when summer time ends, can bring that day's notification an hour before the Edition: iOS takes the first of the two and spec 010 the second. It happens once a year, and only for delivery times in that hour of the night.
 14. **Older ones make way for the newest** (owner's choice, 22 December 2026). When a background download brings a new Edition, the app removes all but the newest of its notifications from Notification Center, so a reader who stays away usually finds one line. iOS decides when downloads run, so on some days a few remain; opening the app still clears them all (item 8).
 
+## Decision after the simulator check (23 Dec 2026)
+
+15. **Our own module sets the notification**, `apps/reader/modules/slowpaper-notifications`, and `expo-notifications` does the rest. The package gives each date a calendar that keeps the timezone it was set in, so after a trip the notification came at the old zone's time until the app was opened. Ours gives no calendar. iOS then reads the date in the phone's own calendar, so the module writes it in that one: on a phone set to the Buddhist calendar, a bare 2026 would never come.
+
 ## Measured
 
-- **Bundle (Fast), 22 December 2026.** 2.96 MiB of 3 with everything in, from 2.91 before. The cold start has not been measured.
+- **Bundle (Fast), 23 December 2026.** 2.96 MiB of 3 with everything in, from 2.91 before.
+- **Cold start (Fast), 23 December 2026**, before decision 15, on the simulator: median 3.3 s with the notification and 3.4 s without it, five launches each. The computer was busy (2.8 to 6.1 s), so neither compares with spec 010's 2.9 s.
