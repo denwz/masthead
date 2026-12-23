@@ -1,0 +1,105 @@
+name: Automatic merge
+
+# Merges a pull request without a person when every rule in docs/05-agentic-development.md §5 holds for its newest
+# commit. Off unless the repository variable AUTO_MERGE is "on". Every trigger below runs this file and the scripts
+# from main, never from the pull request, and nothing from a pull request is ever run here.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  pull_request_target:
+    types: [ready_for_review, unlabeled]
+  issues:
+    types: [closed, unlabeled]
+  workflow_dispatch:
+
+concurrency:
+  group: auto-merge
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  choose:
+    name: "auto-merge: choose"
+    if: vars.AUTO_MERGE == 'on' && (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+      issues: read
+      pull-requests: read
+      statuses: read
+    outputs:
+      number: ${{ steps.choose.outputs.number }}
+      sha: ${{ steps.choose.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - id: choose
+        run: node scripts/auto-merge/choose.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  # The only job with the secret. It can read the repository and nothing else.
+  review:
+    name: "auto-merge: review"
+    needs: choose
+    if: needs.choose.outputs.number != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      verdict: ${{ steps.review.outputs.verdict }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm install --global @anthropic-ai/claude-code@2.1.357
+      - id: review
+        run: node scripts/auto-merge/review.mjs
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          SHA: ${{ needs.choose.outputs.sha }}
+
+  finish:
+    name: "auto-merge: finish"
+    needs: [choose, review]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      checks: write
+      contents: write
+      issues: write
+      pull-requests: write
+      statuses: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/auto-merge/finish.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NUMBER: ${{ needs.choose.outputs.number }}
+          SHA: ${{ needs.choose.outputs.sha }}
+          VERDICT: ${{ needs.review.outputs.verdict }}
