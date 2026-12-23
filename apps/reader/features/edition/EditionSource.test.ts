@@ -55,6 +55,34 @@ describe("fetchJson", () => {
     });
   });
 
+  it("gives up on an answer that starts in time and then stalls, whatever its status", async () => {
+    for (const status of [200, 400]) {
+      const signals: (AbortSignal | null | undefined)[] = [];
+      const stalling: Fetcher = async (_url, init) => {
+        signals.push(init.signal);
+        return new Response(new ReadableStream(), { status });
+      };
+      const waited = new Promise((resolve) => {
+        setTimeout(() => resolve("still waiting"), 500);
+      });
+      expect(await Promise.race([fetchJson(url, stalling, network, 10), waited])).toEqual({
+        kind: "failed",
+        reason: `${url} did not answer within 10 ms`,
+      });
+      expect(signals[0]?.aborted).toBe(true);
+    }
+  });
+
+  it("says offline when the network goes while the answer is arriving", async () => {
+    const broken: Fetcher = async () =>
+      new Response(
+        new ReadableStream({
+          start: (controller) => controller.error(cause),
+        }),
+      );
+    expect(await fetchJson(url, broken, noNetwork)).toEqual({ kind: "offline", cause });
+  });
+
   it("calls an error status a failure, with the status", async () => {
     const fetched = await fetchJson(url, answering(new Response("down", { status: 503 })));
     expect(fetched).toEqual({ kind: "failed", reason: `${url} answered 503` });

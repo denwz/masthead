@@ -31,7 +31,10 @@ export type OwnPaperStore = {
 
 type Log = (message: string, cause?: unknown) => void;
 
-/** An edit the phone could not save: it is undone, and the editor says so (decision 8). */
+/**
+ * An edit the phone could not save, or only by writing over a stored Paper it could not read: it is undone, and
+ * the editor says so (decision 8).
+ */
 export class PaperNotSaved extends Error {
   readonly reason: unknown;
 
@@ -49,17 +52,22 @@ function starterNamedIn(json: unknown): string | null {
 }
 
 export function ownPaperStoreFrom(file: OwnPaperFile, log: Log): OwnPaperStore {
+  /** Undefined until the stored Paper has been read, found missing or put aside: only then is it safe to write. */
   let own: OwnPaper | null | undefined;
   let aside: { from: string | null } | null = null;
+  /** A stored Paper is still in its place, unread or unusable. Asked for again, it is tried again. */
+  let isLeftInPlace = false;
   const listeners = new Set<() => void>();
+  const notify = (): void => listeners.forEach((listener) => listener());
 
-  function read(): OwnPaper | null {
+  function read(): OwnPaper | null | undefined {
+    const logOnce: Log = isLeftInPlace ? () => undefined : log;
     let text: string | null;
     try {
       text = file.readSync();
     } catch (cause) {
-      log("Your paper could not be read", cause);
-      return null;
+      logOnce("Your paper could not be read", cause);
+      return undefined;
     }
     if (text === null) {
       return null;
@@ -75,12 +83,13 @@ export function ownPaperStoreFrom(file: OwnPaperFile, log: Log): OwnPaperStore {
     if (parsed.ok) {
       return parsed.own;
     }
-    log(`Your paper is unusable and was kept aside: ${parsed.reason}`);
+    logOnce(`Your paper is unusable and was kept aside: ${parsed.reason}`);
     aside = { from: starterNamedIn(json) };
     try {
       file.keepAside();
     } catch (cause) {
-      log("Your unusable paper could not be kept aside", cause);
+      logOnce("Your unusable paper could not be kept aside", cause);
+      return undefined;
     }
     return null;
   }
@@ -88,14 +97,28 @@ export function ownPaperStoreFrom(file: OwnPaperFile, log: Log): OwnPaperStore {
   function current(): OwnPaper | null {
     if (own === undefined) {
       own = read();
+      isLeftInPlace = own === undefined;
     }
-    return own;
+    return own ?? null;
+  }
+
+  function couldNotSave(cause: unknown): PaperNotSaved {
+    log("Your paper could not be saved on the phone", cause);
+    return new PaperNotSaved(cause);
   }
 
   return {
     current,
     edit: async (edit, from) => {
+      const wasLeftInPlace = isLeftInPlace;
       const base = current();
+      if (wasLeftInPlace || isLeftInPlace) {
+        if (!isLeftInPlace) {
+          // It can be read by now, but this edit was made without it on screen: show it first.
+          notify();
+        }
+        throw couldNotSave("The stored paper could not be read, and is never written over");
+      }
       let next: OwnPaper;
       if (base !== null) {
         next = { from: base.from, paper: editPaper(base.paper, edit) };
@@ -107,17 +130,16 @@ export function ownPaperStoreFrom(file: OwnPaperFile, log: Log): OwnPaperStore {
         next = { from: starter.id, paper: editPaper(ownPaperFrom(starter), edit) };
       }
       own = next;
-      listeners.forEach((listener) => listener());
+      notify();
       try {
         await file.write(JSON.stringify({ version: ownPaperVersion, ...next }));
       } catch (cause) {
-        log("Your paper could not be saved on the phone", cause);
         // Undone, unless a later edit has already been made on top of it.
         if (own === next) {
           own = base;
-          listeners.forEach((listener) => listener());
+          notify();
         }
-        throw new PaperNotSaved(cause);
+        throw couldNotSave(cause);
       }
       return next;
     },

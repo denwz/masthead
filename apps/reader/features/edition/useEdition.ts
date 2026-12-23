@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useIsFocused } from "expo-router";
+import { useEffect, useEffectEvent, useState } from "react";
 import { AppState } from "react-native";
 
 import type { EditionBundle } from "@slowpaper/core";
 
-import { type EditionDependencies, type EditionState, openEdition, refreshSaved } from "./OpenEdition";
+import { type EditionDependencies, type EditionState, isOutOfDate, openEdition, refreshSaved } from "./OpenEdition";
 import { prefetchImages } from "./PrefetchImages";
 import { onOpenTodaysEdition } from "./TodaysEdition";
 
@@ -78,25 +79,41 @@ export function useEdition(dependencies: () => EditionDependencies): {
     };
   }, [attempt, dependencies]);
 
-  // While today's paper has not arrived, offline or because it is late, look again when the app comes
-  // back to the foreground and every so often, without flashing the loading state.
-  const isWaiting = state.kind === "notArrived" || (state.kind === "ready" && state.notice === "late");
+  // While today's paper has not arrived, offline or because it is late, look again every so often, without
+  // flashing the loading state.
+  const isWaiting =
+    state.kind === "notArrived" ||
+    (state.kind === "ready" && (state.notice === "late" || state.notice === "offlineOlder"));
   useEffect(() => {
     if (!isWaiting) {
       return undefined;
     }
-    const lookAgain = (): void => setAttempt((previous) => previous + 1);
-    const timer = setInterval(lookAgain, notArrivedRetryMs);
+    const timer = setInterval(() => setAttempt((previous) => previous + 1), notArrivedRetryMs);
+    return () => clearInterval(timer);
+  }, [isWaiting]);
+
+  // iOS keeps the app in memory overnight, so look again when the reader comes back to it and the paper is no
+  // longer today's, or was still loading when they left.
+  const [isDue, setIsDue] = useState(false);
+  const onReturn = useEffectEvent(() => {
+    if (state.kind === "ready" ? isOutOfDate(state.bundle, dependencies()) : state.kind !== "error") {
+      setIsDue(true);
+    }
+  });
+  useEffect(() => {
     const subscription = AppState.addEventListener("change", (appState) => {
       if (appState === "active") {
-        lookAgain();
+        onReturn();
       }
     });
-    return () => {
-      clearInterval(timer);
-      subscription.remove();
-    };
-  }, [isWaiting]);
+    return () => subscription.remove();
+  }, []);
+  // A story open over the paper still belongs to it, so the paper under it waits until the reader is back.
+  const isInFront = useIsFocused();
+  if (isDue && isInFront && state.kind !== "loading") {
+    setIsDue(false);
+    setAttempt((previous) => previous + 1);
+  }
 
   // While the first Edition is still loading, it is today's already.
   const isLoading = state.kind === "loading";

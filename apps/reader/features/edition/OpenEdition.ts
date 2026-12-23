@@ -50,9 +50,18 @@ function isCurrent(bundle: EditionBundle, now: number): boolean {
   return now < bundle.edition.nextDelivery;
 }
 
-/** The later build of the two, so a cache still serving an older Edition never replaces a newer one. */
-function newer(fetched: EditionBundle, saved: EditionBundle | null): EditionBundle {
-  return saved !== null && saved.edition.cutoff > fetched.edition.cutoff ? saved : fetched;
+/** Whether the reader's next paper has come since this one was printed, at their delivery time where they are now. */
+export function isOutOfDate(bundle: EditionBundle, { now, clock }: EditionDependencies): boolean {
+  return !isCurrent(retime(bundle, clock), now);
+}
+
+/**
+ * Whether a fetched Edition may take the saved one's place: only the paper of a later day, from a later build.
+ * After a new delivery time or a trip the server's hour for today is another one, and today's paper stays as
+ * it is (items 6 and 7); a cache may also still serve an older Edition.
+ */
+function isLaterPaper(fetched: EditionBundle, saved: EditionBundle): boolean {
+  return fetched.date > saved.date && fetched.edition.cutoff > saved.edition.cutoff;
 }
 
 /**
@@ -135,7 +144,7 @@ export async function openEdition(dependencies: EditionDependencies): Promise<Op
   }
   const fetched = await fetchBundle(dependencies);
   if (fetched.kind === "bundle") {
-    const shown = newer(fetched.bundle, saved);
+    const shown = saved === null || isLaterPaper(fetched.bundle, saved) ? fetched.bundle : saved;
     if (shown !== saved) {
       await save(dependencies, shown);
     }
@@ -152,16 +161,16 @@ export async function openEdition(dependencies: EditionDependencies): Promise<Op
 }
 
 /**
- * Behind a saved Edition shown at once: fetches the server's Edition and saves it when it is a different
- * build, for the next open, so the Edition on screen never changes under the reader. Says whether the
- * reader turned out to be offline, so the screen can say so above the saved Edition.
+ * Behind a saved Edition shown at once: fetches the server's Edition and saves it when it is a later paper,
+ * for the next open, so the Edition on screen never changes under the reader. Says whether the reader turned
+ * out to be offline, so the screen can say so above the saved Edition.
  */
 export async function refreshSaved(
   dependencies: EditionDependencies,
   shown: EditionBundle,
 ): Promise<{ network: "online" | "offline"; saved: EditionBundle | null }> {
   const fetched = await fetchBundle(dependencies);
-  if (fetched.kind === "bundle" && fetched.bundle.edition.cutoff > shown.edition.cutoff) {
+  if (fetched.kind === "bundle" && isLaterPaper(fetched.bundle, shown)) {
     await save(dependencies, fetched.bundle);
     return { network: "online", saved: fetched.bundle };
   }
@@ -194,7 +203,7 @@ export async function downloadEdition(dependencies: EditionDependencies): Promis
   if (fetched.kind === "unusable") {
     return { outcome: "failed" };
   }
-  if (newer(fetched.bundle, saved) === saved || saved?.edition.cutoff === fetched.bundle.edition.cutoff) {
+  if (saved !== null && !isLaterPaper(fetched.bundle, saved)) {
     return { outcome: "unchanged" };
   }
   await save(dependencies, fetched.bundle);

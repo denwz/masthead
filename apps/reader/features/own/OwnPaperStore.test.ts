@@ -86,6 +86,59 @@ describe("the reader's own Paper", () => {
     }
   });
 
+  it("never writes over a Paper it could not read, and has it back once it can (decision 16)", async () => {
+    const log = jest.fn();
+    let isLocked = true;
+    const file = fileHolding(JSON.stringify({ version: 1, from: "morning-brief", paper: ownPaperFrom(morningBrief) }));
+    const text = file.readSync();
+    file.readSync = jest.fn(() => {
+      if (isLocked) {
+        throw new Error("The phone is locked");
+      }
+      return text;
+    });
+    const store = ownPaperStoreFrom(file, log);
+    const listener = jest.fn();
+    store.subscribe(listener);
+    const rename = { kind: "renamePaper", name: "Written over" } as const;
+
+    expect(store.current()).toBeNull();
+    expect(store.keptAside()).toBeNull();
+    await expect(store.edit(rename, "morning-brief")).rejects.toBeInstanceOf(PaperNotSaved);
+    expect(file.written).toEqual([]);
+
+    // The edit was made to a copy on screen, not to the reader's own Paper, so it is refused once more.
+    isLocked = false;
+    await expect(store.edit(rename, "morning-brief")).rejects.toBeInstanceOf(PaperNotSaved);
+    expect(file.written).toEqual([]);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(store.current()?.paper.name).toBe("The Morning Brief, yours");
+
+    await store.edit({ kind: "renamePaper", name: "My Brief" }, "morning-brief");
+    expect(JSON.parse(file.written[0] as string).paper.name).toBe("My Brief");
+    expect(log.mock.calls.filter(([message]) => message === "Your paper could not be read")).toHaveLength(1);
+  });
+
+  it("never writes over an unusable Paper it could not keep aside", async () => {
+    const file = fileHolding(JSON.stringify({ version: 9, from: "morning-brief" }));
+    let isStuck = true;
+    const keepAside = jest.fn(() => {
+      if (isStuck) {
+        throw new Error("Read-only");
+      }
+      file.readSync = jest.fn(() => null);
+    });
+    const store = ownPaperStoreFrom({ ...file, readSync: () => file.readSync(), keepAside }, noLog);
+    const edit = { kind: "renamePaper", name: "Mine" } as const;
+    expect(store.keptAside()).toEqual({ from: "morning-brief" });
+    await expect(store.edit(edit, "morning-brief")).rejects.toBeInstanceOf(PaperNotSaved);
+    expect(file.written).toEqual([]);
+    isStuck = false;
+    expect(store.current()).toBeNull();
+    expect((await store.edit(edit, "morning-brief")).paper.name).toBe("Mine");
+    expect(store.keptAside()).toEqual({ from: "morning-brief" });
+  });
+
   it("logs a file it cannot read, keep aside or save, and undoes an edit it cannot save", async () => {
     const log = jest.fn();
     const failing: OwnPaperFile = {
