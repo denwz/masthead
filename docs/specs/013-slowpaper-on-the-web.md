@@ -1,0 +1,67 @@
+# 013 — Slowpaper on the web
+
+Status: Draft
+Milestone: Launch (docs/06-launch-plan.md, item 4)
+Design: none yet. One drawing of the four pages, on a phone and a computer, in light and dark, for Deniz to approve before building.
+
+## Why
+
+Slowpaper has no public address. Apple requires a [privacy policy link](https://developer.apple.com/help/app-store-connect/reference/app-information/app-privacy/) for every app, also [inside the app](https://developer.apple.com/app-store/review/guidelines/#5.1.1), and a [support page](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/) that leads to contact details. Without them there is no App Store release, and the launch plan needs them by the public beta in mid January.
+
+**Who has the problem, and how we know:** Deniz, from Apple's rules. That readers want a home page is a guess. The cheapest check is to ask the first beta readers whether they looked for one, so the home page stays small.
+
+## What to build
+
+Four static pages at slowpaper.app, in English, each with the same short footer:
+
+1. **Home** (`/`): the nameplate, one sentence on what Slowpaper is, one real front page, and the App Store link once there is one. Until then it says that Slowpaper is coming to iPhone.
+2. **Privacy** (`/privacy`): what the app and this site send, to whom, and for how long.
+3. **Support** (`/support`): the contact address first, then short answers to common questions, and how a publisher can reach us.
+4. **Terms** (`/terms`): short. Apple doesn't require it. [Apple's standard licence](https://developer.apple.com/help/app-store-connect/manage-app-information/provide-a-custom-license-agreement/) keeps covering the app; this page covers the stories and the service.
+
+They live in `apps/site` as plain HTML and CSS, without a framework or JavaScript. Colours and typefaces come from `packages/ui`, and the site serves its own fonts. Spec 012's About page links to these addresses.
+
+**Look and feel:** a page from the paper. One column, generous margins, ink on newsprint, the night edition in dark mode, and nothing that moves.
+
+## Hosting
+
+List prices, December 2026, without the domain.
+
+| Host | Price | Fits? |
+|---|---|---|
+| **Cloudflare** (recommended) | [Free, with unlimited requests for static files](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) | Can also hold the domain and [forward support email](https://developers.cloudflare.com/email-routing/) for free. Needs a new account, with its analytics turned off |
+| GitHub Pages | [Free for public repositories](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) | No new account, but it isn't meant for running a business, so a paid plan later could force a move |
+| Netlify | [Free up to 300 credits a month, then from $9](https://www.netlify.com/pricing/) | The site pauses when the credits run out |
+| Vercel | [Pro, $20 a month](https://vercel.com/pricing) | The free plan is [for non-commercial, personal use](https://vercel.com/docs/limits/fair-use-guidelines) |
+
+## Acceptance criteria
+
+- [ ] **Reachable.** Given the four addresses, when opened without signing in, then each answers over HTTPS, and every link on it works.
+- [ ] **No tracking.** Given any page, when it loads in a new browser, then it sets no cookie, runs no script and contacts no other host.
+- [ ] **True.** Given the App Store build, when its traffic is recorded on an iPhone, then `/privacy` names every kind of server it contacts, and Apple's privacy answers say the same.
+- [ ] **Complete.** Given the published pages, then no gap or placeholder is left, and Deniz has approved every word.
+- [ ] **Contact.** Given the address on `/support`, when a test email is sent, then it arrives and can be answered.
+- [ ] **Readable.** Given a 320 px wide screen, or text at 200%, then nothing is cut off or scrolls sideways. Contrast meets WCAG 2.2 AA in light and dark, and a screen reader meets the headings in order.
+
+## States
+
+Only one applies to static pages, **error**: an unknown address shows a page in the paper's voice with a link home.
+
+## Out of scope
+
+The web reader, shared papers and clippings, a newsletter or waiting list, a blog, a contact form, other languages, and any change to the app or to what it sends.
+
+## How we'll know it worked
+
+Apple accepts the links in Beta App Review without a question about them. Then ask five beta readers to read `/privacy` and say what leaves their phone. If they can't, rewrite it.
+
+## Tenet check
+
+No engagement data, notification, badge or infinite surface, and the app doesn't change, so neither the first story nor its speed does. Private by design (tenet 9): no analytics, but the host still sees each visitor's IP address, and `/privacy` says so.
+
+## Open questions
+
+1. **Hosting:** Cloudflare, as recommended? Deniz creates the account.
+2. **Apple's privacy answers.** The launch plan expects "Data Not Collected". The app sends no name or identifier, but the storage host logs each request's IP address for a few days (ADR 0008), and Apple counts data [kept longer than the request needs](https://developer.apple.com/app-store/app-privacy-details/). Recommended: declare it, unless delivery first moves to a host without such a log.
+3. **Terms:** keep the short page (recommended), or rely on Apple's licence alone?
+4. **Legal details:** the publisher's name and address, and a lawyer's check of the three texts, before anything is published.
