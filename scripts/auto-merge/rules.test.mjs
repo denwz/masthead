@@ -30,6 +30,7 @@ describe("the always-wait list", () => {
     "apps/reader/eas.json",
     "apps/reader/modules/slowpaper-metrics/ios/SlowpaperMetrics.podspec",
     "apps/reader/plugins/withPaperLaunchScreen.js",
+    "apps/reader/features/notification/MorningNotification.ts",
     ".github/always-wait.txt",
     ".github/workflows/ci.yml",
     ".claude/settings.json",
