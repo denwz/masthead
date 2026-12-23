@@ -198,6 +198,57 @@ describe("the reader's morning (spec 010)", () => {
   });
 });
 
+/** The same day's paper built two hours later: what the server has for a later delivery time, or further west. */
+const laterToday = { ...fixture, edition: { ...fixture.edition, cutoff: fixture.edition.cutoff + 2 * 3_600_000 } };
+
+describe("one paper a day (spec 010, items 6 and 7)", () => {
+  const changes = [
+    ["a later delivery time", { deliveryTime: "08:30", timezone: "Europe/London" }, Date.UTC(2026, 11, 14, 9, 0)],
+    ["a trip west", { deliveryTime: "06:30", timezone: "America/Los_Angeles" }, Date.UTC(2026, 11, 14, 20, 0)],
+  ] as const;
+
+  it.each(changes)("keeps today's paper on every open after %s", async (_change, clock, now) => {
+    let saved = JSON.stringify(today);
+    const { deps } = dependencies(null, { kind: "fetched", json: laterToday });
+    const store = {
+      read: async () => saved,
+      write: async (json: string) => {
+        saved = json;
+      },
+    };
+    const after = { ...deps, store, clock, now };
+    for (let open = 0; open < 3; open += 1) {
+      const opened = await openEdition(after);
+      expect(opened.state.kind === "ready" && opened.state.bundle.edition.cutoff).toBe(today.edition.cutoff);
+      if (opened.refreshAfter !== null) {
+        expect(await refreshSaved(after, opened.refreshAfter)).toEqual({ network: "online", saved: null });
+      }
+    }
+  });
+
+  it("keeps the paper of the day while the next one is late, even when the server has a later build of it", async () => {
+    const clock = { deliveryTime: "08:30", timezone: "Europe/London" };
+    const nextMorning = Date.UTC(2026, 11, 15, 9, 0);
+    const { deps, written } = dependencies(today, { kind: "fetched", json: laterToday });
+    const opened = await openEdition({ ...deps, clock, now: nextMorning });
+    expect(opened.state.kind === "ready" && opened.state.notice).toBe("late");
+    expect(opened.state.kind === "ready" && opened.state.bundle.edition.cutoff).toBe(today.edition.cutoff);
+    expect(await downloadEdition({ ...deps, clock, now: nextMorning })).toEqual({ outcome: "unchanged" });
+    expect(written).toEqual([]);
+  });
+
+  it("does not print the same paper again under the next day's date after an earlier delivery time", async () => {
+    // Cut off at 05:30, it would be dated the 15th by a reader whose paper now comes at 05:00.
+    const clock = { deliveryTime: "05:00", timezone: "Europe/London" };
+    const { deps, written } = dependencies(today, fetchedToday);
+    const now = Date.UTC(2026, 11, 15, 6, 0);
+    const opened = await openEdition({ ...deps, clock, now });
+    expect(opened.state.kind === "ready" && opened.state.bundle.date).toBe("2026-12-14");
+    expect(opened.state.kind === "ready" && opened.state.notice).toBe("late");
+    expect(written).toEqual([]);
+  });
+});
+
 describe("refreshSaved", () => {
   it("saves a newer build for the next open, without touching the one on screen", async () => {
     const { deps, written } = dependencies(yesterday, fetchedToday);

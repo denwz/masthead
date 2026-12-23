@@ -2,6 +2,7 @@ import { describe, expect, it, jest } from "@jest/globals";
 import { findStarterPaper, ownPaperFrom, parseEditionBundle, type StarterPaper } from "@slowpaper/core";
 
 import type { FetchedJson } from "../edition/EditionSource";
+import { type EditionDependencies, openEdition, refreshSaved } from "../edition/OpenEdition";
 import { fixturePool, ownEditionSource, poolSource } from "./OwnEdition";
 import type { OwnPaperStore } from "./OwnPaperStore";
 
@@ -94,6 +95,43 @@ describe("printing the reader's own Paper", () => {
     const parsed = parseEditionBundle(next.kind === "fetched" ? next.json : null);
     expect(parsed.ok && parsed.bundle.edition.windowStart).toBe(pool.cutoff);
     expect(parsed.ok && parsed.bundle.edition.storyCount).toBe(0);
+  });
+
+  it("keeps today's paper, not what is left of the day, on every open after a later delivery time (spec 010, item 6)", async () => {
+    let saved: string | null = null;
+    const store = {
+      read: async () => saved,
+      write: async (json: string) => {
+        saved = json;
+      },
+    };
+    const pool = fixturePool();
+    const twoHoursOn = { ...pool, cutoff: pool.cutoff + 2 * 60 * 60 * 1000 };
+    const { deps, notes } = dependencies({ kind: "fetched", json: pool });
+    const fetchPool = async (asked: number): Promise<FetchedJson> => ({
+      kind: "fetched",
+      json: asked === delivery ? pool : twoHoursOn,
+    });
+    const phone = (deliveryTime: string): EditionDependencies => ({
+      store,
+      fetchEdition: ownEditionSource({ ...deps, store, fetchPool }),
+      now: Date.UTC(2026, 11, 14, 9, 0),
+      clock: { deliveryTime, timezone: "Europe/London" },
+      log: (message) => notes.push(message),
+      note: (message) => notes.push(message),
+      prefetch: async () => true,
+    });
+    const storiesOnOpening = async (deliveryTime: string): Promise<number | null> => {
+      const { state, refreshAfter } = await openEdition(phone(deliveryTime));
+      if (refreshAfter !== null) {
+        await refreshSaved(phone(deliveryTime), refreshAfter);
+      }
+      return state.kind === "ready" ? state.bundle.edition.storyCount : null;
+    };
+    const printed = await storiesOnOpening("06:30");
+    expect(printed).toBeGreaterThan(0);
+    expect(await storiesOnOpening("08:30")).toBe(printed);
+    expect(await storiesOnOpening("08:30")).toBe(printed);
   });
 
   it("prints afresh when the saved Edition cannot be read", async () => {

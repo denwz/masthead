@@ -19,7 +19,7 @@ jest.mock("expo-router", () => ({
 }));
 jest.mock("@react-native-community/netinfo", () => ({
   __esModule: true,
-  default: { fetch: jest.fn(async () => ({ isConnected: true })) },
+  default: { configure: jest.fn(), fetch: jest.fn(async () => ({ isConnected: true })) },
 }));
 const mockSavedStore = {
   read: jest.fn(async (): Promise<string | null> => null),

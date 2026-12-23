@@ -1,6 +1,7 @@
 import fixtureBundle from "@slowpaper/core/fixtures/EditionBundle.json";
-import NetInfo from "@react-native-community/netinfo";
 import { parseEditionBundle, readerHour } from "@slowpaper/core";
+
+import { deviceHasNetwork, type NetworkCheck } from "../app-shell/Network";
 
 /** What asking for a JSON file, such as today's Edition, came to, before its contents are checked. */
 export type FetchedJson =
@@ -16,26 +17,26 @@ export type FetchedJson =
 /** The one form of fetch this needs, so a test can stand in for it. */
 export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 
-/** Whether the device has a network at all. Only then may the screen say the reader is offline. */
-export type NetworkCheck = () => Promise<boolean>;
-
 /** Past this the saved Edition shows instead: five seconds to the first story (tenet 4). */
 export const editionFetchTimeoutMs = 5_000;
 
-async function deviceHasNetwork(): Promise<boolean> {
-  const state = await NetInfo.fetch();
-  return state.isConnected !== false;
-}
-
 /** Supabase Storage answers a missing public object with 400 and the 404 in its body. */
-async function saysNotFound(response: Response): Promise<boolean> {
+function saysNotFound(text: string): boolean {
   try {
-    const body: unknown = await response.json();
+    const body: unknown = JSON.parse(text);
     return typeof body === "object" && body !== null && "statusCode" in body && String(body.statusCode) === "404";
   } catch {
     // Not JSON: the status alone says what went wrong.
     return false;
   }
+}
+
+type Answer = { response: Response; text: string };
+
+/** The whole answer, not only its start, so a download that stalls halfway runs out of time too. */
+async function wholeAnswer(url: string, fetchImpl: Fetcher, signal: AbortSignal): Promise<Answer> {
+  const response = await fetchImpl(url, { headers: { accept: "application/json" }, signal });
+  return { response, text: await response.text() };
 }
 
 export async function fetchJson(
@@ -45,10 +46,16 @@ export async function fetchJson(
   timeoutMs: number = editionFetchTimeoutMs,
 ): Promise<FetchedJson> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  let response: Response;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeUp = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new Error("Out of time"));
+    }, timeoutMs);
+  });
+  let answer: Answer;
   try {
-    response = await fetchImpl(url, { headers: { accept: "application/json" }, signal: controller.signal });
+    answer = await Promise.race([wholeAnswer(url, fetchImpl, controller.signal), timeUp]);
   } catch (cause) {
     if (!(await hasNetwork())) {
       return { kind: "offline", cause };
@@ -60,12 +67,13 @@ export async function fetchJson(
   } finally {
     clearTimeout(timer);
   }
+  const { response, text } = answer;
   if (!response.ok) {
-    const missing = response.status === 404 || (await saysNotFound(response));
+    const missing = response.status === 404 || saysNotFound(text);
     return { kind: "failed", reason: `${url} answered ${response.status}`, ...(missing ? { missing } : {}) };
   }
   try {
-    return { kind: "fetched", json: await response.json() };
+    return { kind: "fetched", json: JSON.parse(text) };
   } catch (cause) {
     return { kind: "failed", reason: `${url} did not send JSON: ${String(cause)}` };
   }

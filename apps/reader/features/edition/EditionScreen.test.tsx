@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it, jest } from "@jest/globals";
+import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
+import { AppState, type AppStateStatus } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { findStarterPaper } from "@slowpaper/core";
@@ -9,6 +10,7 @@ import { findStarterPaper } from "@slowpaper/core";
 import { deliveryTimeFrom } from "../delivery/DeliveryTime";
 import { editingFrom } from "../edit/EditSession";
 import { type OwnPaperStore, ownPaperStoreFrom } from "../own/OwnPaperStore";
+import { lastPrintedEdition } from "./CurrentEdition";
 import { EditionScreen, endLinks } from "./EditionScreen";
 import { morningNotification } from "../notification/MorningNotification";
 import type { FetchedJson } from "./EditionSource";
@@ -37,11 +39,14 @@ jest.mock("expo-router", () => {
     children: React.ReactElement<{ onPress?: () => void }>;
   }): React.ReactElement => cloneElement(children, { onPress: () => router.push(href) });
   Link.AppleZoom = ({ children }: { children: React.ReactNode }) => children;
-  return { router, Link };
+  return { router, Link, useIsFocused: () => mockIsInFront };
 });
 
+/** Whether the Edition is the screen in front, rather than a story or a sheet over it. */
+let mockIsInFront = true;
+
 /** An iPhone 18 Pro's screen and safe area, so the paper strip over the status bar has a height. */
-const phone = {
+const phoneMetrics = {
   frame: { x: 0, y: 0, width: 402, height: 874 },
   insets: { top: 62, left: 0, right: 0, bottom: 34 },
 };
@@ -54,7 +59,7 @@ function starterPaperMissing(): never {
 
 async function print(dependencies: () => EditionDependencies, own?: OwnPaperStore): Promise<void> {
   await render(
-    <SafeAreaProvider initialMetrics={phone}>
+    <SafeAreaProvider initialMetrics={phoneMetrics}>
       <EditionScreen paper={morningBrief} dependencies={dependencies} own={own} />
     </SafeAreaProvider>,
   );
@@ -253,6 +258,183 @@ describe("EditionScreen", () => {
   });
 });
 
+describe("coming back to the app (spec 010, item 4)", () => {
+  const tomorrows = {
+    ...fixture,
+    date: "2026-12-15",
+    edition: { ...fixture.edition, cutoff: fixture.edition.cutoff + dayMs },
+  };
+  const offline: FetchedJson = { kind: "offline", cause: new TypeError("Network request failed") };
+  const mondays = "Monday, 14 December 2026";
+  const tuesdays = "Tuesday, 15 December 2026";
+  const handlers = new Set<(state: AppStateStatus) => void>();
+
+  beforeEach(() => {
+    mockIsInFront = true;
+    handlers.clear();
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_event, handler) => {
+      handlers.add(handler);
+      return { remove: () => handlers.delete(handler) } as ReturnType<typeof AppState.addEventListener>;
+    });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.useRealTimers();
+  });
+
+  /** The reader leaves the app and comes back to it, still in memory. */
+  async function comeBack(): Promise<void> {
+    await act(async () => {
+      for (const state of ["inactive", "background", "active"] as const) {
+        [...handlers].forEach((handler) => handler(state));
+      }
+    });
+  }
+
+  function phone(): { deps: EditionDependencies; fetchEdition: jest.Mock<() => Promise<FetchedJson>> } {
+    const fetchEdition = jest.fn(async (): Promise<FetchedJson> => ({ kind: "fetched", json: fixture }));
+    return { deps: { ...source(fetchEdition)() }, fetchEdition };
+  }
+
+  it("shows today's paper in place of yesterday's the next morning", async () => {
+    const { deps, fetchEdition } = phone();
+    await print(() => deps);
+    expect(await screen.findByText(mondays)).toBeOnTheScreen();
+    deps.now = duringToday + dayMs;
+    fetchEdition.mockResolvedValue({ kind: "fetched", json: tomorrows });
+    await comeBack();
+    expect(await screen.findByText(tuesdays)).toBeOnTheScreen();
+    expect(screen.queryByText(mondays)).toBeNull();
+  });
+
+  it("keeps the paper, and fetches nothing, until the next delivery", async () => {
+    const { deps, fetchEdition } = phone();
+    await print(() => deps);
+    await screen.findByText(mondays);
+    fetchEdition.mockClear();
+    deps.now = Date.UTC(2026, 11, 15, 6, 29);
+    await comeBack();
+    expect(fetchEdition).not.toHaveBeenCalled();
+    // The reader has since moved their delivery to 07:15, so 06:31 is too early as well.
+    deps.now = Date.UTC(2026, 11, 15, 6, 31);
+    deps.clock = { deliveryTime: "07:15", timezone: "Europe/London" };
+    await comeBack();
+    expect(fetchEdition).not.toHaveBeenCalled();
+    expect(screen.getByText(mondays)).toBeOnTheScreen();
+  });
+
+  it("looks again when the app was put away while yesterday's paper was still loading", async () => {
+    const { deps, fetchEdition } = phone();
+    let arrive: (fetched: FetchedJson) => void = () => undefined;
+    fetchEdition.mockReturnValueOnce(
+      new Promise((resolve) => {
+        arrive = resolve;
+      }),
+    );
+    await print(() => deps);
+    deps.now = duringToday + dayMs;
+    fetchEdition.mockResolvedValue({ kind: "fetched", json: tomorrows });
+    await comeBack();
+    await act(async () => arrive({ kind: "fetched", json: fixture }));
+    expect(await screen.findByText(tuesdays)).toBeOnTheScreen();
+  });
+
+  describe("with a story open over the paper", () => {
+    const yesterday = {
+      ...fixture,
+      date: "2026-12-13",
+      edition: { ...fixture.edition, cutoff: fixture.edition.cutoff - dayMs },
+    };
+
+    async function printUnderStories(deps: EditionDependencies): Promise<{ inFront: (now: boolean) => Promise<void> }> {
+      const dependencies = (): EditionDependencies => deps;
+      const printed = (): React.JSX.Element => (
+        <SafeAreaProvider initialMetrics={phoneMetrics}>
+          <EditionScreen paper={morningBrief} dependencies={dependencies} />
+        </SafeAreaProvider>
+      );
+      await render(printed());
+      return {
+        inFront: async (now) => {
+          mockIsInFront = now;
+          await screen.rerender(printed());
+        },
+      };
+    }
+
+    it("keeps the paper of a story left open overnight until the reader is back at it", async () => {
+      const { deps, fetchEdition } = phone();
+      const { inFront } = await printUnderStories(deps);
+      await screen.findByText(mondays);
+      await inFront(false);
+      deps.now = duringToday + dayMs;
+      fetchEdition.mockResolvedValue({ kind: "fetched", json: tomorrows });
+      await comeBack();
+      expect(lastPrintedEdition()?.date).toBe("2026-12-14");
+      await inFront(true);
+      expect(await screen.findByText(tuesdays)).toBeOnTheScreen();
+      expect(lastPrintedEdition()?.date).toBe("2026-12-15");
+    });
+
+    it("keeps the paper of a story opened while today's is still downloading", async () => {
+      const { deps, fetchEdition } = phone();
+      const { inFront } = await printUnderStories(deps);
+      await screen.findByText(mondays);
+      let arrive: (fetched: FetchedJson) => void = () => undefined;
+      fetchEdition.mockReturnValueOnce(
+        new Promise((resolve) => {
+          arrive = resolve;
+        }),
+      );
+      deps.now = duringToday + dayMs;
+      await comeBack();
+      await inFront(false);
+      await act(async () => arrive({ kind: "fetched", json: tomorrows }));
+      expect(lastPrintedEdition()?.date).toBe("2026-12-14");
+      await inFront(true);
+      expect(await screen.findByText(tuesdays)).toBeOnTheScreen();
+    });
+
+    it.each([
+      ["opened offline", offline, /You’re offline/],
+      ["running late", { kind: "fetched", json: yesterday } as FetchedJson, /running late/],
+    ])("keeps yesterday's paper, %s, when today's arrives on its own", async (_why, before, line) => {
+      jest.useFakeTimers();
+      const { deps, fetchEdition } = phone();
+      deps.store = { read: async () => JSON.stringify(yesterday), write: async () => undefined };
+      fetchEdition.mockResolvedValue(before);
+      const { inFront } = await printUnderStories(deps);
+      await screen.findByText(line);
+      await inFront(false);
+      fetchEdition.mockResolvedValue({ kind: "fetched", json: fixture });
+      await act(() => jest.advanceTimersByTimeAsync(notArrivedRetryMs));
+      expect(fetchEdition).toHaveBeenCalledTimes(2);
+      expect(lastPrintedEdition()?.date).toBe("2026-12-13");
+      await inFront(true);
+      expect(await screen.findByText(mondays)).toBeOnTheScreen();
+    });
+  });
+
+  it("brings today's paper in once a reader who opened yesterday's offline is back online", async () => {
+    jest.useFakeTimers();
+    const { deps, fetchEdition } = phone();
+    const yesterday = {
+      ...fixture,
+      date: "2026-12-13",
+      edition: { ...fixture.edition, cutoff: fixture.edition.cutoff - dayMs },
+    };
+    deps.store = { read: async () => JSON.stringify(yesterday), write: async () => undefined };
+    fetchEdition.mockResolvedValue(offline);
+    await print(() => deps);
+    expect(await screen.findByText("You’re offline. This is the paper for Sunday, 13 December.")).toBeOnTheScreen();
+    fetchEdition.mockResolvedValue({ kind: "fetched", json: fixture });
+    await act(() => jest.advanceTimersByTimeAsync(notArrivedRetryMs));
+    expect(await screen.findByText(mondays)).toBeOnTheScreen();
+    expect(screen.queryByText(/offline/)).toBeNull();
+  });
+});
+
 describe("an own Paper put aside", () => {
   it("says so above the Starter Paper it came from, which opened instead", async () => {
     const own = ownPaperStoreFrom(
@@ -282,7 +464,7 @@ describe("the delivery time at the end of the Edition (spec 010)", () => {
   it("moves Next edition to a new time at once, and leaves the Edition as it is", async () => {
     const delivery = deliveryTimeFrom({ readSync: () => null, write: async () => undefined }, jest.fn());
     await render(
-      <SafeAreaProvider initialMetrics={phone}>
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
         <EditionScreen
           paper={morningBrief}
           dependencies={source({ kind: "fetched", json: fixture })}

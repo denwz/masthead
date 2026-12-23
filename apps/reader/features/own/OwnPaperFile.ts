@@ -13,15 +13,38 @@ function ownFile(): File {
   return new File(Paths.document, "own-paper.json");
 }
 
+/** Where a new version is written in full before it takes the old one's place. */
+function nextFile(): File {
+  return new File(Paths.document, "own-paper.next.json");
+}
+
+let lastWrite: Promise<void> = Promise.resolve();
+
+/** The phone writes a file in place, so a crash halfway would leave neither the old Paper nor the new one. */
+async function replaceOwnFile(text: string): Promise<void> {
+  const next = nextFile();
+  await next.write(text);
+  next.moveSync(ownFile(), { overwrite: true });
+}
+
 /** In Documents, like the chosen Paper: kept on the phone and in its own backups, never sent anywhere (item 3). */
 export const ownPaperFile: OwnPaperFile = {
   readSync: () => {
+    const next = nextFile();
+    // Moving a file over another removes the old one first: the app stopped between the two.
+    if (!ownFile().exists && next.exists) {
+      next.moveSync(ownFile());
+    }
     const file = ownFile();
     return file.exists ? file.textSync() : null;
   },
-  write: (text) => ownFile().write(text),
+  write: (text) => {
+    const write = lastWrite.then(() => replaceOwnFile(text));
+    lastWrite = write.catch(() => undefined);
+    return write;
+  },
   keepAside: () => {
     const aside = new File(Paths.document, `own-paper.unreadable-${Date.now()}.json`);
-    ownFile().move(aside);
+    ownFile().moveSync(aside);
   },
 };
