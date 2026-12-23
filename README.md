@@ -26,7 +26,7 @@ Start here:
 ## Getting started
 ```bash
 pnpm install
-pnpm check        # typecheck, lint and test every package
+pnpm check        # typecheck, lint and test every package, and test the merge rules
 pnpm reader:ios   # build the reader and open it on the iOS simulator
 ```
 The reader opens on the type specimen, every type role from `packages/ui`, until M1's edition replaces it. `pnpm reader:web` runs it in a browser, `pnpm budget` checks the iOS bundle size, and `pnpm e2e` runs the Maestro flows against a simulator build.
