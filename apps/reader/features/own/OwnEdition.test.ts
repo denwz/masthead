@@ -1,9 +1,9 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { findStarterPaper, ownPaperFrom, parseEditionBundle, type StarterPaper } from "@slowpaper/core";
 
-import type { FetchedJson } from "../edition/EditionSource";
+import { type FetchedJson, fetchForDelivery } from "../edition/EditionSource";
 import { type EditionDependencies, openEdition, refreshSaved } from "../edition/OpenEdition";
-import { fixturePool, ownEditionSource, poolSource } from "./OwnEdition";
+import { fixturePool, ownEditionSource, poolCutoff, poolSource } from "./OwnEdition";
 import type { OwnPaperStore } from "./OwnPaperStore";
 
 jest.mock("./OwnPaperFile", () => ({
@@ -132,6 +132,25 @@ describe("printing the reader's own Paper", () => {
     expect(printed).toBeGreaterThan(0);
     expect(await storiesOnOpening("08:30")).toBe(printed);
     expect(await storiesOnOpening("08:30")).toBe(printed);
+  });
+
+  it("prints from the pool of an earlier hour when the reader's hour was missed (spec 010, item 4)", async () => {
+    const pool = fixturePool();
+    const cutoff = Date.UTC(2026, 11, 14, 3, 9);
+    const files = new Map([
+      ["latest.json", { ...pool, cutoff: Date.UTC(2026, 11, 14, 8, 9) }],
+      ["hours/2026-12-14T03Z.json", { ...pool, cutoff }],
+    ]);
+    const answer = async (url: string): Promise<Response> => {
+      const file = files.get(url.replace("https://cdn.example/papers/pool/", ""));
+      return file === undefined ? new Response("", { status: 404 }) : Response.json(file);
+    };
+    const fetchPool = (asked: number): Promise<FetchedJson> =>
+      fetchForDelivery("https://cdn.example", "pool", asked, poolCutoff, answer, async () => true);
+    const printed = await ownEditionSource({ ...dependencies({ kind: "fetched", json: pool }).deps, fetchPool })(delivery);
+    const parsed = parseEditionBundle(printed.kind === "fetched" ? printed.json : null);
+    expect(parsed.ok && parsed.bundle.edition.cutoff).toBe(cutoff);
+    expect(parsed.ok && parsed.bundle.edition.storyCount).toBeGreaterThan(0);
   });
 
   it("prints afresh when the saved Edition cannot be read", async () => {

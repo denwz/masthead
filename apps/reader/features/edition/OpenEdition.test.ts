@@ -2,7 +2,7 @@ import { describe, expect, it, jest } from "@jest/globals";
 import { type EditionBundle, parseEditionBundle } from "@slowpaper/core";
 import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
 
-import type { FetchedJson } from "./EditionSource";
+import { editionCutoff, type FetchedJson, fetchForDelivery } from "./EditionSource";
 import { downloadEdition, type EditionDependencies, openEdition, refreshSaved } from "./OpenEdition";
 
 const parsed = parseEditionBundle(fixture);
@@ -246,6 +246,92 @@ describe("one paper a day (spec 010, items 6 and 7)", () => {
     expect(opened.state.kind === "ready" && opened.state.bundle.date).toBe("2026-12-14");
     expect(opened.state.kind === "ready" && opened.state.notice).toBe("late");
     expect(written).toEqual([]);
+  });
+});
+
+describe("a missed hour (spec 010, item 4)", () => {
+  const hourMs = 3_600_000;
+  const missedHour = Date.UTC(2026, 11, 14, 5);
+  const latest = "latest.json";
+  const hourFile = (start: number): string => `hours/${new Date(start).toISOString().slice(0, 13)}Z.json`;
+  const builtIn = (start: number): EditionBundle => ({
+    ...today,
+    edition: { ...today.edition, cutoff: start + 9 * 60_000 },
+  });
+
+  /** A phone whose Editions come from these files, opened at `now` with `saved` on it. */
+  function phone(files: Map<string, EditionBundle>, now: number, saved: EditionBundle | null) {
+    const { deps } = dependencies(null, failed);
+    let onPhone = saved === null ? null : JSON.stringify(saved);
+    const answer = async (url: string): Promise<Response> => {
+      const file = files.get(url.replace("https://cdn.example/papers/morning-brief/", ""));
+      return file === undefined ? new Response("", { status: 404 }) : Response.json(file);
+    };
+    return {
+      ...deps,
+      now,
+      store: {
+        read: async () => onPhone,
+        write: async (json: string) => {
+          onPhone = json;
+        },
+      },
+      fetchEdition: (delivery: number) =>
+        fetchForDelivery("https://cdn.example", "morning-brief", delivery, editionCutoff, answer, async () => true),
+    };
+  }
+
+  const opens = [
+    ["a new reader at 08:30", Date.UTC(2026, 11, 14, 8, 30), null],
+    ["a new reader at 20:00", Date.UTC(2026, 11, 14, 20), null],
+    ["a reader with yesterday's paper at 08:30", Date.UTC(2026, 11, 14, 8, 30), yesterday],
+    ["a reader with yesterday's paper at 20:00", Date.UTC(2026, 11, 14, 20), yesterday],
+  ] as const;
+
+  it.each(opens)("gives %s the newest of the six hours before, as today's paper", async (_reader, now, saved) => {
+    for (let back = 1; back <= 6; back += 1) {
+      const standIn = builtIn(missedHour - back * hourMs);
+      const files = new Map([
+        [latest, builtIn(now - hourMs)],
+        [hourFile(missedHour - back * hourMs), standIn],
+        [hourFile(missedHour - (back + 1) * hourMs), builtIn(missedHour - (back + 1) * hourMs)],
+      ]);
+      const { state } = await openEdition(phone(files, now, saved));
+      expect(state).toMatchObject({ kind: "ready", notice: null, bundle: { date: "2026-12-14" } });
+      expect(state.kind === "ready" && state.bundle.edition.cutoff).toBe(standIn.edition.cutoff);
+    }
+  });
+
+  it("keeps yesterday's, marked late, or jams the presses for a new reader, when all seven are missing", async () => {
+    const now = Date.UTC(2026, 11, 14, 8, 30);
+    const files = new Map([
+      [latest, builtIn(now - hourMs)],
+      [hourFile(missedHour - 7 * hourMs), builtIn(missedHour - 7 * hourMs)],
+    ]);
+    expect((await openEdition(phone(files, now, yesterday))).state).toEqual({
+      kind: "ready",
+      bundle: yesterday,
+      notice: "late",
+    });
+    expect((await openEdition(phone(files, now, null))).state).toEqual({ kind: "error" });
+  });
+
+  it("keeps the earlier paper for the day when the missing file is published after all", async () => {
+    const now = Date.UTC(2026, 11, 14, 8, 30);
+    const standIn = builtIn(missedHour - hourMs);
+    const files = new Map([
+      [latest, builtIn(now - hourMs)],
+      [hourFile(missedHour - hourMs), standIn],
+    ]);
+    const reader = phone(files, now, yesterday);
+    await openEdition(reader);
+    files.set(hourFile(missedHour), builtIn(missedHour));
+    for (let open = 0; open < 3; open += 1) {
+      const { state, refreshAfter } = await openEdition(reader);
+      expect(state.kind === "ready" && state.bundle.edition.cutoff).toBe(standIn.edition.cutoff);
+      expect(refreshAfter).not.toBeNull();
+      expect(await refreshSaved(reader, refreshAfter as EditionBundle)).toEqual({ network: "online", saved: null });
+    }
   });
 });
 

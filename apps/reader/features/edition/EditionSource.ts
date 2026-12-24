@@ -87,10 +87,16 @@ export function editionsBase(base: string | undefined = process.env.EXPO_PUBLIC_
 /** The Paper the made-up fixture Edition belongs to. */
 export const fixturePaperId = fixtureBundle.paper.id;
 
+const hourMs = 60 * 60 * 1000;
+
+/** How many of the hours before a missing one may take its place (spec 010, decision 21). */
+const earlierHours = 6;
+
 /**
  * The reader's Edition of a Paper, or the reader's story pool, for a delivery (docs/specs/010-your-morning.md,
  * item 4): the hourly file of the UTC hour that starts one hour before it. When that file is missing, the
- * latest instead, but only if it was cut off before the delivery.
+ * latest instead, but only if it was cut off before the delivery; otherwise the newest of the six hours before.
+ * The time limit covers all of these together.
  */
 export async function fetchForDelivery(
   base: string,
@@ -100,26 +106,36 @@ export async function fetchForDelivery(
   fetchImpl: Fetcher = fetch,
   hasNetwork: NetworkCheck = deviceHasNetwork,
 ): Promise<FetchedJson> {
-  const hourly = await fetchJson(
-    `${base}/papers/${paperId}/hours/${readerHour(delivery)}Z.json`,
-    fetchImpl,
-    hasNetwork,
-  );
+  const startedAt = performance.now();
+  const fetchFile = (file: string): Promise<FetchedJson> => {
+    const timeLeftMs = Math.max(0, Math.round(editionFetchTimeoutMs - (performance.now() - startedAt)));
+    return fetchJson(`${base}/papers/${paperId}/${file}.json`, fetchImpl, hasNetwork, timeLeftMs);
+  };
+  const fetchHour = (hoursBack: number): Promise<FetchedJson> =>
+    fetchFile(`hours/${readerHour(delivery - hoursBack * hourMs)}Z`);
+
+  const hourly = await fetchHour(0);
   if (hourly.kind !== "failed" || hourly.missing !== true) {
     return hourly;
   }
-  const latest = await fetchJson(`${base}/papers/${paperId}/latest.json`, fetchImpl, hasNetwork);
+  const latest = await fetchFile("latest");
   if (latest.kind !== "fetched") {
     return latest;
   }
   const cutoff = cutoffOf(latest.json);
-  if (cutoff !== null && cutoff >= delivery) {
-    return {
-      kind: "failed",
-      reason: `${hourly.reason}, and the latest was cut off after the delivery at ${new Date(delivery).toISOString()}`,
-    };
+  if (cutoff === null || cutoff < delivery) {
+    return latest;
   }
-  return latest;
+  for (let hoursBack = 1; hoursBack <= earlierHours; hoursBack += 1) {
+    const earlier = await fetchHour(hoursBack);
+    if (earlier.kind !== "failed" || earlier.missing !== true) {
+      return earlier;
+    }
+  }
+  return {
+    kind: "failed",
+    reason: `${hourly.reason}, the latest was cut off after the delivery at ${new Date(delivery).toISOString()}, and the ${earlierHours} hours before are missing too`,
+  };
 }
 
 /** An Edition's cutoff, or null when it is not an Edition the app can read. */
