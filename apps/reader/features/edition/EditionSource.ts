@@ -35,7 +35,12 @@ type Answer = { response: Response; text: string };
 
 /** The whole answer, not only its start, so a download that stalls halfway runs out of time too. */
 async function wholeAnswer(url: string, fetchImpl: Fetcher, signal: AbortSignal): Promise<Answer> {
-  const response = await fetchImpl(url, { headers: { accept: "application/json" }, signal });
+  const response = await fetchImpl(url, {
+    headers: { accept: "application/json" },
+    // No cookie is sent, and none the server sets is kept (spec 005, "Private").
+    credentials: "omit",
+    signal,
+  });
   return { response, text: await response.text() };
 }
 
