@@ -6,7 +6,9 @@ import { router } from "expo-router";
 import { AppState, type AppStateStatus } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { shownEdition } from "../edition/CurrentEdition";
 import type { FetchedJson } from "../edition/EditionSource";
+import { liveDependencies } from "../edition/LiveDependencies";
 import { type OwnPaperStore, ownPaperStoreFrom } from "../own/OwnPaperStore";
 import { chosenPaperFrom } from "./ChosenPaper";
 import type { ShelfDependencies } from "./OpenShelf";
@@ -16,7 +18,12 @@ import { offlineLine } from "./ShelfWords";
 jest.mock("expo-router", () => ({
   router: { back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn() },
 }));
+jest.mock("../app-shell/Network", () => ({ deviceHasNetwork: async () => true }));
 jest.mock("../edition/LiveDependencies", () => ({ liveDependencies: jest.fn() }));
+jest.mock("../edition/CurrentEdition", () => ({ shownEdition: jest.fn(() => null) }));
+jest.mock("../delivery/DeliveryTimeFile", () => ({
+  deliveryTimeFile: { readSync: () => null, write: async () => undefined },
+}));
 jest.mock("./ChosenPaperFile", () => ({ chosenPaperFile: { readSync: () => null, write: async () => undefined } }));
 
 const phone = {
@@ -233,6 +240,16 @@ describe("a shelf left open", () => {
     await comeBack();
     expect(await screen.findByRole("button", { name: /The next day’s story/ })).toBeOnTheScreen();
   });
+
+  it("looks for the next paper on return when the one being read was already yesterday's on opening", async () => {
+    const yesterday = fixtureBundle();
+    const shown = { ...yesterday, date: "2026-12-13" };
+    const deps = { fromEdition: true, reading: "morning-brief", shelf: { shown: () => shown } };
+    await open(titled("Today’s story"), deps);
+    expect(await screen.findByRole("button", { name: /reading this one.*Sunday, 13 December:/ })).toBeOnTheScreen();
+    await comeBack();
+    expect(await screen.findByRole("button", { name: /reading this one.*Today’s story/ })).toBeOnTheScreen();
+  });
 });
 
 describe("Read another paper", () => {
@@ -285,5 +302,49 @@ describe("Read another paper", () => {
   it("says nothing of it when there was nothing to put aside", async () => {
     await open(today);
     expect(screen.queryByText(/put aside/)).toBeNull();
+  });
+});
+
+describe("the shelf on a phone", () => {
+  const morning = new Date(2026, 11, 14, 9, 0).getTime();
+
+  beforeEach(() => {
+    jest.spyOn(Date, "now").mockReturnValue(morning);
+    jest.mocked(liveDependencies).mockClear().mockImplementation(shelfAnswering(today)().editionOf);
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.mocked(shownEdition).mockReturnValue(null);
+  });
+
+  async function openLive(fromEdition: boolean, reading: string | null): Promise<void> {
+    await render(
+      <SafeAreaProvider initialMetrics={phone}>
+        <ShelfScreen fromEdition={fromEdition} chosen={chosenFile(reading).chosen} />
+      </SafeAreaProvider>,
+    );
+    await screen.findByRole("button", { name: /^The Morning Brief\./ });
+  }
+
+  it("keeps the Edition on screen for the Paper being read", async () => {
+    jest.mocked(shownEdition).mockReturnValue({ ...fixtureBundle(), date: "2026-12-13" });
+    await openLive(true, "morning-brief");
+    expect(screen.getByRole("button", { name: /reading this one.*Sunday, 13 December:/ })).toBeOnTheScreen();
+  });
+
+  it("looks again after the reader's own delivery time, and not before", async () => {
+    let comeBack: (state: AppStateStatus) => void = () => undefined;
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_event, handler) => {
+      comeBack = handler;
+      return { remove: () => undefined } as ReturnType<typeof AppState.addEventListener>;
+    });
+    await openLive(false, null);
+    expect(liveDependencies).toHaveBeenCalledTimes(4);
+    jest.mocked(Date.now).mockReturnValue(new Date(2026, 11, 15, 6, 29).getTime());
+    await act(async () => comeBack("active"));
+    expect(liveDependencies).toHaveBeenCalledTimes(4);
+    jest.mocked(Date.now).mockReturnValue(new Date(2026, 11, 15, 6, 30).getTime());
+    await act(async () => comeBack("active"));
+    expect(liveDependencies).toHaveBeenCalledTimes(8);
   });
 });

@@ -164,7 +164,7 @@ A needs only the app. B is lighter on the phone but needs server work, and is st
 3. **The Paper being read** shows the Edition the reader just left, even when a newer one has arrived since.
 4. **Two seconds, as now** (spec 007). All four are fetched at the same time. Pages that have arrived by then are shown, and the others show their name and description. Nothing is filled in later, so no page changes under the reader's thumb.
 5. **A quiet Paper** keeps its last front page with stories (spec 007, decision 11). The shelf takes it from `papers/shelf.json`, and only if it is from a day before the quiet Edition, because that file follows the newest hour. Otherwise the Paper shows its name and description.
-6. **A shelf left open** looks again when the reader comes back to the app after their next delivery time.
+6. **A shelf left open** looks again when the reader comes back to the app after their next delivery time, or when the Edition under it was already yesterday's.
 
 The shelf looks and moves as it does today. Only which stories and dates it prints can change.
 
@@ -192,6 +192,6 @@ Selection and the order of the Papers are unchanged. On a first launch the phone
 
 ### Measured (24 Dec 2026)
 
-- **App size.** 2,079 bytes more, 2.97 MiB of 3 before and after.
+- **App size.** 2,223 bytes more, 2.97 MiB of 3 before and after.
 - **Data.** The four Editions for 05Z on 24 December are 15.5 KB together, compressed. The published shelf is 1.2 KB.
 - **Not measured yet:** the time from launch to the first story, which needs the simulator.

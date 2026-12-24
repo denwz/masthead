@@ -17,6 +17,7 @@ import { deviceHasNetwork } from "../app-shell/Network";
 import { readerClock } from "../delivery/DeliveryTime";
 import { shownEdition } from "../edition/CurrentEdition";
 import { liveDependencies } from "../edition/LiveDependencies";
+import { isOutOfDate } from "../edition/OpenEdition";
 import { localDate, shortDate } from "../edition/Words";
 import { type OwnPaperStore, ownPaperStore, useOwnPaper } from "../own/OwnPaperStore";
 import { type ChosenPaper, chosenPaper as deviceChosenPaper, type ReadPaper, useChosenPaper } from "./ChosenPaper";
@@ -50,17 +51,17 @@ function liveShelfDependencies(): ShelfDependencies {
  */
 function useShelf(dependencies: () => ShelfDependencies): OpenedShelf | null {
   const [shelf, setShelf] = useState<OpenedShelf | null>(null);
-  const [firstDelivery] = useState(() => dependencies().delivery());
-  const [delivery, setDelivery] = useState(firstDelivery);
+  const [opening, setOpening] = useState(() => {
+    const deps = dependencies();
+    return { delivery: deps.delivery(), shown: deps.shown() };
+  });
   useEffect(() => {
     let isCurrent = true;
     const deps = dependencies();
-    // After a new delivery the Edition under the shelf looks for its next paper too, so it no longer counts.
-    const shown = delivery === firstDelivery ? deps.shown() : null;
     async function load(): Promise<void> {
       let opened: OpenedShelf;
       try {
-        opened = await openShelf(starterPapers, deps, shown);
+        opened = await openShelf(starterPapers, deps, opening.shown);
       } catch (cause) {
         deps.log("Opening the shelf failed", cause);
         opened = { frontPages: new Map(), offline: false };
@@ -73,13 +74,16 @@ function useShelf(dependencies: () => ShelfDependencies): OpenedShelf | null {
     return () => {
       isCurrent = false;
     };
-  }, [dependencies, delivery, firstDelivery]);
+  }, [dependencies, opening]);
 
   const onReturn = useEffectEvent(() => {
-    const latest = dependencies().delivery();
-    if (latest !== delivery) {
+    const deps = dependencies();
+    const delivery = deps.delivery();
+    const { shown } = opening;
+    if (delivery !== opening.delivery || (shown !== null && isOutOfDate(shown, deps.editionOf(shown.paper.id)))) {
       setShelf(null);
-      setDelivery(latest);
+      // The Edition under the shelf looks for its next paper on return too, so it no longer counts.
+      setOpening({ delivery, shown: null });
     }
   });
   useEffect(() => {
