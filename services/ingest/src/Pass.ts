@@ -196,7 +196,7 @@ async function ingestSource(row: SourceRow, options: PassOptions): Promise<Attem
 }
 
 async function recordResult(row: SourceRow, result: FetchResult, at: Date, options: PassOptions): Promise<Attempt> {
-  const { db, log } = options;
+  const { db, catalogue, log } = options;
   const none = { itemCount: 0, newCount: 0 };
 
   switch (result.kind) {
@@ -239,7 +239,10 @@ async function recordResult(row: SourceRow, result: FetchResult, at: Date, optio
       if (result.movedTo !== null) {
         log(`${row.id}: the feed has moved permanently to ${result.movedTo}; update the catalogue by hand.`);
       }
-      const articles = items.flatMap((item) => normaliseItem(item, { feedUrl: row.feedUrl, seenAt: at }) ?? []);
+      const leavesOut = catalogue.find((entry) => entry.id === row.id)?.leavesOut;
+      const articles = items
+        .flatMap((item) => normaliseItem(item, { feedUrl: row.feedUrl, seenAt: at }) ?? [])
+        .filter((item) => !leavesOut?.test(item.title) && !leavesOut?.test(item.canonicalUrl));
       const newCount = await storeArticles(db, row.id, articles, at);
       await db
         .update(source)

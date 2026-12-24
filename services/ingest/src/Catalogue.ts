@@ -20,4 +20,6 @@ export type CatalogueSource = {
   licenceMode: LicenceMode;
   /** Where the licence mode comes from: the publisher's feed terms, or the feed itself carrying full text. */
   licenceEvidence: string;
+  /** Items of the feed that the licence does not cover: one whose title or link matches is never stored. */
+  leavesOut?: RegExp;
 };
