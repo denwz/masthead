@@ -66,7 +66,7 @@ This spec defines the Starter Papers on the reviewed catalogue, delivers each on
 
 ## States
 - **Loading:** the paper colour and the shelf's heading, with no spinner and no placeholder shapes, until the four Editions arrive or two seconds pass; then a Paper still missing shows by name and description, as offline, which leaves the rest of the five seconds to the Edition (tenet 4).
-- **Empty:** a Paper with no stories today, or whose Edition is not delivered yet, shows its last front page with stories, with that date (decision 11). A Paper that has never printed a story shows its name and description, as offline. The Culture Review's sources are quiet at weekends, so its Sunday and Monday Editions can have few stories or none (decision 12).
+- **Empty:** a Paper with no stories today shows its last front page with stories from an earlier day, with that date (decision 11). Without one, or when no Edition of it can be found, it shows its name and description, as offline. The Culture Review's sources are quiet at weekends, so its Sunday and Monday Editions can have few stories or none (decision 12).
 - **Error:** names and descriptions without front pages, as when offline; the cause is logged.
 - **Offline:** as above, with the line. A Paper already saved on the phone shows its saved front page.
 - **Largest Dynamic Type:** full-width pages, the lead headline whole, no standfirst or smaller headlines (decision 8).

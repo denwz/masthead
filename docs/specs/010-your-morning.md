@@ -188,7 +188,7 @@ The shelf looks and moves as it does today. Only which stories and dates it prin
 
 ### Tenets
 
-Selection and the order of the Papers are unchanged. The phone asks for all four Papers, so the shelf's requests say nothing about the reader's choice. As with any Edition, the hour in the file's address hints at the delivery hour (ADR 0008). No notification, badge or endless surface.
+Selection and the order of the Papers are unchanged. On a first launch the phone asks for all four Papers, so the shelf's requests say nothing about the reader's choice. Later it skips the Papers it already has, which hints at no more than the chosen Paper's own download does (spec 007). As with any Edition, the hour in the file's address hints at the delivery hour (ADR 0008). No notification, badge or endless surface.
 
 ### Measured (24 Dec 2026)
 
