@@ -1,0 +1,25 @@
+{
+  "name": "@slowpaper/site",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc",
+    "lint": "eslint .",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "site:build": "node src/Build.ts",
+    "site:preview": "node src/Preview.ts"
+  },
+  "dependencies": {
+    "@slowpaper/ui": "workspace:*",
+    "parse5": "^8.1.1",
+    "wawoff2": "^2.0.1"
+  },
+  "devDependencies": {
+    "@slowpaper/config": "workspace:*",
+    "@types/node": "^24.19.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
+    "typescript": "~6.0.3"
+  }
+}
