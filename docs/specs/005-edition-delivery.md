@@ -75,7 +75,7 @@ The spec also brings the TestFlight diagnostics screen. Two things wait on it:
 - [ ] **Offline images.** Given an Edition whose images were prefetched, when the app opens with no network, then every prefetched image shows. An image that failed to prefetch shows the paper-coloured well, and the layout does not move.
 - [ ] **No jank.** Given the prefetch is running, when the reader scrolls the front page, then the scroll stays as smooth as without it. Checked by eye on a Release build, and by the hitch ratio on TestFlight.
 - [ ] **Late paper.** Given the reader is online after the delivery time and `latest.json` is yesterday's Edition, when the app opens, then yesterday's Edition is shown with the late line naming its date. When today's is published and the app comes to the foreground, or 30 seconds pass, then today's replaces it.
-- [ ] **Private.** Given any request the app makes for an Edition or image, then it carries no account, device or reader identifier, no cookie, and no query string of ours. A cookie the answer sets is not kept.
+- [ ] **Private.** Given any request the app makes for an Edition or image, then it carries no account, device or reader identifier, no cookie, and no query string of ours. A cookie the answer sets is not put in the cookie store. Its text can stay in iOS's saved copy of a downloaded paper.
 - [ ] **Diagnostics.** Given a `testflight`-profile build on a device, with MetricKit payloads from Xcode's "Simulate MetricKit Payloads", when the tester opens the diagnostics screen, then it shows:
   - the scroll hitch time ratio;
   - the launch times and hang time;
