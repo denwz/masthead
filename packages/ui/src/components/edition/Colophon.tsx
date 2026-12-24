@@ -15,9 +15,25 @@ export type ColophonProps = {
   detail?: string;
   /** Quiet links after the colophon, such as "Read another paper" (spec 007, item 6) and "Edit this paper" (spec 009). */
   actions?: ColophonAction[];
+  /** On the reader's first day, a heading, a line and one link before the others (docs/specs/012-launch-essentials.md, item 4). */
+  invitation?: { title: string; line: string; action: ColophonAction };
 };
 
 export type ColophonAction = { label: string; onPress: () => void };
+
+function QuietLink({ action, spaced = false }: { action: ColophonAction; spaced?: boolean }): React.JSX.Element {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={action.onPress}
+      style={({ pressed }) => [styles.action, spaced && styles.spacedAction, pressed && styles.pressed]}
+    >
+      <Type role="sectionLabel" tone="accent" style={styles.centred}>
+        {action.label}
+      </Type>
+    </Pressable>
+  );
+}
 
 export function Colophon({
   paperName,
@@ -26,6 +42,7 @@ export function Colophon({
   nextAction,
   detail,
   actions = [],
+  invitation,
 }: ColophonProps): React.JSX.Element {
   return (
     <View style={styles.colophon} accessibilityRole="summary">
@@ -40,33 +57,25 @@ export function Colophon({
         <Type role="standfirst" style={styles.centred}>
           {nextLine}
         </Type>
-        {nextAction ? (
-          <Pressable
-            accessibilityRole="link"
-            onPress={nextAction.onPress}
-            style={({ pressed }) => [styles.action, pressed && styles.pressed]}
-          >
-            <Type role="sectionLabel" tone="accent" style={styles.centred}>
-              {nextAction.label}
-            </Type>
-          </Pressable>
-        ) : null}
+        {nextAction ? <QuietLink action={nextAction} /> : null}
         {detail ? (
           <Type role="credit" tone="muted" style={[styles.centred, styles.spaced]}>
             {detail}
           </Type>
         ) : null}
-        {actions.map((action, index) => (
-          <Pressable
-            key={action.label}
-            accessibilityRole="link"
-            onPress={action.onPress}
-            style={({ pressed }) => [styles.action, index === 0 && styles.firstAction, pressed && styles.pressed]}
-          >
-            <Type role="sectionLabel" tone="accent" style={styles.centred}>
-              {action.label}
+        {invitation ? (
+          <>
+            <Type role="headline" accessibilityRole="header" style={[styles.centred, styles.invitation]}>
+              {invitation.title}
             </Type>
-          </Pressable>
+            <Type role="summary" tone="muted" style={styles.centred}>
+              {invitation.line}
+            </Type>
+            <QuietLink action={invitation.action} />
+          </>
+        ) : null}
+        {actions.map((action, index) => (
+          <QuietLink key={action.label} action={action} spaced={index === 0} />
         ))}
       </View>
     </View>
@@ -79,6 +88,7 @@ const styles = StyleSheet.create({
   spaced: { marginTop: space.l },
   centred: { textAlign: "center" },
   action: { minHeight: touchTarget, justifyContent: "center", paddingHorizontal: space.l },
-  firstAction: { marginTop: space.s },
+  invitation: { marginTop: space.xxl },
+  spacedAction: { marginTop: space.s },
   pressed: { opacity: pressedOpacity },
 });
