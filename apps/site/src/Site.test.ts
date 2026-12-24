@@ -70,15 +70,6 @@ describe("a complete site", () => {
     for (const [file, font] of fonts) assert.equal(Buffer.from(font).toString("latin1", 0, 4), "wOF2", file);
   });
 
-  it("gives every page one title heading and no skipped level", () => {
-    for (const { file } of pages) {
-      const levels = [...html(file).matchAll(/<h([1-6])/g)].map(([, level]) => Number(level));
-      assert.equal(levels[0], 1, file);
-      assert.equal(levels.filter((level) => level === 1).length, 1, file);
-      levels.forEach((level, index) => assert.ok(level <= (levels[index - 1] ?? 0) + 1, file));
-    }
-  });
-
   it("defines every variable its stylesheet uses", () => {
     const css = String(site.files.get("site.css"));
     const defined = new Set([...css.matchAll(/(--[\w-]+):/g)].map(([, name]) => name));
@@ -99,18 +90,71 @@ describe("a site that isn't finished", () => {
     assert.match(String(files.get("support.html")), /<mark>\[<a [^>]+>a@example\.com<\/a>\]<\/mark>/);
   });
 
-  it("names a page without a text", async () => {
-    const { "privacy.html": _, ...rest } = drafts;
-    const { faults } = await buildSite(
-      [await folderWith({ ...rest, "index.html": "a\nb", "404.html": "a\nb" })],
-      noFont,
-    );
-    assert.deepEqual(faults, ["privacy.html: [THIS PAGE HAS NO TEXT YET]"]);
+  const terms = async (text: string) => (await buildWith({ ...drafts, "terms.html": text })).faults;
+  const withBody = (html: string) => terms(`Now\n<h1>Terms</h1>\n<p>Be kind.</p>\n${html}`);
+
+  const unfinished: [string, string, string[]][] = [
+    ["an empty text", "", ["terms.html: [THIS PAGE HAS NO TEXT YET]"]],
+    ["only a date line", "Now", ["terms.html: no title heading", "terms.html: no text under the title"]],
+    ["only a title", "Now\n<h1>Terms</h1>", ["terms.html: no text under the title"]],
+    ["no date line", "<h1>Terms</h1>\n<p>Be kind.</p>", ["terms.html: the first line isn't a date line"]],
+    ["a gap without its end", "Now\n<h1>T</h1><p>[NAME</p>", ["terms.html: a square bracket without its pair"]],
+    ["an empty gap", "Now\n<h1>T</h1><p>[] is it</p>", ["terms.html: []"]],
+  ];
+  for (const [name, text, faults] of unfinished) {
+    it(`refuses ${name}`, async () => assert.deepEqual(await terms(text), faults));
+  }
+
+  const refused: [string, string, string[]][] = [
+    ["a script", "<script>1</script>", ["terms.html: <script> isn't allowed"]],
+    ["a script in an attribute", '<p onclick="go()">a</p>', ['terms.html: onclick="go()" isn\'t allowed']],
+    ["a style of its own", '<p style="color: red">a</p>', ['terms.html: style="color: red" isn\'t allowed']],
+    ["a comment, which readers could open", "<!-- ask -->", ["terms.html: a comment"]],
+    [
+      "a picture from another host",
+      '<img src="https://example.com/a.png" alt="" />',
+      ["terms.html: nothing at https://example.com/a.png"],
+    ],
+    [
+      "a picture from another host without a scheme",
+      "<img src=//example.com/a.png alt>",
+      ["terms.html: nothing at //example.com/a.png"],
+    ],
+    ["a stylesheet", '<link rel="stylesheet" href="/site.css" />', ["terms.html: <link> isn't allowed"]],
+    ["a skipped heading level", "<h3>Small</h3>", ["terms.html: <h3> skips a heading level"]],
+    ["a second title", "<h1>Again</h1>", ["terms.html: more than one title heading"]],
+    ["a link to no page", "<a href='/licence'>l</a>", ["terms.html: nothing at /licence"]],
+    ["a relative link", '<a href="privacy">p</a>', ["terms.html: nothing at privacy"]],
+    ["a link to no part of a page", '<a href="/support#none">s</a>', ["terms.html: nothing at /support#none"]],
+    ["a link that isn't secure", '<a href="http://example.com">e</a>', ["terms.html: nothing at http://example.com"]],
+    ["a link that runs a script", '<a href="javascript:go()">j</a>', ["terms.html: nothing at javascript:go()"]],
+  ];
+  for (const [name, html, faults] of refused) {
+    it(`refuses ${name}`, async () => assert.deepEqual(await withBody(html), faults));
+  }
+
+  it("allows links to a part of a page, to another site and to an email address", async () => {
+    const links = '<a href="#end">a</a> <a href="https://example.com">b</a> <a href="mailto:a@example.com">c</a>';
+    assert.deepEqual(await withBody(`<p>${links}</p>\n<h2 id="end">End</h2>`), []);
   });
 
-  it("names a link or picture that leads nowhere", async () => {
-    const { faults } = await buildWith({ ...drafts, "terms.html": 'Now\n<h1>T</h1><a href="/licence">l</a>' });
-    assert.deepEqual(faults, ["terms.html: nothing at /licence"]);
+  it("names a file that is no page and no picture, and leaves hidden files out", async () => {
+    const { files, faults } = await buildWith({ ...drafts, "notes.txt": "private", ".DS_Store": "mac" });
+    assert.deepEqual(faults, ["notes.txt: neither a page's text nor a picture that a page shows"]);
+    assert.ok(!files.has(".DS_Store"));
+  });
+});
+
+describe("the texts in content/", () => {
+  it("lack only what Deniz still has to give", async () => {
+    const { faults } = await buildSite([contentFolder], noFont);
+    assert.deepEqual(faults, [
+      "index.html: nothing at /front-page-night.png",
+      "index.html: nothing at /front-page-day.png",
+      "privacy.html: [THIS PAGE HAS NO TEXT YET]",
+      "support.html: [THIS PAGE HAS NO TEXT YET]",
+      "terms.html: [THIS PAGE HAS NO TEXT YET]",
+    ]);
   });
 });
 

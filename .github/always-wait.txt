@@ -67,8 +67,8 @@ turbo.json
 **/*.config.ts
 **/tsconfig*.json
 
-# Privacy and legal text, and every word of the website
-apps/site/content/
+# Privacy and legal text, and the website: its words are in the pages, the titles and the build
+apps/site/
 **/*privacy*
 **/*privacy*/
 **/*legal*

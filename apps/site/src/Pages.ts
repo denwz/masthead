@@ -55,10 +55,12 @@ const footerLinks = [
   { file: "terms.html", label: "Terms" },
 ];
 
-export const noText = "[THIS PAGE HAS NO TEXT YET]";
+const missing = "[THIS PAGE HAS NO TEXT YET]";
+/** What a page without a text shows in a preview. */
+export const noText = `${missing}\n<h1>${missing}</h1>\n<p>${missing}</p>`;
 
 /** Text between square brackets is a gap that still has to be filled in. */
-const gap = /\[[^\]]+\]/g;
+const gap = /\[[^\]]*\]/g;
 
 export const gapsIn = (text: string): string[] => text.match(gap) ?? [];
 

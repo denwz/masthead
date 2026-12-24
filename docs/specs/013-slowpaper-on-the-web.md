@@ -19,7 +19,7 @@ Four static pages at slowpaper.app, in English, each with the same short footer:
 3. **Support** (`/support`): the contact address first, then short answers to common questions, and how a publisher can reach us.
 4. **Terms** (`/terms`): short. Apple doesn't require it. [Apple's standard licence](https://developer.apple.com/help/app-store-connect/manage-app-information/provide-a-custom-license-agreement/) keeps covering the app; this page covers the stories and the service.
 
-They live in `apps/site` as plain HTML and CSS, without a framework or JavaScript. A small build script puts the shared header and footer around each text, and writes nothing while a text has a gap in square brackets or a link or picture is missing. Colours and typefaces come from `packages/ui`, and the site serves its own fonts. Spec 012's About page links to these addresses.
+They live in `apps/site` as plain HTML and CSS, without a framework or JavaScript. A small build script puts the shared header and footer around each text, and writes nothing while a text is missing or has a gap in square brackets, a link or picture leads nowhere, or a page holds a script, a style of its own or anything from another host. Colours and typefaces come from `packages/ui`, and the site serves its own fonts. Spec 012's About page links to these addresses.
 
 **Look and feel:** a page from the paper. One column, generous margins, ink on newsprint, the night edition in dark mode, and nothing that moves.
 
