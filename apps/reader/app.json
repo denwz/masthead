@@ -2,13 +2,18 @@
   "expo": {
     "name": "Slowpaper",
     "slug": "slowpaper",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "default",
     "scheme": "slowpaper",
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "app.slowpaper.reader",
       "appleTeamId": "4BB5PGXCP3",
+      "icon": {
+        "light": "./assets/icon-light.png",
+        "dark": "./assets/icon-dark.png",
+        "tinted": "./assets/icon-tinted.png"
+      },
       "supportsTablet": true
     },
     "android": {
