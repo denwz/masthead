@@ -72,6 +72,38 @@ describe("Colophon", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it("puts an invitation's heading, line and link before the other links", async () => {
+    const onPress = jest.fn();
+    await render(
+      <Colophon
+        {...props}
+        detail="22 stories."
+        invitation={{
+          title: "Make it yours",
+          line: "Choose its name, sections and sources.",
+          action: { label: "Edit this paper", onPress },
+        }}
+        actions={[{ label: "Read another paper", onPress: () => undefined }]}
+      />,
+    );
+
+    expect(screen.getByRole("header", { name: "Make it yours" })).toBeOnTheScreen();
+    expect(
+      screen
+        .getAllByText(/./)
+        .map((text) => text.props.children)
+        .slice(-5),
+    ).toEqual([
+      "22 stories.",
+      "Make it yours",
+      "Choose its name, sections and sources.",
+      "Edit this paper",
+      "Read another paper",
+    ]);
+    await fireEvent.press(screen.getByRole("link", { name: "Edit this paper" }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
   it("has no link unless given one", async () => {
     await render(<Colophon {...props} />);
     expect(screen.queryByRole("link")).toBeNull();
