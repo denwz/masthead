@@ -100,6 +100,12 @@ describe("a site that isn't finished", () => {
     ["no date line", "<h1>Terms</h1>\n<p>Be kind.</p>", ["terms.html: the first line isn't a date line"]],
     ["a gap without its end", "Now\n<h1>T</h1><p>[NAME</p>", ["terms.html: a square bracket without its pair"]],
     ["an empty gap", "Now\n<h1>T</h1><p>[] is it</p>", ["terms.html: []"]],
+    [
+      "a gap written as codes",
+      "Now\n<h1>T</h1><p>&#91;NAME&rsqb;</p>",
+      ["terms.html: a square bracket written as a code"],
+    ],
+    ["an empty title", "Now\n<h1> </h1><p>Be kind.</p>", ["terms.html: <h1> is empty"]],
   ];
   for (const [name, text, faults] of unfinished) {
     it(`refuses ${name}`, async () => assert.deepEqual(await terms(text), faults));
@@ -112,14 +118,20 @@ describe("a site that isn't finished", () => {
     ["a comment, which readers could open", "<!-- ask -->", ["terms.html: a comment"]],
     [
       "a picture from another host",
-      '<img src="https://example.com/a.png" alt="" />',
+      '<img src="https://example.com/a.png" alt="a" />',
       ["terms.html: nothing at https://example.com/a.png"],
     ],
     [
       "a picture from another host without a scheme",
-      "<img src=//example.com/a.png alt>",
+      "<img src=//example.com/a.png alt=a>",
       ["terms.html: nothing at //example.com/a.png"],
     ],
+    [
+      "a picture without a description",
+      '<img src="/a.png" />',
+      ["terms.html: a picture without alt", "terms.html: nothing at /a.png"],
+    ],
+    ["a picture without an address", '<img alt="A front page" />', ["terms.html: a picture without src"]],
     ["a stylesheet", '<link rel="stylesheet" href="/site.css" />', ["terms.html: <link> isn't allowed"]],
     ["a skipped heading level", "<h3>Small</h3>", ["terms.html: <h3> skips a heading level"]],
     ["a second title", "<h1>Again</h1>", ["terms.html: more than one title heading"]],
@@ -149,8 +161,6 @@ describe("the texts in content/", () => {
   it("lack only what Deniz still has to give", async () => {
     const { faults } = await buildSite([contentFolder], noFont);
     assert.deepEqual(faults, [
-      "index.html: nothing at /front-page-night.png",
-      "index.html: nothing at /front-page-day.png",
       "privacy.html: [THIS PAGE HAS NO TEXT YET]",
       "support.html: [THIS PAGE HAS NO TEXT YET]",
       "terms.html: [THIS PAGE HAS NO TEXT YET]",
