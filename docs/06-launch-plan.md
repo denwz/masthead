@@ -46,7 +46,7 @@ In this order. Each item is a spec with a design round where readers see somethi
 7. **The store listing**, drafted for Deniz to submit:
    - name "Slowpaper: Your Daily Paper", a subtitle, a description, keywords and promotional text;
    - iPhone 6.9" and iPad 13" screenshots, taken from the simulator by Maestro;
-   - answers for App Privacy ("Data Not Collected", if decision 4 and spec 010 keep everything on the phone), the age rating questionnaire and export compliance;
+   - answers for App Privacy (declare the IP addresses in the storage host's log: spec 013, decision 2), the age rating questionnaire and export compliance;
    - review notes that explain the licence evidence for every source.
 
 ## What only Deniz can do

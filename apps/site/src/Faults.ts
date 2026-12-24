@@ -63,6 +63,13 @@ function markupFaults(document: Node): string[] {
     for (const { name, value } of node.attrs) {
       if (!attributes.includes(name)) faults.push(`${name}="${value}" isn't allowed`);
     }
+    if (node.tagName === "img") {
+      for (const needed of ["src", "alt"]) {
+        if (!node.attrs.some(({ name, value }) => name === needed && value.trim() !== "")) {
+          faults.push(`a picture without ${needed}`);
+        }
+      }
+    }
   }
   return faults;
 }
@@ -73,8 +80,10 @@ function structureFaults(document: Node, text: string): string[] {
   if (dateline.trim() === "" || /[<>]/.test(dateline)) faults.push("the first line isn't a date line");
 
   let previous = 0;
-  for (const { tagName } of elementsIn(document)) {
-    if (!/^h[1-3]$/.test(tagName)) continue;
+  for (const heading of elementsIn(document)) {
+    if (!/^h[1-3]$/.test(heading.tagName)) continue;
+    const { tagName } = heading;
+    if (textOf(heading).trim() === "") faults.push(`<${tagName}> is empty`);
     const level = Number(tagName[1]);
     if (level === 1 && previous > 0) faults.push("more than one title heading");
     if (level > previous + 1 && previous > 0) faults.push(`<${tagName}> skips a heading level`);
@@ -89,10 +98,14 @@ function structureFaults(document: Node, text: string): string[] {
   return faults;
 }
 
-function gapFaults(text: string): string[] {
+const bracket = /[[\]]/;
+
+function gapFaults(document: Node, text: string): string[] {
   const gaps = gapsIn(text);
   const rest = gaps.reduce((left, gap) => left.replace(gap, ""), text);
-  return /[[\]]/.test(rest) ? [...gaps, "a square bracket without its pair"] : gaps;
+  if (bracket.test(rest)) return [...gaps, "a square bracket without its pair"];
+  // A gap can also be written with character references, such as &#91;, which only show once the page is parsed.
+  return gaps.length === 0 && bracket.test(textOf(document)) ? ["a square bracket written as a code"] : gaps;
 }
 
 /** Why a site made of these files may not be published: `texts` are the pages' own, `others` the files beside them. */
@@ -129,7 +142,7 @@ export function faultsOf(
   const pageFaults = [...documents].flatMap(([page, document]) => {
     const text = texts.get(page) ?? "";
     const found = [
-      ...gapFaults(text),
+      ...gapFaults(document, text),
       ...markupFaults(document),
       ...structureFaults(document, text),
       ...addressFaults(document, page),
