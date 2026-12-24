@@ -162,6 +162,23 @@ describe("ingest pass", () => {
     assert.equal(stored?.standfirst?.startsWith("Fishing boats returned"), true);
   });
 
+  it("never stores the items a source leaves out, by title or by link, and keeps the rest of its feed", async () => {
+    const byTitle = rssItem("one").replace("Archive story one", "Guest picture: one");
+    const byLink = rssItem("two").replace("archive.example/two", "archive.example/guest-picture/two");
+    routes.set("/feed.xml", serve(rssOf(byTitle, byLink, rssItem("three"))));
+    const catalogue = [{ ...entry("archive", "/feed.xml"), leavesOut: /^Guest picture: |\/guest-picture\// }];
+
+    const first = await pass(catalogue);
+    assert.equal(first.newArticles, 1);
+    now += hour;
+    const second = await pass(catalogue);
+    assert.equal(second.newArticles, 0);
+    assert.deepEqual(
+      (await database.db.select().from(article)).map((row) => row.guid),
+      ["three"],
+    );
+  });
+
   it("never has two requests in flight to one host, and spaces them at least the gap apart", async () => {
     routes.set("/one.xml", serve(rss));
     routes.set("/two.xml", serve(rss.replaceAll("courier-2026-0412", "courier-2026-0413")));

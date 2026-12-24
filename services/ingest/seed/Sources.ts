@@ -67,6 +67,8 @@ export const seedSources: CatalogueSource[] = [
     language: "en",
     licenceMode: "link_only",
     licenceEvidence: "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+    // Astronomy Picture of the Day: many of its pictures belong to their makers (spec 002, decision 8).
+    leavesOut: /^APOD: |\/image-article\/(apod\/)?apod-/,
   },
   {
     id: "nist",

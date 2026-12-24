@@ -28,6 +28,23 @@ describe("seed catalogue", () => {
     }
   });
 
+  it("leaves Astronomy Picture of the Day out of NASA's feed, and nothing else (spec 002, decision 8)", () => {
+    const { leavesOut } = seedSources.find((entry) => entry.id === "nasa") ?? {};
+    assert.ok(leavesOut);
+    const picture = "https://science.nasa.gov/image-article/apod-2026-december-19-pinhole-panorama-solargraph/";
+    const olderPicture = "https://science.nasa.gov/image-article/apod/apod-2026-december-14-wings-of-the-seagull-nebula/";
+    for (const value of ["APOD: 2026 December 19 – Pinhole Panorama Solargraph", picture, olderPicture]) {
+      assert.match(value, leavesOut);
+    }
+    for (const value of [
+      "Space Out in the Large Magellanic Cloud",
+      "https://www.nasa.gov/image-article/space-out-in-the-large-magellanic-cloud/",
+      "https://science.nasa.gov/missions/hubble/nasas-hubble-telescope-spots-host-star-stripping-planets-atmosphere/",
+    ]) {
+      assert.doesNotMatch(value, leavesOut);
+    }
+  });
+
   it("has unique ids and feed URLs", () => {
     assert.equal(new Set(seedSources.map((entry) => entry.id)).size, seedSources.length);
     assert.equal(new Set(seedSources.map((entry) => entry.feedUrl)).size, seedSources.length);
