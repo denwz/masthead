@@ -3,6 +3,7 @@ name: The reader makes The Morning Brief their own, and the phone prints it with
 # Needs the reader on Metro started with EXPO_PUBLIC_EDITIONS_URL=http://localhost:8090, and
 # pnpm edition:serve with a story pool from pnpm edition:deliver (spec 009). The fixture Edition's sources
 # are not the catalogue's, so this flow cannot print from the fixture.
+# It names no story or source of the day, so it runs on any day's paper that holds at least one story.
 ---
 - runFlow: ../subflows/open-morning-brief.yaml
 # Centred, so the development build's warning banner at the foot of the screen cannot take the tap.
@@ -10,7 +11,8 @@ name: The reader makes The Morning Brief their own, and the phone prints it with
     element: "Edit this paper"
     direction: DOWN
     centerElement: true
-    timeout: 60000
+    speed: 80
+    timeout: 180000
 - waitForAnimationToEnd
 - tapOn: "Edit this paper"
 - assertVisible: "The Morning Brief, yours"
@@ -21,24 +23,37 @@ name: The reader makes The Morning Brief their own, and the phone prints it with
 - tapOn:
     point: "48%,20%"
 - assertVisible: "Up to 6 stories"
+- tapOn: "The Morning Brief, yours"
+# Every Section gets a new name, so the explanation of any story of the day must show one.
+- runFlow:
+    file: ../subflows/rename-section.yaml
+    env:
+      FROM: "Technology"
+      TO: "Space and science"
+- runFlow:
+    file: ../subflows/rename-section.yaml
+    env:
+      FROM: "News"
+      TO: "The news"
+- runFlow:
+    file: ../subflows/rename-section.yaml
+    env:
+      FROM: "World"
+      TO: "The world"
+- runFlow:
+    file: ../subflows/rename-section.yaml
+    env:
+      FROM: "Sport"
+      TO: "The sport"
+- runFlow:
+    file: ../subflows/rename-section.yaml
+    env:
+      FROM: "Culture"
+      TO: "The culture"
 - scrollUntilVisible:
-    element: "Rename Technology"
-    direction: DOWN
-    timeout: 20000
-- tapOn: "Rename Technology"
-- assertVisible: "Rename this section"
-- tapOn:
-    id: "editor-field"
-- eraseText: 20
-- inputText: "Space and science"
-- pressKey: Enter
-- assertVisible: "Rename Space and science"
-- scrollUntilVisible:
-    element: "The Morning Brief, yours"
+    element: "Space and science\\. Up to 6 stories\\..*"
     direction: UP
     timeout: 20000
-- tapOn: "The Morning Brief, yours"
-- assertVisible: "Space and science\\. Up to 6 stories\\..*"
 - scrollUntilVisible:
     element: "Leave out a word or a source"
     direction: DOWN
@@ -60,24 +75,38 @@ name: The reader makes The Morning Brief their own, and the phone prints it with
 - extendedWaitUntil:
     visible: "The Morning Brief, yours"
     timeout: 20000
-# A story from one of the Section's sources left after NASA: its explanation names the renamed Section.
+# The index on the front page names every Section, also one with no stories today.
 - scrollUntilVisible:
-    element: ".*\\. (European Southern Observatory|National Cyber Security Centre.*)"
+    element: "Space and science\\. .*, page \\d+"
     direction: DOWN
     timeout: 60000
+- scrollUntilVisible:
+    element: "Page 1 of \\d+"
+    direction: UP
+    timeout: 60000
 - waitForAnimationToEnd
-- tapOn: ".*\\. (European Southern Observatory|National Cyber Security Centre.*)"
+# The lead, whichever story that is: a story's label ends in its source.
+- tapOn:
+    text: ".+\\. [^.]+"
+    below: "Page 1 of \\d+"
 - scrollUntilVisible:
     element: "Why is this here\\?"
     direction: DOWN
-    timeout: 30000
+    speed: 80
+    timeout: 60000
 - tapOn: "Why is this here\\?"
-- assertVisible: "Section\\. In Space and science.*"
 # In the reader's own Paper a line leads to the rule behind it (item 5).
-- tapOn: "Section\\. In Space and science.*"
-- assertVisible: "Up to 6 stories"
-- assertVisible: "Space and science"
+- copyTextFrom: "Section\\. In (Space and science|The news|The world|The sport|The culture), because your .*"
+- evalScript: ${output.section = maestro.copiedText.match(/In (.+?), because/)[1]}
+- tapOn: "Section\\. In ${output.section}, because .*"
+- assertVisible: "Up to \\d+ stor(y|ies)"
+- assertVisible: "${output.section}"
 - tapOn: "The Morning Brief, yours"
+# The changes are still there after the paper printed.
+- scrollUntilVisible:
+    element: "Space and science\\. Up to 6 stories\\..*"
+    direction: DOWN
+    timeout: 20000
 - scrollUntilVisible:
     element: "Bring back NASA"
     direction: DOWN
