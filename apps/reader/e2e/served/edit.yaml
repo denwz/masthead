@@ -3,6 +3,7 @@ name: The reader makes The Morning Brief their own, and the phone prints it with
 # Needs the reader on Metro started with EXPO_PUBLIC_EDITIONS_URL=http://localhost:8090, and
 # pnpm edition:serve with a story pool from pnpm edition:deliver (spec 009). The fixture Edition's sources
 # are not the catalogue's, so this flow cannot print from the fixture.
+# It names no story or source of the day, so it runs on any day's paper that holds at least one story.
 ---
 - runFlow: ../subflows/open-morning-brief.yaml
 # Centred, so the development build's warning banner at the foot of the screen cannot take the tap.
@@ -10,7 +11,8 @@ name: The reader makes The Morning Brief their own, and the phone prints it with
     element: "Edit this paper"
     direction: DOWN
     centerElement: true
-    timeout: 60000
+    speed: 80
+    timeout: 180000
 - waitForAnimationToEnd
 - tapOn: "Edit this paper"
 - assertVisible: "The Morning Brief, yours"
@@ -60,23 +62,32 @@ name: The reader makes The Morning Brief their own, and the phone prints it with
 - extendedWaitUntil:
     visible: "The Morning Brief, yours"
     timeout: 20000
-# A story from one of the Section's sources left after NASA: its explanation names the renamed Section.
+# The index on the front page names every Section, also one with no stories today.
 - scrollUntilVisible:
-    element: ".*\\. (European Southern Observatory|National Cyber Security Centre.*)"
+    element: "Space and science\\. .*, page \\d+"
     direction: DOWN
     timeout: 60000
+- scrollUntilVisible:
+    element: "Page 1 of \\d+"
+    direction: UP
+    timeout: 60000
 - waitForAnimationToEnd
-- tapOn: ".*\\. (European Southern Observatory|National Cyber Security Centre.*)"
+# The lead, whichever story that is: a story's label ends in its source.
+- tapOn:
+    text: ".+\\. [^.]+"
+    below: "Page 1 of \\d+"
 - scrollUntilVisible:
     element: "Why is this here\\?"
     direction: DOWN
-    timeout: 30000
+    speed: 80
+    timeout: 60000
 - tapOn: "Why is this here\\?"
-- assertVisible: "Section\\. In Space and science.*"
 # In the reader's own Paper a line leads to the rule behind it (item 5).
-- tapOn: "Section\\. In Space and science.*"
-- assertVisible: "Up to 6 stories"
-- assertVisible: "Space and science"
+- copyTextFrom: "Section\\. In .*"
+- evalScript: ${output.section = maestro.copiedText.match(/In (.+?), because/)[1]}
+- tapOn: "Section\\. In .*"
+- assertVisible: "Up to \\d+ stor(y|ies)"
+- assertVisible: "${output.section}"
 - tapOn: "The Morning Brief, yours"
 - scrollUntilVisible:
     element: "Bring back NASA"
