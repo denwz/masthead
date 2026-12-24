@@ -65,10 +65,10 @@ No engagement data, notification, badge or infinite surface, and the app doesn't
 2. **Apple's privacy answers:** declare the IP addresses in the storage host's log, instead of "Data Not Collected". The app sends no name or identifier, but the host logs each request's IP address for a few days (ADR 0008), and Apple counts data [kept longer than the request needs](https://developer.apple.com/app-store/app-privacy-details/). (24 Dec 2026)
 3. **Terms:** keep the short page. (24 Dec 2026)
 4. **Design:** the drawing of the four pages: the app's own colours and typefaces, one column, page numbers and a last line. Deniz still approves every word before anything is published. (24 Dec 2026)
-5. **No lawyer:** Deniz completes the texts with Claude, compared with the rules of the GDPR, the Dutch regulator and Apple, and accepts the risks that stay. (24 Dec 2026)
+5. **Texts:** Deniz completes and approves them. (24 Dec 2026)
 6. **Words:** approved. A later change of meaning goes back to Deniz. (24 Dec 2026)
 7. **What the texts promise:** pictures come straight from publishers during the beta, the app keeps no cookies, the app starts in EU countries only, no postal address is shown during the beta, and readers get 30 days' notice before Slowpaper ends. The pictures and the address are decided again before the App Store release. `/privacy` goes online only once the app people use keeps no cookies. (24 Dec 2026)
-8. **The front page picture:** The Morning Brief of 24 December 2026 with some of its sources left out, so that it opens with a NASA story and shows no other picture. The app's web version drew it. The artwork is by NASA, ESA and Ralf Crawford (STScI), credited under the picture. [NASA's rules](https://www.nasa.gov/nasa-brand-center/images-and-media/) allow this while nothing suggests that NASA endorses Slowpaper. (proposed 24 Dec 2026)
+8. **The front page picture:** The Morning Brief of 24 December 2026 with some of its sources left out, so that it opens with a NASA story. The picture ends under that story, so every story in it names its source. The app's web version drew it. The artwork is by NASA, ESA and Ralf Crawford (STScI), credited under the picture. [NASA's rules](https://www.nasa.gov/nasa-brand-center/images-and-media/) allow this while nothing suggests that NASA endorses Slowpaper. (24 Dec 2026)
 
 ## Open questions
 

@@ -20,11 +20,11 @@ Last changed 24 December 2026
     The paper you picked, and your own paper if you made one: its name, sections, sources, words and what you leave out.
   </li>
   <li>Your delivery time, whether you asked to be told when the paper arrives, and the date of your first paper.</li>
-  <li>The latest edition of each paper you have read, and temporary copies of pictures, so you can read offline.</li>
+  <li>The latest editions your phone has fetched, and temporary copies of pictures, so you can read offline.</li>
 </ul>
 <p>
-  We can’t see any of this. If you back up your phone, the backup can include it. Deleting the app deletes it from the
-  phone.
+  The app never sends us these. The next part says what our server can still tell from your phone’s requests. If you
+  back up your phone, the backup can include it. Deleting the app deletes it from the phone.
 </p>
 <p>The morning notification is set by your phone itself. No server is told that you asked for it.</p>
 <h2>What the paper’s server sees</h2>
@@ -38,13 +38,15 @@ Last changed 24 December 2026
   <li>the version of Slowpaper and of your phone’s system software;</li>
   <li>
     the file your phone asked for. This shows which of our papers you read or, if you made your own, only that you did.
-    It also shows the hour the paper is for, which hints at your delivery time.
+    It also shows the hour the paper is for, which hints at your delivery time;
   </li>
+  <li>technical signals about the connection, used to spot automated traffic.</li>
 </ul>
 <p>It does not record your name, your rules or which stories you open, because the app never sends them.</p>
 <p>
-  The log is kept for at most 7 days and then deleted. We can open it to find faults or misuse. We don’t use it to
-  choose stories, to study readers or for advertising, and we don’t combine it with anything else.
+  We can open this log for at most 7 days, to find faults or misuse. Supabase may keep its own security logs longer, for
+  a limited time that it doesn’t state. We don’t use the log to choose stories, to study readers or for advertising, and
+  we don’t combine it with anything else.
 </p>
 <p>
   With each answer, Supabase’s network provider, Cloudflare, sends a security cookie meant to tell people from automated
@@ -53,10 +55,10 @@ Last changed 24 December 2026
 <h2>What publishers see</h2>
 <p>
   <strong>Pictures</strong> come straight from the publishers’ servers or the image services they use. When your phone
-  fetches a picture, that server sees your IP address, the time, the app’s version and which picture it was. Your phone
-  fetches all the pictures in an edition in advance, so this happens even for stories you don’t open. Some of these
-  servers are outside Europe, for example in the United States. If one tries to set a cookie, Slowpaper doesn’t keep it
-  or send it back.
+  fetches a picture, that server sees your IP address, the time, which picture it was, the versions of Slowpaper and
+  iOS, the kind of device and its screen, and usually its language. Your phone fetches all the pictures in an edition in
+  advance, so this happens even for stories you don’t open. Some of these servers are outside Europe, for example in the
+  United States. If one tries to set a cookie, Slowpaper doesn’t keep it or send it back.
 </p>
 <p>
   <strong>Full stories</strong> open on the publisher’s own website, in Safari inside the app. The publisher’s privacy
@@ -70,18 +72,20 @@ Last changed 24 December 2026
 </p>
 <h2>Test versions and crash reports</h2>
 <p>
-  If you test Slowpaper through TestFlight, Apple passes us crash reports, usage information and any feedback you send,
-  sometimes with your name and email address. See
+  If you test Slowpaper through TestFlight, Apple passes us crash reports, any feedback you send, and usage information
+  such as your kind of device and how often you open the app, sometimes with your name and email address. Apple keeps
+  feedback for one year, and we delete any copies of our own within 12 months. See
   <a href="https://www.apple.com/legal/privacy/data/en/test-flight/">TestFlight and privacy</a>. Test versions also keep
   speed measurements on your phone. They reach us only if you send them.
 </p>
 <p>
   If you allow your iPhone to share analytics with app developers, Apple can send us crash reports for the App Store
-  version. They don’t tell us who you are.
+  version. It also shows us totals, such as the number of downloads. Neither tells us who you are.
 </p>
 <h2>This website</h2>
 <p>
-  This site sets no cookies and has no analytics. Cloudflare delivers the pages and sees your IP address when it does.
+  This site sets no cookies and has no analytics. Cloudflare delivers the pages. To do that and to stop misuse it
+  handles your IP address, for as long as it needs it under its agreement with us.
 </p>
 <h2>Who else handles the data</h2>
 <p>
@@ -103,6 +107,8 @@ Last changed 24 December 2026
   <li><strong>The log:</strong> to deliver the paper your phone asked for, find faults and stop misuse.</li>
   <li><strong>Pictures:</strong> to show each story with the picture its publisher chose.</li>
   <li><strong>Your emails:</strong> to answer you and fix what you report.</li>
+  <li><strong>Test versions and crash reports:</strong> to find and fix faults.</li>
+  <li><strong>This website:</strong> to deliver its pages and stop misuse.</li>
 </ul>
 <p>
   You don’t have to give us anything. But without a request from your phone, the paper can’t arrive, and without your
@@ -112,8 +118,8 @@ Last changed 24 December 2026
 <p>
   You can ask us what we hold about you, ask us to correct or delete it, ask us to limit how we use it, or object to
   that use. We answer within one month. Write to <a href="mailto:editor@slowpaper.app">editor@slowpaper.app</a>. Apart
-  from emails you send us, we hold only the log above, which has no name in it. We may be unable to tell which entries
-  are yours.
+  from emails you send us and what Apple passes on about test versions and crashes, we hold only the log above, which
+  has no name in it. We may be unable to tell which entries are yours.
 </p>
 <p>To stop all requests from the app, delete it.</p>
 <p>
