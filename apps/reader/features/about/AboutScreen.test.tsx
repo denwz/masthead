@@ -60,7 +60,13 @@ describe("AboutScreen", () => {
     expect(decodeURIComponent(query)).toBe("body=\n\n\nSlowpaper 1.0.0, iOS 27.1");
   });
 
-  it("says so when no mail app is set up, and leaves the address to copy", async () => {
+  it("lets the address be copied at any time, because iOS can open Mail without an account and say nothing", async () => {
+    await openAbout();
+    expect(screen.getByText(address).props.selectable).toBe(true);
+    expect(screen.getByText(/Press and hold the address to copy it\.$/)).toBeOnTheScreen();
+  });
+
+  it("says so when no mail app is set up, and keeps the address to copy", async () => {
     jest.spyOn(Linking, "openURL").mockRejectedValue(new Error("Unable to open URL"));
     jest.spyOn(console, "info").mockImplementation(() => undefined);
     await openAbout();
@@ -70,7 +76,6 @@ describe("AboutScreen", () => {
       await screen.findByText("This phone has no mail app set up. Press and hold the address to copy it."),
     ).toBeOnTheScreen();
     expect(screen.getByText(address).props.selectable).toBe(true);
-    expect(screen.queryByRole("link", { name: address })).toBeNull();
   });
 
   it("opens the privacy policy and the terms in the app's browser, and says when one didn't open", async () => {

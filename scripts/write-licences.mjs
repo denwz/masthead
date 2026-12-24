@@ -29,6 +29,22 @@ const pods = {
   SocketRocket: "facebookincubator/SocketRocket/0.7.1/LICENSE",
 };
 
+/** Code that a package carries a copy of under someone else's copyright, which its own licence file leaves out. */
+const copiedCode = {
+  // expo-router/build/react-navigation
+  "React Navigation": "react-navigation/react-navigation/main/packages/native/LICENSE",
+  // react-native: AbortController
+  "abort-controller": "mysticatea/abort-controller/v3.0.0/LICENSE",
+  // react-native: Animated's bezier
+  "bezier-easing": "gre/bezier-easing/master/LICENSE",
+  // @expo/metro-runtime: Location
+  Deno: "denoland/deno/main/LICENSE.md",
+  // expo-file-system: path, and @react-native/js-polyfills: console
+  "Node.js": "nodejs/readable-stream/v4.5.2/LICENSE",
+  // expo: streams
+  "web-streams-polyfill": "MattiasBuelens/web-streams-polyfill/v4.0.0/LICENSE",
+};
+
 /** Packages published without their licence file, and the package from the same project that carries it. */
 const licenceKeptIn = [
   [/^@react-native\//, "react-native"],
@@ -103,8 +119,6 @@ for (const folder of [...bundledFolders(), ...linkedFolders()]) {
   const { name } = JSON.parse(readFileSync(path.join(folder, "package.json"), "utf8"));
   folders.set(name, folder);
 }
-// The bundle starts with a polyfill that the build tool, which isn't shipped, keeps in its own folder.
-folders.delete("@expo/cli");
 
 const texts = new Map();
 for (const [name, folder] of folders) {
@@ -116,7 +130,7 @@ for (const [name, folder] of folders) {
   }
   texts.set(name, written === undefined ? text : text.replace(/^Copyright .*$/m, written[1]));
 }
-for (const [name, file] of Object.entries(pods)) {
+for (const [name, file] of Object.entries({ ...pods, ...copiedCode })) {
   const response = await fetch(`https://raw.githubusercontent.com/${file}`);
   if (!response.ok) {
     throw new Error(`The licence of ${name} answered ${response.status}: ${file}`);

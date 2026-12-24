@@ -22,7 +22,10 @@ import {
 } from "./AboutWords";
 import { closeAbout } from "./CloseAbout";
 
-/** "Write to the editor", an email to the support address; without a mail app, the address to copy (item 3). */
+/**
+ * "Write to the editor", an email to the support address (item 3). The address can always be copied, because
+ * iOS doesn't say when its Mail app opens without an account.
+ */
 function Letter({ url }: { url: string }): React.JSX.Element {
   const [hasNoMailApp, setHasNoMailApp] = useState(false);
   const write = async (): Promise<void> => {
@@ -42,13 +45,7 @@ function Letter({ url }: { url: string }): React.JSX.Element {
       <Type role="summary" tone="muted" style={styles.centred}>
         {writeToTheEditor.line}
       </Type>
-      {hasNoMailApp ? (
-        <Type role="sectionLabel" selectable style={[styles.centred, styles.address]}>
-          {supportAddress}
-        </Type>
-      ) : (
-        <TextLink label={supportAddress} onPress={write} align="centre" />
-      )}
+      <TextLink label={supportAddress} onPress={write} align="centre" copyable />
       <Type role="credit" tone={hasNoMailApp ? "ink" : "muted"} style={[styles.centred, styles.note]}>
         {hasNoMailApp ? writeToTheEditor.noMailApp : writeToTheEditor.note}
       </Type>
@@ -149,7 +146,6 @@ const styles = StyleSheet.create({
   tagline: { marginTop: space.l },
   letter: { marginVertical: space.xxl, gap: space.xs },
   note: { paddingHorizontal: space.xl },
-  address: { paddingVertical: space.m },
   links: { paddingVertical: space.m },
   colophon: { marginTop: space.xl, gap: space.s },
 });

@@ -16,6 +16,11 @@ describe("apps/reader/assets/licences.txt", () => {
     assert.deepEqual(missing, onlyOnTheWeb);
   });
 
+  it("names React Navigation, which Expo Router carries a copy of", () => {
+    assert.ok(named.includes("React Navigation"));
+    assert.match(text, /Copyright \(c\) 2017 React Navigation Contributors/);
+  });
+
   it("holds the licence of each typeface", () => {
     for (const typeface of ["libre-franklin", "newsreader", "source-serif-4", "unifrakturmaguntia"]) {
       assert.ok(named.includes(`@expo-google-fonts/${typeface}`), typeface);
