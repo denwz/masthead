@@ -121,12 +121,14 @@ describe("Pick your paper", () => {
     expect(screen.queryByRole("button", { name: /^Back to/ })).toBeNull();
   });
 
-  it("remembers the Paper picked with one tap and opens its Edition", async () => {
+  it("remembers the Paper picked with one tap, and leaves the first screen to turn into its Edition", async () => {
+    jest.mocked(router.replace).mockClear();
     const { chosen, written } = await open(today);
     await fireEvent.press(await screen.findByRole("button", { name: /^The World Desk\./ }));
     expect(chosen.current()?.id).toBe("world-desk");
     expect(written).toEqual([JSON.stringify({ paperId: "world-desk" })]);
-    expect(router.replace).toHaveBeenCalledWith("/");
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(router.back).not.toHaveBeenCalled();
   });
 
   it("says it is offline, and shows each Paper's name and description, without a network", async () => {

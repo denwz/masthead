@@ -131,9 +131,8 @@ export function ShelfScreen({
       console.error(`${paperId} could not be chosen`, cause);
       return;
     }
-    if (current === null) {
-      router.replace("/");
-    } else {
+    // On a first launch the shelf is the home route, which turns into the Edition by itself.
+    if (fromEdition) {
       goBack();
     }
   };
