@@ -50,8 +50,9 @@ Paper, Edition, Section, Source, Story, Article, Rule, Starter Paper, Clipping, 
 - Plan mode for anything touching > 3 files. Tests first for logic in packages/core.
 - Finish with `/verify` and include evidence (test output, simulator screenshots light/dark, largest Dynamic Type).
 - Conventional Commits; branch per spec (feat/NNN-name). Never push to main, never force-push. Never merge a pull request yourself.
-- Safe pull requests are merged by the Automatic merge workflow when it is on; everything on `.github/always-wait.txt` waits for Deniz, who merges it by hand (docs/05 §5). Put safe and always-wait changes in separate pull requests.
-- Add `needs-human` to a pull request that needs a check on the simulator or an iPhone, or Deniz's eyes. Never remove `needs-human`, never close a `pause` issue or take its label off, never change the `AUTO_MERGE` variable, and never report a check result yourself.
+- The Automatic merge workflow merges pull requests when it is on; only what is on `.github/always-wait.txt` waits for Deniz, who merges it by hand (docs/05 §5). Put always-wait changes in a pull request of their own.
+- Add `needs-simulator` to a pull request with a visible change, a change to behaviour on a phone, or native code. Make the check yourself where there is a simulator; take the label off only when it passed, the evidence is in the pull request, and the newest commit still makes the change you checked.
+- Add `needs-human` only for what Deniz has to decide or do: a product decision, a new screen or look, legal text, a new source or licence mode, money, reaching people outside, deleting stored data or keeping it shorter, or a check that only a real iPhone can make. Never remove `needs-human`, never close a `pause` issue or take its label off, never change the `AUTO_MERGE` variable, and never report a check result yourself.
 
 ## No slop (full list: docs/05-agentic-development.md §3)
 No speculative abstractions, no comments restating code, no swallowed errors, no `any`, no hard-coded styles, no placeholder copy, no gradients/emoji/glass UI, every screen has loading/empty/error/offline.

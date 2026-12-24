@@ -1,5 +1,5 @@
 import { appendFileSync } from "node:fs";
-import { changedFiles, git, isUpToDate } from "./git.mjs";
+import { changedFiles, changeOf, git, isUpToDate } from "./git.mjs";
 import { filesThatWait, parseAlwaysWait } from "./rules.mjs";
 
 /** @param {string} name */
@@ -69,6 +69,17 @@ export async function readFacts(number) {
     statuses: status,
     ciRuns,
   };
+}
+
+/** The check runs of every commit of the pull request that makes the same change as this one.
+ * @param {number} number
+ * @param {string} sha */
+export async function checkRunsOfSameChange(number, sha) {
+  const change = changeOf(sha);
+  const commits = (await all(`pulls/${number}/commits`)).map((commit) => commit.sha);
+  const same = commits.filter((commit) => changeOf(commit) === change);
+  const runs = await Promise.all(same.map((commit) => all(`commits/${commit}/check-runs?filter=latest`, "check_runs")));
+  return runs.flat();
 }
 
 /** Writes to the run's log and its summary page.

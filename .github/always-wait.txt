@@ -1,50 +1,31 @@
-# Files that always wait for Deniz. A pull request that adds, changes, moves or deletes one of them is never
-# merged by the Automatic merge workflow, whatever its labels, comments or approvals say.
+# Files that always wait for Deniz: the ones where a mistake can't be undone, reaches people outside, or weakens
+# the checks that everything else relies on. A pull request that adds, changes, moves or deletes one of them is
+# never merged by the Automatic merge workflow, whatever its labels, comments or approvals say.
 #
 # The workflow reads this list from main, so a pull request can't change the list it is judged by.
 # "folder/" covers everything in the folder, "*" is any part of one name, "**/" is any folder or none.
 # Capitals don't matter.
 
-# Data, edition logic and services
-packages/db/
-packages/core/
-services/
-**/migrations/
-
-# Product documents, decisions, specs and design picks
-docs/01-principles.md
-docs/02-product-spec.md
-docs/03-architecture.md
-docs/04-design-direction.md
-docs/05-agentic-development.md
-docs/06-launch-plan.md
-docs/adr/
-docs/design/
-docs/specs/
-
-# Design tokens and typefaces
-packages/ui/src/tokens/
-packages/ui/src/fonts/
-
-# The app's identity, native code and store builds
-**/app.json
-**/app.config.*
-**/eas.json
-apps/reader/modules/
-apps/reader/plugins/
-
-# What reaches the reader outside the app
-apps/reader/features/notification/
-
-# How agents work and what they may do
+# How agents work, what they may do, and the rules claude-review judges by
 .github/
 .claude/
 **/.claude/
 **/CLAUDE.md
 **/.mcp.json
 scripts/
+docs/01-principles.md
+docs/05-agentic-development.md
 
-# New packages, dependencies and lockfiles
+# The database: the hourly run applies a migration to the real one within the hour
+**/migrations/
+packages/db/supabase/
+packages/db/src/Database.ts
+packages/db/src/Migrate.ts
+
+# Which publishers we carry, and what their licence lets us show
+services/ingest/seed/
+
+# New packages, dependencies and lockfiles: code from outside that runs next to the secrets
 **/package.json
 **/package-lock.json
 **/pnpm-lock.yaml
@@ -59,6 +40,7 @@ scripts/
 
 # What decides whether the checks pass
 packages/config/
+packages/core/bench/
 turbo.json
 .nvmrc
 **/*.config.js
@@ -67,8 +49,17 @@ turbo.json
 **/*.config.ts
 **/tsconfig*.json
 
-# Privacy and legal text, and the website: its words are in the pages, the titles and the build
-apps/site/
+# The app's identity, permissions and store builds
+**/app.json
+**/app.config.*
+**/eas.json
+
+# What reaches the reader outside the app
+apps/reader/features/notification/
+
+# The website's words, and privacy and legal text
+apps/site/content/
+apps/site/src/Pages.ts
 **/*privacy*
 **/*privacy*/
 **/*legal*
