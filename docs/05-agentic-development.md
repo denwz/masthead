@@ -65,7 +65,6 @@ Monorepo with **pnpm workspaces + Turborepo**.
 masthead/
 ├── CLAUDE.md                  # short, always-loaded agent context (≤ ~150 lines)
 ├── README.md
-├── CONTRIBUTING.md
 ├── docs/
 │   ├── 00-vision.md
 │   ├── 01-principles.md
@@ -73,6 +72,7 @@ masthead/
 │   ├── 03-architecture.md
 │   ├── 04-design-direction.md
 │   ├── 05-agentic-development.md
+│   ├── SECURITY.md            # threat model
 │   ├── adr/                   # Architecture Decision Records: 0001-use-expo.md ...
 │   ├── specs/                 # one file per feature: 001-starter-papers.md ...
 │   └── design/                # exported frames, links, token docs
@@ -94,13 +94,12 @@ masthead/
 │   └── config/                # shared tsconfig, eslint, prettier
 ├── .claude/
 │   ├── settings.json          # permissions + hooks (committed)
-│   ├── commands/              # project slash commands: /spec, /plan-feature, /verify
-│   ├── agents/                # subagents: design-reviewer, tenet-reviewer
-│   └── skills/                # e.g. "add-a-source", "new-screen" procedures
+│   ├── commands/              # project slash commands: /spec, /verify
+│   ├── agents/                # subagents: tenet-reviewer
+│   └── skills/                # react-native-best-practices
 ├── .github/
 │   ├── workflows/ci.yml
-│   ├── pull_request_template.md
-│   └── ISSUE_TEMPLATE/
+│   └── pull_request_template.md
 └── turbo.json / pnpm-workspace.yaml / package.json
 ```
 
@@ -147,20 +146,18 @@ What the workflow can't enforce: agents use your GitHub account, so GitHub can't
 **`CLAUDE.md`** — short and universally true: what the product is (2 lines), the tenets (1 line each), commands, folder map, the slop rules in brief, and pointers to docs. Long procedures go into skills, not CLAUDE.md.
 
 **Hooks** (`.claude/settings.json`):
-- After edits: run prettier + eslint on changed files.
-- Before commit / at stop: `pnpm typecheck` and affected tests.
-- Block writes to `.env*` and anything matching secret patterns.
+- Before an edit or a command: block writes to `.env*` files, and anything that looks like a key, a token or a database password (`scripts/claude-hooks/block-secrets.sh`).
+- After an edit: run prettier + eslint on the changed file.
+- When Claude ends a turn: typecheck.
 
 **Permissions**: allow `pnpm`, `git` read commands, test runners, simulator tools; ask for `git push`, installs and migrations; deny force-push and `rm -rf` outside the repo.
 
 **Project commands** (`.claude/commands/`):
 - `/spec <idea>` → drafts `docs/specs/NNN-*.md` from the template, asks clarifying questions.
-- `/plan-feature <spec>` → Plan mode, outputs a step plan and test list.
 - `/verify` → typecheck, lint, unit, Maestro, screenshots; reports pass/fail with evidence.
 
 **Subagents** (`.claude/agents/`):
 - `tenet-reviewer`: checks a diff against `01-principles.md` (e.g. any engagement signal reaching ranking? any unlabelled AI text? any notification?).
-- `design-reviewer`: checks UI diffs against tokens, states, Dynamic Type, accessibility, and slop list.
 
 **MCP / tools worth connecting**: Figma (design context), the iOS simulator (screenshots and taps for verification), GitHub (`gh`), Sentry (later).
 

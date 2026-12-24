@@ -1,0 +1,47 @@
+# Security
+
+What Slowpaper has to protect, what could go wrong, what stops it today, and what is still open. Change this file in the same pull request as a change to any of it. Checked against the code on 24 Dec 2026.
+
+## What matters
+
+1. **The reader's trust.** Every phone gets the same Editions, so one bad file reaches every reader.
+2. **The keys.** The repository secrets are the database connection, the storage service role key and the Claude token that reviews pull requests. The GitHub token that starts the hourly run is in Supabase Vault.
+3. **The reader's privacy.** There are no accounts. A reader's own paper, reading and delivery time stay on the phone. The storage host logs the IP address of each request for a few days (spec 013, decision 2).
+
+## Where outside data comes in
+
+| From | To | Treated as |
+|---|---|---|
+| Publishers' feeds and pictures | The hourly run | Untrusted |
+| Editions, pools and the shelf in the public bucket | The app | Ours, but checked before use |
+| Pull requests, issues and web pages | Claude sessions and `claude-review` | Untrusted text, never instructions |
+
+## Threats
+
+| What could go wrong | What stops it today |
+|---|---|
+| A feed carries scripts or markup | Titles and excerpts are stored as plain text, without tags. The app shows them as text, never as HTML. |
+| A feed carries a harmful link | Only `http` and `https` story links and `https` pictures are kept. A story opens in the in-app browser, outside Slowpaper's own code. |
+| A feed is huge, slow or redirects for ever | 15 seconds, 5 MB and 5 redirects per feed. One failing source doesn't stop the run. |
+| Someone writes to the bucket or the database | The bucket is public for reading only; writing needs the service role key. Row-level security is on for every table with no policies, so Supabase's public API reads and writes nothing. |
+| A secret lands in this public repository | A hook blocks Claude from writing one, GitHub's push protection refuses the push, secret scanning reports what gets through, and `.gitignore` leaves out `.env` files. A gitleaks scan of the whole history on 24 Dec 2026 found none. |
+| A workflow leaks a secret | Only the steps that use a secret get it. Pull requests from forks get none, and are never merged automatically. |
+| A dependency turns hostile | The lockfile is frozen in every workflow. A change to a `package.json` or a lockfile waits for Deniz. |
+| Text in a feed, page or pull request steers Claude | `claude-review` has no tools and gets the change as marked, untrusted text. The rules it is judged by are read from `main` and wait for Deniz. |
+| Bad code reaches `main` | `check`, `claude-review` and the always-wait list (docs/05 §5). |
+
+## If a secret leaks
+
+Replace it first and clean up afterwards: a public repository is copied within minutes, so deleting the commit is not enough.
+
+1. Make a new key where the old one came from (Supabase, GitHub or Anthropic) and revoke the old one.
+2. Save the new one as the repository secret, or in Vault for `github_dispatch_token` (README, "Delivery").
+3. Start the Hourly run by hand and check that it is green.
+4. Look for use of the old key: Supabase's logs, and the repository's Actions runs and commits.
+
+## Open
+
+- **`main` has no branch protection.** That nobody pushes to it directly rests on the rules in CLAUDE.md.
+- **Dependabot alerts are off**, so a known weakness in a dependency is not reported.
+- **Actions from outside are pinned to a version tag**, not to a commit, and a tag can be moved.
+- **The hook knows common shapes of secrets**, not every one. It is a net, not a proof.
