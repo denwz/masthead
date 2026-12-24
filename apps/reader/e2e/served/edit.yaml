@@ -23,24 +23,37 @@ name: The reader makes The Morning Brief their own, and the phone prints it with
 - tapOn:
     point: "48%,20%"
 - assertVisible: "Up to 6 stories"
+- tapOn: "The Morning Brief, yours"
+# Every Section gets a new name, so the explanation of any story of the day must show one.
+- runFlow:
+    file: ../subflows/rename-section.yaml
+    env:
+      FROM: "Technology"
+      TO: "Space and science"
+- runFlow:
+    file: ../subflows/rename-section.yaml
+    env:
+      FROM: "News"
+      TO: "The news"
+- runFlow:
+    file: ../subflows/rename-section.yaml
+    env:
+      FROM: "World"
+      TO: "The world"
+- runFlow:
+    file: ../subflows/rename-section.yaml
+    env:
+      FROM: "Sport"
+      TO: "The sport"
+- runFlow:
+    file: ../subflows/rename-section.yaml
+    env:
+      FROM: "Culture"
+      TO: "The culture"
 - scrollUntilVisible:
-    element: "Rename Technology"
-    direction: DOWN
-    timeout: 20000
-- tapOn: "Rename Technology"
-- assertVisible: "Rename this section"
-- tapOn:
-    id: "editor-field"
-- eraseText: 20
-- inputText: "Space and science"
-- pressKey: Enter
-- assertVisible: "Rename Space and science"
-- scrollUntilVisible:
-    element: "The Morning Brief, yours"
+    element: "Space and science\\. Up to 6 stories\\..*"
     direction: UP
     timeout: 20000
-- tapOn: "The Morning Brief, yours"
-- assertVisible: "Space and science\\. Up to 6 stories\\..*"
 - scrollUntilVisible:
     element: "Leave out a word or a source"
     direction: DOWN
@@ -83,12 +96,17 @@ name: The reader makes The Morning Brief their own, and the phone prints it with
     timeout: 60000
 - tapOn: "Why is this here\\?"
 # In the reader's own Paper a line leads to the rule behind it (item 5).
-- copyTextFrom: "Section\\. In .*"
+- copyTextFrom: "Section\\. In (Space and science|The news|The world|The sport|The culture), because your .*"
 - evalScript: ${output.section = maestro.copiedText.match(/In (.+?), because/)[1]}
-- tapOn: "Section\\. In .*"
+- tapOn: "Section\\. In ${output.section}, because .*"
 - assertVisible: "Up to \\d+ stor(y|ies)"
 - assertVisible: "${output.section}"
 - tapOn: "The Morning Brief, yours"
+# The changes are still there after the paper printed.
+- scrollUntilVisible:
+    element: "Space and science\\. Up to 6 stories\\..*"
+    direction: DOWN
+    timeout: 20000
 - scrollUntilVisible:
     element: "Bring back NASA"
     direction: DOWN
