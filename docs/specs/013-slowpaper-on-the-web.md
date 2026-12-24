@@ -1,8 +1,8 @@
 # 013 — Slowpaper on the web
 
-Status: Draft
+Status: Building
 Milestone: Launch (docs/06-launch-plan.md, item 4)
-Design: none yet. One drawing of the four pages, on a phone and a computer, in light and dark, for Deniz to approve before building.
+Design: approved on 24 Dec 2026 (decision 4), in docs/design/013-slowpaper-on-the-web/: the home page, on a phone and a computer, in light and dark, and the error page, which was drawn while building and isn't approved yet. The front page picture is left blank there, because the one in the drawing may not be published. The privacy, support and terms pages join when their texts are complete.
 
 ## Why
 
@@ -19,7 +19,7 @@ Four static pages at slowpaper.app, in English, each with the same short footer:
 3. **Support** (`/support`): the contact address first, then short answers to common questions, and how a publisher can reach us.
 4. **Terms** (`/terms`): short. Apple doesn't require it. [Apple's standard licence](https://developer.apple.com/help/app-store-connect/manage-app-information/provide-a-custom-license-agreement/) keeps covering the app; this page covers the stories and the service.
 
-They live in `apps/site` as plain HTML and CSS, without a framework or JavaScript. Colours and typefaces come from `packages/ui`, and the site serves its own fonts. Spec 012's About page links to these addresses.
+They live in `apps/site` as plain HTML and CSS, without a framework or JavaScript. A small build script puts the shared header and footer around each text, and writes nothing while a text has a gap in square brackets or a link or picture is missing. Colours and typefaces come from `packages/ui`, and the site serves its own fonts. Spec 012's About page links to these addresses.
 
 **Look and feel:** a page from the paper. One column, generous margins, ink on newsprint, the night edition in dark mode, and nothing that moves.
 
@@ -59,9 +59,14 @@ Apple accepts the links in Beta App Review without a question about them. Then a
 
 No engagement data, notification, badge or infinite surface, and the app doesn't change, so neither the first story nor its speed does. Private by design (tenet 9): no analytics, but the host still sees each visitor's IP address, and `/privacy` says so.
 
+## Decisions
+
+1. **Hosting:** Cloudflare's free static hosting. Deniz creates the account. (24 Dec 2026)
+2. **Apple's privacy answers:** declare the IP addresses in the storage host's log, instead of "Data Not Collected". The app sends no name or identifier, but the host logs each request's IP address for a few days (ADR 0008), and Apple counts data [kept longer than the request needs](https://developer.apple.com/app-store/app-privacy-details/). (24 Dec 2026)
+3. **Terms:** keep the short page. (24 Dec 2026)
+4. **Design:** the drawing of the four pages: the app's own colours and typefaces, one column, page numbers and a last line. Deniz still approves every word before anything is published. (24 Dec 2026)
+
 ## Open questions
 
-1. **Hosting:** Cloudflare, as recommended? Deniz creates the account.
-2. **Apple's privacy answers.** The launch plan expects "Data Not Collected". The app sends no name or identifier, but the storage host logs each request's IP address for a few days (ADR 0008), and Apple counts data [kept longer than the request needs](https://developer.apple.com/app-store/app-privacy-details/). Recommended: declare it, unless delivery first moves to a host without such a log.
-3. **Terms:** keep the short page (recommended), or rely on Apple's licence alone?
-4. **Legal details:** the publisher's name and address, and a lawyer's check of the three texts, before anything is published.
+1. **Legal details:** the publisher's name and address, and a lawyer's check of the three texts, before anything is published (#69).
+2. **The front page picture:** a real front page led by a picture we may publish, such as one from NASA or the US National Archives.

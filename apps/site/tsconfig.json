@@ -1,0 +1,8 @@
+{
+  "extends": "@slowpaper/config/tsconfig.node.json",
+  "compilerOptions": {
+    "module": "preserve",
+    "moduleResolution": "bundler"
+  },
+  "include": ["src/**/*.ts"]
+}

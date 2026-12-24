@@ -21,6 +21,7 @@ Paper, Edition, Section, Source, Story, Article, Rule, Starter Paper, Clipping, 
 
 ## Layout
 - apps/reader — Expo app (Expo Router routes in app/, logic in features/)
+- apps/site — the website's four static pages and their build script (spec 013); every word in content/ needs Deniz's approval
 - packages/ui — design tokens and components (only source of colours/fonts/sizes)
 - packages/config — shared TypeScript, ESLint and Prettier config
 - packages/db — Drizzle schema and migrations (Postgres; PGlite in tests and local runs)
@@ -40,6 +41,7 @@ Paper, Edition, Section, Source, Story, Article, Rule, Starter Paper, Clipping, 
 - `pnpm ingest` / `pnpm feed-report` — one ingest pass / the feed-quality report; local PGlite unless `INGEST_DATABASE_URL` is set
 - `pnpm edition --paper morning-brief` / `pnpm edition:serve` — build one Starter Paper's Edition bundle / serve Editions and the shelf at http://localhost:8090/papers/…; run the reader with `EXPO_PUBLIC_EDITIONS_URL=http://localhost:8090`, or without it to show the fixture shelf and Edition
 - `pnpm edition:deliver [--at <time>]` — publish every Paper's Edition and the pool for the hour (spec 010); a local folder unless the Supabase storage variables are set (README, "Delivery")
+- `pnpm site:build` / `pnpm site:preview [folder]` — write the website to apps/site/dist, refused while a text has a gap / show it at http://localhost:8091, with draft texts from a folder outside the repository
 - `pnpm --filter @slowpaper/core bench` — edition build benchmark; `--check` fails at twice the target (CI runs it)
 - Backend packages run TypeScript directly on Node 24 and test with `node --test`; the app and packages/ui use Jest
 
