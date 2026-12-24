@@ -1,20 +1,22 @@
-import { describe, expect, it, jest } from "@jest/globals";
-import { parseEditionBundle, printShelf, starterPapers } from "@slowpaper/core";
+import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { type EditionBundle, parseEditionBundle, starterPapers } from "@slowpaper/core";
 import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
+import { AppState, type AppStateStatus } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import type { FetchedJson } from "../edition/EditionSource";
 import { type OwnPaperStore, ownPaperStoreFrom } from "../own/OwnPaperStore";
 import { chosenPaperFrom } from "./ChosenPaper";
 import type { ShelfDependencies } from "./OpenShelf";
-import { datedWhereRead, ShelfScreen } from "./ShelfScreen";
+import { ShelfScreen } from "./ShelfScreen";
 import { offlineLine } from "./ShelfWords";
 
 jest.mock("expo-router", () => ({
   router: { back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn() },
 }));
+jest.mock("../edition/LiveDependencies", () => ({ liveDependencies: jest.fn() }));
 jest.mock("./ChosenPaperFile", () => ({ chosenPaperFile: { readSync: () => null, write: async () => undefined } }));
 
 const phone = {
@@ -25,20 +27,38 @@ const phone = {
 /** Monday 14 December 2026, the fixture Edition's day. */
 const onTheFixturesDay = (): number => new Date(2026, 11, 14, 9, 0).getTime();
 
-function fixtureShelf(): unknown {
+function fixtureBundle(): EditionBundle {
   const parsed = parseEditionBundle(fixture);
   if (!parsed.ok) {
     throw new Error(parsed.reason);
   }
-  return printShelf(starterPapers, new Map([["morning-brief", parsed.bundle]]), null);
+  return parsed.bundle;
 }
 
-function shelfAnswering(fetched: FetchedJson | Promise<FetchedJson>): () => ShelfDependencies {
+type Answer = FetchedJson | Promise<FetchedJson>;
+
+const notArrived: FetchedJson = { kind: "offline", cause: new TypeError("Network request failed") };
+
+/** A phone with nothing saved, where The Morning Brief's Edition is answered as given and no other has arrived. */
+function shelfAnswering(morningBrief: Answer, over: Partial<ShelfDependencies> = {}): () => ShelfDependencies {
+  const log = (): void => undefined;
   const deps: ShelfDependencies = {
-    fetchShelf: () => Promise.resolve(fetched),
-    storeFor: () => ({ read: async () => null, write: async () => undefined }),
-    log: () => undefined,
-    note: () => undefined,
+    editionOf: (paperId) => ({
+      store: { read: async () => null, write: async () => undefined },
+      fetchEdition: async () => (paperId === "morning-brief" ? morningBrief : notArrived),
+      now: Date.UTC(2026, 11, 14, 9, 0),
+      clock: { deliveryTime: "06:30", timezone: "Europe/London" },
+      log,
+      note: log,
+      prefetch: async () => true,
+    }),
+    shown: () => null,
+    fetchShelf: async () => ({ kind: "failed", reason: "not asked for" }),
+    delivery: () => Date.UTC(2026, 11, 14, 6, 30),
+    hasNetwork: async () => true,
+    log,
+    note: log,
+    ...over,
   };
   return () => deps;
 }
@@ -55,19 +75,20 @@ function chosenFile(paperId: string | null) {
 }
 
 async function open(
-  fetched: FetchedJson | Promise<FetchedJson>,
+  fetched: Answer,
   {
     fromEdition = false,
     reading = null,
     own,
-  }: { fromEdition?: boolean; reading?: string | null; own?: OwnPaperStore } = {},
+    shelf,
+  }: { fromEdition?: boolean; reading?: string | null; own?: OwnPaperStore; shelf?: Partial<ShelfDependencies> } = {},
 ) {
   const { chosen, written } = chosenFile(reading);
   await render(
     <SafeAreaProvider initialMetrics={phone}>
       <ShelfScreen
         fromEdition={fromEdition}
-        dependencies={shelfAnswering(fetched)}
+        dependencies={shelfAnswering(fetched, shelf)}
         chosen={chosen}
         now={onTheFixturesDay}
         own={own}
@@ -77,28 +98,11 @@ async function open(
   return { chosen, written };
 }
 
-const today: FetchedJson = { kind: "fetched", json: fixtureShelf() };
-
-describe("a front page's date", () => {
-  const frontPage = {
-    date: "2026-12-20",
-    cutoff: Date.UTC(2026, 11, 20, 18, 5),
-    lead: { headline: "Ferries return", standfirst: null, source: "The Courier", imageUrl: null },
-    next: [],
-  };
-
-  it("is the day its Edition was cut off where the reader is (spec 010, item 5)", () => {
-    expect(datedWhereRead(frontPage, "Australia/Sydney").date).toBe("2026-12-21");
-    expect(datedWhereRead(frontPage, "Europe/London").date).toBe("2026-12-20");
-  });
-
-  it("stays as printed on a shelf from before front pages carried their cutoff", () => {
-    expect(datedWhereRead({ ...frontPage, cutoff: null }, "Australia/Sydney").date).toBe("2026-12-20");
-  });
-});
+const today: FetchedJson = { kind: "fetched", json: fixture };
 
 describe("Pick your paper", () => {
   it("shows only the heading and its line while the shelf is on its way", async () => {
+    jest.useFakeTimers();
     await open(new Promise<FetchedJson>(() => undefined));
     expect(screen.getByRole("header", { name: "Pick your paper" })).toBeOnTheScreen();
     expect(
@@ -107,6 +111,7 @@ describe("Pick your paper", () => {
       ),
     ).toBeOnTheScreen();
     expect(screen.queryByRole("button")).toBeNull();
+    jest.useRealTimers();
   });
 
   it("shows every Starter Paper in order as a mini front page, and nothing else", async () => {
@@ -132,17 +137,101 @@ describe("Pick your paper", () => {
   });
 
   it("says it is offline, and shows each Paper's name and description, without a network", async () => {
-    await open({ kind: "offline", cause: new TypeError("Network request failed") });
+    await open(notArrived, { shelf: { hasNetwork: async () => false } });
     expect(await screen.findByText(offlineLine)).toBeOnTheScreen();
     expect((await screen.findAllByRole("button")).map((page) => page.props.accessibilityLabel)).toEqual(
       starterPapers.map((paper) => `${paper.name}. ${paper.description}`),
     );
   });
 
-  it("shows names and descriptions under the usual line when the shelf fails", async () => {
+  it("shows names and descriptions under the usual line when the Editions fail", async () => {
     await open({ kind: "failed", reason: "answered 503" });
     expect(await screen.findAllByRole("button")).toHaveLength(4);
     expect(screen.queryByText(offlineLine)).toBeNull();
+  });
+
+  it("shows names and descriptions when opening the shelf goes wrong, and logs it", async () => {
+    const log = jest.fn();
+    const editionOf = (): never => {
+      throw new Error("no store");
+    };
+    await open(today, { shelf: { log, editionOf } });
+    expect(await screen.findAllByRole("button")).toHaveLength(4);
+    expect(log).toHaveBeenCalledWith("Opening the shelf failed", expect.any(Error));
+  });
+});
+
+describe("a shelf left open", () => {
+  const handlers = new Set<(state: AppStateStatus) => void>();
+  const tomorrow = Date.UTC(2026, 11, 15, 6, 30);
+
+  beforeEach(() => {
+    handlers.clear();
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_event, handler) => {
+      handlers.add(handler);
+      return { remove: () => handlers.delete(handler) } as ReturnType<typeof AppState.addEventListener>;
+    });
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  async function comeBack(): Promise<void> {
+    await act(async () => handlers.forEach((handler) => handler("active")));
+  }
+
+  function titled(headline: string): FetchedJson {
+    const bundle = fixtureBundle();
+    const [lead, ...rest] = bundle.edition.frontPage;
+    if (lead === undefined) {
+      throw new Error("The fixture has no lead");
+    }
+    const changed = { ...lead, article: { ...lead.article, title: headline } };
+    return { kind: "fetched", json: { ...bundle, edition: { ...bundle.edition, frontPage: [changed, ...rest] } } };
+  }
+
+  it("shows the new day's front pages when the reader comes back after their delivery time", async () => {
+    const delivery = jest.fn(() => Date.UTC(2026, 11, 14, 6, 30));
+    const deps = shelfAnswering(today)();
+    const answers = [titled("Monday’s story"), titled("Tuesday’s story")];
+    const editionOf = (paperId: string) => {
+      const edition = deps.editionOf(paperId);
+      return paperId === "morning-brief"
+        ? { ...edition, fetchEdition: async () => answers.shift() ?? notArrived }
+        : edition;
+    };
+    await open(today, { shelf: { delivery, editionOf } });
+    expect(await screen.findByRole("button", { name: /Monday’s story/ })).toBeOnTheScreen();
+    delivery.mockReturnValue(tomorrow);
+    await comeBack();
+    expect(await screen.findByRole("button", { name: /Tuesday’s story/ })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: /Monday’s story/ })).toBeNull();
+  });
+
+  it("stays as it is when the reader comes back before then", async () => {
+    const editionOf = jest.fn(shelfAnswering(today)().editionOf);
+    await open(today, { shelf: { editionOf } });
+    await screen.findAllByRole("button");
+    await comeBack();
+    expect(screen.getAllByRole("button")).toHaveLength(4);
+    expect(editionOf).toHaveBeenCalledTimes(4);
+  });
+
+  it("no longer keeps the Edition under it for the Paper being read, which looks for its next one too", async () => {
+    const delivery = jest.fn(() => Date.UTC(2026, 11, 14, 6, 30));
+    const read = titled("The story being read");
+    const shown = read.kind === "fetched" ? (read.json as EditionBundle) : null;
+    await open(titled("The next day’s story"), {
+      fromEdition: true,
+      reading: "morning-brief",
+      shelf: { delivery, shown: () => shown },
+    });
+    expect(
+      await screen.findByRole("button", { name: /You’re reading this one.*The story being read/ }),
+    ).toBeOnTheScreen();
+    delivery.mockReturnValue(tomorrow);
+    await comeBack();
+    expect(await screen.findByRole("button", { name: /The next day’s story/ })).toBeOnTheScreen();
   });
 });
 

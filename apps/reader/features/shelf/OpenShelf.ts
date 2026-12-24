@@ -1,73 +1,113 @@
 import {
   type EditionBundle,
-  parseEditionBundle,
+  editionDate,
   parseShelf,
+  type Shelf,
   type ShelfFrontPage,
   shelfFrontPage,
   type StarterPaper,
 } from "@slowpaper/core";
 
+import type { NetworkCheck } from "../app-shell/Network";
 import type { FetchedJson } from "../edition/EditionSource";
-import type { SavedEditionStore } from "../edition/SavedEdition";
+import { type EditionDependencies, openEdition } from "../edition/OpenEdition";
+
+/** Past this, Papers that have not arrived show by name, leaving the rest of the five seconds to the Edition (tenet 4). */
+export const shelfTimeoutMs = 2_000;
 
 export type ShelfDependencies = {
+  /** What a tap on the Paper opens its Edition with. */
+  editionOf: (paperId: string) => EditionDependencies;
+  /** The Edition under the shelf, which going back returns to; null on a first launch. */
+  shown: () => EditionBundle | null;
+  /** The published shelf, asked only for the last front page of a quiet Paper. */
   fetchShelf: () => Promise<FetchedJson>;
-  /** Each Paper's saved Edition, whose front page stands in when the shelf cannot be fetched. */
-  storeFor: (paperId: string) => SavedEditionStore;
+  /** The reader's latest delivery: a shelf opened before it shows an earlier day's papers. */
+  delivery: () => number;
+  hasNetwork: NetworkCheck;
   /** A fault: something that should have worked did not. */
   log: (message: string, cause?: unknown) => void;
   /** An expected condition worth recording, such as being offline. */
   note: (message: string, cause?: unknown) => void;
 };
 
-/** Every Paper's front page for the shelf, or null for none; offline when that was why the shelf failed. */
+/** Every Paper's front page for the shelf, or null for none; offline when that kept today's from arriving. */
 export type OpenedShelf = { frontPages: ReadonlyMap<string, ShelfFrontPage | null>; offline: boolean };
 
-async function savedFrontPage(paperId: string, { storeFor, log }: ShelfDependencies): Promise<ShelfFrontPage | null> {
-  let bundle: EditionBundle | null = null;
-  try {
-    const text = await storeFor(paperId).read();
-    const parsed = text === null ? null : parseEditionBundle(JSON.parse(text));
-    bundle = parsed?.ok ? parsed.bundle : null;
-  } catch (cause) {
-    log(`The saved Edition of ${paperId} could not be read for the shelf`, cause);
-  }
-  return bundle === null ? null : shelfFrontPage(bundle);
-}
+type OpenedPage = { frontPage: ShelfFrontPage | null; offline: boolean };
 
-async function fetchFrontPages(
-  dependencies: ShelfDependencies,
-): Promise<{ kind: "shelf"; frontPages: Map<string, ShelfFrontPage | null> } | { kind: "offline" | "failed" }> {
-  const fetched = await dependencies.fetchShelf();
+async function publishedShelf({ fetchShelf, log, note }: ShelfDependencies): Promise<Shelf | null> {
+  const fetched = await fetchShelf();
   if (fetched.kind === "offline") {
-    dependencies.note("The shelf could not be fetched: offline", fetched.cause);
-    return { kind: "offline" };
+    note("The shelf could not be fetched: offline", fetched.cause);
+    return null;
   }
   if (fetched.kind === "failed") {
-    dependencies.log(`The shelf could not be fetched: ${fetched.reason}`);
-    return { kind: "failed" };
+    log(`The shelf could not be fetched: ${fetched.reason}`);
+    return null;
   }
   const parsed = parseShelf(fetched.json);
   if (!parsed.ok) {
-    dependencies.log(`The shelf is unusable: ${parsed.reason}`);
-    return { kind: "failed" };
+    log(`The shelf is unusable: ${parsed.reason}`);
+    return null;
   }
-  return { kind: "shelf", frontPages: new Map(parsed.shelf.entries.map((entry) => [entry.paperId, entry.frontPage])) };
+  return parsed.shelf;
 }
 
 /**
- * Today's front page of every Starter Paper (spec 007, item 4). Where the shelf has none for a Paper, or the
- * shelf cannot be fetched, the Paper's saved Edition stands in, and without one the page shows its description.
+ * A quiet Paper's last front page with stories (spec 007, decision 11). The published shelf follows the newest
+ * hour, so its page counts only when it is from a day before the quiet Edition.
+ */
+function lastFrontPage(shelf: Shelf | null, quiet: EditionBundle): ShelfFrontPage | null {
+  const page = shelf?.entries.find((entry) => entry.paperId === quiet.paper.id)?.frontPage ?? null;
+  if (page === null || page.cutoff === null) {
+    return null;
+  }
+  const date = editionDate(page.cutoff, quiet.paper.timezone);
+  return date < quiet.date ? { ...page, date } : null;
+}
+
+/**
+ * The front pages of the Editions a tap would open (docs/specs/010-your-morning.md, "The shelf"), found and saved
+ * as the tap finds and saves them. The Paper being read keeps the Edition under the shelf.
  */
 export async function openShelf(
   papers: readonly StarterPaper[],
   dependencies: ShelfDependencies,
+  shown: EditionBundle | null,
 ): Promise<OpenedShelf> {
-  const fetched = await fetchFrontPages(dependencies);
-  const fromShelf = fetched.kind === "shelf" ? fetched.frontPages : new Map<string, ShelfFrontPage | null>();
-  const frontPages = new Map<string, ShelfFrontPage | null>();
-  for (const paper of papers) {
-    frontPages.set(paper.id, fromShelf.get(paper.id) ?? (await savedFrontPage(paper.id, dependencies)));
+  let published: Promise<Shelf | null> | undefined;
+
+  async function frontPageOf(bundle: EditionBundle): Promise<ShelfFrontPage | null> {
+    const frontPage = shelfFrontPage(bundle);
+    if (frontPage !== null) {
+      return frontPage;
+    }
+    published ??= publishedShelf(dependencies);
+    return lastFrontPage(await published, bundle);
   }
-  return { frontPages, offline: fetched.kind === "offline" };
+
+  async function open(paperId: string): Promise<OpenedPage> {
+    if (shown?.paper.id === paperId) {
+      return { frontPage: await frontPageOf(shown), offline: false };
+    }
+    const { state } = await openEdition(dependencies.editionOf(paperId));
+    return state.kind === "ready"
+      ? { frontPage: await frontPageOf(state.bundle), offline: state.notice === "offlineOlder" }
+      : { frontPage: null, offline: state.kind === "notArrived" };
+  }
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeUp = new Promise<OpenedPage>((resolve) => {
+    timer = setTimeout(() => resolve({ frontPage: null, offline: false }), shelfTimeoutMs);
+  });
+  try {
+    const pages = await Promise.all(papers.map((paper) => Promise.race([open(paper.id), timeUp])));
+    return {
+      frontPages: new Map(papers.map((paper, index) => [paper.id, pages[index]?.frontPage ?? null])),
+      offline: pages.some((page) => page.offline) && !(await dependencies.hasNetwork()),
+    };
+  } finally {
+    clearTimeout(timer);
+  }
 }

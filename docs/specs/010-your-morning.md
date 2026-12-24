@@ -1,6 +1,6 @@
 # 010 — Your morning, wherever you are
 
-Status: Shipped. The addition at the end, "The shelf shows the paper you'll open", is a draft and waits for Deniz.
+Status: Shipped. The addition at the end, "The shelf shows the paper you'll open", is being built (24 Dec 2026).
 Milestone: Launch (docs/06-launch-plan.md, decision 3)
 Design: picked on 20 Dec 2026 (decision 5): direction A, the Sheet, in docs/design/010-delivery-time/. Screenshots of the end of the Edition and the sheet in light and dark, and at the largest text, drawn on the iPhone 18 Pro simulator. The three directions of the round are there too (`round-*.png`). The prototype is on the unmerged branch `spike/010-delivery-time-prototype`, a reference and never imported.
 
@@ -105,7 +105,7 @@ None left: see the decisions.
 13. **pg_cron starts the hourly run at 7 minutes past the hour**, as spec 002's ingest asks; the fallback runs at 50 minutes past on GitHub's schedule.
 14. **The phone re-dates every Edition with its own clock**, when it is fetched and each time it opens: the date of the reader's delivery that the cutoff serves, the phone's timezone, and the next delivery on the day after that date. "Next edition" therefore follows a new time or a trip at once, and the Edition itself stays (items 6 and 7).
 15. **The sheet's foot line** names when the new time starts from the Edition on screen: "From tomorrow, your paper arrives at 07:15. Today’s stays as it is." once today's paper is there, and "From today, your paper arrives at 07:15." while the phone still has an older one.
-16. **Shelf front pages carry their cutoff**, so the shelf dates them where the reader is; shelves printed before keep their printed date.
+16. **Shelf front pages carry their cutoff**, so the shelf dates them where the reader is. Since 24 December the shelf takes its pages from the Editions themselves, and uses this only for a quiet Paper ("The shelf shows the paper you'll open", item 5).
 17. **The fixture Edition's cutoff moved to 05:30 UTC** on 14 December 2026, so it is the 14 December paper in London and in Amsterdam, where the simulator runs.
 18. **An Edition's cutoff stays inside its hour.** A run that crosses into the next hour cuts off at the hour's last millisecond, so it never prints past the deliveries its hour serves.
 19. **The fallback run delivers the hour whose on-time mark passed last** (`--fallback`). GitHub starts it late, sometimes in the next hour, and it must not build that hour before the hourly run's ingest pass.
@@ -127,7 +127,9 @@ Measured on 22 December 2026, the day hourly delivery went live.
 
 Not seen live yet: retention's first deletions, of pools on 24 December and of Editions on 29 December, and a full week of on-time hours in `pnpm feed-report`.
 
-## Addition: the shelf shows the paper you'll open (draft, 24 Dec 2026)
+## The shelf shows the paper you'll open (24 Dec 2026)
+
+Deniz picked option A on 24 December 2026.
 
 ### Why
 
@@ -161,20 +163,20 @@ A needs only the app. B is lighter on the phone but needs server work, and is st
 2. **What the shelf fetched is saved**, as an opened Edition is, so the tap opens the paper that was shown without waiting for the network.
 3. **The Paper being read** shows the Edition the reader just left, even when a newer one has arrived since.
 4. **Two seconds, as now** (spec 007). All four are fetched at the same time. Pages that have arrived by then are shown, and the others show their name and description. Nothing is filled in later, so no page changes under the reader's thumb.
-5. **A quiet Paper** keeps its last front page with stories (spec 007, decision 11). The shelf takes it from `papers/shelf.json`, and only if it was cut off before the reader's delivery. Otherwise the Paper shows its name and description.
+5. **A quiet Paper** keeps its last front page with stories (spec 007, decision 11). The shelf takes it from `papers/shelf.json`, and only if it is from a day before the quiet Edition, because that file follows the newest hour. Otherwise the Paper shows its name and description.
 6. **A shelf left open** looks again when the reader comes back to the app after their next delivery time.
 
 The shelf looks and moves as it does today. Only which stories and dates it prints can change.
 
 ### How we'll know it worked
 
-- [ ] **Same paper.** Given a delivery time of 06:30, when the reader opens the shelf at 06:35, at 14:00 or at 05:00 the next morning and taps any Paper, then the opened Edition has the main story and the date its page showed. Tested in Europe/London, America/New_York and Australia/Sydney.
-- [ ] **Missed hours.** Given one Paper's hour is missing and the others' are not, then its page and its opened Edition both come from the same earlier hour.
-- [ ] **Already saved.** Given a Paper read this morning and a new delivery time or a trip since, then its page still shows this morning's Edition. Given all four Papers are saved for today, then the shelf opens without a request, offline too.
-- [ ] **Being read.** Given the reader opens the shelf from the end of an Edition, then the framed page shows that Edition's main story, also when the next one has arrived.
-- [ ] **Quiet.** Given a Paper with no stories for the reader's delivery, then its page shows an older front page with its own date, or the name and description, and never one cut off after the delivery.
-- [ ] **Slow.** Given one Edition that does not answer, then after two seconds the other three pages are shown and that Paper shows its name and description.
-- [ ] **Left open.** Given a shelf left open overnight, when the reader comes back after their delivery time, then it shows the new day's pages.
+- [x] **Same paper.** Given a delivery time of 06:30, when the reader opens the shelf at 06:35, at 14:00 or at 05:00 the next morning and taps any Paper, then the opened Edition has the main story and the date its page showed. Tested in Europe/London, America/New_York and Australia/Sydney.
+- [x] **Missed hours.** Given one Paper's hour is missing and the others' are not, then its page and its opened Edition both come from the same earlier hour.
+- [x] **Already saved.** Given a Paper read this morning and a new delivery time or a trip since, then its page still shows this morning's Edition. Given all four Papers are saved for today, then the shelf opens without a request, offline too.
+- [x] **Being read.** Given the reader opens the shelf from the end of an Edition, then the framed page shows that Edition's main story, also when the next one has arrived.
+- [x] **Quiet.** Given a Paper with no stories for the reader's delivery, then its page shows an older front page with its own date, or the name and description, and never one from the same day or later.
+- [x] **Slow.** Given one Edition that does not answer, then after two seconds the other three pages are shown and that Paper shows its name and description.
+- [x] **Left open.** Given a shelf left open overnight, when the reader comes back after their delivery time, then it shows the new day's pages.
 - [ ] **Fast.** On a fresh install, the median time from launch to the first story, including the tap, is no longer than before on the same day and simulator, and at most 5 s. `pnpm budget` passes; the app has about 14 KiB left, and the size of this change is measured in its pull request.
 
 ### Out
@@ -188,4 +190,8 @@ The shelf looks and moves as it does today. Only which stories and dates it prin
 
 Selection and the order of the Papers are unchanged. The phone asks for all four Papers, so the shelf's requests say nothing about the reader's choice. As with any Edition, the hour in the file's address hints at the delivery hour (ADR 0008). No notification, badge or endless surface.
 
-When this is built, items 3 and 4 of spec 007 change in the same pull request.
+### Measured (24 Dec 2026)
+
+- **App size.** 2,079 bytes more, 2.97 MiB of 3 before and after.
+- **Data.** The four Editions for 05Z on 24 December are 15.5 KB together, compressed. The published shelf is 1.2 KB.
+- **Not measured yet:** the time from launch to the first story, which needs the simulator.

@@ -1,4 +1,4 @@
-import { editionDate, type ShelfFrontPage, starterPapers } from "@slowpaper/core";
+import { lastDelivery, type ShelfFrontPage, starterPapers } from "@slowpaper/core";
 import {
   BackToPaper,
   PaperScreen,
@@ -10,16 +10,18 @@ import {
 } from "@slowpaper/ui";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { useEffect, useEffectEvent, useState } from "react";
+import { AppState, ScrollView, StyleSheet, View } from "react-native";
 
-import { phoneTimezone } from "../delivery/DeliveryTime";
-import { savedEditionStore } from "../edition/SavedEdition";
+import { deviceHasNetwork } from "../app-shell/Network";
+import { readerClock } from "../delivery/DeliveryTime";
+import { shownEdition } from "../edition/CurrentEdition";
+import { liveDependencies } from "../edition/LiveDependencies";
 import { localDate, shortDate } from "../edition/Words";
 import { type OwnPaperStore, ownPaperStore, useOwnPaper } from "../own/OwnPaperStore";
 import { type ChosenPaper, chosenPaper as deviceChosenPaper, type ReadPaper, useChosenPaper } from "./ChosenPaper";
 import { type OpenedShelf, openShelf, type ShelfDependencies } from "./OpenShelf";
-import { shelfSource } from "./ShelfSource";
+import { fetchPublishedShelf } from "./ShelfSource";
 import {
   firstLaunch,
   offlineLine,
@@ -32,23 +34,33 @@ import {
 
 function liveShelfDependencies(): ShelfDependencies {
   return {
-    fetchShelf: shelfSource(),
-    storeFor: savedEditionStore,
+    editionOf: liveDependencies,
+    shown: shownEdition,
+    fetchShelf: fetchPublishedShelf,
+    delivery: () => lastDelivery(readerClock(), Date.now()),
+    hasNetwork: deviceHasNetwork,
     log: (message, cause) => console.error(message, ...(cause === undefined ? [] : [cause])),
     note: (message, cause) => console.info(message, ...(cause === undefined ? [] : [cause])),
   };
 }
 
-/** The front pages for the shelf; null until they arrive, or the shelf gives way to names and descriptions. */
+/**
+ * The front pages for the shelf; null until they arrive, or the shelf gives way to names and descriptions. A
+ * reader who comes back to a shelf left open after a new delivery gets the new day's (spec 010, "The shelf", item 6).
+ */
 function useShelf(dependencies: () => ShelfDependencies): OpenedShelf | null {
   const [shelf, setShelf] = useState<OpenedShelf | null>(null);
+  const [firstDelivery] = useState(() => dependencies().delivery());
+  const [delivery, setDelivery] = useState(firstDelivery);
   useEffect(() => {
     let isCurrent = true;
     const deps = dependencies();
+    // After a new delivery the Edition under the shelf looks for its next paper too, so it no longer counts.
+    const shown = delivery === firstDelivery ? deps.shown() : null;
     async function load(): Promise<void> {
       let opened: OpenedShelf;
       try {
-        opened = await openShelf(starterPapers, deps);
+        opened = await openShelf(starterPapers, deps, shown);
       } catch (cause) {
         deps.log("Opening the shelf failed", cause);
         opened = { frontPages: new Map(), offline: false };
@@ -61,16 +73,24 @@ function useShelf(dependencies: () => ShelfDependencies): OpenedShelf | null {
     return () => {
       isCurrent = false;
     };
-  }, [dependencies]);
-  return shelf;
-}
+  }, [dependencies, delivery, firstDelivery]);
 
-/**
- * A front page dated where the reader is: the phone's calendar date of the Edition's cutoff (spec 010, item
- * 5). A shelf printed before front pages carried their cutoff keeps the date it was printed with.
- */
-export function datedWhereRead(frontPage: ShelfFrontPage, timezone: string): ShelfFrontPage {
-  return frontPage.cutoff === null ? frontPage : { ...frontPage, date: editionDate(frontPage.cutoff, timezone) };
+  const onReturn = useEffectEvent(() => {
+    const latest = dependencies().delivery();
+    if (latest !== delivery) {
+      setShelf(null);
+      setDelivery(latest);
+    }
+  });
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (appState) => {
+      if (appState === "active") {
+        onReturn();
+      }
+    });
+    return () => subscription.remove();
+  }, []);
+  return shelf;
 }
 
 function frontPageView(frontPage: ShelfFrontPage): ShelfFrontPageView {
@@ -97,7 +117,7 @@ function goBack(): void {
 }
 
 /**
- * Pick your paper (docs/specs/007-starter-papers.md, item 4): every Starter Paper as today's front page in
+ * Pick your paper (docs/specs/007-starter-papers.md, item 4): every Starter Paper's Edition as a front page in
  * miniature, and one tap to read it. Opened from the end of an Edition, it is the way to read another (item 6).
  */
 export function ShelfScreen({
@@ -106,7 +126,6 @@ export function ShelfScreen({
   chosen = deviceChosenPaper,
   own = ownPaperStore,
   now = Date.now,
-  timezone = phoneTimezone(),
 }: {
   /** Opened from the end of an Edition, with the Paper being read framed and the way back to it above. */
   fromEdition: boolean;
@@ -115,8 +134,6 @@ export function ShelfScreen({
   chosen?: ChosenPaper;
   own?: OwnPaperStore;
   now?: () => number;
-  /** The phone's timezone; tests pass their own. */
-  timezone?: string;
 }): React.JSX.Element {
   const shelf = useShelf(dependencies);
   const reading = useChosenPaper(chosen);
@@ -144,8 +161,7 @@ export function ShelfScreen({
     ...starterPapers,
   ];
   const pages: ShelfPageEntry[] = papers.map((paper) => {
-    const printed = shelf?.frontPages.get(paper.id) ?? null;
-    const frontPage = printed === null ? null : datedWhereRead(printed, timezone);
+    const frontPage = shelf?.frontPages.get(paper.id) ?? null;
     const isCurrent = paper.id === current?.id;
     return {
       id: paper.id,
