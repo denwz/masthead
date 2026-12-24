@@ -24,6 +24,12 @@ describe("fetchJson", () => {
     expect(fetched).toEqual({ kind: "fetched", json: { version: 1 } });
   });
 
+  it("sends no cookie and keeps none the server sets", async () => {
+    const fetchImpl = jest.fn<Fetcher>(async () => Response.json({ version: 1 }));
+    await fetchJson(url, fetchImpl);
+    expect(fetchImpl.mock.calls[0]?.[1].credentials).toBe("omit");
+  });
+
   const cause = new TypeError("Network request failed");
   const failing = jest.fn<Fetcher>(async () => {
     throw cause;
