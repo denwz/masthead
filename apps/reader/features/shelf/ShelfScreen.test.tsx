@@ -13,7 +13,7 @@ import { datedWhereRead, ShelfScreen } from "./ShelfScreen";
 import { offlineLine } from "./ShelfWords";
 
 jest.mock("expo-router", () => ({
-  router: { back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn() },
+  router: { back: jest.fn(), canGoBack: jest.fn(() => true), push: jest.fn(), replace: jest.fn() },
 }));
 jest.mock("./ChosenPaperFile", () => ({ chosenPaperFile: { readSync: () => null, write: async () => undefined } }));
 
@@ -127,6 +127,12 @@ describe("Pick your paper", () => {
     expect(chosen.current()?.id).toBe("world-desk");
     expect(written).toEqual([JSON.stringify({ paperId: "world-desk" })]);
     expect(router.replace).toHaveBeenCalledWith("/");
+  });
+
+  it("leads to About Slowpaper from its foot", async () => {
+    await open(today);
+    await fireEvent.press(await screen.findByRole("link", { name: "About Slowpaper" }));
+    expect(router.push).toHaveBeenCalledWith("/about");
   });
 
   it("says it is offline, and shows each Paper's name and description, without a network", async () => {

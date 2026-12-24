@@ -6,6 +6,7 @@ import {
   type ShelfFrontPageView,
   type ShelfPageEntry,
   space,
+  TextLink,
   Type,
 } from "@slowpaper/ui";
 import { Image } from "expo-image";
@@ -13,6 +14,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 
+import { aboutSlowpaper } from "../about/AboutWords";
 import { phoneTimezone } from "../delivery/DeliveryTime";
 import { savedEditionStore } from "../edition/SavedEdition";
 import { localDate, shortDate } from "../edition/Words";
@@ -181,7 +183,14 @@ export function ShelfScreen({
             </Type>
           )}
         </View>
-        {shelf === null ? null : <PaperShelf pages={pages} currentLine={readingThisOne} />}
+        {shelf === null ? null : (
+          <>
+            <PaperShelf pages={pages} currentLine={readingThisOne} />
+            <View style={styles.foot}>
+              <TextLink label={aboutSlowpaper} onPress={() => router.push("/about")} align="centre" />
+            </View>
+          </>
+        )}
       </ScrollView>
     </PaperScreen>
   );
@@ -190,5 +199,6 @@ export function ShelfScreen({
 const styles = StyleSheet.create({
   content: { paddingTop: space.xl, paddingBottom: space.xxl },
   heading: { gap: space.s, marginBottom: space.xl, paddingHorizontal: space.l },
+  foot: { marginTop: space.l },
   centred: { textAlign: "center" },
 });
