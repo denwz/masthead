@@ -59,7 +59,7 @@ No loading or empty state: the page is part of the app. Error: a link that can't
 
 1. Leave out the settings page and the launch artwork, as above?
 2. Which support address? It has to work before the beta.
-3. Does the app use only standard encryption? The code says yes: it reaches the network over HTTPS through iOS, and we found no encryption of its own.
+3. Does the app use only standard encryption? Yes (Deniz, 24 Dec 2026): it reaches the network over HTTPS through iOS, and we found no encryption of its own. Ask again when a library brings its own encryption.
 
 ## Decisions
 

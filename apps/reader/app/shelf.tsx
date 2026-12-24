@@ -1,8 +1,9 @@
-import { useLocalSearchParams } from "expo-router";
+import { Redirect, useLocalSearchParams } from "expo-router";
 
 import { ShelfScreen } from "../features/shelf/ShelfScreen";
 
+/** The shelf opened from the end of an Edition. On a first launch the home route shows it instead. */
 export default function ShelfRoute(): React.JSX.Element {
   const { from } = useLocalSearchParams<{ from?: string }>();
-  return <ShelfScreen fromEdition={from === "edition"} />;
+  return from === "edition" ? <ShelfScreen fromEdition /> : <Redirect href="/" />;
 }

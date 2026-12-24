@@ -17,6 +17,8 @@
     "edition": "pnpm --filter @slowpaper/edition edition",
     "edition:serve": "pnpm --filter @slowpaper/edition edition:serve",
     "edition:deliver": "pnpm --filter @slowpaper/edition edition:deliver",
+    "site:build": "pnpm --filter @slowpaper/site site:build",
+    "site:preview": "pnpm --filter @slowpaper/site site:preview",
     "format": "prettier --write ."
   },
   "devDependencies": {

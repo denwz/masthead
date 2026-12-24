@@ -149,11 +149,62 @@ describe("fetchForDelivery", () => {
     expect(urls[1]).toBe(`${base}/papers/morning-brief/latest.json`);
   });
 
-  it("refuses a latest cut off at or after the delivery", async () => {
-    const { fetchImpl } = server(missing(), Response.json(fixture));
+  const laterLatest = (): Response =>
+    Response.json({ ...fixture, edition: { ...fixture.edition, cutoff: delivery + 3_600_000 } });
+
+  it("tries the hours before a missing one, newest first, when the latest was cut off after the delivery", async () => {
+    const { fetchImpl, urls } = server(missing(), laterLatest(), missing(), Response.json(fixture));
+    const fetched = await fetchForDelivery(base, "morning-brief", delivery, editionCutoff, fetchImpl, network);
+    expect(fetched).toEqual({ kind: "fetched", json: fixture });
+    expect(urls.map((requested) => requested.replace(`${base}/papers/morning-brief/`, ""))).toEqual([
+      "hours/2026-12-14T05Z.json",
+      "latest.json",
+      "hours/2026-12-14T04Z.json",
+      "hours/2026-12-14T03Z.json",
+    ]);
+  });
+
+  it("goes back six hours and no further, and refuses a latest cut off at the delivery itself", async () => {
     const early = fixture.edition.cutoff;
+    const earlier = Array.from({ length: 6 }, missing);
+    const { fetchImpl, urls } = server(missing(), Response.json(fixture), ...earlier, Response.json(fixture));
     const fetched = await fetchForDelivery(base, "morning-brief", early, editionCutoff, fetchImpl, network);
-    expect(fetched.kind === "failed" && fetched.reason).toMatch(/answered 400, and the latest was cut off after/);
+    expect(fetched.kind === "failed" && fetched.reason).toMatch(
+      /answered 400, the latest was cut off after the delivery at .*, and the 6 hours before are missing too$/,
+    );
+    expect(urls).toHaveLength(8);
+    expect(urls[7]).toBe(`${base}/papers/morning-brief/hours/2026-12-13T22Z.json`);
+  });
+
+  it("stops going back at any failure other than a missing file", async () => {
+    const { fetchImpl, urls } = server(missing(), laterLatest(), new Response("down", { status: 503 }));
+    const fetched = await fetchForDelivery(base, "morning-brief", delivery, editionCutoff, fetchImpl, network);
+    expect(fetched.kind === "failed" && fetched.reason).toMatch(/2026-12-14T04Z\.json answered 503$/);
+    expect(urls).toHaveLength(3);
+  });
+
+  it("gives all its tries together the five seconds one fetch gets", async () => {
+    jest.useFakeTimers();
+    try {
+      const answers = [missing(), laterLatest()];
+      const slow: Fetcher = (_url, _init) =>
+        new Promise((resolve) => {
+          const answer = answers.shift();
+          if (answer !== undefined) {
+            setTimeout(() => resolve(answer), 2_000);
+          }
+        });
+      let settled: unknown = null;
+      void fetchForDelivery(base, "morning-brief", delivery, editionCutoff, slow, network).then((fetched) => {
+        settled = fetched;
+      });
+      await jest.advanceTimersByTimeAsync(4_990);
+      expect(settled).toBeNull();
+      await jest.advanceTimersByTimeAsync(20);
+      expect(settled).toMatchObject({ kind: "failed", reason: expect.stringContaining("T04Z.json did not answer") });
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("passes on any other failure of the hour, and of the latest", async () => {
