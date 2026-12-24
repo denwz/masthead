@@ -2,7 +2,7 @@
 
 Status: Draft
 Milestone: Launch (docs/06-launch-plan.md, item 3)
-Design: to come. The first icon directions are with Deniz; the About page and "Make it yours" follow.
+Design: the icon is picked (decision 1). The About page and "Make it yours" are to come.
 
 ## Why
 
@@ -17,7 +17,7 @@ Slowpaper can't go on sale yet, and its first minute has two rough edges.
 
 ## What to build
 
-1. **The icon**: one drawing in iOS's light, dark and tinted looks, in the colours of `packages/ui`.
+1. **The icon**: the nameplate's S over a heavy rule (decision 1), in iOS's light, dark and tinted looks. The light and dark ones use the colours of `packages/ui`.
 2. **About Slowpaper**, a page with the version, "Write to the editor", links to the privacy policy and terms (spec 013), and credits for the typefaces and open-source code. A quiet link opens it from the end of the Edition, the foot of the shelf, and the page that says the presses jammed.
 3. **"Write to the editor"** opens an email to the support address, with the app and iOS versions in the text, where the reader can delete them. The page also shows the address.
 4. **"Make it yours"**: a heading and one line above "Edit this paper", at the end of the first day's Edition only. It is part of the page, not a pop-up.
@@ -57,7 +57,10 @@ No loading or empty state: the page is part of the app. Error: a link that can't
 
 ## Open questions
 
-1. Which icon?
-2. Leave out the settings page and the launch artwork, as above?
-3. Which support address? It has to work before the beta.
-4. Does the app use only standard encryption? The code says yes: it reaches the network over HTTPS through iOS, and we found no encryption of its own.
+1. Leave out the settings page and the launch artwork, as above?
+2. Which support address? It has to work before the beta.
+3. Does the app use only standard encryption? The code says yes: it reaches the network over HTTPS through iOS, and we found no encryption of its own.
+
+## Decisions
+
+1. **The icon is the old newspaper letter S** (Deniz, 24 Dec 2026): the S of UnifrakturMaguntia, the nameplate's typeface, over a heavy rule. A small front page and a half sun on two lines were the other directions.
