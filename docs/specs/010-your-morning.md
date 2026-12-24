@@ -150,10 +150,10 @@ So a new reader is likely to meet it on their first tap. That it bothers them is
 |---|---|---|---|---|
 | **A. The phone draws the shelf from the four Editions a tap would open** (recommended) | No change | No change | About 15 KB when the shelf opens, instead of 1 KB. Nothing for Papers already saved that day | The same rule by the same code, so the two can't differ |
 | **B. The run also writes a shelf for each hour**, and the phone fetches the one for its delivery | One more file an hour, about 3 KB, to alarm on and delete after 7 days | One more row an hour. No migration | About 1 KB, as now | A second fallback, for the shelf. When one Paper missed its hour, the two can still differ |
-| **C. A tap opens the newest hour** | No change | No change | As now | Not used for a first pick |
-| **D. Do nothing** | No change | No change | As now | As now |
+| **C. Do nothing** | No change | No change | As now | As now |
+| **D. A tap opens the newest hour** | No change | No change | As now | Not used for a first pick |
 
-A needs only the app. B is lighter on the phone but needs server work, and is still wrong for a saved Edition after a new delivery time or a trip. C breaks item 4: the next morning's paper could repeat stories, because an Edition leaves out only what the same hour's carried the day before (item 1).
+A needs only the app. B is lighter on the phone but needs server work, and is still wrong for a saved Edition after a new delivery time or a trip. D breaks item 4: the next morning's paper could repeat stories, because an Edition leaves out only what the same hour's carried the day before (item 1).
 
 ### What to build (A)
 
