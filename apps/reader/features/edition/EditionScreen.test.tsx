@@ -13,6 +13,7 @@ import { type OwnPaperStore, ownPaperStoreFrom } from "../own/OwnPaperStore";
 import { lastPrintedEdition } from "./CurrentEdition";
 import { EditionScreen, endLinks } from "./EditionScreen";
 import { morningNotification } from "../notification/MorningNotification";
+import { firstEditionFrom } from "./FirstEdition";
 import type { FetchedJson } from "./EditionSource";
 import type { EditionDependencies } from "./OpenEdition";
 import { openTodaysEdition } from "./TodaysEdition";
@@ -24,6 +25,10 @@ jest.mock("../delivery/DeliveryTimeFile", () => ({
 
 jest.mock("../own/OwnPaperFile", () => ({
   ownPaperFile: { readSync: () => null, write: async () => undefined, keepAside: () => undefined },
+}));
+
+jest.mock("./FirstEditionFile", () => ({
+  firstEditionFile: { readSync: () => JSON.stringify({ date: "2026-12-01" }), write: async () => undefined },
 }));
 
 jest.mock("../notification/MorningNotification", () => ({ morningNotification: { editionSettled: jest.fn() } }));
@@ -480,8 +485,8 @@ describe("the delivery time at the end of the Edition (spec 010)", () => {
 });
 
 describe("the links at the end of the Edition", () => {
-  const labels = (paperId: string, hasOwnPaper: boolean): string[] =>
-    endLinks(paperId, hasOwnPaper).map((link) => link.label);
+  const labels = (paperId: string, hasOwnPaper: boolean): string[] | undefined =>
+    endLinks(paperId, hasOwnPaper, false).actions?.map((link) => link.label);
 
   it("offer the editor on a Starter Paper until the reader has their own, and always on their own", () => {
     expect(labels("morning-brief", false)).toEqual(["Read another paper", "Edit this paper"]);
@@ -490,7 +495,47 @@ describe("the links at the end of the Edition", () => {
   });
 
   it("open the reader's own Paper in the editor, not a copy", () => {
-    endLinks("yours", true)[1]?.onPress();
+    endLinks("yours", true, false).actions?.[1]?.onPress();
     expect(editingFrom()).toBeUndefined();
+  });
+
+  it("leave Make it yours out on the reader's own Paper, or a Starter Paper once they have one", () => {
+    expect(endLinks("yours", true, true).invitation).toBeUndefined();
+    expect(endLinks("morning-brief", true, true).invitation).toBeUndefined();
+  });
+});
+
+describe("Make it yours (spec 012, item 4)", () => {
+  const quiet = {
+    ...fixture,
+    sources: {},
+    edition: { ...fixture.edition, frontPage: [], sections: [], storyCount: 0 },
+  };
+  const nextDay = {
+    ...quiet,
+    date: "2026-12-15",
+    edition: { ...quiet.edition, cutoff: quiet.edition.cutoff + dayMs },
+  };
+
+  it("invites the reader to edit at the end of their first Edition, and not of the next day's", async () => {
+    const first = firstEditionFrom({ readSync: () => null, write: async () => undefined }, jest.fn());
+    const deps = { ...source({ kind: "fetched", json: quiet })() };
+    await render(
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
+        <EditionScreen paper={morningBrief} dependencies={() => deps} first={first} />
+      </SafeAreaProvider>,
+    );
+    expect(await screen.findByRole("header", { name: "Make it yours" })).toBeOnTheScreen();
+    expect(screen.getByText("Choose its name, sections and sources.")).toBeOnTheScreen();
+    expect(screen.getAllByRole("link", { name: "Edit this paper" })).toHaveLength(1);
+    await fireEvent.press(screen.getByRole("link", { name: "Edit this paper" }));
+    expect(router.push).toHaveBeenCalledWith("/edit");
+
+    deps.now = duringToday + dayMs;
+    deps.fetchEdition = async () => ({ kind: "fetched", json: nextDay });
+    await act(() => openTodaysEdition());
+    expect(await screen.findByText("Tuesday, 15 December 2026")).toBeOnTheScreen();
+    expect(screen.queryByText("Make it yours")).toBeNull();
+    expect(screen.getByRole("link", { name: "Edit this paper" })).toBeOnTheScreen();
   });
 });

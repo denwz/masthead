@@ -3,6 +3,8 @@ import type { TrustTier } from "@slowpaper/core";
 /** The editor's words (docs/specs/009-edit-your-paper.md, decision 6). */
 
 export const editThisPaper = "Edit this paper";
+/** Above "Edit this paper" at the end of the reader's first Edition (docs/specs/012-launch-essentials.md, item 4). */
+export const makeItYours = { title: "Make it yours", line: "Choose its name, sections and sources." };
 export const doneLabel = "Done";
 export const cancelLabel = "Cancel";
 export const saveLabel = "Save";

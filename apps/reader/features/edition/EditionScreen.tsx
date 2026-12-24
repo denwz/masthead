@@ -11,6 +11,7 @@ import {
   Brief,
   Colophon,
   type ColophonAction,
+  type ColophonProps,
   LeadStory,
   Masthead,
   PaperScreen,
@@ -40,12 +41,13 @@ import { changeTheTime } from "../delivery/DeliveryWords";
 import { diagnosticsEnabled } from "../diagnostics/Diagnostics";
 import { startTapTiming } from "../diagnostics/TapTimer";
 import { beginEditing } from "../edit/EditSession";
-import { editThisPaper } from "../edit/EditWords";
+import { editThisPaper, makeItYours } from "../edit/EditWords";
 import { morningNotification } from "../notification/MorningNotification";
 import { type OwnPaperStore, ownPaperStore, useOwnPaper } from "../own/OwnPaperStore";
 import type { ReadPaper } from "../shelf/ChosenPaper";
 import { ownPaperKeptAside, readAnotherPaper } from "../shelf/ShelfWords";
 import { rememberEdition } from "./CurrentEdition";
+import { firstEdition, type FirstEdition } from "./FirstEdition";
 import { liveDependencies } from "./LiveDependencies";
 import type { EditionDependencies, EditionNotice } from "./OpenEdition";
 import { useEdition } from "./useEdition";
@@ -129,10 +131,12 @@ function DiagnosticsDoor({ children }: { children: ReactNode }): React.JSX.Eleme
   );
 }
 
+type EndLinks = Pick<ColophonProps, "actions" | "invitation">;
+
 type RowContext = {
   notice: EditionNotice;
-  /** The quiet links after the colophon. */
-  endLinks: ColophonAction[];
+  /** The quiet links after the colophon, and "Make it yours" before them on the reader's first day. */
+  endLinks: EndLinks;
   /** "Change the time", under "Next edition" (spec 010, decision 5). */
   nextAction: ColophonAction;
   /** Says the reader's own Paper was put aside and this one opened instead (spec 009, "Error"). */
@@ -236,7 +240,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
             nextLine={words.nextLine}
             nextAction={context.nextAction}
             detail={row.storyCount === 0 ? undefined : words.detail}
-            actions={context.endLinks}
+            {...context.endLinks}
           />
         </Column>
       );
@@ -249,11 +253,13 @@ function PrintedEdition({
   notice,
   own,
   delivery,
+  first,
 }: {
   bundle: EditionBundle;
   notice: EditionNotice;
   own: OwnPaperStore;
   delivery: DeliveryTime;
+  first: FirstEdition;
 }): React.JSX.Element {
   // A new delivery time or timezone moves "Next edition" at once; the Edition itself stays (spec 010, item 6).
   const time = useDeliveryTime(delivery);
@@ -275,7 +281,7 @@ function PrintedEdition({
   const ownPaper = useOwnPaper(own);
   const context: RowContext = {
     notice,
-    endLinks: endLinks(bundle.paper.id, ownPaper !== null),
+    endLinks: endLinks(bundle.paper.id, ownPaper !== null, first.isFirst(bundle.date)),
     nextAction: { label: changeTheTime, onPress: openDeliveryTime },
     keptAside: own.keptAside()?.from === bundle.paper.id ? ownPaperKeptAside(bundle.paper.name) : null,
     reduceMotion,
@@ -286,6 +292,7 @@ function PrintedEdition({
   useEffect(() => {
     rememberEdition(bundle);
   }, [bundle]);
+  useEffect(() => first.printed(bundle.date), [first, bundle.date]);
 
   return (
     <PaperScreen>
@@ -330,15 +337,18 @@ function Notice({
 /**
  * The links at the end of the Edition: another paper (spec 007, item 6), and the editor (spec 009, item 1). A
  * Starter Paper is copied on the first edit, so it offers the editor only until the reader has a Paper of their
- * own (decision 11).
+ * own (decision 11). On the reader's first day the editor comes first, under "Make it yours" (spec 012, item 4).
  */
-export function endLinks(paperId: string, hasOwnPaper: boolean): ColophonAction[] {
+export function endLinks(paperId: string, hasOwnPaper: boolean, isFirstEdition: boolean): EndLinks {
   const another = { label: readAnotherPaper, onPress: openShelf };
   if (paperId !== ownPaperId && hasOwnPaper) {
-    return [another];
+    return { actions: [another] };
   }
   const from = paperId === ownPaperId ? undefined : paperId;
-  return [another, { label: editThisPaper, onPress: () => openEditor(from) }];
+  const edit = { label: editThisPaper, onPress: () => openEditor(from) };
+  return isFirstEdition && paperId !== ownPaperId
+    ? { invitation: { ...makeItYours, action: edit }, actions: [another] }
+    : { actions: [another, edit] };
 }
 
 function openEditor(from: string | undefined): void {
@@ -361,6 +371,7 @@ export function EditionScreen({
   dependencies,
   own = ownPaperStore,
   delivery = deliveryTime,
+  first = firstEdition,
 }: {
   paper: ReadPaper;
   /** Where the Edition comes from; tests pass their own. */
@@ -369,6 +380,8 @@ export function EditionScreen({
   own?: OwnPaperStore;
   /** The reader's delivery time; tests pass their own. */
   delivery?: DeliveryTime;
+  /** Which day was the reader's first; tests pass their own. */
+  first?: FirstEdition;
 }): React.JSX.Element {
   const live = useCallback(() => liveDependencies(paper.id), [paper.id]);
   const { state, retry } = useEdition(dependencies ?? live);
@@ -389,6 +402,7 @@ export function EditionScreen({
           notice={state.notice}
           own={own}
           delivery={delivery}
+          first={first}
         />
       );
     case "error":
