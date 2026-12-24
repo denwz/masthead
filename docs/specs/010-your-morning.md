@@ -1,6 +1,6 @@
 # 010 — Your morning, wherever you are
 
-Status: Shipped. The addition at the end, "The shelf shows the paper you'll open", is being built (24 Dec 2026).
+Status: Shipped. The addition at the end, "The shelf shows the paper you'll open", was built on 24 December 2026 (denwz/masthead#77).
 Milestone: Launch (docs/06-launch-plan.md, decision 3)
 Design: picked on 20 Dec 2026 (decision 5): direction A, the Sheet, in docs/design/010-delivery-time/. Screenshots of the end of the Edition and the sheet in light and dark, and at the largest text, drawn on the iPhone 18 Pro simulator. The three directions of the round are there too (`round-*.png`). The prototype is on the unmerged branch `spike/010-delivery-time-prototype`, a reference and never imported.
 
@@ -177,7 +177,7 @@ The shelf looks and moves as it does today. Only which stories and dates it prin
 - [x] **Quiet.** Given a Paper with no stories for the reader's delivery, then its page shows an older front page with its own date, or the name and description, and never one from the same day or later.
 - [x] **Slow.** Given one Edition that does not answer, then after two seconds the other three pages are shown and that Paper shows its name and description.
 - [x] **Left open.** Given a shelf left open overnight, when the reader comes back after their delivery time, then it shows the new day's pages.
-- [ ] **Fast.** On a fresh install, the median time from launch to the first story, including the tap, is no longer than before on the same day and simulator, and at most 5 s. `pnpm budget` passes; the app has about 14 KiB left, and the size of this change is measured in its pull request.
+- [x] **Fast.** On a fresh install, the median time from launch to the first story, including the tap, is no longer than before on the same day and simulator, and at most 5 s. `pnpm budget` passes; the app has about 14 KiB left, and the size of this change is measured in its pull request.
 
 ### Out
 
@@ -194,4 +194,4 @@ Selection and the order of the Papers are unchanged. On a first launch the phone
 
 - **App size.** 2,223 bytes more, 2.97 MiB of 3 before and after.
 - **Data.** The four Editions for 05Z on 24 December are 15.5 KB together, compressed. The published shelf is 1.2 KB.
-- **Not measured yet:** the time from launch to the first story, which needs the simulator.
+- **Launch to first story, including the tap.** On a fresh install on the simulator, five launches each on the same day: about 2.6 s, against 2.7 s before the change. A real iPhone and a slow connection have not been measured.
