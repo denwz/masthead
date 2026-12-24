@@ -2,7 +2,7 @@
 
 Status: Building
 Milestone: Launch (docs/06-launch-plan.md, item 4)
-Design: approved on 24 Dec 2026 (decision 4), in docs/design/013-slowpaper-on-the-web/: the home page, on a phone and a computer, in light and dark, and the error page, which Deniz approved with the first build (#72). They were drawn before the front page picture was chosen, so it is blank there. The privacy, support and terms pages join when their last gaps are filled.
+Design: approved on 24 Dec 2026 (decision 4), in docs/design/013-slowpaper-on-the-web/: the home page, on a phone and a computer, in light and dark, and the error page, which Deniz approved with the first build (#72). They were drawn before the front page picture was chosen, so it is blank there. The privacy, support and terms pages have the same look and are in `apps/site/content`.
 
 ## Why
 
@@ -72,4 +72,4 @@ No engagement data, notification, badge or infinite surface, and the app doesn't
 
 ## Open questions
 
-1. **The last gaps:** the publisher's name as Apple has it, and which service keeps the support email (#69, #47).
+None.

@@ -158,13 +158,9 @@ describe("a site that isn't finished", () => {
 });
 
 describe("the texts in content/", () => {
-  it("lack only what Deniz still has to give", async () => {
+  it("are complete", async () => {
     const { faults } = await buildSite([contentFolder], noFont);
-    assert.deepEqual(faults, [
-      "privacy.html: [THIS PAGE HAS NO TEXT YET]",
-      "support.html: [THIS PAGE HAS NO TEXT YET]",
-      "terms.html: [THIS PAGE HAS NO TEXT YET]",
-    ]);
+    assert.deepEqual(faults, []);
   });
 });
 
