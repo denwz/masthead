@@ -13,6 +13,7 @@
       "node": "24.23.0",
       "distribution": "store",
       "autoIncrement": true,
+      "buildArtifactPaths": ["ios/main.jsbundle.map"],
       "env": {
         "EXPO_PUBLIC_DIAGNOSTICS": "1",
         "EXPO_PUBLIC_EDITIONS_URL": "https://keidmryjlpelyxdnudyq.supabase.co/storage/v1/object/public/editions"
@@ -22,6 +23,7 @@
       "node": "24.23.0",
       "distribution": "store",
       "autoIncrement": true,
+      "buildArtifactPaths": ["ios/main.jsbundle.map"],
       "env": {
         "EXPO_PUBLIC_EDITIONS_URL": "https://keidmryjlpelyxdnudyq.supabase.co/storage/v1/object/public/editions"
       }
