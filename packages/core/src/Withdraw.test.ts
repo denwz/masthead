@@ -53,7 +53,9 @@ describe("an Edition without a withdrawn source", () => {
 
   it("keeps a bundle from before the rules travelled with it without them", () => {
     const older = { ...bundle, paper: { ...bundle.paper, rules: null } };
-    assert.equal(editionWithout(older, new Set(["trusted-world"])).paper.rules, null);
+    const written = parseEditionBundle(JSON.parse(JSON.stringify(editionWithout(older, new Set(["trusted-world"])))));
+    assert.equal(written.ok && written.bundle.paper.rules, null);
+    assert.equal(written.ok && written.bundle.edition.storyCount, 1);
   });
 });
 

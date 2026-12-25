@@ -22,7 +22,7 @@ import {
   withdrawFullTexts,
 } from "./FullTexts.ts";
 import { editionRetentionMs, hourCutoff, isDatedHour, minutesLate, poolRetentionMs } from "./Schedule.ts";
-import { withdrawSources } from "./WithdrawnSources.ts";
+import { recordWithdrawnSources, withdrawSources } from "./WithdrawnSources.ts";
 import {
   datedCacheControl,
   datedPath,
@@ -414,9 +414,10 @@ export async function deliver(dependencies: DeliveryDependencies): Promise<Deliv
     report.pool = "failed";
   }
   try {
-    if (await withdrawSources(dependencies, dependencies.withdrawnSources)) {
+    const changed = await withdrawSources(dependencies, dependencies.withdrawnSources);
+    if (changed !== null) {
       report.withdrawal = "done";
-      dependencies.note("Took the stories of withdrawn sources out of every published file.");
+      dependencies.note(`Took the stories of withdrawn sources out of ${changed} published files.`);
     }
   } catch (cause) {
     dependencies.log("Withdrawing sources failed", cause);
@@ -427,6 +428,14 @@ export async function deliver(dependencies: DeliveryDependencies): Promise<Deliv
   } catch (cause) {
     dependencies.log("Writing the shelf failed", cause);
     report.shelf = "failed";
+  }
+  if (report.withdrawal !== "failed" && report.shelf !== "failed") {
+    try {
+      await recordWithdrawnSources(dependencies.storage, dependencies.withdrawnSources);
+    } catch (cause) {
+      dependencies.log("Recording the withdrawn sources failed", cause);
+      report.withdrawal = "failed";
+    }
   }
   try {
     report.removed = await removeExpired(dependencies, dependencies.clock());

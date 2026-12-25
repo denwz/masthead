@@ -532,9 +532,49 @@ describe("deliver", () => {
       const options = { cacheControl: "x", overwrite: true };
       await storage.put(datedPath("harbour-gazette", "2026-12-01"), '{"sourceId":"harbour"}', options);
       await storage.put(datedPath("harbour-gazette", "2026-12-02"), '{"sourceId":"valley"}', options);
+      await storage.put(datedPath("harbour-gazette", "2026-12-03"), 'cut off "harbour"', options);
       await deliver(dependencies(buildTime + 10 * minute, gone));
       assert.equal(await storage.get(datedPath("harbour-gazette", "2026-12-01")), null);
+      assert.equal(await storage.get(datedPath("harbour-gazette", "2026-12-03")), null);
       assert.equal(await storage.get(datedPath("harbour-gazette", "2026-12-02")), '{"sourceId":"valley"}');
+    });
+
+    it("takes the story off a quiet Paper's shelf in the next run when writing the shelf failed", async () => {
+      await deliver(dependencies(buildTime));
+      await database.db.delete(source).where(eq(source.id, "harbour"));
+      const refused = { ...gone, storage: refusing(/shelf/) };
+      assert.equal((await deliver(dependencies(buildTime + 10 * minute, refused))).shelf, "failed");
+      assert.match((await storage.get(shelfPath)) ?? "", /Coastal towns/);
+
+      assert.equal((await deliver(dependencies(buildTime + 20 * minute, gone))).withdrawal, "done");
+      assert.doesNotMatch((await storage.get(shelfPath)) ?? "", /Coastal towns/);
+      assert.equal((await deliver(dependencies(buildTime + 30 * minute, gone))).withdrawal, "unchanged");
+    });
+
+    it("takes a source out once more after it was allowed again", async () => {
+      await deliver(dependencies(buildTime));
+      const [kept] = await database.db.delete(source).where(eq(source.id, "harbour")).returning();
+      assert.ok(kept);
+      const before = await storage.get(latest);
+      await deliver(dependencies(buildTime + 10 * minute, gone));
+      await deliver(dependencies(buildTime + 20 * minute));
+      await storage.put(latest, before ?? "", { cacheControl: "x", overwrite: true });
+
+      const noted: string[] = [];
+      const note = (message: string): void => {
+        noted.push(message);
+      };
+      assert.equal((await deliver(dependencies(buildTime + 30 * minute, { ...gone, note }))).withdrawal, "done");
+      assert.doesNotMatch(await readLatest(), /Coastal towns/);
+      assert.ok(noted.includes("Took the stories of withdrawn sources out of 1 published files."));
+    });
+
+    it("tries again in the next run when recording what it did failed", async () => {
+      await deliver(dependencies(buildTime));
+      await database.db.delete(source).where(eq(source.id, "harbour"));
+      const refused = { ...gone, storage: refusing(/withdrawn-sources/) };
+      assert.equal((await deliver(dependencies(buildTime + 10 * minute, refused))).withdrawal, "failed");
+      assert.equal((await deliver(dependencies(buildTime + 20 * minute, gone))).withdrawal, "done");
     });
 
     it("fails the run and tries again in the next, while the ingest pass hasn't deleted the source", async () => {
