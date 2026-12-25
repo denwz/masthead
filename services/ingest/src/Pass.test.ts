@@ -366,6 +366,52 @@ describe("ingest pass", () => {
     assert.ok(log.includes("cut: error: fetch failed: other side closed"));
   });
 
+  it("keeps trying a server that never answers every three hours, and one that answers less and less often", async () => {
+    const hangUp: Route = (request) => {
+      request.socket.destroy();
+    };
+    routes.set("/silent.xml", hangUp);
+    routes.set("/redirect-to-silence.xml", (_request, response) => {
+      response.writeHead(302, { location: "/elsewhere.xml" }).end();
+    });
+    routes.set("/elsewhere.xml", hangUp);
+    routes.set("/refusing.xml", (_request, response) => {
+      response.writeHead(403).end();
+    });
+    routes.set("/busy.xml", (_request, response) => {
+      response.writeHead(429).end();
+    });
+    routes.set("/web-page.xml", serve("<!doctype html><title>Not a feed</title>"));
+    routes.set("/cut.xml", (request, response) => {
+      response.writeHead(200, { "content-type": "application/rss+xml" });
+      response.write("<rss>", () => request.socket.destroy());
+    });
+    const unanswered = ["silent", "redirect-to-silence"];
+    const answered = ["refusing", "busy", "web-page", "cut"];
+    const catalogue = [...unanswered, ...answered].map((id) => entry(id, `/${id}.xml`));
+    const tries = new Map<string, number[]>(catalogue.map(({ id }) => [id, []]));
+    const start = now;
+
+    for (let run = 0; run < 16; run += 1) {
+      // Each pass starts a few seconds earlier in its hour than the one before.
+      now = start + run * (hour - 5_000);
+      requests = [];
+      await pass(catalogue);
+      for (const [id, runs] of tries) {
+        if (feedRequests(`/${id}.xml`) > 0) {
+          runs.push(run);
+        }
+      }
+    }
+
+    for (const id of unanswered) {
+      assert.deepEqual(tries.get(id), [0, 1, 4, 7, 10, 13], id);
+    }
+    for (const id of answered) {
+      assert.deepEqual(tries.get(id), [0, 1, 4, 9], id);
+    }
+  });
+
   it("skips a feed that robots.txt disallows without requesting it", async () => {
     routes.set("/robots.txt", (_request, response) => {
       response.writeHead(200, { "content-type": "text/plain" }).end("User-agent: *\nDisallow: /private/\n");

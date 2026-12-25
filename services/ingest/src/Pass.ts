@@ -164,9 +164,13 @@ async function storeArticles(
   return created;
 }
 
-function failed(row: SourceRow, now: Date, until: Date | null = null): Partial<SourceRow> {
+function failed(
+  row: SourceRow,
+  now: Date,
+  { until = null, answered = true }: { until?: Date | null; answered?: boolean } = {},
+): Partial<SourceRow> {
   const consecutiveFailures = row.consecutiveFailures + 1;
-  return { consecutiveFailures, nextFetchAfter: until ?? nextAttemptAfterFailure(consecutiveFailures, now) };
+  return { consecutiveFailures, nextFetchAfter: until ?? nextAttemptAfterFailure(consecutiveFailures, now, answered) };
 }
 
 /** The database's own complaint: the error around it repeats the whole query with its values. */
@@ -243,7 +247,7 @@ async function recordResult(row: SourceRow, result: FetchResult, at: Date, optio
     case "retry_later":
       await db
         .update(source)
-        .set(failed(row, at, result.until))
+        .set(failed(row, at, { until: result.until }))
         .where(eq(source.id, row.id));
       return {
         outcome: "error",
@@ -252,7 +256,10 @@ async function recordResult(row: SourceRow, result: FetchResult, at: Date, optio
         error: `Asked to retry later${result.until === null ? "" : `, after ${result.until.toISOString()}`}`,
       };
     case "error":
-      await db.update(source).set(failed(row, at)).where(eq(source.id, row.id));
+      await db
+        .update(source)
+        .set(failed(row, at, { answered: result.status !== null }))
+        .where(eq(source.id, row.id));
       return { outcome: "error", httpStatus: result.status, ...none, error: result.message };
     case "ok": {
       let items;

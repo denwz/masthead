@@ -24,6 +24,7 @@ export type FetchResult =
   | { kind: "not_modified"; status: 304 }
   | { kind: "retry_later"; status: number; until: Date | null }
   | { kind: "gone"; status: 410 }
+  /** The status is null when no answer arrived, or only one that fetch can't read or follow. */
   | { kind: "error"; status: number | null; message: string };
 
 const permanentRedirects = new Set([301, 308]);
@@ -107,9 +108,12 @@ export async function fetchFeed(
 
   let url = feedUrl;
   let movedTo: string | null = null;
+  let status: number | null = null;
   try {
     for (let redirects = 0; ; redirects += 1) {
+      status = null;
       const response = await fetch(url, { headers, redirect: "manual", signal });
+      status = response.status;
       const location = response.headers.get("location");
 
       if (response.status >= 300 && response.status < 400 && response.status !== 304 && location !== null) {
@@ -158,6 +162,6 @@ export async function fetchFeed(
       };
     }
   } catch (error) {
-    return { kind: "error", status: null, message: describe(error) };
+    return { kind: "error", status, message: describe(error) };
   }
 }
