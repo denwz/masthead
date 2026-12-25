@@ -31,7 +31,7 @@ export function savedTextsStore(paperId: string): SavedEditionStore {
   return savedEditionStore(`${paperId}-texts`);
 }
 
-/** The Editions of the reader's own Paper printed before the saved one (docs/specs/015-a-fuller-paper.md, item 1). */
+/** The Editions of a Paper that its saved one replaced (docs/specs/015-a-fuller-paper.md, item 1). */
 export function earlierEditionsStore(paperId: string): SavedEditionStore {
   return savedEditionStore(`${paperId}-earlier`);
 }
