@@ -2,15 +2,20 @@ appId: app.slowpaper.reader
 name: The editor renames one Section, from the Paper's page and back to it
 # Needs env: FROM, the Section's name, and TO, its new name.
 ---
+# Centred, so the development build's warning banner at the foot of the screen cannot take the tap.
 - scrollUntilVisible:
     element: "${FROM}\\. Up to .*"
     direction: DOWN
+    centerElement: true
     timeout: 20000
+- waitForAnimationToEnd
 - tapOn: "${FROM}\\. Up to .*"
 - scrollUntilVisible:
     element: "Rename ${FROM}"
     direction: DOWN
+    centerElement: true
     timeout: 20000
+- waitForAnimationToEnd
 - tapOn: "Rename ${FROM}"
 - assertVisible: "Rename this section"
 - tapOn:
