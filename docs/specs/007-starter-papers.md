@@ -23,12 +23,12 @@ This spec defines the Starter Papers on the reviewed catalogue, delivers each on
    - its Sections, each with a budget and the ids of the sources that feed it. A source may feed more than one Starter Paper, but only one Section in each;
    - a delivery time and timezone: 06:30 in Europe/London for all of them in M1 (decision 5).
 
-   Four Starter Papers, from the seed catalogue's groupings (decisions 2 and 3):
+   Four Starter Papers, from the seed catalogue's groupings (decisions 2, 3 and 13):
 
    | Paper | Sections and their sources |
    |---|---|
-   | **The Morning Brief** | News (GOV.UK, the Commons and Lords Libraries, The Conversation UK and US), World (FCDO, Council of the EU, Global Voices, Mongabay, The Conversation Global), Technology (NASA, ESO, NSF, Futurity, NCSC), Culture (Library of Congress, The Public Domain Review, Wellcome Collection, the US National Archives' Today's Document), Sport (The Conversation Global and US sport, DCMS) |
-   | **The World Desk** | Governments (GOV.UK, FCDO, Council of the EU, the Commons and Lords Libraries), Around the world (Global Voices, Mongabay, The Conversation Global) |
+   | **The Morning Brief** | News (GOV.UK, the Commons and Lords Libraries, The Conversation UK and US), World (Global Voices, The Conversation Global), Technology (NASA, ESO, NSF, Futurity, NCSC), Culture (Library of Congress, The Public Domain Review, Wellcome Collection, the US National Archives' Today's Document), Sport (The Conversation Global and US sport, DCMS) |
+   | **The World Desk** | Governments (FCDO, Council of the EU, the Commons and Lords Libraries), Around the world (Global Voices, Mongabay, The Conversation Global) |
    | **The Technology Ledger** | Space (NASA, ESO, NSF NOIRLab), Science (NSF, Futurity, The Conversation Science + Technology, UK Parliament POST), Digital rights and security (EFF, Wikimedia, NIST, NCSC) |
    | **The Culture Review** | Arts (The Conversation Arts + Culture, Global Voices arts and culture, DCMS), Archives (Library of Congress main blog and Folklife Today, The Public Domain Review, Wellcome Collection, the US National Archives' Today's Document) |
 
@@ -106,3 +106,8 @@ None.
 
 ## Decisions (20 Dec 2026)
 12. **The Culture Review and The Morning Brief's Culture Section gain a source that publishes at weekends.** Its first delivered Edition, on Sunday 20 Dec, had 0 stories: its seven sources publish on weekdays, and over the previous 30 days its Sunday and Monday Editions would have been empty on 8 of 9 such days. The US National Archives' Today's Document posts every weekday and on most weekends, and its works are public domain, offered under CC0 (licence mode `link_only`). It joins the Archives Section, and The Morning Brief's Culture Section, which is quiet at weekends for the same reason. No other permitted arts or archives feed posts at weekends. Wikipedia's daily featured feeds are permitted under CC BY-SA, but they wait on a contact address in the fetcher's User-Agent (spec 002, decision 6). Even with Today's Document, a weekend Edition may have only one story.
+
+## Decision (25 Dec 2026)
+13. **The Morning Brief and The World Desk get more sources of their own.** Every source of The World Desk also fed The Morning Brief, and all sources have equal trust, so the newest shared story usually led both. In the hourly Editions from 22 Dec, 16:00 UTC, to 25 Dec, 12:00 UTC, the two had the same main story in 65 of 69 hours. The Morning Brief drops FCDO, the Council of the EU and Mongabay, and The World Desk drops GOV.UK's general news. They still share the Commons and Lords Libraries, Global Voices and The Conversation Global.
+
+    Rebuilt from the 49 hourly pools of 23 to 25 Dec, the main story is the same in 4 hours instead of 49. Those 4 are Foreign Office statements that GOV.UK also puts in its general news. Half of The World Desk's stories are also in The Morning Brief, instead of 89%. An average Morning Brief has 11.0 stories instead of 14.8, and a World Desk 10.1 instead of 10.6. Those were quiet days before Christmas, so this is measured again on ordinary days in January. The lists in the seed catalogue (`papers`), which only the feed-quality report reads, are unchanged.
