@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { canonicalUrl } from "./CanonicalUrl.ts";
+import { canonicalUrl, longestAddress } from "./CanonicalUrl.ts";
 
 const feedUrl = "https://courier.example/feed.xml";
 
@@ -14,6 +14,20 @@ describe("canonicalUrl", () => {
       ),
       "https://courier.example/news/a?id=5",
     );
+  });
+
+  it("writes what it keeps of the parameters as they were", () => {
+    assert.equal(
+      canonicalUrl("https://courier.example/a?q=x%20y&utm_medium=feed&q=é&empty=&utm_source=rss", feedUrl),
+      "https://courier.example/a?q=x+y&q=%C3%A9&empty=",
+    );
+    assert.equal(canonicalUrl("https://courier.example/a?utm_source=rss", feedUrl), "https://courier.example/a");
+  });
+
+  it("refuses an address longer than any page has, before reading it", () => {
+    const address = "https://courier.example/";
+    assert.notEqual(canonicalUrl(address + "a".repeat(longestAddress - address.length), feedUrl), null);
+    assert.equal(canonicalUrl(address + "a".repeat(longestAddress - address.length + 1), feedUrl), null);
   });
 
   it("resolves a relative link against the feed", () => {

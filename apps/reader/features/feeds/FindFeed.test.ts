@@ -95,6 +95,37 @@ describe("findFeed", () => {
     });
   });
 
+  it("offers twenty feeds at most, each under a name that fits, however many a page has", async () => {
+    const announced = Array.from({ length: 500 }, (_, index) =>
+      announcing(`/${index}.xml`, `<b>${"é".repeat(300)}</b>`),
+    );
+    const fromHead = await findFeed(
+      "courier.example",
+      web({ "https://courier.example/": page(announced.join("")) }),
+      now,
+    );
+    const linked = Array.from({ length: 30_000 }, (_, index) => `<a href="/rss/${index}">x</a>`).join("");
+    const fromBody = await findFeed("courier.example", web({ "https://courier.example/": page("", linked) }), now);
+    for (const found of [fromHead, fromBody]) {
+      expect(found.kind === "several" && found.choices.length).toBe(20);
+    }
+    expect(fromHead.kind === "several" && fromHead.choices[0]?.title).toBe("é".repeat(100));
+  });
+
+  it("looks no further than a page has reason to go", async () => {
+    const elsewhere = Array.from({ length: 1_000 }, (_, index) => `<a href="/news/${index}">x</a>`).join("");
+    const site = (links: string) => web({ "https://courier.example/": page("", `${links}<a href="/rss/all">x</a>`) });
+    const only = { "https://courier.example/rss/all": rss };
+    const asking = (links: string): AskSite => {
+      const [first, second] = [site(links), web(only)];
+      return async (url) => (url in only ? second(url) : first(url));
+    };
+    expect(await findFeed("courier.example", asking(`<a href="/a">x</a>`.repeat(2_000)), now)).toMatchObject({
+      kind: "feed",
+    });
+    expect(await findFeed("courier.example", asking(elsewhere), now)).toEqual({ kind: "none" });
+  });
+
   it("says when a site has no feed", async () => {
     const ask = web({ "https://courier.example/": page("", `<a href="/about">About</a>`) });
     expect(await findFeed("courier.example", ask, now)).toEqual({ kind: "none" });

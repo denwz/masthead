@@ -58,7 +58,6 @@ async function bytesOf(response: Response, maxBytes: number): Promise<Uint8Array
   for (let read = await reader?.read(); read !== undefined && !read.done; read = await reader?.read()) {
     size += read.value.byteLength;
     if (size > maxBytes) {
-      await reader?.cancel();
       throw new Refusal({ kind: "unusable", reason: `is larger than ${maxBytes} bytes` });
     }
     chunks.push(read.value);
@@ -82,41 +81,56 @@ export type FetchOptions = {
   fetchImpl?: Fetcher | undefined;
 };
 
-async function request(
-  address: string,
-  { limits: { maxBytes, maxRedirects }, userAgent, declinedSites, fetchImpl = fetch }: FetchOptions,
+type Answer = FetchedDocument | { kind: "redirect"; to: string };
+
+/** Asks one address. Redirects are followed by hand, so that each address is checked before the phone asks it. */
+async function askOnce(
+  url: string,
+  { limits: { maxBytes }, userAgent, fetchImpl = fetch }: FetchOptions,
   signal: AbortSignal,
-): Promise<FetchedDocument> {
+): Promise<Answer> {
+  // The site learns the app's name and version, and not the reader's language, which the phone adds by itself.
+  const headers = { "user-agent": userAgent, "accept-language": "*" };
+  const response = await fetchImpl(url, { headers, credentials: "omit", redirect: "manual", signal });
+  const location = response.headers.get("location");
+  if (response.status >= 300 && response.status < 400 && location !== null) {
+    return { kind: "redirect", to: location };
+  }
+  if (!response.ok) {
+    const kind = response.status === 404 || response.status === 410 ? "gone" : "unusable";
+    return { kind, reason: `answered ${response.status}` };
+  }
+  const bytes = await bytesOf(response, maxBytes);
+  return { kind: "fetched", url, body: decoded(bytes, response.headers.get("content-type")) };
+}
+
+async function request(address: string, options: FetchOptions, signal: AbortSignal): Promise<FetchedDocument> {
+  const { limits, declinedSites } = options;
   let url = askableUrl(address);
-  for (let redirects = 0; redirects <= maxRedirects; redirects += 1) {
+  for (let redirects = 0; redirects <= limits.maxRedirects; redirects += 1) {
     if (url === null) {
       return { kind: "refused", reason: "leads to an address that is not https, or not on the open internet" };
     }
     if (isDeclined(url, declinedSites)) {
       return { kind: "declined", reason: "belongs to a publisher who asked us to stop" };
     }
-    // Redirects are followed by hand, so that each address is checked before the phone asks it.
-    const response = await fetchImpl(url, {
-      headers: { "user-agent": userAgent },
-      credentials: "omit",
-      redirect: "manual",
-      signal,
-    });
-    const location = response.headers.get("location");
-    if (response.status >= 300 && response.status < 400 && location !== null) {
-      await response.body?.cancel();
-      url = askableUrl(location, url);
-      continue;
+    const controller = new AbortController();
+    const letGo = (): void => controller.abort();
+    signal.addEventListener("abort", letGo);
+    let answer: Answer;
+    try {
+      answer = await askOnce(url, options, controller.signal);
+    } finally {
+      // Whatever came of it: a body the app stops reading would otherwise go on arriving, whatever its size.
+      letGo();
+      signal.removeEventListener("abort", letGo);
     }
-    if (!response.ok) {
-      await response.body?.cancel();
-      const kind = response.status === 404 || response.status === 410 ? "gone" : "unusable";
-      return { kind, reason: `answered ${response.status}` };
+    if (answer.kind !== "redirect") {
+      return answer;
     }
-    const bytes = await bytesOf(response, maxBytes);
-    return { kind: "fetched", url, body: decoded(bytes, response.headers.get("content-type")) };
+    url = askableUrl(answer.to, url);
   }
-  return { kind: "unusable", reason: `redirects more than ${maxRedirects} times` };
+  return { kind: "unusable", reason: `redirects more than ${limits.maxRedirects} times` };
 }
 
 /**

@@ -1,5 +1,7 @@
 import { decodeHTML, decodeXML } from "entities/decode";
 
+import { pauses } from "./Pauses";
+
 export type MarkupPart =
   /** Text as it stands in the source, with its entities, or the inside of a CDATA section, which has none. */
   | { kind: "text"; value: string; literal: boolean }
@@ -94,13 +96,15 @@ function declarationEnd(source: string, start: number): number {
 /** A name without a value matches too, so that a long one is passed over once, not letter by letter. */
 const attributePattern = /([^\s=/"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
 
+/** The attributes of a tag are read this far. */
+const longestAttributes = 10_000;
+
 /** The attributes of a tag, by name in small letters, with their entities as letters. */
 export function attributesOf(attributes: string): Partial<Record<string, string>> {
   return Object.fromEntries(
-    [...attributes.matchAll(attributePattern)].map(([, name = "", double, single, bare]) => [
-      name.toLowerCase(),
-      decodeHTML(double ?? single ?? bare ?? ""),
-    ]),
+    [...attributes.slice(0, longestAttributes).matchAll(attributePattern)].map(
+      ([, name = "", double, single, bare]) => [name.toLowerCase(), decodeHTML(double ?? single ?? bare ?? "")],
+    ),
   );
 }
 
@@ -115,6 +119,8 @@ export type XmlElement = {
   inside: () => string;
 };
 
+/** An element's text is read this far, which is more than is used of any story. */
+const longestText = 100_000;
 /** Deeper than any feed goes. */
 const deepestElement = 100;
 
@@ -122,14 +128,19 @@ export class MarkupError extends Error {
   override name = "MarkupError";
 }
 
-/** The first element of an XML document with all inside it. Throws when it isn't there or isn't finished. */
-export function parseXml(source: string): XmlElement {
+/** The first element of an XML document with all inside it. Fails when it isn't there or isn't finished. */
+export async function parseXml(source: string): Promise<XmlElement> {
   const open: { element: XmlElement; from: number }[] = [];
+  const pause = pauses();
   for (const part of markup(source)) {
+    if (pause.isDue()) {
+      await pause.take();
+    }
     const current = open.at(-1);
     if (part.kind === "text") {
       if (current !== undefined) {
-        current.element.text += part.literal ? part.value : decodeXML(part.value);
+        const value = part.value.slice(0, longestText - current.element.text.length);
+        current.element.text += part.literal ? value : decodeXML(value);
       }
     } else if (!part.closing) {
       const element = { name: part.name, attributes: part.attributes, children: [], text: "", inside: () => "" };

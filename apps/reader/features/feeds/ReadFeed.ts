@@ -1,4 +1,5 @@
 import { attributesOf, MarkupError, parseXml, type XmlElement } from "./Markup";
+import { pauses } from "./Pauses";
 
 /** One story in a feed, in the same shape whatever the feed's format. Values are as the feed gave them. */
 export type FeedItem = {
@@ -15,6 +16,11 @@ export type FeedItem = {
 export type FeedImage = { url: string; width?: number | undefined };
 
 export type ParsedFeed = { title: string | null; language: string | null; items: FeedItem[] };
+
+/** Many more stories than are taken from a feed (`mostFeedStories`), because not every feed has its newest first. */
+const mostItems = 1_000;
+
+const mostFiles = 50;
 
 export class NotAFeedError extends Error {
   override name = "NotAFeedError";
@@ -43,14 +49,20 @@ function width(value: string | undefined): number | undefined {
   return pixels > 0 ? pixels : undefined;
 }
 
+/** The attributes of the elements that name a story's files, links or pictures, for no more than one has reason to have. */
+function filesIn(parent: XmlElement, name: string): ReturnType<typeof attributesOf>[] {
+  return all(parent, name)
+    .slice(0, mostFiles)
+    .map((element) => attributesOf(element.attributes));
+}
+
 function mediaImages(item: XmlElement): FeedImage[] {
-  const holders = [item, ...all(item, "media:group")];
+  const holders = [item, ...all(item, "media:group").slice(0, mostFiles)];
   const contents = holders
-    .flatMap((holder) => all(holder, "media:content"))
-    .map((content) => attributesOf(content.attributes))
+    .flatMap((holder) => filesIn(holder, "media:content"))
     .filter(({ medium, type }) => (medium === undefined ? (type?.startsWith("image/") ?? true) : medium === "image"));
-  const thumbnails = holders.flatMap((holder) => all(holder, "media:thumbnail"));
-  return [...contents, ...thumbnails.map((thumbnail) => attributesOf(thumbnail.attributes))].flatMap((image) =>
+  const thumbnails = holders.flatMap((holder) => filesIn(holder, "media:thumbnail"));
+  return [...contents, ...thumbnails].flatMap((image) =>
     image.url === undefined ? [] : [{ url: image.url, width: width(image.width) }],
   );
 }
@@ -79,18 +91,12 @@ function rssItem(item: XmlElement): FeedItem {
     contentHtml: textOf(item, "content:encoded"),
     authors: [...all(item, "author"), ...all(item, "dc:creator")].map((author) => authorName(author.text)),
     published: textOf(item, "pubDate") ?? textOf(item, "dc:date"),
-    images: [
-      ...mediaImages(item),
-      ...attachedImages(
-        all(item, "enclosure").map((enclosure) => attributesOf(enclosure.attributes)),
-        "url",
-      ),
-    ],
+    images: [...mediaImages(item), ...attachedImages(filesIn(item, "enclosure"), "url")],
   };
 }
 
 function atomEntry(entry: XmlElement): FeedItem {
-  const links = all(entry, "link").map((link) => attributesOf(link.attributes));
+  const links = filesIn(entry, "link");
   const page = links.find(({ rel }) => rel === undefined || rel === "alternate");
   const enclosures = links.filter(({ rel }) => rel === "enclosure");
   return {
@@ -116,7 +122,7 @@ function string(value: unknown): string | undefined {
 }
 
 function list(value: unknown): Fields[] {
-  return Array.isArray(value) ? value.map(fieldsOf) : [];
+  return Array.isArray(value) ? value.slice(0, mostItems).map(fieldsOf) : [];
 }
 
 function jsonFeed(body: string): ParsedFeed {
@@ -145,10 +151,23 @@ function jsonFeed(body: string): ParsedFeed {
   };
 }
 
-function xmlFeed(body: string): ParsedFeed {
+/** Each story as `read` finds it, for no more of them than a feed has reason to hold. */
+async function storiesIn(elements: XmlElement[], read: (element: XmlElement) => FeedItem): Promise<FeedItem[]> {
+  const items: FeedItem[] = [];
+  const pause = pauses();
+  for (const element of elements.slice(0, mostItems)) {
+    if (pause.isDue()) {
+      await pause.take();
+    }
+    items.push(read(element));
+  }
+  return items;
+}
+
+async function xmlFeed(body: string): Promise<ParsedFeed> {
   let root: XmlElement;
   try {
-    root = parseXml(body);
+    root = await parseXml(body);
   } catch (cause) {
     if (cause instanceof MarkupError) {
       throw new NotAFeedError(cause.message, { cause });
@@ -159,7 +178,7 @@ function xmlFeed(body: string): ParsedFeed {
     return {
       title: atomText(root, "title") ?? null,
       language: attributesOf(root.attributes)["xml:lang"] ?? null,
-      items: all(root, "entry").map(atomEntry),
+      items: await storiesIn(all(root, "entry"), atomEntry),
     };
   }
   const channel = all(root, "channel")[0];
@@ -169,11 +188,14 @@ function xmlFeed(body: string): ParsedFeed {
   return {
     title: textOf(channel, "title") ?? null,
     language: textOf(channel, "language") ?? textOf(channel, "dc:language") ?? null,
-    items: [...all(channel, "item"), ...all(root, "item")].map(rssItem),
+    items: await storiesIn([...all(channel, "item"), ...all(root, "item")], rssItem),
   };
 }
 
-/** A feed in RSS, Atom or JSON Feed. Throws `NotAFeedError` when the document is something else, or broken. */
-export function readFeed(body: string): ParsedFeed {
+/**
+ * A feed in RSS, Atom or JSON Feed, read in pieces short enough for taps to come between. Fails with `NotAFeedError`
+ * when the document is something else, or broken.
+ */
+export async function readFeed(body: string): Promise<ParsedFeed> {
   return /^\s*\{/.test(body) ? jsonFeed(body) : xmlFeed(body);
 }
