@@ -22,6 +22,20 @@ export type StoryTextProps = {
   notice?: { url: string; line: string };
 };
 
+const zeroWidthSpace = "\u200B";
+
+/**
+ * VoiceOver reads touching links as one and can't open the second (React Native groups text by role alone),
+ * so the space between two different links stays outside both.
+ */
+function splitAtNextLink(run: StoryRun, next: StoryRun | undefined): { text: string; gap: string } {
+  if (run.url === undefined || next?.url === undefined || run.url === next.url) {
+    return { text: run.text, gap: "" };
+  }
+  const text = run.text.trimEnd();
+  return { text, gap: run.text.slice(text.length) || zeroWidthSpace };
+}
+
 function bodyRole(run: StoryRun): TypeRoleName {
   return run.strong ? "bodyStrong" : run.em ? "bodyEmphasis" : "body";
 }
@@ -52,6 +66,30 @@ function Run({
   );
 }
 
+function Runs({
+  runs,
+  roleOf,
+  onOpenLink,
+}: {
+  runs: readonly StoryRun[];
+  roleOf: (run: StoryRun) => TypeRoleName;
+  onOpenLink: (url: string) => void;
+}): React.JSX.Element {
+  return (
+    <>
+      {runs.map((run, index) => {
+        const { text, gap } = splitAtNextLink(run, runs[index + 1]);
+        return (
+          <Fragment key={index}>
+            <Run run={{ ...run, text }} role={roleOf(run)} onOpenLink={onOpenLink} />
+            {gap}
+          </Fragment>
+        );
+      })}
+    </>
+  );
+}
+
 function Block({
   block,
   isUnderHeading,
@@ -65,15 +103,11 @@ function Block({
   if (block.kind === "heading") {
     return (
       <Type role="headline" accessibilityRole="header" style={styles.heading}>
-        {block.runs.map((run, index) => (
-          <Run key={index} run={run} role="headline" onOpenLink={onOpenLink} />
-        ))}
+        <Runs runs={block.runs} roleOf={() => "headline"} onOpenLink={onOpenLink} />
       </Type>
     );
   }
-  const words = block.runs.map((run, index) => (
-    <Run key={index} run={run} role={bodyRole(run)} onOpenLink={onOpenLink} />
-  ));
+  const words = <Runs runs={block.runs} roleOf={bodyRole} onOpenLink={onOpenLink} />;
   if (block.kind === "item") {
     return (
       <View style={styles.item}>

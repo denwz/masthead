@@ -50,6 +50,29 @@ describe("StoryText", () => {
     expect(screen.getAllByText("Not now.")).toHaveLength(1);
   });
 
+  it("keeps two different links that touch apart, so VoiceOver finds both", async () => {
+    const group = { text: "Record Group 330\n", url: "https://example.org/group" };
+    const series = { text: "Series", url: "https://example.org/series" };
+    const unit = { text: "Unit", em: true as const, url: "https://example.org/unit" };
+    await render(<StoryText blocks={[{ kind: "quote", runs: [group, series, unit] }]} onOpenLink={jest.fn()} />);
+    expect(screen.getAllByRole("link").map((link) => link.props.children)).toEqual([
+      "Record Group 330",
+      "Series",
+      "Unit",
+    ]);
+    expect(screen.getByText("Record Group 330\nSeries\u200BUnit")).toBeOnTheScreen();
+  });
+
+  it("keeps one link one, when part of it is in italics", async () => {
+    const url = "https://example.org/book";
+    const runs = [
+      { text: "The book ", url },
+      { text: "Tides", em: true as const, url },
+    ];
+    await render(<StoryText blocks={[{ kind: "paragraph", runs }]} onOpenLink={jest.fn()} />);
+    expect(screen.getByRole("link", { name: "The book " })).toBeOnTheScreen();
+  });
+
   it("keeps a link in a heading", async () => {
     const onOpenLink = jest.fn();
     const heading: StoryBlock = { kind: "heading", runs: [{ text: "The wall", url: "https://example.org/wall" }] };
