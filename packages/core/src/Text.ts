@@ -21,13 +21,13 @@ const wideForms = /[\uFF00-\uFFEF]+/g;
 /**
  * What writers of the same word may leave out: Hebrew and Arabic vowel signs and marks of honour, the line that
  * stretches an Arabic word, and the invisible characters that join letters or choose how one is drawn. The one
- * that parts letters goes only after an Indian vowel sign: in Persian it stands before an ending, as in کتاب‌ها.
+ * that parts letters goes only beside an Indian vowel sign: in Persian it stands before an ending, as in کتاب‌ها.
  */
 const optionalSigns =
-  /[\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7\u0610-\u061A\u0640\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED\u200D\uFE00-\uFE0F]|(?<=\p{M})\u200C/gu;
-/** Arabic letters that keyboards and writers use for one another. */
-const arabicSpellings: Record<string, string> = { أ: "ا", إ: "ا", آ: "ا", ٱ: "ا", ى: "ي", ی: "ي", ک: "ك" };
-const arabicVariant = /[أإآٱىیک]/g;
+  /[\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7\u0610-\u061A\u0640\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED\u200D\uFE00-\uFE0F]|(?<=\p{M})\u200C|\u200C(?=\p{M})/gu;
+/** Arabic letters that keyboards and writers use for one another. Not ى and ي, which tell على (on) from علي (Ali). */
+const arabicSpellings: Record<string, string> = { أ: "ا", إ: "ا", آ: "ا", ٱ: "ا", ی: "ي", ک: "ك" };
+const arabicVariant = /[أإآٱیک]/g;
 /** The dotless ı, and the i with a loose dot that İ becomes in small letters. */
 const turkishI = /ı|i\u0307/g;
 /** Western letters, each with its accent built in, and ordinary punctuation: such a text needs no respelling. */
