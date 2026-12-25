@@ -30,6 +30,7 @@
       "expo-font",
       "expo-status-bar",
       "./plugins/withPaperLaunchScreen",
+      "./plugins/withReleaseSourceMap",
       [
         "expo-splash-screen",
         {
