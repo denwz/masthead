@@ -366,6 +366,38 @@ describe("ingest pass", () => {
     assert.ok(log.includes("cut: error: fetch failed: other side closed"));
   });
 
+  it("keeps trying a server that never answers every three hours, and one that answers less and less often", async () => {
+    const tries = { silent: [] as number[], refusing: [] as number[], cut: [] as number[] };
+    routes.set("/silent.xml", (request) => {
+      request.socket.destroy();
+    });
+    routes.set("/refusing.xml", (_request, response) => {
+      response.writeHead(403).end();
+    });
+    routes.set("/cut.xml", (request, response) => {
+      response.writeHead(200, { "content-type": "application/rss+xml" });
+      response.write("<rss>", () => request.socket.destroy());
+    });
+    const catalogue = Object.keys(tries).map((id) => entry(id, `/${id}.xml`));
+    const start = now;
+
+    for (let run = 0; run < 16; run += 1) {
+      // Each pass starts a few seconds earlier in its hour than the one before.
+      now = start + run * (hour - 5_000);
+      requests = [];
+      await pass(catalogue);
+      for (const [id, runs] of Object.entries(tries)) {
+        if (feedRequests(`/${id}.xml`) > 0) {
+          runs.push(run);
+        }
+      }
+    }
+
+    assert.deepEqual(tries.silent, [0, 1, 4, 7, 10, 13]);
+    assert.deepEqual(tries.refusing, [0, 1, 4, 9]);
+    assert.deepEqual(tries.cut, tries.refusing);
+  });
+
   it("skips a feed that robots.txt disallows without requesting it", async () => {
     routes.set("/robots.txt", (_request, response) => {
       response.writeHead(200, { "content-type": "text/plain" }).end("User-agent: *\nDisallow: /private/\n");
