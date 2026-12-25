@@ -1,6 +1,6 @@
 # Security
 
-What Slowpaper has to protect, what could go wrong, what stops it today, and what is still open. Change this file in the same pull request as a change to any of it. Checked against the code on 24 Dec 2026, and the rules on `main` on 25 Dec 2026.
+What Slowpaper has to protect, what could go wrong, what stops it today, and what is still open. Change this file in the same pull request as a change to any of it. Checked against the code on 24 Dec 2026, and the rules on `main` on 25 Dec 2026. The rows about sites the reader adds: 25 Dec 2026.
 
 ## What matters
 
@@ -13,6 +13,7 @@ What Slowpaper has to protect, what could go wrong, what stops it today, and wha
 | From | To | Treated as |
 |---|---|---|
 | Publishers' feeds and pictures | The hourly run | Untrusted |
+| Sites the reader adds: their pages and feeds (spec 017; built, not yet in the app) | The app | Untrusted |
 | Editions, pools and the shelf in the public bucket | The app | Ours, but checked before use |
 | Pull requests, issues and web pages | Claude sessions and `claude-review` | Untrusted text, never instructions |
 
@@ -23,6 +24,10 @@ What Slowpaper has to protect, what could go wrong, what stops it today, and wha
 | A feed carries scripts or markup | Titles and excerpts are stored as plain text, without tags. The app shows them as text, never as HTML. |
 | A feed carries a harmful link | Only `http` and `https` story links and `https` pictures are kept. A story opens in the in-app browser, outside Slowpaper's own code. |
 | A feed is huge, slow or redirects for ever | 15 seconds, 5 MB and 5 redirects per feed. One failing source doesn't stop the run. |
+| A site the reader adds carries scripts, harmful links or declarations that grow without end | Its feed is read as text by a small reader that runs nothing and expands no entity a feed declares. Only plain text, public `http` and `https` story links and public `https` pictures are kept. |
+| Such a site makes the phone ask something in the reader's home | Only `https` is asked, never a bare number, a name without a dot or a name for home networks, and every redirect is checked before it is followed. A public name that leads to a home address isn't noticed: the answer would need a valid certificate for that name, no cookie is sent, and nothing that comes back leaves the phone. Pictures aren't covered yet: the picture library follows redirects by itself, so that has to be settled before pictures of these sites are shown. |
+| Such a site is huge, slow, redirects for ever or is made to be slow to read | 2 MB, 5 redirects and a time limit per request, after which the request is ended. The newest 100 stories, 20 feeds to choose from, and limits on what is read of each story and link. Reading is cut in short pieces, so taps go first. Tests feed the reader documents of up to 2 MB that are made to hold it up. |
+| Such a site follows the reader | It sees the phone's IP address, the time and the app's name and version. The phone sends no cookie and not the reader's language. iOS may keep an answer and its mark (ETag) and show that mark the next time, by which a site could recognise the phone. |
 | Someone writes to the bucket or the database | The bucket is public for reading only; writing needs the service role key. Row-level security is on for every table with no policies, so Supabase's public API reads and writes nothing. |
 | A secret lands in this public repository | A hook blocks Claude from writing one, GitHub's push protection refuses the push, secret scanning reports what gets through, and `.gitignore` leaves out `.env` files. A gitleaks scan of the whole history on 24 Dec 2026 found none. |
 | A workflow leaks a secret | Only the steps that use a secret get it. Pull requests from forks get none, and are never merged automatically. |
