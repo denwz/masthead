@@ -30,6 +30,20 @@ describe("the Starter Papers", () => {
     }
   });
 
+  it("give The Morning Brief and The World Desk sources of their own, so they rarely lead alike (decision 13)", () => {
+    const sourcesOf = (id: string) => findStarterPaper(id)?.sections.flatMap((section) => section.sourceIds) ?? [];
+    const morningBrief = sourcesOf("morning-brief");
+    const worldDesk = sourcesOf("world-desk");
+    assert.deepEqual(
+      worldDesk.filter((sourceId) => morningBrief.includes(sourceId)),
+      ["commons-library", "lords-library", "global-voices", "the-conversation"],
+    );
+    assert.deepEqual(
+      worldDesk.filter((sourceId) => !morningBrief.includes(sourceId)),
+      ["govuk-fcdo", "council-eu", "mongabay"],
+    );
+  });
+
   it("deliver at 06:30 in London (decision 5)", () => {
     for (const paper of starterPapers) {
       assert.equal(paper.deliveryTime, "06:30");
