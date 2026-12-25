@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { type EditionBundle, toEditionBundle } from "./Bundle.ts";
 import type { Article, EditionItem, Reason } from "./Domain.ts";
-import { layoutEdition, type LayoutOptions, type LayoutRow, type PrintedStory } from "./Layout.ts";
+import { layoutEdition, type LayoutOptions, type LayoutRow, type PrintedStory, storiesIn } from "./Layout.ts";
 import { article, hour, paper, start } from "./testing/Builders.ts";
 import { phonePage as phone } from "./testing/Page.ts";
 import { widestWord } from "./TextFit.ts";
@@ -83,28 +83,14 @@ function ranked(count: number, sectionId = "world"): EditionItem[] {
   return Array.from({ length: count }, (_, index) => item(`${sectionId}-${index + 1}`, sectionId));
 }
 
-/** Every story of a row, in the order VoiceOver reads them. */
-function storiesIn(row: LayoutRow): PrintedStory[] {
-  switch (row.kind) {
-    case "lead":
-    case "sectionLead":
-    case "story":
-      return [row.story];
-    case "columns":
-      return [...(row.across === null ? [] : [row.across.story]), ...row.columns.flat()];
-    case "briefs":
-      return row.stories;
-    default:
-      return [];
-  }
-}
-
 describe("layoutEdition", () => {
   it("prints the Front Page, the index, each Section with stories, what got nothing and the end, in that order", () => {
     assert.deepEqual(kinds(layoutEdition(fullBundle(), phone)), [
       "masthead",
+      "opening",
       "lead",
       "columns",
+      "dailyCorner",
       "sectionIndex",
       "sectionHead",
       "sectionLead",
@@ -183,7 +169,7 @@ describe("layoutEdition", () => {
 
   it("has no index and no page number when the Front Page holds every story", () => {
     const rows = layoutEdition(bundle([item("lead", "world"), item("front-2", "tech")], {}), phone);
-    assert.deepEqual(kinds(rows), ["masthead", "lead", "columns", "nothingToday", "end"]);
+    assert.deepEqual(kinds(rows), ["masthead", "opening", "lead", "columns", "dailyCorner", "nothingToday", "end"]);
     assert.equal(rowsOf(rows, "masthead")[0]?.pageCount, null);
     assert.equal(rowsOf(rows, "end")[0]?.pageCount, 1);
   });
@@ -230,6 +216,47 @@ describe("layoutEdition", () => {
     });
   });
 
+  it("opens with how many stories there are and how long they take to look through", () => {
+    const opening = (count: number, standfirst: string | null): unknown => {
+      const world = ranked(count).map((entry) => ({ ...entry, article: { ...entry.article, standfirst } }));
+      return rowsOf(layoutEdition(bundle([], { world }), narrow), "opening")[0];
+    };
+    const row = { kind: "opening", key: "opening", cutoff: start, timezone: "Europe/London", quiet: false };
+    assert.deepEqual(opening(2, null), { ...row, storyCount: 2, minutes: 1, quiet: true });
+    // Headlines of two words. The main summary is whole, the next 95 hold three lines and the last four are headlines only.
+    const long = "word ".repeat(100).trim();
+    assert.deepEqual(opening(100, long), {
+      ...row,
+      storyCount: 100,
+      minutes: Math.round((100 * 2 + 100 + 95 * 18) / 200),
+    });
+  });
+
+  it("calls a day quiet when it brings few stories, and nothing from most of the sources", () => {
+    const isQuiet = (stories: number, sources: number): boolean | undefined => {
+      const printed = bundle([], { world: ranked(stories) });
+      printed.paper.rules = {
+        sections: [],
+        sources: Array.from({ length: sources }, (_, index) => ({
+          sourceId: `source-${index}`,
+          name: `Source ${index}`,
+          trust: "normal",
+        })),
+      };
+      return rowsOf(layoutEdition(printed, phone), "opening")[0]?.quiet;
+    };
+    assert.deepEqual([isQuiet(5, 3), isQuiet(5, 2), isQuiet(6, 3)], [true, false, false]);
+    const withoutRules = bundle([], { world: ranked(1) });
+    withoutRules.paper.rules = null;
+    assert.equal(rowsOf(layoutEdition(withoutRules, phone), "opening")[0]?.quiet, false);
+  });
+
+  it("ends the Front Page with the moon and the day of the year", () => {
+    assert.deepEqual(rowsOf(layoutEdition(fullBundle(), phone), "dailyCorner"), [
+      { kind: "dailyCorner", key: "corner", moon: { phase: "lastQuarter", days: -3 }, yearDay: { day: 86, left: 279 } },
+    ]);
+  });
+
   it("prints a quiet day as the masthead, a quiet line and the end, with no empty slots", () => {
     const rows = layoutEdition(bundle([], {}), phone);
     assert.deepEqual(kinds(rows), ["masthead", "quietEdition", "end"]);
@@ -238,7 +265,7 @@ describe("layoutEdition", () => {
 
   it("leaves out the lead when the Front Page is empty but a Section is not", () => {
     const rows = layoutEdition(bundle([], { tech: [item("tech-1", "tech")] }), phone);
-    assert.deepEqual(kinds(rows).slice(0, 3), ["masthead", "sectionIndex", "sectionHead"]);
+    assert.deepEqual(kinds(rows).slice(0, 5), ["masthead", "opening", "dailyCorner", "sectionIndex", "sectionHead"]);
   });
 });
 
@@ -246,7 +273,7 @@ describe("the Front Page", () => {
   it("names the Section of each story, where it has one", () => {
     const rows = layoutEdition(fullBundle(), phone);
     const stories = rows
-      .slice(0, 3)
+      .slice(0, 4)
       .flatMap(storiesIn)
       .toSorted((left, right) => left.key.localeCompare(right.key));
     assert.deepEqual(
@@ -257,7 +284,7 @@ describe("the Front Page", () => {
 
   it("sets its other stories in columns, and in a list where only one column fits", () => {
     const under = (options: LayoutOptions): string[] =>
-      kinds(layoutEdition(bundle([item("lead", "world"), ...ranked(4)], {}), options)).slice(2, -2);
+      kinds(layoutEdition(bundle([item("lead", "world"), ...ranked(4)], {}), options)).slice(3, -3);
     assert.deepEqual(under(phone), ["columns"]);
     assert.deepEqual(under(narrow), ["story", "story", "story", "story"]);
   });
@@ -306,7 +333,7 @@ describe("a Section", () => {
 
   it("runs in columns under its main story, without briefs", () => {
     const rows = sectionRows(7);
-    assert.deepEqual(kinds(rows).slice(2, -2), ["sectionHead", "sectionLead", "columns"]);
+    assert.deepEqual(kinds(rows).slice(4, -2), ["sectionHead", "sectionLead", "columns"]);
   });
 
   it("keeps the summaries of its later stories short, and prints them whole at large text", () => {

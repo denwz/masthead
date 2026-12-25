@@ -190,6 +190,14 @@ describe("EditionScreen", () => {
     expect(await screen.findByText("You’re offline. This is the paper for Sunday, 13 December.")).toBeOnTheScreen();
   });
 
+  it("opens with a greeting and what the paper holds, and ends the Front Page with the day in small", async () => {
+    await print(today);
+    expect(await screen.findByText(/^Good morning\. Twenty-three stories today, about \w+ minutes/)).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "The day in small" })).toBeOnTheScreen();
+    expect(screen.getByText("The moon is three days short of its first quarter.")).toBeOnTheScreen();
+    expect(screen.getByText("Day 348 of the year. Seventeen to go.")).toBeOnTheScreen();
+  });
+
   it("says today's paper is late above yesterday's, and brings today's in when it is published", async () => {
     jest.useFakeTimers();
     const yesterday = {
@@ -206,8 +214,10 @@ describe("EditionScreen", () => {
     expect(
       await screen.findByText("Today’s paper is running late. This is the paper for Sunday, 13 December."),
     ).toBeOnTheScreen();
+    expect(screen.queryByText(/stories today/)).toBeNull();
     await act(() => jest.advanceTimersByTimeAsync(notArrivedRetryMs));
     await waitFor(() => expect(screen.queryByText(/running late/)).toBeNull());
+    expect(screen.getByText(/stories today/)).toBeOnTheScreen();
     expect(screen.getByText("Monday, 14 December 2026")).toBeOnTheScreen();
   });
 

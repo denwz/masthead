@@ -1,3 +1,4 @@
+import { dayOfYear, type MoonDay, moonOn, type YearDay } from "./Almanac.ts";
 import type { EditionBundle } from "./Bundle.ts";
 import {
   type ColumnSpace,
@@ -40,9 +41,21 @@ export type IndexedSection = {
 /** Dates are the bundle's "YYYY-MM-DD" and times epoch milliseconds: the app writes the words. */
 export type LayoutRow =
   | { kind: "masthead"; key: "masthead"; paperName: string; date: string; timezone: string; pageCount: number | null }
+  /** Says what the paper holds, right under the masthead. It is quiet with few stories and nothing from most sources. */
+  | {
+      kind: "opening";
+      key: "opening";
+      cutoff: number;
+      timezone: string;
+      storyCount: number;
+      minutes: number;
+      quiet: boolean;
+    }
   | { kind: "lead"; key: string; story: PrintedStory }
   /** Stories side by side, below the main one of the Front Page or of a Section. */
   | ({ kind: "columns"; key: string } & StoryBlock)
+  /** The moon and the day of the year, at the foot of the Front Page. */
+  | { kind: "dailyCorner"; key: "corner"; moon: MoonDay; yearDay: YearDay }
   | { kind: "sectionIndex"; key: "index"; sections: IndexedSection[] }
   | { kind: "sectionHead"; key: string; sectionId: string; name: string; page: number; pageCount: number }
   | { kind: "sectionLead"; key: string; story: PrintedStory }
@@ -84,6 +97,11 @@ export type LayoutOptions = {
 const laterSummaryLines = 3;
 /** A Section this long ends in brief: its last stories are headlines, after the first four, and four at most. */
 const inBrief = { fromStories: 6, afterStories: 4, atMost: 4 };
+
+/** The most stories of a quiet day. */
+const quietStories = 5;
+/** An unhurried reader, and about what a line of summary holds. */
+const reading = { wordsPerMinute: 200, wordsPerLine: 6 };
 
 function templateOf(item: EditionItem): StoryTemplate {
   if (item.article.imageUrl !== null) {
@@ -171,10 +189,41 @@ function sectionRows(
     rows.push({
       kind: "briefs",
       key: `briefs:${sectionId}`,
-      stories: later.slice(-briefCount).map((story) => acrossPage(story, options.measures.brief, options)),
+      stories: later
+        .slice(-briefCount)
+        .map((story) => ({ ...acrossPage(story, options.measures.brief, options), standfirst: null })),
     });
   }
   return rows;
+}
+
+/** Every story a row prints, in the order it is read. */
+export function storiesIn(row: LayoutRow): PrintedStory[] {
+  switch (row.kind) {
+    case "lead":
+    case "sectionLead":
+    case "story":
+      return [row.story];
+    case "columns":
+      return [...(row.across === null ? [] : [row.across.story]), ...row.columns.flat()];
+    case "briefs":
+      return row.stories;
+    default:
+      return [];
+  }
+}
+
+function wordCount(text: string): number {
+  return text.split(/\s+/).length;
+}
+
+/** How long it takes to read every headline and summary the paper prints, in whole minutes. */
+function minutesToLookThrough(stories: PrintedStory[]): number {
+  const words = stories.reduce((sum, { headline, standfirst, summaryLines }) => {
+    const summary = standfirst === null ? 0 : wordCount(standfirst);
+    return sum + wordCount(headline) + Math.min(summary, (summaryLines ?? Infinity) * reading.wordsPerLine);
+  }, 0);
+  return Math.max(1, Math.round(words / reading.wordsPerMinute));
 }
 
 /**
@@ -189,6 +238,7 @@ export function layoutEdition(bundle: EditionBundle, options: LayoutOptions): La
     .filter(({ items }) => items.length > 0);
   const pageCount = paged.length + 1;
   const allItems = [...edition.frontPage, ...edition.sections.flatMap((section) => section.items)];
+  const sourceCount = new Set(allItems.map((item) => item.article.sourceId)).size;
   const masthead: LayoutRow = {
     kind: "masthead",
     key: "masthead",
@@ -205,7 +255,7 @@ export function layoutEdition(bundle: EditionBundle, options: LayoutOptions): La
     timezone: paper.timezone,
     nextDelivery: edition.nextDelivery,
     storyCount: edition.storyCount,
-    sourceCount: new Set(allItems.map((item) => item.article.sourceId)).size,
+    sourceCount,
     pageCount,
   };
   if (edition.storyCount === 0) {
@@ -233,6 +283,13 @@ export function layoutEdition(bundle: EditionBundle, options: LayoutOptions): La
   }
   rows.push(...(columns > 1 ? columnRows("front", secondaries, space, options) : oneByOne(secondaries, options)));
 
+  rows.push({
+    kind: "dailyCorner",
+    key: "corner",
+    moon: moonOn(bundle.date, paper.timezone),
+    yearDay: dayOfYear(bundle.date),
+  });
+
   const sections = paged.map(({ id, name, items }, position) => ({ sectionId: id, name, page: position + 2, items }));
   if (sections.length > 0) {
     rows.push({
@@ -254,5 +311,14 @@ export function layoutEdition(bundle: EditionBundle, options: LayoutOptions): La
     rows.push({ kind: "nothingToday", key: "nothing", sections: gotNothing.map((section) => section.name) });
   }
   rows.push(end);
-  return rows;
+  const opening: LayoutRow = {
+    kind: "opening",
+    key: "opening",
+    cutoff: edition.cutoff,
+    timezone: paper.timezone,
+    storyCount: edition.storyCount,
+    quiet: edition.storyCount <= quietStories && sourceCount * 2 < (paper.rules?.sources.length ?? 0),
+    minutes: minutesToLookThrough(rows.flatMap(storiesIn)),
+  };
+  return rows.toSpliced(1, 0, opening);
 }

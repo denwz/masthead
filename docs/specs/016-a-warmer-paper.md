@@ -1,6 +1,6 @@
 # 016 — A warmer paper
 
-Status: Approved (denwz/masthead#100, merged by Deniz 25 Dec 2026). Step 1 and the columns of step 2 are being built.
+Status: Approved (denwz/masthead#100, merged by Deniz 25 Dec 2026). Step 1 and part of step 2 are being built.
 Milestone: step 1 before the first public beta; step 2 later
 Design: Deniz chose the look on 25 Dec 2026 from three drawings of the same 40 stories (decision 1). They show publishers' pictures, so they stay out of this public repository. docs/design/016-a-warmer-paper/ has the test of long words and Turkish letters, with made-up stories.
 
@@ -73,6 +73,7 @@ The tablet layout; which sources and how many stories a Section gets (015); read
 3. 25 Dec 2026, Claude: the moon's drawing is the same every day and the words tell its phase, because a crescent faces the other way in the southern hemisphere.
 4. 25 Dec 2026, Claude: details of step 1. Two Front Page stories share a row only when both can end within three lines of each other, by estimate; their summaries are cut to fit, and a story that would leave a hole gets the full width. (Decision 5 replaces this.) A Section's four first stories stay stories, so "In brief" starts at the fifth and never holds a single headline. After the main one they print three lines of summary at most, whole at large text. When the Front Page holds every story, there is no index and no page number.
 5. 25 Dec 2026, Claude: details of the columns. The numbers for wide paper were 600 and 195; drawings of the tablet page gave 500 and 185. Each story goes to the column that ends highest, best first. Columns end within three lines of summary of each other, by estimate: the shorter one first prints more of its summaries, up to eight lines, then gets a taller picture. Stories that can't end together get fewer and wider columns where the paper has more than two, and otherwise the full width, the best one first. A story that gets the full width further down keeps a small picture beside its text, as in one column, so it doesn't outshine better stories above it. "In brief" exists only in a single column, because in columns every story is short. A word wider than the whole paper is the one case where a headline is set smaller, down to 14 points.
+6. 25 Dec 2026, Claude: details of the opening line and the daily corner. The greeting follows the time the Edition arrived, so a new delivery time leaves today's paper as it is: morning until 12:00, afternoon until 18:00, then evening. The minutes count headlines and printed summaries at 200 words a minute. "Most of your sources are quiet" is printed only when that is so: 5 stories or fewer, and none from more than half of the sources. A paper of an earlier day has no opening line, because the line speaks of today. The moon is told from its nearest phase, on the date it falls where the reader is, and never with "tomorrow", because a paper can be read the day after: "The moon is one day short of full." The phase is worked out with the main terms of a published method and was checked against an astronomy library for 20 years: the day was right but for two phases within minutes of midnight.
 
 ## Open questions
 

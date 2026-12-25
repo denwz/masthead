@@ -5,11 +5,14 @@ import {
   colophon,
   indexDetail,
   longDate,
+  moonLine,
+  openingLine,
   lateLine,
   nothingTodayLine,
   offlineLine,
   pageLine,
   shortDate,
+  yearDayLine,
 } from "./Words";
 
 const end = {
@@ -74,5 +77,68 @@ describe("the Edition's words", () => {
   it("tells an offline reader which paper they have", () => {
     expect(offlineLine("2026-12-14", true)).toBe("You’re offline. Today’s paper is already here.");
     expect(offlineLine("2026-12-13", false)).toBe("You’re offline. This is the paper for Sunday, 13 December.");
+  });
+});
+
+describe("the opening line", () => {
+  const row = {
+    kind: "opening" as const,
+    key: "opening" as const,
+    cutoff: Date.UTC(2026, 11, 25, 5, 9),
+    timezone: "Europe/London",
+    storyCount: 40,
+    minutes: 7,
+    quiet: false,
+  };
+
+  it("greets the reader and says how much there is", () => {
+    expect(openingLine(row)).toBe("Good morning. Forty stories today, about seven minutes to look through.");
+    expect(openingLine({ ...row, storyCount: 23, minutes: 4 })).toMatch(/Twenty-three stories today, about four min/);
+    expect(openingLine({ ...row, storyCount: 6, minutes: 1 })).toMatch(/Six stories today, about a minute to look/);
+    expect(openingLine({ ...row, storyCount: 112, minutes: 16 })).toMatch(/112 stories today, about sixteen minutes/);
+  });
+
+  it("says so on a quiet day", () => {
+    const quiet = { ...row, storyCount: 2, minutes: 1, quiet: true };
+    expect(openingLine(quiet)).toBe("Good morning. Two stories today; most of your sources are quiet.");
+    expect(openingLine({ ...quiet, storyCount: 1 })).toMatch(/One story today; most/);
+  });
+
+  it("greets for the time the Edition arrived, where it is read", () => {
+    const greetings = [0, 4, 10, 11, 16, 17, 22].map(
+      (hour) => openingLine({ ...row, cutoff: Date.UTC(2026, 11, 25, hour, 9) }).split(".")[0],
+    );
+    expect(greetings).toEqual([
+      "Good morning",
+      "Good morning",
+      "Good morning",
+      "Good afternoon",
+      "Good afternoon",
+      "Good evening",
+      "Good evening",
+    ]);
+    expect(openingLine({ ...row, timezone: "Asia/Tokyo" })).toMatch(/^Good afternoon\./);
+  });
+});
+
+describe("the daily corner", () => {
+  it("tells the moon from its nearest phase", () => {
+    const lines = [0, 1, 3, -1, -4].map((days) => moonLine({ phase: "full", days }));
+    expect(lines).toEqual([
+      "The moon is full.",
+      "The moon is one day past full.",
+      "The moon is three days past full.",
+      "The moon is one day short of full.",
+      "The moon is four days short of full.",
+    ]);
+    expect(moonLine({ phase: "firstQuarter", days: -2 })).toBe("The moon is two days short of its first quarter.");
+    expect(moonLine({ phase: "lastQuarter", days: 2 })).toBe("The moon is two days past its last quarter.");
+    expect(moonLine({ phase: "new", days: 0 })).toBe("The moon is new.");
+  });
+
+  it("counts the year", () => {
+    expect(yearDayLine({ day: 359, left: 6 })).toBe("Day 359 of the year. Six to go.");
+    expect(yearDayLine({ day: 100, left: 265 })).toBe("Day 100 of the year. 265 to go.");
+    expect(yearDayLine({ day: 365, left: 0 })).toBe("Day 365 of the year. The last one.");
   });
 });

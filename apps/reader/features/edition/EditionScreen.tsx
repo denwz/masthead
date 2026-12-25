@@ -14,9 +14,11 @@ import {
   type ColophonProps,
   columnGap,
   ColumnStory,
+  DailyCorner,
   InBrief,
   LeadStory,
   Masthead,
+  OpeningLine,
   paperMeasure,
   PaperScreen,
   PictureStory,
@@ -63,18 +65,22 @@ import type { EditionDependencies, EditionNotice } from "./OpenEdition";
 import { useEdition } from "./useEdition";
 import {
   colophon,
+  dailyCornerLabel,
   indexDetail,
   inBriefLabel,
   indexLabel,
   longDate,
+  moonLine,
   notArrived,
   lateLine,
   localDate,
   nothingTodayLine,
   offlineLine,
+  openingLine,
   pageLine,
   pressesJammed,
   quietEdition,
+  yearDayLine,
 } from "./Words";
 
 function storyHref(story: PrintedStory): Href {
@@ -216,6 +222,15 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
           )}
         </Column>
       );
+    case "opening":
+      // It speaks of today, so an older paper leaves it out: the line above it says which day this is.
+      return context.notice === "late" || context.notice === "offlineOlder" ? (
+        <></>
+      ) : (
+        <Column>
+          <OpeningLine text={openingLine(row)} />
+        </Column>
+      );
     case "lead":
       return (
         <Column>
@@ -243,6 +258,12 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
             )}
             columnWidth={row.columnWidth}
           />
+        </Column>
+      );
+    case "dailyCorner":
+      return (
+        <Column>
+          <DailyCorner label={dailyCornerLabel} lines={[moonLine(row.moon), yearDayLine(row.yearDay)]} />
         </Column>
       );
     case "sectionIndex":

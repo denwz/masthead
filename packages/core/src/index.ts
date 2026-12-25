@@ -53,6 +53,7 @@ export { scoreStory } from "./Scoring.ts";
 export { indexStoriesBySource, storiesForPaper } from "./StoryIndex.ts";
 export type { EditionBundle, ParsedEditionBundle, PrintedRules } from "./Bundle.ts";
 export { editionBundleVersion, editionDate, findEditionItem, parseEditionBundle, toEditionBundle } from "./Bundle.ts";
+export type { MoonDay, MoonPhase, YearDay } from "./Almanac.ts";
 export type { ColumnStory, HeadlineSize, StoryBlock, StoryMeasures } from "./Columns.ts";
 export type { IndexedSection, LayoutOptions, LayoutRow, PrintedStory, StoryTemplate } from "./Layout.ts";
 export { layoutEdition } from "./Layout.ts";
