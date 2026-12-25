@@ -1,7 +1,7 @@
 import { type FullText, truncationMark } from "@slowpaper/core";
 import { decodeHTML } from "entities";
 
-import { readsAsSentences, withoutFilingLines } from "./ArchiveRecord.ts";
+import { withoutFilingLines } from "./ArchiveRecord.ts";
 import type { FullTextTerms } from "./Catalogue.ts";
 import { stopsShort, wholeText } from "./FullText.ts";
 import { namesOtherTerms } from "./OtherTerms.ts";
@@ -134,9 +134,6 @@ export function normaliseItem(
   }
 
   const { summaryHtml } = item;
-  if (archiveRecords && summaryHtml !== undefined && !readsAsSentences(wholeText(summaryHtml, url) ?? [])) {
-    return null;
-  }
   const { standfirst, bodyWords } = excerptFrom(
     archiveRecords && summaryHtml !== undefined ? recordWords(summaryHtml, title) : summaryHtml,
   );

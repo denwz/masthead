@@ -160,7 +160,12 @@ describe("stopsShort", () => {
   const says = (text: string): boolean => stopsShort([{ kind: "paragraph", runs: [{ text }] }]);
 
   it("knows words that end in the middle of a sentence, or point to the rest", () => {
-    for (const text of ["He is charged,", "[complete transcription at link]", "[Full text at the link]"]) {
+    for (const text of [
+      "He is charged,",
+      "[complete transcription at link]",
+      "[transcript at link}",
+      "The rest is at the link.",
+    ]) {
       assert.ok(says(text), text);
     }
   });

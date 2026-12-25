@@ -346,7 +346,7 @@ function wordsOf(block: TextBlock): string {
 }
 
 /** The words end in the middle of a sentence, or say that the rest is behind a link, as some transcripts do. */
-const moreElsewhere = /,$|\[[^\]]*\bat (?:the )?link\]$/i;
+const moreElsewhere = /,$|\bat (?:the )?link[.\]}]$/i;
 
 export function stopsShort(blocks: readonly TextBlock[]): boolean {
   const last = blocks.at(-1);

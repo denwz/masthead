@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
-import { findStarterPaper, layoutEdition, parseEditionBundle, type StarterPaper } from "@slowpaper/core";
+import { findStarterPaper, type FullText, layoutEdition, parseEditionBundle, type StarterPaper } from "@slowpaper/core";
 import { article, openDatabase, type OpenDatabase, source } from "@slowpaper/db";
 
-import { buildEditionBundle } from "./BuildBundle.ts";
+import { buildEditionBundle, buildStoryPool } from "./BuildBundle.ts";
 
 const hour = 60 * 60 * 1000;
 const morningBrief = findStarterPaper("morning-brief") as StarterPaper;
@@ -152,6 +152,42 @@ describe("buildEditionBundle", () => {
       bundle.edition.frontPage[0]?.reasons.find((reason) => reason.kind === "section"),
       { kind: "section", sectionId: "culture", via: "source", sourceId: "loc-blog" },
     );
+  });
+
+  it("leaves an archive's unreadable record out of the Edition and the pool, and judges no other source", async () => {
+    await database.db
+      .insert(source)
+      .values([
+        catalogueSource("nara-todays-document", "The Archive", ["morning-brief"]),
+        catalogueSource("govuk-news", "The Harbour Courier", ["morning-brief"]),
+      ]);
+    const fullText = (words: string): FullText => ({
+      blocks: [{ kind: "paragraph", runs: [{ text: words }] }],
+      picturesLeftOut: false,
+      licence: { name: "CC0 1.0", url: "https://creativecommons.org/publicdomain/zero/1.0/" },
+    });
+    const codes = fullText("3-1816-31 Harbour 250ac31 the A388300 127 HB-300");
+    await database.db.insert(article).values([
+      { ...piece("nara-todays-document", "back", "300 - Walls - 1931", cutoff - hour), fullText: codes },
+      {
+        ...piece("nara-todays-document", "caption", "Three men on the harbour wall", cutoff - 2 * hour),
+        fullText: fullText("Three men stand on the wall at low tide."),
+      },
+      piece("nara-todays-document", "letter", "Letter from Ida Pell to the pilots", cutoff - 3 * hour),
+      { ...piece("govuk-news", "table", "Ferry times for the winter months", cutoff - 4 * hour), fullText: codes },
+    ]);
+    const readable = [
+      "Ferry times for the winter months",
+      "Letter from Ida Pell to the pilots",
+      "Three men on the harbour wall",
+    ];
+
+    const { edition } = await buildEditionBundle(database.db, morningBrief, cutoff);
+    const printed = [...edition.frontPage, ...edition.sections.flatMap((section) => section.items)];
+    assert.deepEqual(printed.map((item) => item.article.title).sort(), readable);
+
+    const pool = await buildStoryPool(database.db, cutoff, "UTC");
+    assert.deepEqual(pool.stories.flatMap((story) => story.articles.map((entry) => entry.title)).sort(), readable);
   });
 
   it("builds a quiet Edition from an empty catalogue", async () => {

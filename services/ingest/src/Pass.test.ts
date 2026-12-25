@@ -274,14 +274,13 @@ describe("ingest pass", () => {
     ]);
   });
 
-  it("leaves the unreadable records of an archive out, and keeps the others", async () => {
-    const record = (id: string, words: string): string =>
-      rssItem(id, `<description>${words.replaceAll("<", "&lt;")}</description>`);
-    const readable = record("one", "<p>Three men stand on the wall at low tide.</p>");
-    routes.set("/feed.xml", serve(rssOf(readable, record("two", "<p>3-1816</p><p>Harbour</p>"))));
+  it("stores an archive's record with an excerpt in its own words", async () => {
+    const filed = "<blockquote><p>Record Group 9: Records of the Harbour</p></blockquote>";
+    const words = `${filed}<p>Three men stand on the wall at low tide.</p>`.replaceAll("<", "&lt;");
+    routes.set("/feed.xml", serve(rssOf(rssItem("one", `<description>${words}</description>`))));
     await pass([{ ...entry("archive", "/feed.xml"), archiveRecords: true }]);
-    assert.deepEqual(await database.db.select({ title: article.title }).from(article), [
-      { title: "Archive story one" },
+    assert.deepEqual(await database.db.select({ standfirst: article.standfirst }).from(article), [
+      { standfirst: "Three men stand on the wall at low tide." },
     ]);
   });
 

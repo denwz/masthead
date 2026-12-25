@@ -68,7 +68,7 @@ describe("normaliseItem", () => {
     });
   });
 
-  it("keeps an archive's records to their own words, and leaves out one that is codes and loose words", () => {
+  it("starts an archive's record with its own words", () => {
     const terms = {
       licence: { name: "CC0 1.0", url: "https://creativecommons.org/publicdomain/zero/1.0/" },
       textIn: "description" as const,
@@ -92,7 +92,6 @@ describe("normaliseItem", () => {
       record("The harbour…", caption)?.standfirst,
       "The harbour wall, 1931 Three men stand on the wall at low tide.",
     );
-    assert.equal(record("The harbour wall, 1931", "<p>3-1816</p><p>Harbour</p><p>the</p><p>A388</p>"), null);
   });
 
   it("takes no text that stops before its end, and keeps the story", () => {
