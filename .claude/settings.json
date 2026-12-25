@@ -21,6 +21,17 @@
     "deny": ["Bash(git push --force:*)", "Bash(git push -f:*)", "Read(./.env*)", "Edit(./.env*)", "Write(./.env*)"]
   },
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/claude-hooks/block-secrets.sh"
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Edit|Write",
