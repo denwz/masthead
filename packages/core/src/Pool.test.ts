@@ -48,6 +48,7 @@ const pool: StoryPool = {
   cutoff: start,
   sources: names,
   stories: clusterArticles(articles, []),
+  textsPath: "papers/pool/hours/2026-12-20T06Z-texts.json",
 };
 
 const own = editPaper(
@@ -59,7 +60,7 @@ describe("printOwnEdition", () => {
   it("prints the same Edition the server would, from the same Paper and the same articles", () => {
     const serverStories = storiesForPaper(indexStoriesBySource(clusterArticles(articles, [])), own);
     const server = toEditionBundle(own, assembleEdition(own, serverStories, null, start), names);
-    assert.deepEqual(printOwnEdition(own, pool, null), server);
+    assert.deepEqual(printOwnEdition(own, pool, null), { ...server, textsPath: pool.textsPath });
   });
 
   it("follows the reader's rules: a word a Section looks for, and a word left out", () => {

@@ -28,6 +28,7 @@ export function fixturePool(): StoryPool {
     cutoff: fixtureBundle.edition.cutoff,
     sources: Object.fromEntries(fixtureBundle.paper.rules.sources.map((source) => [source.sourceId, source.name])),
     stories: items.map((item) => ({ key: item.storyKey, articles: [item.article] })),
+    textsPath: null,
   };
 }
 

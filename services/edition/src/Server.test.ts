@@ -43,12 +43,13 @@ describe("the development Edition server", () => {
     assert.match(await response.text(), /pnpm edition --paper morning-brief/);
   });
 
-  it("serves a Paper's latest, dated and hourly Editions and the shelf, uncached, and the default Paper's at /edition.json", async () => {
+  it("serves a Paper's latest, dated and hourly Editions, full texts and the shelf, uncached, and the default Paper's at /edition.json", async () => {
     const options = { cacheControl: "public, max-age=60", overwrite: true };
     await storage.put("papers/morning-brief/latest.json", '{"version":1}\n', options);
     await storage.put("papers/morning-brief/editions/2027-01-10.json", '{"version":2}\n', options);
     await storage.put("papers/shelf.json", '{"version":3}\n', options);
     await storage.put("papers/pool/hours/2027-01-10T05Z.json", '{"version":4}\n', options);
+    await storage.put("papers/pool/hours/2027-01-10T05Z-texts.json", '{"version":5}\n', options);
 
     for (const [path, version] of [
       ["/edition.json", 1],
@@ -56,6 +57,7 @@ describe("the development Edition server", () => {
       ["/papers/morning-brief/editions/2027-01-10.json", 2],
       ["/papers/shelf.json", 3],
       ["/papers/pool/hours/2027-01-10T05Z.json", 4],
+      ["/papers/pool/hours/2027-01-10T05Z-texts.json", 5],
     ] as const) {
       const response = await fetch(`${base}${path}`);
       assert.equal(response.status, 200);

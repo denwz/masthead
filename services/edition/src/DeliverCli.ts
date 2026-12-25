@@ -45,7 +45,10 @@ try {
   if (report.published.length === 0 && report.failed.length === 0 && report.pool === "unchanged") {
     console.log(`Everything for ${report.hour}Z was already published.`);
   }
-  const troubles = report.failed.length + report.publishedLate.length + report.missed.length;
+  for (const what of report.textsFailed) {
+    console.error(`Full texts: ${what} failed for ${report.hour}Z.`);
+  }
+  const troubles = [report.failed, report.publishedLate, report.missed, report.textsFailed].flat().length;
   const failedSteps = [report.shelf, report.pool, report.removed].includes("failed");
   process.exitCode = troubles > 0 || failedSteps ? 1 : 0;
 } finally {

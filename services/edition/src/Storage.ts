@@ -25,16 +25,31 @@ export const datedCacheControl = "public, max-age=31536000, immutable";
 /** The newest Edition is replaced each day, so it is cached for a minute. */
 export const latestCacheControl = "public, max-age=60";
 
+/** Full texts can be withdrawn, so caches keep them for an hour only. */
+export const textsCacheControl = "public, max-age=3600";
+
 export function datedPath(paperId: string, date: string): string {
   return `papers/${paperId}/editions/${date}.json`;
 }
 
-/** The shelf of Starter Papers the app opens on (spec 007, item 3). */
 /** An hourly Edition, or the hour's story pool: the UTC hour of the run (docs/specs/010-your-morning.md, item 1). */
 export function hourPath(paperId: string, hour: string): string {
   return `papers/${paperId}/hours/${hour}Z.json`;
 }
 
+/** The full texts that belong to an hourly Edition or pool (docs/specs/014-full-stories.md, item 5). */
+export function textsPathOf(hourlyPath: string): string {
+  return hourlyPath.replace(/\.json$/, "-texts.json");
+}
+
+export function hourTextsPath(paperId: string, hour: string): string {
+  return textsPathOf(hourPath(paperId, hour));
+}
+
+/** The sources whose full texts are published, so that a run notices when one is withdrawn. */
+export const fullTextSourcesPath = "papers/full-text-sources.json";
+
+/** The shelf of Starter Papers the app opens on (spec 007, item 3). */
 export const shelfPath = "papers/shelf.json";
 
 export function latestPath(paperId: string): string {

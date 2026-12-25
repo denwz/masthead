@@ -29,6 +29,13 @@
       "when": 1797784131106,
       "tag": "0003_hourly_edition",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798204453167,
+      "tag": "0004_full_text",
+      "breakpoints": true
     }
   ]
 }

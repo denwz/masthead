@@ -8,11 +8,13 @@ import {
   printShelf,
   type Shelf,
   type StarterPaper,
+  type StoryPool,
 } from "@slowpaper/core";
 import { type Database, edition } from "@slowpaper/db";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, ne, or } from "drizzle-orm";
 
 import { buildEditionBundle, buildStoryPool } from "./BuildBundle.ts";
+import { pooledArticleIds, printedArticleIds, publishFullTexts, withdrawFullTexts } from "./FullTexts.ts";
 import { editionRetentionMs, hourCutoff, isDatedHour, minutesLate, poolRetentionMs } from "./Schedule.ts";
 import {
   datedCacheControl,
@@ -23,6 +25,7 @@ import {
   latestPath,
   poolId,
   shelfPath,
+  textsPathOf,
 } from "./Storage.ts";
 
 export type DeliveryDependencies = {
@@ -50,6 +53,11 @@ export type DeliveryReport = {
   shelf: "written" | "unchanged" | "failed";
   /** What became of the hour's story pool: a failure fails the run, after every Paper has had its turn. */
   pool: "published" | "unchanged" | "failed";
+  /**
+   * Papers, or the pool, published without the full texts they should have (spec 014), and "withdrawal" when the
+   * texts of a source that no longer allows them could not be deleted: each fails the run.
+   */
+  textsFailed: string[];
   /** How many expired hourly files retention deleted, or "failed", which fails the run last of all. */
   removed: number | "failed";
   /**
@@ -149,6 +157,23 @@ async function putHour(storage: EditionStorage, path: string, json: string): Pro
   return json;
 }
 
+/** Publishes full texts and gives their path. A Paper is never held up by them: without them it is as it was. */
+async function textsPathFor(
+  dependencies: DeliveryDependencies,
+  report: DeliveryReport,
+  paperId: string,
+  hour: string,
+  articleIds: readonly string[],
+): Promise<string | null> {
+  try {
+    return await publishFullTexts(dependencies, paperId, hour, articleIds);
+  } catch (cause) {
+    dependencies.log(`Publishing the full texts of ${paperId} for ${hour}Z failed`, cause);
+    report.textsFailed.push(paperId);
+    return null;
+  }
+}
+
 /**
  * Builds and publishes one Paper's Edition for the hour: at its hourly path, as the latest unless a later hour
  * is already published, and as its dated Edition when it is the first of the day to serve the Paper's own
@@ -156,12 +181,15 @@ async function putHour(storage: EditionStorage, path: string, json: string): Pro
  */
 async function publish(
   dependencies: DeliveryDependencies,
+  report: DeliveryReport,
   paper: StarterPaper,
   hour: string,
 ): Promise<{ storyCount: number; publishedAt: number }> {
   const { db, storage, clock } = dependencies;
   const cutoff = hourCutoff(hour, clock());
-  const bundle = await buildEditionBundle(db, paper, cutoff, await previousEdition(dependencies, paper.id, hour));
+  const built = await buildEditionBundle(db, paper, cutoff, await previousEdition(dependencies, paper.id, hour));
+  const textsPath = await textsPathFor(dependencies, report, paper.id, hour, printedArticleIds(built));
+  const bundle: EditionBundle = { ...built, textsPath };
   const builtAt = clock();
   const path = hourPath(paper.id, hour);
   const json = await putHour(storage, path, `${JSON.stringify(bundle)}\n`);
@@ -247,6 +275,7 @@ async function writeShelf(dependencies: DeliveryDependencies): Promise<"written"
  */
 async function publishPool(
   dependencies: DeliveryDependencies,
+  report: DeliveryReport,
   hour: string,
 ): Promise<{ result: "published" | "unchanged"; publishedAt: number }> {
   const { db, storage, clock, papers } = dependencies;
@@ -254,7 +283,9 @@ async function publishPool(
     return { result: "unchanged", publishedAt: clock() };
   }
   const cutoff = hourCutoff(hour, clock());
-  const pool = await buildStoryPool(db, cutoff, papers[0]?.timezone ?? "UTC");
+  const built = await buildStoryPool(db, cutoff, papers[0]?.timezone ?? "UTC");
+  const textsPath = await textsPathFor(dependencies, report, poolId, hour, pooledArticleIds(built));
+  const pool: StoryPool = { ...built, textsPath };
   const builtAt = clock();
   const path = hourPath(poolId, hour);
   const json = await putHour(storage, path, `${JSON.stringify(pool)}\n`);
@@ -278,8 +309,8 @@ async function publishPool(
 }
 
 /**
- * Deletes hourly Editions older than 7 days and hourly pools older than 2 (spec 010, item 10), and notes
- * on each row that its file is gone. Dated Editions are kept.
+ * Deletes hourly Editions older than 7 days and hourly pools older than 2 (spec 010, item 10), with their full
+ * texts, and notes on each row that its file is gone. Dated Editions are kept.
  */
 async function removeExpired(dependencies: DeliveryDependencies, now: number): Promise<number> {
   const { db, storage } = dependencies;
@@ -299,7 +330,7 @@ async function removeExpired(dependencies: DeliveryDependencies, now: number): P
   if (expired.length === 0) {
     return 0;
   }
-  await storage.remove(expired.map((row) => row.path));
+  await storage.remove(expired.flatMap((row) => [row.path, textsPathOf(row.path)]));
   await db
     .update(edition)
     .set({ removedAt: new Date(now) })
@@ -314,10 +345,10 @@ async function removeExpired(dependencies: DeliveryDependencies, now: number): P
 }
 
 /**
- * One hourly run (spec 010, item 3): publishes every Paper's Edition for the hour that is not yet published,
- * then the hour's story pool and the shelf of Starter Papers (spec 007), then deletes what has expired. Says
- * which Editions it published late, and which hours before its own were missed. Safe to run again within the
- * hour: it builds only what is missing.
+ * One hourly run (spec 010, item 3): withdraws full texts that are no longer allowed (spec 014), publishes every
+ * Paper's Edition for the hour that is not yet published, then the hour's story pool and the shelf of Starter
+ * Papers (spec 007), then deletes what has expired. Says which Editions it published late, and which hours before
+ * its own were missed. Safe to run again within the hour: it builds only what is missing.
  */
 export async function deliver(dependencies: DeliveryDependencies): Promise<DeliveryReport> {
   const hour = dependencies.hour ?? editionHour(dependencies.clock());
@@ -328,15 +359,24 @@ export async function deliver(dependencies: DeliveryDependencies): Promise<Deliv
     publishedLate: [],
     shelf: "unchanged",
     pool: "unchanged",
+    textsFailed: [],
     removed: 0,
     missed: [],
   };
+  try {
+    if (await withdrawFullTexts(dependencies)) {
+      dependencies.note("A source no longer allows its whole stories: deleted every published file of full texts.");
+    }
+  } catch (cause) {
+    dependencies.log("Withdrawing full texts failed", cause);
+    report.textsFailed.push("withdrawal");
+  }
   for (const paper of dependencies.papers) {
     if (await isPublished(dependencies.db, paper.id, hour)) {
       continue;
     }
     try {
-      const { storyCount, publishedAt } = await publish(dependencies, paper, hour);
+      const { storyCount, publishedAt } = await publish(dependencies, report, paper, hour);
       report.published.push({ paperId: paper.id, storyCount });
       dependencies.note(`Published ${paper.name} for ${hour}Z: ${storyCount} stories.`);
       const late = minutesLate(hour, publishedAt);
@@ -349,7 +389,7 @@ export async function deliver(dependencies: DeliveryDependencies): Promise<Deliv
     }
   }
   try {
-    const { result, publishedAt } = await publishPool(dependencies, hour);
+    const { result, publishedAt } = await publishPool(dependencies, report, hour);
     report.pool = result;
     const late = minutesLate(hour, publishedAt);
     if (result === "published" && late > 0) {

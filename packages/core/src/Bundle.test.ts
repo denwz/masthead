@@ -161,6 +161,18 @@ describe("parseEditionBundle", () => {
     assert.equal(result.ok && result.bundle.paper.rules, null);
   });
 
+  it("reads where the full texts are, and none in a bundle from before they were published (spec 014)", () => {
+    const textsPath = "papers/morning-brief/hours/2026-12-14T06Z-texts.json";
+    for (const [given, read] of [
+      [textsPath, textsPath],
+      [undefined, null],
+    ] as const) {
+      const result = parseEditionBundle(withValue(["textsPath"], given));
+      assert.equal(result.ok && result.bundle.textsPath, read);
+    }
+    assert.equal(reasonOf(withValue(["textsPath"], 3)), "bundle.textsPath is not text");
+  });
+
   it("leaves out a reason of a kind it does not know, and names that kind once", () => {
     const json = validJson();
     const edition = json.edition as {

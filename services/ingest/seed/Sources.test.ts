@@ -32,7 +32,8 @@ describe("seed catalogue", () => {
     const { leavesOut } = seedSources.find((entry) => entry.id === "nasa") ?? {};
     assert.ok(leavesOut);
     const picture = "https://science.nasa.gov/image-article/apod-2026-december-19-pinhole-panorama-solargraph/";
-    const olderPicture = "https://science.nasa.gov/image-article/apod/apod-2026-december-14-wings-of-the-seagull-nebula/";
+    const olderPicture =
+      "https://science.nasa.gov/image-article/apod/apod-2026-december-14-wings-of-the-seagull-nebula/";
     for (const value of ["APOD: 2026 December 19 – Pinhole Panorama Solargraph", picture, olderPicture]) {
       assert.match(value, leavesOut);
     }
@@ -42,6 +43,15 @@ describe("seed catalogue", () => {
       "https://science.nasa.gov/missions/hubble/nasas-hubble-telescope-spots-host-star-stripping-planets-atmosphere/",
     ]) {
       assert.doesNotMatch(value, leavesOut);
+    }
+  });
+
+  it("allows whole stories from the five sources Deniz approved, each with its licence (spec 014)", () => {
+    const allowed = seedSources.filter((entry) => entry.licenceMode === "feed_full_text").map((entry) => entry.id);
+    assert.deepEqual(allowed.sort(), ["eff", "futurity", "nara-todays-document", "nasa", "wikimedia-diff"]);
+    for (const entry of seedSources) {
+      assert.equal(entry.fullText !== undefined, entry.licenceMode === "feed_full_text", entry.id);
+      assert.ok(entry.fullText === undefined || isHttps(entry.fullText.licence.url), `${entry.id}: licence link`);
     }
   });
 

@@ -1,5 +1,5 @@
 import { assembleEdition } from "./Assemble.ts";
-import { type EditionBundle, parseArticle, toEditionBundle } from "./Bundle.ts";
+import { type EditionBundle, parseArticle, parseTextsPath, toEditionBundle } from "./Bundle.ts";
 import type { Edition, Paper, Story } from "./Domain.ts";
 import { checked, fail, listAt, number, objectAt, text, textAt } from "./Parse.ts";
 import { indexStoriesBySource, storiesForPaper } from "./StoryIndex.ts";
@@ -21,6 +21,8 @@ export type StoryPool = {
   cutoff: number;
   sources: Record<string, string>;
   stories: Story[];
+  /** Where the full texts of its articles are, beside the pool in storage (spec 014); null when it has none. */
+  textsPath: string | null;
 };
 
 export type ParsedStoryPool = { ok: true; pool: StoryPool } | { ok: false; reason: string };
@@ -39,7 +41,7 @@ export function printOwnEdition(paper: Paper, pool: StoryPool, previous: Edition
     previous !== null && previous.paperId === paper.id ? previous : null,
     pool.cutoff,
   );
-  return toEditionBundle(printable, edition, pool.sources);
+  return { ...toEditionBundle(printable, edition, pool.sources), textsPath: pool.textsPath };
 }
 
 function parseStory(value: unknown, path: string): Story {
@@ -76,6 +78,7 @@ export function parseStoryPool(json: unknown): ParsedStoryPool {
       stories: listAt(fields.stories, `${path}.stories`).map((entry, index) =>
         parseStory(entry, `${path}.stories[${index}]`),
       ),
+      textsPath: parseTextsPath(fields, path),
     };
   });
   return result.ok ? { ok: true, pool: result.value } : result;

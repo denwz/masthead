@@ -1,4 +1,14 @@
+import type { Licence } from "@slowpaper/core";
+
 import type { CatalogueSource } from "../src/Catalogue.ts";
+
+const ccBy: Licence = { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" };
+const ccBySa: Licence = { name: "CC BY-SA 4.0", url: "https://creativecommons.org/licenses/by-sa/4.0/" };
+const publicDomain: Licence = { name: "CC0 1.0", url: "https://creativecommons.org/publicdomain/zero/1.0/" };
+const nasaGuidelines: Licence = {
+  name: "NASA's media guidelines",
+  url: "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+};
 
 /**
  * The seed catalogue for the spec 002 measurement week, reviewed 13 Dec 2026 (decision 6), with
@@ -6,6 +16,8 @@ import type { CatalogueSource } from "../src/Catalogue.ts";
  * sources whose terms permit a commercial reader app to show headline, excerpt, image and link.
  * That means public domain or an open government licence, Creative Commons without NC, or an
  * explicit feed grant for third-party apps. Each licenceEvidence links to the permission itself.
+ *
+ * Five sources whose licence allows the whole story and whose feed carries it are `feed_full_text` since spec 014.
  */
 export const seedSources: CatalogueSource[] = [
   {
@@ -65,10 +77,11 @@ export const seedSources: CatalogueSource[] = [
     feedUrl: "https://www.nasa.gov/news-release/feed/",
     papers: ["technology-ledger"],
     language: "en",
-    licenceMode: "link_only",
+    licenceMode: "feed_full_text",
     licenceEvidence: "https://www.nasa.gov/nasa-brand-center/images-and-media/",
     // Astronomy Picture of the Day: many of its pictures belong to their makers (spec 002, decision 8).
     leavesOut: /^APOD: |\/image-article\/(apod\/)?apod-/,
+    fullText: { licence: nasaGuidelines, textIn: "content" },
   },
   {
     id: "nist",
@@ -97,8 +110,9 @@ export const seedSources: CatalogueSource[] = [
     feedUrl: "https://www.eff.org/rss/updates.xml",
     papers: ["technology-ledger"],
     language: "en",
-    licenceMode: "link_only",
+    licenceMode: "feed_full_text",
     licenceEvidence: "https://www.eff.org/copyright",
+    fullText: { licence: ccBy, textIn: "description" },
   },
   {
     id: "wikimedia-diff",
@@ -107,8 +121,9 @@ export const seedSources: CatalogueSource[] = [
     feedUrl: "https://diff.wikimedia.org/feed/",
     papers: ["technology-ledger"],
     language: "en",
-    licenceMode: "link_only",
+    licenceMode: "feed_full_text",
     licenceEvidence: "https://diff.wikimedia.org/about/",
+    fullText: { licence: ccBySa, textIn: "content" },
   },
   {
     id: "futurity",
@@ -117,8 +132,9 @@ export const seedSources: CatalogueSource[] = [
     feedUrl: "https://www.futurity.org/feed/",
     papers: ["technology-ledger"],
     language: "en",
-    licenceMode: "link_only",
+    licenceMode: "feed_full_text",
     licenceEvidence: "https://www.futurity.org/about/",
+    fullText: { licence: ccBy, textIn: "content" },
   },
   {
     id: "eso",
@@ -327,7 +343,8 @@ export const seedSources: CatalogueSource[] = [
     feedUrl: "https://todaysdocument.tumblr.com/rss",
     papers: ["culture-review", "morning-brief"],
     language: "en",
-    licenceMode: "link_only",
+    licenceMode: "feed_full_text",
     licenceEvidence: "https://www.archives.gov/global-pages/privacy.html#copyright",
+    fullText: { licence: publicDomain, textIn: "description" },
   },
 ];

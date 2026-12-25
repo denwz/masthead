@@ -194,6 +194,9 @@ importers:
       '@electric-sql/pglite':
         specifier: ^0.6.3
         version: 0.6.3
+      '@slowpaper/core':
+        specifier: workspace:*
+        version: link:../core
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@electric-sql/pglite@0.6.3)(postgres@4.3.0)
@@ -329,6 +332,9 @@ importers:
       image-size:
         specifier: ^2.3.0
         version: 2.3.0
+      parse5:
+        specifier: ^8.1.1
+        version: 8.1.1
       robots-parser:
         specifier: ^3.1.2
         version: 3.1.2

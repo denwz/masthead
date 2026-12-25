@@ -1,5 +1,6 @@
+import type { FullText } from "@slowpaper/core";
 import { sql } from "drizzle-orm";
-import { bigint, boolean, check, index, integer, pgTable, text, timestamp, unique } from "drizzle-orm/pg-core";
+import { bigint, boolean, check, index, integer, jsonb, pgTable, text, timestamp, unique } from "drizzle-orm/pg-core";
 
 /** What we may store and show from a source (docs/specs/002-seed-sources.md, "Licence modes"). */
 export const licenceModes = ["link_only", "feed_full_text", "agreement"] as const;
@@ -65,6 +66,8 @@ export const article = pgTable(
     firstSeenAt: timestamp(withZone).notNull().defaultNow(),
     fetchedAt: timestamp(withZone).notNull(),
     fullTextWords: integer(),
+    /** The whole text, only from a `feed_full_text` source and only when all of it can be shown (spec 014). */
+    fullText: jsonb().$type<FullText>(),
   },
   (table) => [
     unique("article_source_guid").on(table.sourceId, table.guid),
