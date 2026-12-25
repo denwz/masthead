@@ -1,6 +1,6 @@
 # 017 — Add your own sources
 
-Status: Draft. Merging this spec is Deniz's OK to build it.
+Status: Building. Deniz approved it by merging it (denwz/masthead#102, 25 Dec 2026). Built so far: words in every script.
 Milestone: before the first public beta, after spec 015 (a fuller paper) and the first step of spec 016 (a warmer paper)
 Design: four drawings, shown to Deniz with this spec. They use publishers' real headlines, so they are not in this public repository.
 

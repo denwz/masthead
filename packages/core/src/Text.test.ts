@@ -9,8 +9,42 @@ import {
   jaccard,
   simhash,
   terms,
+  tokens,
   truncationMark,
 } from "./Text.ts";
+
+describe("tokens", () => {
+  it("keeps vowel signs and other marks inside the word", () => {
+    assert.deepEqual(tokens("दिल्ली में भूकंप"), ["दिल्ली", "में", "भूकंप"]);
+    assert.deepEqual(tokens("தமிழ்நாடு செய்திகள்"), ["தமிழ்நாடு", "செய்திகள்"]);
+  });
+
+  it("writes an accented letter one way, however the feed composed it", () => {
+    assert.deepEqual(tokens("Zu\u0308rich"), ["z\u00fcrich"]);
+  });
+
+  it("writes the Turkish i, dotted, dotless or capital, as one letter", () => {
+    assert.deepEqual(tokens("İstanbul ISPARTA ısparta"), ["istanbul", "isparta", "isparta"]);
+  });
+
+  it("leaves out Arabic and Hebrew vowel signs, which most writers do", () => {
+    assert.deepEqual(tokens("مُحَمَّد أيضًا"), ["محمد", "أيضا"]);
+    assert.deepEqual(tokens("שָׁלוֹם"), ["שלום"]);
+  });
+
+  it("leaves out the invisible joiners and the stretched line inside a word", () => {
+    assert.deepEqual(tokens("می\u200cخواهد"), ["میخواهد"]);
+    assert.deepEqual(tokens("خبـــر"), ["خبر"]);
+  });
+
+  it("reads the wide letters of East Asian type as ordinary ones", () => {
+    assert.deepEqual(tokens("ＡＩ ２０２７ ﾆｭｰｽ"), ["ai", "2027", "ニュース"]);
+  });
+
+  it("does not take a mark without a letter for a word", () => {
+    assert.deepEqual(tokens("I ❤️ news, step 1️⃣"), ["i", "news", "step", "1"]);
+  });
+});
 
 describe("terms", () => {
   it("keeps the significant words, lowercased, without punctuation or stopwords", () => {
@@ -98,6 +132,40 @@ describe("containsPhrase", () => {
 
   it("keeps short words such as AI", () => {
     assert.equal(containsPhrase("New AI rules agreed", "AI"), true);
+  });
+
+  it("finds a word whatever its capital looks like", () => {
+    assert.equal(containsPhrase("İstanbul'da deprem", "istanbul"), true);
+    assert.equal(containsPhrase("İstanbul'da deprem", "ISTANBUL"), true);
+    assert.equal(containsPhrase("Irak'ta seçim", "ırak"), true);
+    assert.equal(containsPhrase("Землетрясение в Москве", "землетрясение"), true);
+    assert.equal(containsPhrase("Εκλογές στην Αθήνα", "ΕΚΛΟΓΈΣ"), true);
+  });
+
+  it("matches whole words only in every script that puts spaces between them", () => {
+    assert.equal(containsPhrase("दिल्ली में भूकंप", "दिल्ली"), true);
+    assert.equal(containsPhrase("दिल्ली में भूकंप", "दिल"), false);
+    assert.equal(containsPhrase("زلزال في المغرب", "زلزال"), true);
+    assert.equal(containsPhrase("زلزال في المغرب", "زلز"), false);
+    assert.equal(containsPhrase("İstanbul'da depremde", "deprem"), false);
+    assert.equal(containsPhrase("대통령 선거", "대통령"), true);
+  });
+
+  it("matches anywhere in scripts written without spaces", () => {
+    assert.equal(containsPhrase("東京で地震がありました", "地震"), true);
+    assert.equal(containsPhrase("東京で地震がありました", "津波"), false);
+    assert.equal(containsPhrase("サーバーの障害", "サーバー"), true);
+    assert.equal(containsPhrase("北京发生地震", "地震"), true);
+    assert.equal(containsPhrase("แผ่นดินไหวในกรุงเทพ", "กรุงเทพ"), true);
+    assert.equal(containsPhrase("ရန်ကုန်မြို့တွင်", "မြို့"), true);
+    assert.equal(containsPhrase("រាជធានីភ្នំពេញ", "ភ្នំពេញ"), true);
+    assert.equal(containsPhrase("ນະຄອນຫຼວງວຽງຈັນ", "ວຽງຈັນ"), true);
+  });
+
+  it("finds a Latin word that Japanese text leaves no space around", () => {
+    assert.equal(containsPhrase("生成AIの規制", "AI"), true);
+    assert.equal(containsPhrase("生成ＡＩの規制", "生成AI"), true);
+    assert.equal(containsPhrase("OpenAIの規制", "AI"), false);
   });
 
   it("never matches an empty phrase", () => {
