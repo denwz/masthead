@@ -1,13 +1,14 @@
+import { wordsOf } from "./ArticleText.ts";
 import { itemsOf } from "./Bundle.ts";
 import { constants } from "./Constants.ts";
 import { nextDelivery } from "./Delivery.ts";
 import type { Article, Edition, EditionItem, Paper, PaperSource, Reason, Section, Story } from "./Domain.ts";
 import { trustTiers } from "./Domain.ts";
-import { articleText, copiesOf, distinctArticles } from "./Duplicates.ts";
+import { copiesOf, distinctArticles } from "./Duplicates.ts";
 import { generalFeeds } from "./GeneralFeeds.ts";
 import { compareText } from "./Order.ts";
 import { type StoryFactors, scoreStory } from "./Scoring.ts";
-import { containsPhrase, isUsableStandfirst } from "./Text.ts";
+import { holdsPhrase, isUsableStandfirst, phraseWords } from "./Text.ts";
 
 type SectionReason = Extract<Reason, { kind: "section" }>;
 
@@ -50,8 +51,10 @@ export function assembleEdition(
   earlierEditions: readonly Edition[] = [],
 ): Edition {
   const muted = new Set(paper.rules.flatMap((rule) => (rule.kind === "mute_source" ? [rule.sourceId] : [])));
-  const excluded = paper.rules.flatMap((rule) => (rule.kind === "exclude_keyword" ? [rule.keyword] : []));
-  const sectionKeywords = paper.rules.flatMap((rule) => (rule.kind === "section_keyword" ? [rule] : []));
+  const excluded = paper.rules.flatMap((rule) => (rule.kind === "exclude_keyword" ? [phraseWords(rule.keyword)] : []));
+  const sectionKeywords = paper.rules.flatMap((rule) =>
+    rule.kind === "section_keyword" ? [{ ...rule, words: phraseWords(rule.keyword) }] : [],
+  );
   const sources = new Map(
     paper.sources.filter((source) => !muted.has(source.sourceId)).map((source) => [source.sourceId, source]),
   );
@@ -85,8 +88,7 @@ export function assembleEdition(
 
   const wordFor = (section: Section, articles: readonly Article[]) =>
     sectionKeywords.find(
-      (rule) =>
-        rule.sectionId === section.id && articles.some((article) => containsPhrase(articleText(article), rule.keyword)),
+      (rule) => rule.sectionId === section.id && articles.some((article) => holdsPhrase(wordsOf(article), rule.words)),
     );
   const fedBy = (articles: readonly Article[]): Section | undefined =>
     paper.sections.find((section) => articles.some(feeds(section)));
@@ -112,7 +114,7 @@ export function assembleEdition(
       (article) =>
         sources.has(article.sourceId) &&
         article.firstSeenAt <= cutoff &&
-        !excluded.some((keyword) => containsPhrase(articleText(article), keyword)),
+        !excluded.some((words) => holdsPhrase(wordsOf(article), words)),
     );
     const isNew = own.some((article) => article.firstSeenAt > windowStart && !wasPrinted(article));
     const canFill = (): boolean =>

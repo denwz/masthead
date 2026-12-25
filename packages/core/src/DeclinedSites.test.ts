@@ -21,4 +21,8 @@ describe("isDeclined", () => {
   it("covers nothing when nobody asked", () => {
     assert.equal(isDeclined("https://courier.example/feed", []), false);
   });
+
+  it("covers nothing that isn't an address", () => {
+    assert.equal(isDeclined("courier.example/feed", sites), false);
+  });
 });

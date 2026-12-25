@@ -3,7 +3,12 @@ import { declinedSites, type SeenStories } from "@slowpaper/core";
 import type { SavedEditionStore } from "../edition/SavedEdition";
 
 /** What the phone remembers about the reader's feeds from one paper to the next (spec 017, items 6 and 10). */
-export type FeedMemory = { seen: SeenStories; declinedSites: readonly string[] };
+export type FeedMemory = {
+  seen: SeenStories;
+  declinedSites: readonly string[];
+  /** The delivery the feeds were last asked for, whether or not its paper could be printed. */
+  askedFor: number | null;
+};
 
 type Note = (message: string, cause?: unknown) => void;
 
@@ -33,16 +38,17 @@ export async function readFeedMemory(store: SavedEditionStore, note: Note): Prom
         isRecord(memory) &&
         isSeen(memory.seen) &&
         Array.isArray(memory.declinedSites) &&
-        memory.declinedSites.every((site) => typeof site === "string")
+        memory.declinedSites.every((site) => typeof site === "string") &&
+        (memory.askedFor === null || typeof memory.askedFor === "number")
       ) {
-        return { seen: memory.seen, declinedSites: memory.declinedSites };
+        return { seen: memory.seen, declinedSites: memory.declinedSites, askedFor: memory.askedFor };
       }
       throw new Error("It is not what the phone wrote");
     }
   } catch (cause) {
     note("What your own sources listed before could not be read, and doesn't count", cause);
   }
-  return { seen: {}, declinedSites };
+  return { seen: {}, declinedSites, askedFor: null };
 }
 
 export async function keepFeedMemory(store: SavedEditionStore, memory: FeedMemory, note: Note): Promise<void> {

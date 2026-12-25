@@ -11,7 +11,7 @@ import {
 
 import { fixturePool } from "../edition/EditionFixture";
 import { type Fetcher, fetchForDelivery } from "../edition/EditionSource";
-import { openEdition } from "../edition/OpenEdition";
+import { type EditionDependencies, openEdition, refreshSaved } from "../edition/OpenEdition";
 import { type AskSiteForPaper, backgroundPatience, openingPatience } from "../feeds/AskFeeds";
 import { documentLimits, fetchDocument } from "../feeds/FetchDocument";
 import { ownEditionSource, poolCutoff } from "./OwnEdition";
@@ -97,10 +97,14 @@ function phone(sites: Record<string, Site>) {
     open: async (
       paper: Paper,
       day = 0,
-      { patience = { afterPoolMs: 50, inAllMs: 200 }, published = {} as Partial<StoryPool> } = {},
+      {
+        patience = { afterPoolMs: 50, inAllMs: 200 },
+        published = {} as Partial<StoryPool>,
+        movedTo = clock.deliveryTime,
+      } = {},
     ): Promise<EditionBundle> => {
       today = { ...pool, cutoff: pool.cutoff + day * dayMs, ...published };
-      const { state } = await openEdition({
+      const dependencies: EditionDependencies = {
         ...storesOf(paper.id),
         fetchEdition: ownEditionSource({
           fetchPool: (forDelivery) =>
@@ -118,14 +122,18 @@ function phone(sites: Record<string, Site>) {
           clock: () => performance.now(),
           note: (message) => notes.push(message),
         }),
-        now: delivery + day * dayMs,
-        clock,
+        now: delivery + day * dayMs + (movedTo === clock.deliveryTime ? 0 : dayMs / 2),
+        clock: { ...clock, deliveryTime: movedTo },
         log: (message) => notes.push(message),
         note: (message) => notes.push(message),
         textsStore: file("texts"),
         fetchTexts: async () => ({ kind: "failed", reason: "no texts in this test" }),
         prefetch: async () => true,
-      });
+      };
+      const { state, refreshAfter } = await openEdition(dependencies);
+      if (refreshAfter !== null) {
+        await refreshSaved(dependencies, refreshAfter);
+      }
       if (state.kind !== "ready") {
         throw new Error(`${state.kind}: ${notes.join("; ")}`);
       }
@@ -182,6 +190,42 @@ describe("printing the feeds the reader added", () => {
     expect(asked.filter((url) => url === nos.url)).toHaveLength(1);
   });
 
+  it("asks nothing more that day when the reader moves their time to the evening", async () => {
+    const { open, asked } = phone({ [nos.url]: answers(rss({ slug: "a", at: delivery })) });
+    await open(withNos);
+    expect(own(await open(withNos, 0, { movedTo: "18:00", published: { cutoff: delivery + dayMs / 3 } }))).toEqual([
+      "a",
+    ]);
+    expect(asked.filter((url) => url === nos.url)).toHaveLength(1);
+  });
+
+  it("asks them once more, and only when there is a new paper, after our server was late", async () => {
+    const { open, asked, sites } = phone({ [nos.url]: answers(rss({ slug: "a", at: delivery })) });
+    await open(withNos);
+    sites[nos.url] = answers(rss({ slug: "b", at: delivery + dayMs }, { slug: "a", at: delivery }));
+    const late = { published: { cutoff: pool.cutoff } };
+    for (let opening = 0; opening < 4; opening += 1) {
+      expect(own(await open(withNos, 1, late))).toEqual(["a"]);
+    }
+    const askedOnce = asked.filter((url) => url === nos.url).length;
+    expect(askedOnce).toBe(2);
+    expect(own(await open(withNos, 1))).toEqual(["b"]);
+    expect(own(await open(withNos, 1))).toEqual(["b"]);
+    expect(asked.filter((url) => url === nos.url)).toHaveLength(3);
+  });
+
+  it("lets go of the feeds when our server has no paper", async () => {
+    let request: AbortSignal | null | undefined;
+    const { open, sites } = phone({ [nos.url]: answers(rss()) });
+    await open(withNos);
+    sites[nos.url] = (init) => {
+      request = init.signal;
+      return new Promise(() => undefined);
+    };
+    await open(withNos, 1, { published: { version: 0 as 1 } });
+    expect(request?.aborted).toBe(true);
+  });
+
   it("asks nothing of a source that is left out", async () => {
     const { open, asked } = phone({});
     const muted = editPaper(withNos, { kind: "leaveOutSource", sourceId: feedSourceId(nos.url) });
@@ -205,6 +249,21 @@ describe("new means new to this phone", () => {
       mornings.push(own(await open(withNos, day)));
     }
     expect(mornings).toEqual([["issue-0"], ["issue-1"], ["issue-2"], ["issue-3"], ["issue-4"], ["issue-5"]]);
+  });
+
+  it("prints each issue of a feed that gives them all the same headline", async () => {
+    const sites: Record<string, Site> = {};
+    const { open } = phone(sites);
+    const mornings: string[][] = [];
+    for (let day = 0; day < 4; day += 1) {
+      const issues = Array.from({ length: day + 1 }, (_, back) => ({
+        slug: `s${day - back}`,
+        title: "The news today",
+      }));
+      sites[nos.url] = answers(rss(...issues));
+      mornings.push(own(await open(withNos, day)));
+    }
+    expect(mornings).toEqual([["s0"], ["s1"], ["s2"], ["s3"]]);
   });
 
   it("does the same for a feed without dates", async () => {
@@ -233,14 +292,20 @@ describe("new means new to this phone", () => {
       [nos.url]: answers(rss({ slug: "a", at: delivery }, { slug: "old", at: delivery - 4 * dayMs })),
     });
     expect(own(await open(withNos))).toEqual(["a"]);
-    for (const broken of ["{", "[]", `{"seen":{"x":3},"declinedSites":[]}`, `{"seen":{},"declinedSites":[3]}`]) {
+    for (const broken of [
+      "{",
+      "[]",
+      `{"seen":{"x":3},"declinedSites":[]}`,
+      `{"seen":{},"declinedSites":[3]}`,
+      `{"seen":{},"declinedSites":[]}`,
+    ]) {
       files.set("feeds", broken);
       files.set("yours-earlier", "[]");
       const printed = files.get("yours") as string;
       expect(own(await open(withNos, 1))).toEqual([]);
       files.set("yours", printed);
     }
-    expect(notes.filter((note) => note.startsWith("What your own sources listed before"))).toHaveLength(4);
+    expect(notes.filter((note) => note.startsWith("What your own sources listed before"))).toHaveLength(5);
   });
 });
 

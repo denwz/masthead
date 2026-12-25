@@ -32,6 +32,10 @@ export function feedSourceId(url: string): string {
   return `feed:${url}`;
 }
 
+export function isReaderFeed(sourceId: string): boolean {
+  return sourceId.startsWith("feed:");
+}
+
 /** Why a feed that answered has nothing for the paper; null when it does, or its stories have no dates. */
 export function silenceOf(stories: readonly FeedStory[], now: number): Extract<MissingFeed, "empty" | "quiet"> | null {
   if (stories.length === 0) {

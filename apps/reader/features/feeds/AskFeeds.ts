@@ -72,9 +72,7 @@ export function askFeeds(
         // Whatever a feed holds, the paper is printed without it.
         (error: unknown): FeedAnswer => ({ kind: "unusable", reason: `could not be read: ${String(error)}` }),
       );
-      if (!controller.signal.aborted) {
-        answers.set(sourceId, answer);
-      }
+      answers.set(sourceId, answer);
     }),
   );
   return {
@@ -93,9 +91,14 @@ export function askFeeds(
       const stories = new Map<string, FeedStory[]>();
       const missing: Record<string, MissingFeed> = {};
       for (const { sourceId, feed } of feeds) {
-        const answer: FeedAnswer = isDeclined(feed.url, declinedToday)
+        const answered = answers.get(sourceId) ?? {
+          kind: "unreachable",
+          reason: "did not answer before the paper was printed",
+        };
+        const readFrom = answered.kind === "feed" ? answered.feed.readFrom : feed.url;
+        const answer: FeedAnswer = [feed.url, readFrom].some((url) => isDeclined(url, declinedToday))
           ? { kind: "declined", reason: "belongs to a publisher who asked us to stop" }
-          : (answers.get(sourceId) ?? { kind: "unreachable", reason: "did not answer before the paper was printed" });
+          : answered;
         const why = missingOf(answer, now);
         if (answer.kind === "feed") {
           stories.set(sourceId, answer.feed.stories);
