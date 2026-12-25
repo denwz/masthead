@@ -78,7 +78,13 @@ function describe(error: unknown): string {
   if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
     return "Timed out";
   }
-  return error instanceof Error ? error.message : String(error);
+  if (!(error instanceof Error)) {
+    return String(error);
+  }
+  // fetch only says "fetch failed"; its cause says why, by code alone when several addresses were tried.
+  const cause =
+    error.cause instanceof Error ? error.cause.message || (error.cause as NodeJS.ErrnoException).code : null;
+  return cause ? `${error.message}: ${cause}` : error.message;
 }
 
 /** One polite, conditional request for a feed, following at most a few redirects by hand. */
