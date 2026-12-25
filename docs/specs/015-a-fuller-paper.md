@@ -92,7 +92,7 @@ Unchanged. The web reader keeps nothing between visits (spec 004), so a reader's
 ## Decisions
 
 1. 25 Dec 2026, Deniz: fill the paper first, with better use of our sources, then with open-licence sources and an AI Section. The public beta waits for this, the warmer look and adding your own sources.
-2. 25 Dec 2026, Deniz, by decision card: all five new sources in part B may be added, and Deniz asks The Conversation by email. The card showed only its US terms. We read the stricter UK page afterwards, so its three new feeds go into a pull request of their own, which waits for Deniz.
+2. 25 Dec 2026, Deniz, by decision card: all five new sources in part B may be added, and Deniz asks The Conversation by email. The card showed only its US terms. We read the stricter UK page afterwards, so its three new feeds go into a pull request of their own, which waits for Deniz. Until those are in, the AI Section has Epoch AI only: on 22 to 25 Dec it would have had 2, 2, 0 and 0 stories.
 
 ## Open questions
 

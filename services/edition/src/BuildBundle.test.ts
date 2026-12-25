@@ -73,7 +73,7 @@ describe("buildEditionBundle", () => {
     assert.equal(bundle.date, "2026-12-14");
     assert.deepEqual(
       bundle.paper.sections.map((section) => section.name),
-      ["News", "World", "Science and technology", "Sport", "Culture"],
+      ["News", "World", "AI", "Science and technology", "Sport", "Culture"],
     );
     assert.deepEqual(bundle.sources, { "govuk-news": "The Harbour Courier", futurity: "Gridline" });
     assert.equal(bundle.edition.storyCount, 2);
@@ -98,6 +98,7 @@ describe("buildEditionBundle", () => {
       [
         ["news", 8, ["govuk-news"]],
         ["world", 6, []],
+        ["ai", 5, []],
         ["technology", 6, ["futurity"]],
         ["sport", 5, []],
         ["culture", 4, []],
