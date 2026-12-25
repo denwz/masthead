@@ -24,7 +24,7 @@ export type FetchResult =
   | { kind: "not_modified"; status: 304 }
   | { kind: "retry_later"; status: number; until: Date | null }
   | { kind: "gone"; status: 410 }
-  /** The status is null only when the server never answered. */
+  /** The status is null when no answer arrived, or only one that fetch can't read or follow. */
   | { kind: "error"; status: number | null; message: string };
 
 const permanentRedirects = new Set([301, 308]);
