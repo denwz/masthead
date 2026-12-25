@@ -57,13 +57,23 @@ name: The reader makes The Morning Brief their own, and the phone prints it with
 - scrollUntilVisible:
     element: "Leave out a word or a source"
     direction: DOWN
+    centerElement: true
     timeout: 20000
+- waitForAnimationToEnd
 - tapOn: "Leave out a word or a source"
 - assertVisible: "Or leave out a source"
+# The word field opens the keyboard. A source behind it counts as visible, and its tap would land on a key, so
+# the keyboard is put away first. Return does nothing else while the field is empty.
+- tapOn:
+    id: "editor-field"
+- pressKey: Enter
+- waitForAnimationToEnd
 - scrollUntilVisible:
     element: "Leave out NASA"
     direction: DOWN
+    centerElement: true
     timeout: 20000
+- waitForAnimationToEnd
 - tapOn: "Leave out NASA"
 - assertVisible: "Bring back NASA"
 - scrollUntilVisible:
@@ -89,11 +99,14 @@ name: The reader makes The Morning Brief their own, and the phone prints it with
 - tapOn:
     text: ".+\\. [^.]+"
     below: "Page 1 of \\d+"
+# Centred, or as high as a short story lets it go, so the warning banner cannot take the tap.
 - scrollUntilVisible:
     element: "Why is this here\\?"
     direction: DOWN
+    centerElement: true
     speed: 80
     timeout: 60000
+- waitForAnimationToEnd
 - tapOn: "Why is this here\\?"
 # In the reader's own Paper a line leads to the rule behind it (item 5).
 - copyTextFrom: "Section\\. In (Space and science|The news|The world|The sport|The culture), because your .*"
