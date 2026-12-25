@@ -12,7 +12,7 @@ const appDir = path.join(repoRoot, "apps", "reader");
 const outputDir = path.join(repoRoot, "dist-budget");
 const bundleDir = path.join(outputDir, "_expo", "static", "js", "ios");
 
-const { values } = parseArgs({ options: { limit: { type: "string", default: "3" } } });
+const { values } = parseArgs({ options: { limit: { type: "string", default: "2.6" } } });
 const limitMiB = Number(values.limit);
 if (!Number.isFinite(limitMiB) || limitMiB <= 0) {
   console.error(`--limit must be a positive number of MiB, not "${values.limit}".`);

@@ -36,7 +36,7 @@ Paper, Edition, Section, Source, Story, Article, Rule, Starter Paper, Clipping, 
 - `pnpm install` — Node 24 (`.nvmrc`) and pnpm 11
 - `pnpm check` — typecheck, lint and test every package (Turborepo), and test the merge rules in scripts/auto-merge
 - `pnpm reader:ios` / `pnpm reader:web` — run the reader on the iOS simulator / in a browser
-- `pnpm budget` — iOS JS bundle must stay under 3 MiB (ADR 0002)
+- `pnpm budget` — iOS JS bundle must stay under 2.6 MiB (ADR 0002)
 - `pnpm e2e` — Maestro flows in apps/reader/e2e, on a running simulator build; `pnpm e2e:served` runs e2e/served against `pnpm edition:serve` (spec 009)
 - `pnpm ingest` / `pnpm feed-report` — one ingest pass / the feed-quality report; local PGlite unless `INGEST_DATABASE_URL` is set
 - `pnpm edition --paper morning-brief` / `pnpm edition:serve` — build one Starter Paper's Edition bundle / serve Editions and the shelf at http://localhost:8090/papers/…; run the reader with `EXPO_PUBLIC_EDITIONS_URL=http://localhost:8090`, or without it to show the fixture shelf and Edition

@@ -34,7 +34,7 @@ Slowpaper can't go on sale yet, and its first minute has two rough edges.
 - [ ] **Make it yours.** Given a reader's first Edition, then it shows at the end. Given the next day's Edition, or a Paper of their own, then it doesn't.
 - [ ] **Still.** Given a fresh install, when the launch is recorded, then no frame shows an empty page or a moving shelf, and the first story comes no later than before.
 - [ ] **Release build.** Given the `production` profile, then the version and the encryption answer are set, and the diagnostics and specimen screens can't be opened.
-- [ ] **Small.** The iOS bundle stays under 3 MiB. It is at 2.97, so full licence texts ship as a file outside it.
+- [ ] **Small.** The iOS bundle stays under 2.6 MiB. It is at 2.37, so full licence texts ship as a file outside it.
 
 **How we'll know it worked:** App Review raises nothing about these items, and at least four of five beta readers find the editor and the support address unaided. The app counts nothing, so we ask them.
 
