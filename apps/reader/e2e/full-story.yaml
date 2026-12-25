@@ -14,6 +14,6 @@ name: A story whose licence allows it is printed whole in its Article view, down
     element: "See it at The Harbour Courier"
     direction: DOWN
     timeout: 30000
-- assertVisible: "This story.* first appeared at The Harbour Courier\\. It is printed here in full, under CC BY 4\\.0.*"
+- assertVisible: "This story.* first appeared at The Harbour Courier\\. Its text is printed here in full, under CC BY 4\\.0.*"
 - assertVisible: "Why is this here\\?"
 - assertNotVisible: "Read the full story at .*"

@@ -29,8 +29,11 @@ export function fullStoryLabel(source: string): string {
 /** The end of a story printed whole, up to its licence's name (docs/specs/014-full-stories.md, item 2). */
 export function storyCredit(source: string, byline: string | null): string {
   const by = byline === null ? "" : ` by ${byline}`;
-  return `This story${by} first appeared at ${source}. It is printed here in full, under`;
+  return `This story${by} first appeared at ${source}. Its text is printed here in full, under`;
 }
+
+/** The licence is the text's: publishers also print pictures by others, under terms of their own. */
+export const pictureTerms = "The picture above can have other terms.";
 
 export const picturesLeftOut = "Pictures inside the story are left out.";
 

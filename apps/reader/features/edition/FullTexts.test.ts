@@ -109,4 +109,20 @@ describe("the full texts in memory", () => {
     await rememberSavedTexts({ read: async () => null, write: async () => undefined });
     expect(fullTextOf({ id: "lead" })).toEqual(lead);
   });
+
+  it("stay those of the Edition on screen when the one before it answers late", async () => {
+    let answer: (fetched: FetchedJson) => void = () => undefined;
+    const slow = {
+      ...dependencies(arrived),
+      fetchTexts: () =>
+        new Promise<FetchedJson>((resolve) => {
+          answer = resolve;
+        }),
+    };
+    const before = showFullTexts({ ...bundle, textsPath: "before.json" }, slow);
+    await showFullTexts({ ...bundle, textsPath: "now.json" }, dependencies(arrived));
+    answer({ kind: "fetched", json: { version: 1, texts: {} } });
+    await before;
+    expect(fullTextOf({ id: "lead" })).toEqual(lead);
+  });
 });

@@ -15,6 +15,8 @@ type KeptTexts = { textsPath: string; texts: FullTexts["texts"] };
 type TextsDependencies = Pick<EditionDependencies, "textsStore" | "fetchTexts" | "log" | "note">;
 
 let shown: KeptTexts | null = null;
+/** The texts asked for last, so a late answer for an Edition no longer on screen doesn't take their place. */
+let wanted: string | null = null;
 
 /** A story's full text if it is in memory now. A story asks once, as it opens, so no text jumps in later. */
 export function fullTextOf(article: Pick<Article, "id">): FullText | null {
@@ -88,8 +90,12 @@ export async function keepFullTexts(
 
 /** Brings the full texts of the Edition on screen into memory, unless they are there already. */
 export async function showFullTexts(bundle: EditionBundle, dependencies: TextsDependencies): Promise<void> {
+  wanted = bundle.textsPath;
   if (bundle.textsPath !== null && bundle.textsPath !== shown?.textsPath) {
-    shown = (await keepFullTexts(bundle, dependencies)) ?? shown;
+    const kept = await keepFullTexts(bundle, dependencies);
+    if (kept !== null && kept.textsPath === wanted) {
+      shown = kept;
+    }
   }
 }
 

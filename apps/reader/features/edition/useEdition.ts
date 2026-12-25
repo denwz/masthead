@@ -23,8 +23,8 @@ function whenIdle(work: () => void): () => void {
 }
 
 /**
- * Keeps what follows an Edition, its full texts and then its images, once the screen is idle, so it never
- * competes with the first frame.
+ * Keeps what follows an Edition, its full texts and its images, once the screen is idle, so it never competes
+ * with the first frame. Neither waits for the other: the texts can take a minute on a slow connection.
  */
 function keepWhenIdle(
   bundle: EditionBundle,
@@ -32,11 +32,9 @@ function keepWhenIdle(
   keepTexts: (bundle: EditionBundle, deps: EditionDependencies) => Promise<unknown>,
 ): () => void {
   return whenIdle(() => {
-    keepTexts(bundle, deps)
-      .then(() => prefetchImages(bundle, deps.prefetch, deps.note))
-      .catch((cause: unknown) => {
-        deps.log("Keeping the Edition's full texts and images for offline failed", cause);
-      });
+    Promise.all([keepTexts(bundle, deps), prefetchImages(bundle, deps.prefetch, deps.note)]).catch((cause: unknown) => {
+      deps.log("Keeping the Edition's full texts and images for offline failed", cause);
+    });
   });
 }
 

@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import { AppState, type AppStateStatus } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { findStarterPaper } from "@slowpaper/core";
+import { type EditionBundle, findStarterPaper } from "@slowpaper/core";
 
 import { router } from "../app-shell/Router";
 import { deliveryTimeFrom } from "../delivery/DeliveryTime";
@@ -17,6 +17,7 @@ import { fullTextOf } from "./FullTexts";
 import { firstEditionFrom } from "./FirstEdition";
 import type { FetchedJson } from "./EditionSource";
 import type { EditionDependencies } from "./OpenEdition";
+import { imageUrlsOf } from "./PrefetchImages";
 import { openTodaysEdition } from "./TodaysEdition";
 import { notArrivedRetryMs } from "./useEdition";
 import fixtureTexts from "./FullTextsFixture.json";
@@ -338,6 +339,45 @@ describe("coming back to the app (spec 010, item 4)", () => {
     await waitFor(() => expect(fullTextOf({ id: "lead" })).not.toBeNull());
     await comeBack();
     expect(fetchTexts).toHaveBeenCalledTimes(2);
+  });
+
+  it("fetches the pictures without waiting for the full texts (spec 014)", async () => {
+    const { deps } = phone();
+    const prefetch = jest.fn(async () => true);
+    const json = { ...fixture, textsPath: "papers/full-texts/slow.json" };
+    await print(() => ({
+      ...deps,
+      fetchEdition: async () => ({ kind: "fetched", json }),
+      prefetch,
+      fetchTexts: () => new Promise(() => undefined),
+    }));
+    await screen.findByText(mondays);
+    await waitFor(() =>
+      expect(prefetch).toHaveBeenCalledTimes(imageUrlsOf(fixture as unknown as EditionBundle).length),
+    );
+  });
+
+  it("saves the full texts of a later paper behind the one on screen, which keeps its own (spec 014)", async () => {
+    const { deps } = phone();
+    const written: string[] = [];
+    const next = { ...tomorrows, textsPath: "papers/full-texts/next.json" };
+    await print(() => ({
+      ...deps,
+      store: { read: async () => JSON.stringify(fixture), write: async () => undefined },
+      fetchEdition: async () => ({ kind: "fetched", json: next }),
+      textsStore: {
+        read: async () => null,
+        write: async (json) => {
+          written.push((JSON.parse(json) as { textsPath: string }).textsPath);
+        },
+      },
+      fetchTexts: async (path) => ({
+        kind: "fetched",
+        json: path === next.textsPath ? { version: 1, texts: {} } : fixtureTexts,
+      }),
+    }));
+    await waitFor(() => expect(written).toContain(next.textsPath));
+    expect(fullTextOf({ id: "lead" })).not.toBeNull();
   });
 
   it("keeps the paper, and fetches nothing, until the next delivery", async () => {

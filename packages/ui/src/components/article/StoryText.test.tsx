@@ -49,14 +49,25 @@ describe("StoryText", () => {
     expect(onOpenLink).toHaveBeenCalledWith(url);
     expect(screen.getAllByText("Not now.")).toHaveLength(1);
   });
+
+  it("keeps a link in a heading", async () => {
+    const onOpenLink = jest.fn();
+    const heading: StoryBlock = { kind: "heading", runs: [{ text: "The wall", url: "https://example.org/wall" }] };
+    await render(<StoryText blocks={[heading]} onOpenLink={onOpenLink} />);
+    expect(screen.getByRole("header", { name: "The wall" })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("link", { name: "The wall" }));
+    expect(onOpenLink).toHaveBeenCalledWith("https://example.org/wall");
+  });
 });
 
 describe("StoryEnd", () => {
   it("credits the story in one sentence, with links to its licence and the original", async () => {
     const licence = { name: "CC BY 4.0", onPress: jest.fn() };
     const link = { label: "See it at Futurity", onPress: jest.fn() };
-    await render(<StoryEnd credit="It is printed here in full, under" licence={licence} link={link} />);
-    expect(screen.getByText("It is printed here in full, under CC BY 4.0.")).toBeOnTheScreen();
+    await render(
+      <StoryEnd credit="Its text is printed in full, under" licence={licence} notes={["One.", "Two."]} link={link} />,
+    );
+    expect(screen.getByText("Its text is printed in full, under CC BY 4.0. One. Two.")).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("link", { name: "CC BY 4.0" }));
     await fireEvent.press(screen.getByRole("link", { name: "See it at Futurity" }));
     expect(licence.onPress).toHaveBeenCalledTimes(1);

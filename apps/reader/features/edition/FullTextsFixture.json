@@ -3,15 +3,67 @@
   "texts": {
     "lead": {
       "blocks": [
-        { "kind": "paragraph", "runs": [{ "text": "Eleven councils will pool their sea-defence budgets for the first time, after three storms in a month broke through walls from Saltmere to Hollin Bay." }] },
-        { "kind": "paragraph", "runs": [{ "text": "The plan, called " }, { "text": "One Shore", "em": true }, { "text": ", was agreed late on Sunday. It puts the walls that failed first at the top of the list, wherever they stand, and it is " }, { "text": "published in full", "url": "https://example.org/one-shore" }, { "text": "." }] },
+        {
+          "kind": "paragraph",
+          "runs": [
+            {
+              "text": "Eleven councils will pool their sea-defence budgets for the first time, after three storms in a month broke through walls from Saltmere to Hollin Bay."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "runs": [
+            { "text": "The plan, called " },
+            { "text": "One Shore", "em": true },
+            {
+              "text": ", was agreed late on Sunday. It puts the walls that failed first at the top of the list, wherever they stand, and it is "
+            },
+            { "text": "published in full", "url": "https://example.org/one-shore" },
+            { "text": "." }
+          ]
+        },
         { "kind": "heading", "runs": [{ "text": "Saltmere comes first" }] },
-        { "kind": "paragraph", "runs": [{ "text": "Work at Saltmere starts in February. Until then, crews will fill the two gaps in the harbour wall with stone from the old quarry road." }] },
-        { "kind": "quote", "runs": [{ "text": "The sea doesn’t read a map of council borders. Now we don’t have to either." }] },
-        { "kind": "paragraph", "runs": [{ "text": "The councils settled three things that had held them apart for years:" }] },
-        { "kind": "item", "marker": "1.", "runs": [{ "text": "Costs", "strong": true }, { "text": " are shared by the length of coast, not by the number of residents." }] },
-        { "kind": "item", "marker": "2.", "runs": [{ "text": "Repairs", "strong": true }, { "text": " are chosen by one engineer who answers to all eleven." }] },
-        { "kind": "item", "marker": "3.", "runs": [{ "text": "Warnings", "strong": true }, { "text": " go to every town at the same moment, by siren and by phone." }] },
+        {
+          "kind": "paragraph",
+          "runs": [
+            {
+              "text": "Work at Saltmere starts in February. Until then, crews will fill the two gaps in the harbour wall with stone from the old quarry road."
+            }
+          ]
+        },
+        {
+          "kind": "quote",
+          "runs": [{ "text": "The sea doesn’t read a map of council borders. Now we don’t have to either." }]
+        },
+        {
+          "kind": "paragraph",
+          "runs": [{ "text": "The councils settled three things that had held them apart for years:" }]
+        },
+        {
+          "kind": "item",
+          "marker": "1.",
+          "runs": [
+            { "text": "Costs", "strong": true },
+            { "text": " are shared by the length of coast, not by the number of residents." }
+          ]
+        },
+        {
+          "kind": "item",
+          "marker": "2.",
+          "runs": [
+            { "text": "Repairs", "strong": true },
+            { "text": " are chosen by one engineer who answers to all eleven." }
+          ]
+        },
+        {
+          "kind": "item",
+          "marker": "3.",
+          "runs": [
+            { "text": "Warnings", "strong": true },
+            { "text": " go to every town at the same moment, by siren and by phone." }
+          ]
+        },
         { "kind": "paragraph", "runs": [{ "text": "The first joint inspection is on 11 January, at low tide." }] }
       ],
       "picturesLeftOut": true,

@@ -12,6 +12,11 @@ describe("TextLink", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it("centres every line of a long label when it is centred", async () => {
+    await render(<TextLink label="See it at a publisher with a long name" align="centre" onPress={() => undefined} />);
+    expect(screen.getByText(/^See it at/)).toHaveStyle({ textAlign: "center" });
+  });
+
   it("lets its label be copied by press and hold only when asked to", async () => {
     await render(<TextLink label="editor@example.com" onPress={() => undefined} copyable />);
     expect(screen.getByText("editor@example.com").props.selectable).toBe(true);

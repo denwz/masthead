@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 
 import { space } from "../../tokens/Layout";
 import { usePalette } from "../../tokens/Palette";
+import type { TypeRoleName } from "../../tokens/TypeRoles";
 import { Type } from "../Type";
 
 export type StoryRun = { text: string; em?: true; strong?: true; url?: string };
@@ -21,10 +22,21 @@ export type StoryTextProps = {
   notice?: { url: string; line: string };
 };
 
-function Run({ run, onOpenLink }: { run: StoryRun; onOpenLink: (url: string) => void }): React.JSX.Element {
+function bodyRole(run: StoryRun): TypeRoleName {
+  return run.strong ? "bodyStrong" : run.em ? "bodyEmphasis" : "body";
+}
+
+function Run({
+  run,
+  role,
+  onOpenLink,
+}: {
+  run: StoryRun;
+  role: TypeRoleName;
+  onOpenLink: (url: string) => void;
+}): React.JSX.Element {
   const palette = usePalette();
   const { url } = run;
-  const role = run.strong ? "bodyStrong" : run.em ? "bodyEmphasis" : "body";
   if (url === undefined) {
     return <Type role={role}>{run.text}</Type>;
   }
@@ -53,11 +65,15 @@ function Block({
   if (block.kind === "heading") {
     return (
       <Type role="headline" accessibilityRole="header" style={styles.heading}>
-        {block.runs.map((run) => run.text).join("")}
+        {block.runs.map((run, index) => (
+          <Run key={index} run={run} role="headline" onOpenLink={onOpenLink} />
+        ))}
       </Type>
     );
   }
-  const words = block.runs.map((run, index) => <Run key={index} run={run} onOpenLink={onOpenLink} />);
+  const words = block.runs.map((run, index) => (
+    <Run key={index} run={run} role={bodyRole(run)} onOpenLink={onOpenLink} />
+  ));
   if (block.kind === "item") {
     return (
       <View style={styles.item}>
@@ -106,7 +122,7 @@ const styles = StyleSheet.create({
   heading: { marginTop: space.xxl },
   quote: { paddingLeft: space.l, borderLeftWidth: 1 },
   item: { marginTop: space.m, flexDirection: "row", gap: space.s },
-  marker: { minWidth: space.l },
+  marker: { minWidth: space.l, flexShrink: 0 },
   itemWords: { flex: 1 },
   link: { textDecorationLine: "underline" },
 });

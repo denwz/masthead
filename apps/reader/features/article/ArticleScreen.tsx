@@ -36,6 +36,7 @@ import {
   originalLabel,
   pageFailedNotice,
   picturesLeftOut,
+  pictureTerms,
   published,
   storyCredit,
 } from "./ArticleWords";
@@ -205,7 +206,10 @@ function Story({ bundle, item }: { bundle: EditionBundle; item: EditionItem }): 
               <StoryEnd
                 credit={storyCredit(source, article.byline)}
                 licence={{ name: fullText.licence.name, onPress: () => openPage(fullText.licence.url, false) }}
-                leftOut={fullText.picturesLeftOut ? picturesLeftOut : undefined}
+                notes={[
+                  ...(imageUrl === null ? [] : [pictureTerms]),
+                  ...(fullText.picturesLeftOut ? [picturesLeftOut] : []),
+                ]}
                 link={{ label: originalLabel(source), onPress: openOriginal }}
               />
             ) : null}

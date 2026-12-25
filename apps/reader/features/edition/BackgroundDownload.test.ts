@@ -1,4 +1,5 @@
 import { describe, expect, it, jest } from "@jest/globals";
+import type { EditionBundle } from "@slowpaper/core";
 import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
 import * as BackgroundTask from "expo-background-task";
 import * as TaskManager from "expo-task-manager";
@@ -8,6 +9,7 @@ import type { FetchedJson } from "./EditionSource";
 import { morningNotification } from "../notification/MorningNotification";
 import { liveDependencies } from "./LiveDependencies";
 import type { EditionDependencies } from "./OpenEdition";
+import { imageUrlsOf } from "./PrefetchImages";
 import fixtureTexts from "./FullTextsFixture.json";
 
 jest.mock("expo-background-task", () => ({
@@ -94,6 +96,18 @@ describe("the background download", () => {
     );
     await runEditionDownload(deps);
     expect(saved.map((json) => JSON.parse(json))).toEqual([{ ...fixtureTexts, textsPath: fixture.textsPath }]);
+  });
+
+  it("fetches the images without waiting for the full texts", async () => {
+    const { deps, prefetched } = dependencies(
+      { kind: "fetched", json: fixture },
+      { fetchTexts: () => new Promise(() => undefined) },
+    );
+    void runEditionDownload(deps);
+    await new Promise<void>((resolve) => {
+      setImmediate(resolve);
+    });
+    expect(prefetched).toHaveLength(imageUrlsOf(fixture as unknown as EditionBundle).length);
   });
 
   it("sets what is left of the week of notifications for a new Edition, and only then", async () => {
