@@ -6,6 +6,7 @@ import {
   feedSourceId,
   type FeedStory,
   seenByReader,
+  type SeenStories,
   silenceOf,
   withFeedArticles,
 } from "./ReaderFeeds.ts";
@@ -101,7 +102,7 @@ describe("feedArticles", () => {
 
   it("forgets the feeds that left the Paper, and what an Edition that never reached the reader listed", () => {
     const sources = [{ sourceId: nos, trust: "normal" as const, sectionId: null }];
-    const seen = { [nos]: { a: 1, b: 3 }, [letter]: { c: 2 } };
+    const seen: SeenStories = { [nos]: { a: 1, b: 3 }, [letter]: { c: 2 } };
     assert.deepEqual(seenByReader(seen, sources, null), { [nos]: { a: 1, b: 3 } });
     assert.deepEqual(seenByReader(seen, sources, { cutoff: 2 }), { [nos]: { a: 1 } });
   });
