@@ -22,9 +22,6 @@ packages/db/supabase/
 packages/db/src/Database.ts
 packages/db/src/Migrate.ts
 
-# Which publishers we carry, and what their licence lets us show
-services/ingest/seed/
-
 # New packages, dependencies and lockfiles: code from outside that runs next to the secrets
 **/package.json
 **/package-lock.json
