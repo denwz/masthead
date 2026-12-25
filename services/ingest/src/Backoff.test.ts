@@ -28,13 +28,21 @@ describe("retryAfter", () => {
 
 describe("nextAttemptAfterFailure", () => {
   it("tries again on the next pass after a first failure", () => {
-    assert.equal(nextAttemptAfterFailure(1, now), null);
+    assert.equal(nextAttemptAfterFailure(1, now, true), null);
+    assert.equal(nextAttemptAfterFailure(1, now, false), null);
   });
 
   it("doubles the wait after each further failure, up to a day", () => {
     assert.deepEqual(
-      [2, 3, 4, 5, 6, 12].map((failures) => nextAttemptAfterFailure(failures, now)),
+      [2, 3, 4, 5, 6, 12].map((failures) => nextAttemptAfterFailure(failures, now, true)),
       [hours(2), hours(4), hours(8), hours(16), hours(24), hours(24)],
+    );
+  });
+
+  it("stops doubling in time for the pass three hours on when the server never answered", () => {
+    assert.deepEqual(
+      [2, 3, 4, 12].map((failures) => nextAttemptAfterFailure(failures, now, false)),
+      [hours(2), hours(2.5), hours(2.5), hours(2.5)],
     );
   });
 });

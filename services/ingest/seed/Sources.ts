@@ -124,6 +124,8 @@ export const seedSources: CatalogueSource[] = [
     language: "en",
     licenceMode: "feed_full_text",
     licenceEvidence: "https://diff.wikimedia.org/about/",
+    // Many of its pictures ask for their maker's name, which we don't print yet (spec 002, decision 9).
+    withoutPictures: true,
     fullText: { licence: ccBySa, textIn: "content" },
   },
   {
@@ -346,6 +348,7 @@ export const seedSources: CatalogueSource[] = [
     language: "en",
     licenceMode: "feed_full_text",
     licenceEvidence: "https://www.archives.gov/global-pages/privacy.html#copyright",
+    archiveRecords: true,
     fullText: { licence: publicDomain, textIn: "description" },
   },
 ];

@@ -235,6 +235,55 @@ describe("ingest pass", () => {
     );
   });
 
+  it("drops the stored pictures of a source set to go without, though its feed is unchanged, and no other's", async () => {
+    const image = '<media:content url="https://archive.example/a.jpg" medium="image" width="640"/>';
+    const unchanged =
+      (id: string): Route =>
+      (request, response) => {
+        if (request.headers["if-none-match"] === '"v1"') {
+          response.writeHead(304).end();
+          return;
+        }
+        serve(rssOf(rssItem(id, image)), { etag: '"v1"' })(request, response);
+      };
+    routes.set("/feed.xml", unchanged("one"));
+    routes.set("/other.xml", unchanged("other"));
+    const other = entry("other", "/other.xml");
+    const pictures = async (): Promise<unknown[]> =>
+      database.db
+        .select({ title: article.title, url: article.imageUrl, width: article.imageWidth })
+        .from(article)
+        .orderBy(asc(article.guid));
+    const kept = { title: "Archive story other", url: "https://archive.example/a.jpg", width: 640 };
+
+    await pass([entry("archive", "/feed.xml"), other]);
+    assert.deepEqual(await pictures(), [{ ...kept, title: "Archive story one" }, kept]);
+
+    now += hour;
+    const without: CatalogueSource[] = [{ ...entry("archive", "/feed.xml"), withoutPictures: true }, other];
+    assert.equal((await pass(without)).outcomes.not_modified, 2);
+    assert.deepEqual(await pictures(), [{ title: "Archive story one", url: null, width: null }, kept]);
+
+    now += hour;
+    routes.set("/feed.xml", serve(rssOf(rssItem("one", image), rssItem("two", image)), { etag: '"v2"' }));
+    await pass(without);
+    assert.deepEqual(await pictures(), [
+      { title: "Archive story one", url: null, width: null },
+      kept,
+      { title: "Archive story two", url: null, width: null },
+    ]);
+  });
+
+  it("stores an archive's record with an excerpt in its own words", async () => {
+    const filed = "<blockquote><p>Record Group 9: Records of the Harbour</p></blockquote>";
+    const words = `${filed}<p>Three men stand on the wall at low tide.</p>`.replaceAll("<", "&lt;");
+    routes.set("/feed.xml", serve(rssOf(rssItem("one", `<description>${words}</description>`))));
+    await pass([{ ...entry("archive", "/feed.xml"), archiveRecords: true }]);
+    assert.deepEqual(await database.db.select({ standfirst: article.standfirst }).from(article), [
+      { standfirst: "Three men stand on the wall at low tide." },
+    ]);
+  });
+
   it("never has two requests in flight to one host, and spaces them at least the gap apart", async () => {
     routes.set("/one.xml", serve(rss));
     routes.set("/two.xml", serve(rss.replaceAll("courier-2026-0412", "courier-2026-0413")));
@@ -303,6 +352,74 @@ describe("ingest pass", () => {
     assert.equal(errors.huge, "Larger than 4000 bytes");
     assert.match(errors.broken ?? "", /^Not a readable feed/);
     assert.equal(errors.healthy, null);
+  });
+
+  it("logs why a connection failed, not only that it did", async () => {
+    routes.set("/cut.xml", (request) => {
+      request.socket.destroy();
+    });
+    const closed = createServer();
+    await new Promise<void>((resolve) => closed.listen(0, resolve));
+    const { port } = closed.address() as AddressInfo;
+    await new Promise((resolve) => closed.close(resolve));
+
+    await pass([
+      entry("cut", "/cut.xml"),
+      { ...entry("refused", "/feed.xml"), feedUrl: `http://localhost:${port}/feed.xml` },
+    ]);
+
+    const errors = Object.fromEntries(
+      (await database.db.select().from(fetchLog)).map((row) => [row.sourceId, row.error]),
+    );
+    assert.equal(errors.cut, "fetch failed: other side closed");
+    assert.match(errors.refused ?? "", /^fetch failed: .*ECONNREFUSED/);
+    assert.ok(log.includes("cut: error: fetch failed: other side closed"));
+  });
+
+  it("keeps trying a server that never answers every three hours, and one that answers less and less often", async () => {
+    const hangUp: Route = (request) => {
+      request.socket.destroy();
+    };
+    routes.set("/silent.xml", hangUp);
+    routes.set("/redirect-to-silence.xml", (_request, response) => {
+      response.writeHead(302, { location: "/elsewhere.xml" }).end();
+    });
+    routes.set("/elsewhere.xml", hangUp);
+    routes.set("/refusing.xml", (_request, response) => {
+      response.writeHead(403).end();
+    });
+    routes.set("/busy.xml", (_request, response) => {
+      response.writeHead(429).end();
+    });
+    routes.set("/web-page.xml", serve("<!doctype html><title>Not a feed</title>"));
+    routes.set("/cut.xml", (request, response) => {
+      response.writeHead(200, { "content-type": "application/rss+xml" });
+      response.write("<rss>", () => request.socket.destroy());
+    });
+    const unanswered = ["silent", "redirect-to-silence"];
+    const answered = ["refusing", "busy", "web-page", "cut"];
+    const catalogue = [...unanswered, ...answered].map((id) => entry(id, `/${id}.xml`));
+    const tries = new Map<string, number[]>(catalogue.map(({ id }) => [id, []]));
+    const start = now;
+
+    for (let run = 0; run < 16; run += 1) {
+      // Each pass starts a few seconds earlier in its hour than the one before.
+      now = start + run * (hour - 5_000);
+      requests = [];
+      await pass(catalogue);
+      for (const [id, runs] of tries) {
+        if (feedRequests(`/${id}.xml`) > 0) {
+          runs.push(run);
+        }
+      }
+    }
+
+    for (const id of unanswered) {
+      assert.deepEqual(tries.get(id), [0, 1, 4, 7, 10, 13], id);
+    }
+    for (const id of answered) {
+      assert.deepEqual(tries.get(id), [0, 1, 4, 9], id);
+    }
   });
 
   it("skips a feed that robots.txt disallows without requesting it", async () => {

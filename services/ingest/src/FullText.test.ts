@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import type { TextBlock } from "@slowpaper/core";
 
-import { wholeText } from "./FullText.ts";
+import { stopsShort, wholeText } from "./FullText.ts";
 
 const pageUrl = "https://courier.example/news/harbour";
 
@@ -161,5 +161,27 @@ describe("wholeText", () => {
     for (const html of ["<p>The council met on […]</p>", "<p>One.</p><p>Read more</p>", "<p> </p>", ""]) {
       assert.equal(wholeText(html, pageUrl), null, html);
     }
+  });
+});
+
+describe("stopsShort", () => {
+  const says = (text: string): boolean => stopsShort([{ kind: "paragraph", runs: [{ text }] }]);
+
+  it("knows words that end in the middle of a sentence, or point to the rest", () => {
+    for (const text of [
+      "He is charged,",
+      "[complete transcription at link]",
+      "[transcript at link}",
+      "The rest is at the link.",
+    ]) {
+      assert.ok(says(text), text);
+    }
+  });
+
+  it("takes any other end for the end", () => {
+    for (const text of ["It held.", "(Initialed) HST", "rory@eff.org", "[a note in the margin]", "Look at the link"]) {
+      assert.ok(!says(text), text);
+    }
+    assert.ok(!stopsShort([]));
   });
 });
