@@ -39,10 +39,45 @@ describe("normaliseItem", () => {
       publishedAt: new Date("2026-12-13T07:00:00Z"),
       publishedAtEstimated: false,
       fullTextWords: 19,
+      fullText: null,
     };
     for (const name of ["rss.xml", "atom.xml", "feed.json"]) {
       assert.deepEqual(normaliseItem(firstItem(name), { feedUrl, seenAt }), expected, name);
     }
+  });
+
+  it("takes the whole text from the part of the feed that has it, and says when its pictures are left out", () => {
+    const licence = { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" };
+    const lead = '<img src="https://courier.example/wall-1024x683.jpg">';
+    const summaryHtml = "<p>In short.</p>";
+    function textOf(overrides: Partial<FeedItem>, textIn: "content" | "description" = "content") {
+      return normaliseItem(item(overrides), { feedUrl, seenAt, terms: { licence, textIn } })?.fullText;
+    }
+    const blocks = [{ kind: "paragraph", runs: [{ text: "The wall held." }] }];
+    const images = [{ url: "https://courier.example/wall.jpg?w=300" }];
+
+    const contentHtml = `${lead}<p>The wall held.</p>`;
+    assert.deepEqual(textOf({ contentHtml, summaryHtml, images }), { blocks, picturesLeftOut: false, licence });
+    const twoPictures = `${contentHtml}<img src="https://courier.example/quay.jpg">`;
+    assert.equal(textOf({ contentHtml: twoPictures, summaryHtml, images })?.picturesLeftOut, true);
+    const insecure = `<p>The wall held.</p><img src="http://courier.example/quay.jpg">`;
+    assert.equal(textOf({ contentHtml: insecure })?.picturesLeftOut, true);
+    assert.deepEqual(textOf({ contentHtml, summaryHtml }, "description")?.blocks, [
+      { kind: "paragraph", runs: [{ text: "In short." }] },
+    ]);
+    assert.equal(textOf({ summaryHtml }), null);
+  });
+
+  it("takes no text that its source's licence doesn't cover: another's, or by an author named so", () => {
+    const licence = { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" };
+    function textOf(overrides: Partial<FeedItem>) {
+      const terms = { licence, textIn: "content", notBy: /\bguest\b/i } as const;
+      return normaliseItem(item({ contentHtml: "<p>The wall held.</p>", ...overrides }), { feedUrl, seenAt, terms })
+        ?.fullText;
+    }
+    assert.notEqual(textOf({ authors: ["Ada Bakker"] }), null);
+    assert.equal(textOf({ authors: ["Ada Bakker", "Guest Author"] }), null);
+    assert.equal(textOf({ contentHtml: "<p>First published in the Harbour Courier.</p><p>It held.</p>" }), null);
   });
 
   it("skips an item with no link or no title", () => {

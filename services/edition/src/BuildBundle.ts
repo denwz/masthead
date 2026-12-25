@@ -17,13 +17,28 @@ import {
 import { article, type Database, source } from "@slowpaper/db";
 import { and, eq, gt, inArray, lte } from "drizzle-orm";
 
+/** All that the assembly reads; an article's full text is fetched only for the stories that need it. */
+const articleColumns = {
+  id: article.id,
+  sourceId: article.sourceId,
+  canonicalUrl: article.canonicalUrl,
+  title: article.title,
+  standfirst: article.standfirst,
+  excerptTruncated: article.excerptTruncated,
+  byline: article.byline,
+  imageUrl: article.imageUrl,
+  imageWidth: article.imageWidth,
+  publishedAt: article.publishedAt,
+  firstSeenAt: article.firstSeenAt,
+};
+
 /** The sources' articles first seen after `earliest` and up to `cutoff`. */
 async function articlesSeen(db: Database, sourceIds: string[], earliest: number, cutoff: number): Promise<Article[]> {
   const rows =
     sourceIds.length === 0
       ? []
       : await db
-          .select()
+          .select(articleColumns)
           .from(article)
           .where(
             and(
@@ -33,15 +48,8 @@ async function articlesSeen(db: Database, sourceIds: string[], earliest: number,
             ),
           );
   return rows.map((row) => ({
+    ...row,
     id: String(row.id),
-    sourceId: row.sourceId,
-    canonicalUrl: row.canonicalUrl,
-    title: row.title,
-    standfirst: row.standfirst,
-    excerptTruncated: row.excerptTruncated,
-    byline: row.byline,
-    imageUrl: row.imageUrl,
-    imageWidth: row.imageWidth,
     publishedAt: row.publishedAt.getTime(),
     firstSeenAt: row.firstSeenAt.getTime(),
   }));
@@ -97,5 +105,6 @@ export async function buildStoryPool(db: Database, cutoff: number, timezone: str
     cutoff,
     sources: Object.fromEntries(catalogue.map((entry) => [entry.id, entry.publisher])),
     stories: clusterArticles(articles, []),
+    textsPath: null,
   };
 }

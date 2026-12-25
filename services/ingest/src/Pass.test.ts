@@ -160,6 +160,62 @@ describe("ingest pass", () => {
     const [stored] = await database.db.select().from(article);
     assert.equal(stored?.fullTextWords, 19);
     assert.equal(stored?.standfirst?.startsWith("Fishing boats returned"), true);
+    assert.equal(stored?.fullText, null);
+  });
+
+  describe("with a source that allows the whole story (spec 014)", () => {
+    const licence = { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" };
+    const whole = rssItem("whole", "<description>&lt;p&gt;The wall held.&lt;/p&gt;</description>");
+    const table = rssItem("table", "<description>&lt;table&gt;&lt;/table&gt;</description>");
+
+    function allowing(path: string): CatalogueSource {
+      return { ...entry("archive", path), licenceMode: "feed_full_text", fullText: { licence, textIn: "description" } };
+    }
+
+    async function storedTexts(): Promise<unknown[]> {
+      const rows = await database.db.select({ fullText: article.fullText }).from(article).orderBy(asc(article.guid));
+      return rows.map((row) => row.fullText);
+    }
+
+    const text = {
+      blocks: [{ kind: "paragraph", runs: [{ text: "The wall held." }] }],
+      picturesLeftOut: false,
+      licence,
+    };
+
+    it("stores the whole text, and none for a story it can't show", async () => {
+      routes.set("/feed.xml", serve(rssOf(whole, table)));
+      await pass([allowing("/feed.xml")]);
+      assert.deepEqual(await storedTexts(), [null, text]);
+    });
+
+    it("reads an unchanged feed once more when the licence mode changes, and drops the texts when it changes back", async () => {
+      routes.set("/feed.xml", (request, response) => {
+        if (request.headers["if-none-match"] === '"v1"') {
+          response.writeHead(304).end();
+          return;
+        }
+        serve(rssOf(whole), { etag: '"v1"' })(request, response);
+      });
+      await pass([entry("archive", "/feed.xml")]);
+      assert.deepEqual(await storedTexts(), [null]);
+
+      now += hour;
+      await pass([allowing("/feed.xml")]);
+      assert.deepEqual(await storedTexts(), [text]);
+
+      now += hour;
+      await pass([entry("archive", "/feed.xml")]);
+      assert.deepEqual(await storedTexts(), [null]);
+    });
+
+    it("drops the texts of a source that leaves the catalogue", async () => {
+      routes.set("/feed.xml", serve(rssOf(whole)));
+      await pass([allowing("/feed.xml")]);
+      now += hour;
+      await pass([]);
+      assert.deepEqual(await storedTexts(), [null]);
+    });
   });
 
   it("never stores the items a source leaves out, by title or by link, and keeps the rest of its feed", async () => {

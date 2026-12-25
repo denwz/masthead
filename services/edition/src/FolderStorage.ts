@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 import type { EditionStorage } from "./Storage.ts";
@@ -13,6 +13,18 @@ async function readIfThere(file: string): Promise<string | null> {
   } catch (error) {
     if (hasCode(error, "ENOENT")) {
       return null;
+    }
+    throw error;
+  }
+}
+
+async function listIfThere(folder: string): Promise<string[]> {
+  try {
+    const entries = await readdir(folder, { withFileTypes: true });
+    return entries.filter((entry) => entry.isFile()).map((entry) => entry.name);
+  } catch (error) {
+    if (hasCode(error, "ENOENT")) {
+      return [];
     }
     throw error;
   }
@@ -52,6 +64,10 @@ export function folderStorage(root: string): FolderStorage {
       return "written";
     },
     get: (path) => readIfThere(fileOf(path)),
+    list: async (folder) => {
+      const entries = await listIfThere(fileOf(folder));
+      return entries.filter((name) => !/\.(cache-control|partial)$/.test(name));
+    },
     remove: async (paths) => {
       for (const path of paths) {
         await rm(fileOf(path), { force: true });

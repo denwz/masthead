@@ -4,13 +4,30 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
-import { parseEditionBundle, parseShelf, parseStoryPool, type StarterPaper, starterPapers } from "@slowpaper/core";
-import { article, edition, openDatabase, type OpenDatabase, source } from "@slowpaper/db";
+import {
+  type FullText,
+  parseEditionBundle,
+  parseFullTexts,
+  parseShelf,
+  parseStoryPool,
+  type StarterPaper,
+  starterPapers,
+} from "@slowpaper/core";
+import { article, edition, type LicenceMode, openDatabase, type OpenDatabase, source } from "@slowpaper/db";
 import { eq } from "drizzle-orm";
 
 import { deliver, type DeliveryDependencies } from "./Deliver.ts";
 import { folderStorage, type FolderStorage } from "./FolderStorage.ts";
-import { datedPath, type EditionStorage, hourPath, latestPath, poolId, shelfPath } from "./Storage.ts";
+import {
+  datedPath,
+  type EditionStorage,
+  fullTextSourcesPath,
+  hourPath,
+  hourTextsPath,
+  latestPath,
+  poolId,
+  shelfPath,
+} from "./Storage.ts";
 
 const minute = 60 * 1000;
 const hour = 60 * minute;
@@ -70,6 +87,7 @@ describe("deliver", () => {
         return storage.put(path, body, options);
       },
       get: (path) => storage.get(path),
+      list: (folder) => storage.list(folder),
       remove: (paths) => storage.remove(paths),
     };
   }
@@ -193,6 +211,7 @@ describe("deliver", () => {
       publishedLate: [],
       shelf: "unchanged",
       pool: "unchanged",
+      textsFailed: [],
       removed: 0,
       missed: [],
     });
@@ -513,5 +532,123 @@ describe("deliver", () => {
         .length,
       0,
     );
+  });
+
+  describe("with a source that allows its whole stories (spec 014)", () => {
+    const licence = { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" };
+    const fullText: FullText = {
+      blocks: [{ kind: "paragraph", runs: [{ text: "Six councils will share the cost." }] }],
+      picturesLeftOut: false,
+      licence,
+    };
+    const editionTexts = hourTextsPath("harbour-gazette", "2027-01-10T05");
+    const poolTexts = hourTextsPath(poolId, "2027-01-10T05");
+
+    async function textsAt(path: string) {
+      const json = await storage.get(path);
+      if (json === null) {
+        return null;
+      }
+      const parsed = parseFullTexts(JSON.parse(json));
+      assert.ok(parsed.ok);
+      return parsed.texts.texts;
+    }
+
+    async function textsPathIn(path: string): Promise<unknown> {
+      return (JSON.parse((await storage.get(path)) as string) as { textsPath: unknown }).textsPath;
+    }
+
+    async function setLicenceMode(licenceMode: LicenceMode): Promise<void> {
+      await database.db.update(source).set({ licenceMode });
+    }
+
+    beforeEach(async () => {
+      await setLicenceMode("feed_full_text");
+      await database.db.update(article).set({ fullText });
+    });
+
+    it("publishes the texts of the Edition and the pool, which say where they are", async () => {
+      const report = await deliver(dependencies(buildTime));
+
+      assert.deepEqual(report.textsFailed, []);
+      const [stored] = await database.db.select({ id: article.id }).from(article);
+      const texts = { [String(stored?.id)]: fullText };
+      assert.deepEqual(await textsAt(editionTexts), texts);
+      assert.deepEqual(await textsAt(poolTexts), texts);
+      assert.equal(await textsPathIn(hourly), editionTexts);
+      assert.equal(await textsPathIn(latest), editionTexts);
+      assert.equal(await textsPathIn(latestPath(poolId)), poolTexts);
+      assert.equal(await storage.cacheControl(editionTexts), "public, max-age=3600");
+    });
+
+    it("publishes no texts when no story has one, or its source allows links only", async () => {
+      await database.db.update(article).set({ fullText: null });
+      await deliver(dependencies(buildTime));
+      assert.equal(await textsPathIn(hourly), null);
+      assert.equal(await storage.get(editionTexts), null);
+
+      await database.db.update(article).set({ fullText });
+      await setLicenceMode("link_only");
+      await deliver(dependencies(buildTime + hour));
+      assert.equal(await storage.get(hourTextsPath(poolId, "2027-01-10T06")), null);
+    });
+
+    it("publishes the Edition without its texts when they can't be stored, and fails the run", async () => {
+      const report = await deliver(dependencies(buildTime, { storage: refusing(/full-texts\//) }));
+
+      assert.deepEqual(report.textsFailed, ["harbour-gazette", poolId]);
+      assert.deepEqual(report.published, [{ paperId: "harbour-gazette", storyCount: 1 }]);
+      assert.equal(await textsPathIn(hourly), null);
+      assert.match(logged.join("\n"), /Publishing the full texts of harbour-gazette for 2027-01-10T05Z failed/);
+    });
+
+    it("deletes every published text once a source no longer allows them, and goes on with the others", async () => {
+      await deliver(dependencies(buildTime));
+      assert.equal(await storage.get(fullTextSourcesPath), '["harbour"]\n');
+
+      await setLicenceMode("link_only");
+      const failed = await deliver(
+        dependencies(buildTime, {
+          storage: { ...storage, remove: () => Promise.reject(new Error("storage refused")) },
+        }),
+      );
+      assert.deepEqual(failed.textsFailed, ["withdrawal"]);
+      assert.notEqual(await storage.get(editionTexts), null);
+
+      const report = await deliver(dependencies(buildTime));
+      assert.deepEqual(report.textsFailed, []);
+      assert.equal(await storage.get(editionTexts), null);
+      assert.equal(await storage.get(poolTexts), null);
+      assert.notEqual(await storage.get(hourly), null);
+      assert.equal(await storage.get(fullTextSourcesPath), "[]\n");
+    });
+
+    it("withdraws and expires the texts of an hour whose Edition and pool could not be stored", async () => {
+      const stranded = async (): Promise<void> => {
+        await deliver(dependencies(buildTime, { storage: refusing(/hours\//) }));
+        assert.notEqual(await storage.get(editionTexts), null);
+        assert.notEqual(await storage.get(poolTexts), null);
+      };
+      await stranded();
+      await setLicenceMode("link_only");
+      await deliver(dependencies(buildTime + hour));
+      assert.equal(await storage.get(editionTexts), null);
+      assert.equal(await storage.get(poolTexts), null);
+
+      await setLicenceMode("feed_full_text");
+      await stranded();
+      await deliver(dependencies(buildTime + 8 * day));
+      assert.equal(await storage.get(editionTexts), null);
+      assert.equal(await storage.get(poolTexts), null);
+    });
+
+    it("deletes the texts with the Edition and the pool they belong to", async () => {
+      await deliver(dependencies(buildTime));
+      await deliver(dependencies(buildTime + 3 * day));
+      assert.equal(await storage.get(poolTexts), null);
+      assert.notEqual(await storage.get(editionTexts), null);
+      await deliver(dependencies(buildTime + 8 * day));
+      assert.equal(await storage.get(editionTexts), null);
+    });
   });
 });

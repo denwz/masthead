@@ -15,6 +15,8 @@ export type EditionStorage = {
   ) => Promise<"written" | "exists">;
   /** The object's text, or null when there is none. */
   get: (path: string) => Promise<string | null>;
+  /** The names of the objects in a folder, those in folders within it left out. */
+  list: (folder: string) => Promise<string[]>;
   /** Deletes objects; a path with no object is passed over. */
   remove: (paths: readonly string[]) => Promise<void>;
 };
@@ -25,16 +27,36 @@ export const datedCacheControl = "public, max-age=31536000, immutable";
 /** The newest Edition is replaced each day, so it is cached for a minute. */
 export const latestCacheControl = "public, max-age=60";
 
+/** Full texts can be withdrawn, so caches keep them for an hour only. */
+export const textsCacheControl = "public, max-age=3600";
+
 export function datedPath(paperId: string, date: string): string {
   return `papers/${paperId}/editions/${date}.json`;
 }
 
-/** The shelf of Starter Papers the app opens on (spec 007, item 3). */
 /** An hourly Edition, or the hour's story pool: the UTC hour of the run (docs/specs/010-your-morning.md, item 1). */
 export function hourPath(paperId: string, hour: string): string {
   return `papers/${paperId}/hours/${hour}Z.json`;
 }
 
+/** Every file of full texts is in this one folder, so that a run can find them all, whatever became of its Edition. */
+export const textsFolder = "papers/full-texts";
+
+/** The full texts that belong to an hourly Edition or pool (docs/specs/014-full-stories.md, item 5). */
+export function hourTextsPath(paperId: string, hour: string): string {
+  return `${textsFolder}/${hour}Z-${paperId}.json`;
+}
+
+/** Whose full texts a file in that folder holds, and for which hour. */
+export function textsNamed(name: string): { hour: string; paperId: string } | null {
+  const [, hour, paperId] = /^(\d{4}-\d{2}-\d{2}T\d{2})Z-(.+)\.json$/.exec(name) ?? [];
+  return hour === undefined || paperId === undefined ? null : { hour, paperId };
+}
+
+/** The sources whose full texts are published, so that a run notices when one is withdrawn. */
+export const fullTextSourcesPath = "papers/full-text-sources.json";
+
+/** The shelf of Starter Papers the app opens on (spec 007, item 3). */
 export const shelfPath = "papers/shelf.json";
 
 export function latestPath(paperId: string): string {

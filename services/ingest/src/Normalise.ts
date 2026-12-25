@@ -1,7 +1,11 @@
-import { truncationMark } from "@slowpaper/core";
+import { type FullText, truncationMark } from "@slowpaper/core";
 import { decodeHTML } from "entities";
 
+import type { FullTextTerms } from "./Catalogue.ts";
+import { wholeText } from "./FullText.ts";
+import { namesOtherTerms } from "./OtherTerms.ts";
 import type { FeedImage, FeedItem } from "./ParseFeed.ts";
+import { withoutNul } from "./Text.ts";
 
 /** An article as we store it: only what the feed gave, cleaned of markup, never reworded or shortened. */
 export type NormalisedArticle = {
@@ -16,11 +20,15 @@ export type NormalisedArticle = {
   publishedAt: Date;
   publishedAtEstimated: boolean;
   fullTextWords: number | null;
+  /** The whole story, when the source's licence allows it and all of it can be shown (spec 014). */
+  fullText: FullText | null;
 };
 
 export type NormaliseContext = {
   feedUrl: string;
   seenAt: Date;
+  /** Only for a source whose licence and feed allow the whole text. */
+  terms?: FullTextTerms | undefined;
 };
 
 const trackingParameter = /^(utm_.+|fbclid|gclid|mc_.+)$/i;
@@ -60,11 +68,6 @@ const inlineElements = new Set(
 );
 /** A tag, by its name, or a comment. A "<" before anything else, as in "a < b", is the publisher's own sign. */
 const markup = /<(?:\/?([a-z][a-z0-9-]*)|[!?/])[^>]*>/gi;
-
-/** Postgres stores no NUL character in text, and it shows as nothing. */
-export function withoutNul(text: string): string {
-  return text.replaceAll("\0", "");
-}
 
 export function cleanText(html: string): string {
   const withoutCode = html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, " ");
@@ -106,7 +109,7 @@ function bylineFrom(authors: string[]): string | null {
   return names.length === 0 ? null : names.join(", ");
 }
 
-export function normaliseItem(item: FeedItem, { feedUrl, seenAt }: NormaliseContext): NormalisedArticle | null {
+export function normaliseItem(item: FeedItem, { feedUrl, seenAt, terms }: NormaliseContext): NormalisedArticle | null {
   const url = item.link === undefined ? null : canonicalUrl(item.link, feedUrl);
   const title = item.title === undefined ? "" : cleanText(item.title);
   if (url === null || title === "") {
@@ -139,7 +142,32 @@ export function normaliseItem(item: FeedItem, { feedUrl, seenAt }: NormaliseCont
     publishedAt,
     publishedAtEstimated: estimated,
     fullTextWords: contentWords ?? bodyWords,
+    fullText: terms === undefined ? null : fullTextFrom(item, url, image?.url ?? null, terms),
   };
+}
+
+/** One picture in several sizes: WordPress puts the size in the file's name, others in the query. */
+function pictureName(url: string): string {
+  return url.replace(/[?#].*$/, "").replace(/-\d+x\d+(?=\.\w+$)/, "");
+}
+
+function fullTextFrom(
+  item: FeedItem,
+  pageUrl: string,
+  leadImageUrl: string | null,
+  { licence, textIn, notBy }: FullTextTerms,
+): FullText | null {
+  const storyHtml = textIn === "content" ? item.contentHtml : item.summaryHtml;
+  const blocks = storyHtml === undefined ? null : wholeText(storyHtml, pageUrl);
+  if (blocks === null || namesOtherTerms(blocks, licence) || item.authors.some((author) => notBy?.test(author))) {
+    return null;
+  }
+  const lead = leadImageUrl === null ? null : pictureName(leadImageUrl);
+  const picturesLeftOut = inlineImages(storyHtml).some(({ url }) => {
+    const picture = canonicalImageUrl(url, pageUrl);
+    return picture === null || pictureName(picture) !== lead;
+  });
+  return { blocks, picturesLeftOut, licence };
 }
 
 /** The largest number Postgres keeps in an integer column. */

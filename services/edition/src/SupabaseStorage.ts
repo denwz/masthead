@@ -11,6 +11,9 @@ export type SupabaseStorageConfig = {
 /** How many objects one delete request names; Supabase takes up to 1,000. */
 const removeBatch = 500;
 
+/** How many names one list request asks for. */
+const listPage = 1000;
+
 export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 
 /** Supabase answers some errors with HTTP 400 and the real status in the body. */
@@ -66,6 +69,27 @@ export function supabaseStorage(config: SupabaseStorageConfig, fetchImpl: Fetche
         return null;
       }
       throw new Error(`Reading ${path} from ${config.bucket} failed with ${status}: ${text}`);
+    },
+    list: async (folder) => {
+      const names: string[] = [];
+      for (let offset = 0; ;) {
+        const response = await fetchImpl(`${base}/list/${config.bucket}`, {
+          method: "POST",
+          headers: { ...auth, "content-type": "application/json" },
+          body: JSON.stringify({ prefix: folder, limit: listPage, offset, sortBy: { column: "name", order: "asc" } }),
+        });
+        if (!response.ok) {
+          const { status, text } = await statusOf(response);
+          throw new Error(`Listing ${folder} in ${config.bucket} failed with ${status}: ${text}`);
+        }
+        const entries = (await response.json()) as { name: string; id: string | null }[];
+        if (entries.length === 0) {
+          return names;
+        }
+        // A folder within this one comes back as an entry without an id.
+        names.push(...entries.filter((entry) => entry.id !== null).map((entry) => entry.name));
+        offset += entries.length;
+      }
     },
     remove: async (paths) => {
       for (let start = 0; start < paths.length; start += removeBatch) {

@@ -1,4 +1,4 @@
-import { and, eq, inArray, lt, max, ne, notInArray, or } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, lt, max, ne, notInArray, or } from "drizzle-orm";
 
 import { article, fetchLog, source, type Database, type FetchOutcome, fetchOutcomes } from "@slowpaper/db";
 
@@ -6,9 +6,10 @@ import { nextAttemptAfterFailure } from "./Backoff.ts";
 import type { CatalogueSource } from "./Catalogue.ts";
 import { fetchFeed, politeLimits, type FetchLimits, type FetchResult } from "./FetchFeed.ts";
 import type { Clock, HostQueue } from "./HostQueue.ts";
-import { normaliseItem, type NormalisedArticle, withoutNul } from "./Normalise.ts";
+import { normaliseItem, type NormalisedArticle } from "./Normalise.ts";
 import { FeedParseError, parseFeedDocument } from "./ParseFeed.ts";
 import type { RobotsCheck } from "./Robots.ts";
+import { withoutNul } from "./Text.ts";
 
 /** How long an article is kept after its feed was last seen to list it. */
 export const retentionDays = 30;
@@ -57,12 +58,15 @@ async function syncCatalogue(db: Database, catalogue: CatalogueSource[]): Promis
       continue;
     }
     const feedMoved = current.feedUrl !== entry.feedUrl;
+    // A feed that answers "not modified" would leave the stories we already have without their text.
+    const readsAfresh = feedMoved || current.licenceMode !== entry.licenceMode;
     await db
       .update(source)
       .set({
         ...entry,
         status: current.status === "paused" || feedMoved ? "active" : current.status,
-        ...(feedMoved ? { etag: null, lastModified: null, nextFetchAfter: null, consecutiveFailures: 0 } : {}),
+        ...(readsAfresh ? { etag: null, lastModified: null } : {}),
+        ...(feedMoved ? { nextFetchAfter: null, consecutiveFailures: 0 } : {}),
       })
       .where(eq(source.id, entry.id));
   }
@@ -71,6 +75,19 @@ async function syncCatalogue(db: Database, catalogue: CatalogueSource[]): Promis
     .update(source)
     .set({ status: "paused" })
     .where(and(eq(source.status, "active"), listed.length === 0 ? undefined : notInArray(source.id, listed)));
+  await forgetWithdrawnTexts(db);
+}
+
+/** Drops the full texts of a source that no longer allows them, or has left the catalogue (spec 014). */
+async function forgetWithdrawnTexts(db: Database): Promise<void> {
+  const withdrawn = db
+    .select({ id: source.id })
+    .from(source)
+    .where(or(ne(source.licenceMode, "feed_full_text"), eq(source.status, "paused")));
+  await db
+    .update(article)
+    .set({ fullText: null })
+    .where(and(isNotNull(article.fullText), inArray(article.sourceId, withdrawn)));
 }
 
 /** Stores each article once per source: a second sighting updates it but keeps when it was first seen. */
@@ -239,9 +256,9 @@ async function recordResult(row: SourceRow, result: FetchResult, at: Date, optio
       if (result.movedTo !== null) {
         log(`${row.id}: the feed has moved permanently to ${result.movedTo}; update the catalogue by hand.`);
       }
-      const leavesOut = catalogue.find((entry) => entry.id === row.id)?.leavesOut;
+      const { leavesOut, fullText: terms } = catalogue.find((entry) => entry.id === row.id) ?? {};
       const articles = items
-        .flatMap((item) => normaliseItem(item, { feedUrl: row.feedUrl, seenAt: at }) ?? [])
+        .flatMap((item) => normaliseItem(item, { feedUrl: row.feedUrl, seenAt: at, terms }) ?? [])
         .filter((item) => !leavesOut?.test(item.title) && !leavesOut?.test(item.canonicalUrl));
       const newCount = await storeArticles(db, row.id, articles, at);
       await db

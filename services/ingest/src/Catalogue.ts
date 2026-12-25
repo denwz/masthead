@@ -1,3 +1,4 @@
+import type { Licence } from "@slowpaper/core";
 import type { LicenceMode } from "@slowpaper/db";
 
 /** The Starter Papers available at launch (docs/02-product-spec.md, J1). The Local Gazette waits. */
@@ -9,6 +10,16 @@ export const starterPapers = [
   "culture-review",
 ] as const;
 export type StarterPaper = (typeof starterPapers)[number];
+
+/** What allows a source's whole stories in the paper (docs/specs/014-full-stories.md). */
+export type FullTextTerms = {
+  /** Printed at the end of each story, as in "printed here in full under CC BY 4.0", with its link. */
+  licence: Licence;
+  /** Which part of the feed carries the whole story: its content, or its description. */
+  textIn: "content" | "description";
+  /** Authors whose stories the licence doesn't cover, such as guests: their text is not taken. */
+  notBy?: RegExp;
+};
 
 export type CatalogueSource = {
   id: string;
@@ -22,4 +33,6 @@ export type CatalogueSource = {
   licenceEvidence: string;
   /** Items of the feed that the licence does not cover: one whose title or link matches is never stored. */
   leavesOut?: RegExp;
+  /** Given for a `feed_full_text` source, and for no other. */
+  fullText?: FullTextTerms;
 };

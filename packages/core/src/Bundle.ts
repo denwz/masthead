@@ -1,6 +1,18 @@
 import type { Article, Edition, EditionItem, EditionSection, Paper, Reason, TrustTier } from "./Domain.ts";
 import { trustTiers } from "./Domain.ts";
-import { checked, fail, flag, listAt, nullableNumber, nullableText, number, objectAt, text, textAt } from "./Parse.ts";
+import {
+  checked,
+  fail,
+  type Fields,
+  flag,
+  listAt,
+  nullableNumber,
+  nullableText,
+  number,
+  objectAt,
+  text,
+  textAt,
+} from "./Parse.ts";
 
 export const editionBundleVersion = 1;
 
@@ -32,6 +44,8 @@ export type EditionBundle = {
   /** The display name of each source the Edition prints, by source id. */
   sources: Record<string, string>;
   edition: Edition;
+  /** Where the full texts of its stories are in storage (spec 014); null when it has none. */
+  textsPath: string | null;
 };
 
 /** A usable bundle names the kinds of reason it left out, so a newer reason never makes an Edition unreadable. */
@@ -102,7 +116,13 @@ export function toEditionBundle(
     },
     sources,
     edition,
+    textsPath: null,
   };
+}
+
+/** Null in files printed before full texts travelled with them. */
+export function parseTextsPath(fields: Fields, path: string): string | null {
+  return fields.textsPath === undefined ? null : nullableText(fields, "textsPath", path);
 }
 
 function trustTierAt(value: unknown, path: string): TrustTier {
@@ -305,7 +325,7 @@ function parseBundle(value: unknown, unknown: UnknownKinds): EditionBundle {
       `is not the ${located.length} stories in the Edition`,
     );
   }
-  return { version: editionBundleVersion, date, paper, sources, edition };
+  return { version: editionBundleVersion, date, paper, sources, edition, textsPath: parseTextsPath(fields, "bundle") };
 }
 
 /** Checks a bundle without throwing: the bundle it describes, or the reason it cannot be used. */

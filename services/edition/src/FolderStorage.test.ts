@@ -47,10 +47,20 @@ describe("folder storage", () => {
     assert.equal(await storage.cacheControl("papers/p/hours/2027-01-10T05Z.json"), null);
   });
 
+  it("lists the objects in a folder, without their Cache-Control or the folders within it", async () => {
+    const storage = folderStorage(root);
+    assert.deepEqual(await storage.list("papers/p"), []);
+    for (const path of ["papers/p/a.json", "papers/p/b.json", "papers/p/hours/c.json"]) {
+      await storage.put(path, "{}", { cacheControl: "x", overwrite: true });
+    }
+    assert.deepEqual((await storage.list("papers/p")).sort(), ["a.json", "b.json"]);
+  });
+
   it("passes on errors other than a missing or existing file", async () => {
     const storage = folderStorage(root);
     await writeFile(join(root, "papers"), "a file where a folder should be");
     await assert.rejects(storage.put("papers/p/a.json", "{}", { cacheControl: "x", overwrite: false }));
     await assert.rejects(storage.get("papers/p/a.json"));
+    await assert.rejects(storage.list("papers"));
   });
 });
