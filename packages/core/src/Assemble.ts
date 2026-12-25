@@ -41,10 +41,11 @@ function chooseFrontPage(placed: readonly Placed[]): Placed[] {
   const { share, min, max, varied, most } = constants.frontPage;
   const size = Math.min(max, Math.max(min, Math.round(placed.length * share)));
   const byRank = (a: Placed, b: Placed): number => ranked(a.candidate, b.candidate);
+  const moreFromSections = { perSection: most.perSection, perSource: varied.perSource };
   const chosen = new Set<Placed>();
   for (const isNew of [true, false]) {
     const inOrder = placed.filter((entry) => entry.candidate.isNew === isNew).sort(byRank);
-    for (const { perSection, perSource } of [varied, most]) {
+    for (const { perSection, perSource } of [varied, moreFromSections, most]) {
       for (const entry of inOrder) {
         const sameSection = [...chosen].filter((item) => item.candidate.section === entry.candidate.section).length;
         const sameSource = [...chosen].filter((item) => item.article.sourceId === entry.article.sourceId).length;

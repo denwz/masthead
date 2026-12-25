@@ -27,7 +27,7 @@ export const constants = {
   storiesPerSourcePerSection: 2,
   /**
    * The Front Page takes this share of the Stories, from `min` to `max` (spec 016, item 8). `varied` caps come first;
-   * a place they leave goes to a Story within the `most` caps.
+   * a place they leave goes to a Story within the `most` caps, from a source that isn't on the page yet if there is one.
    */
   frontPage: {
     share: 1 / 4,

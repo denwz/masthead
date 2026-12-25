@@ -563,15 +563,23 @@ describe("assembleEdition", () => {
         sectionId: "world",
       }));
       const inTech = ["e", "f", "g"].map((sourceId) => ({ sourceId, trust: "occasional" as const, sectionId: "tech" }));
+      const inQuiet = { sourceId: "h", trust: "occasional" as const, sectionId: "quiet" };
       const aged = (sourceId: string, age: number): Story =>
         story(`${sourceId}${age}`, [
           fresh(`${sourceId}${age}`, sourceId, { publishedAt: cutoff - age * hour, firstSeenAt: cutoff - age * hour }),
         ]);
       const frontOf = (...stories: Story[]): string[] =>
-        keys(assembleEdition(paper({ sources: [...inWorld, ...inTech] }), stories, null, cutoff).frontPage);
+        keys(assembleEdition(paper({ sources: [...inWorld, ...inTech, inQuiet] }), stories, null, cutoff).frontPage);
 
-      it("takes another source before a second Story from one, in the order of their scores", () => {
-        const stories = [aged("a", 1), aged("a", 2), aged("b", 3), aged("e", 4), aged("f", 5), aged("g", 6)];
+      it("takes a third Story from a Section only when the other Sections leave a place", () => {
+        const stories = [aged("a", 1), aged("b", 2), aged("c", 3), aged("e", 4), aged("f", 5)];
+        assert.deepEqual(frontOf(...stories, aged("h", 6)), ["a1", "b2", "e4", "f5", "h6"]);
+        assert.deepEqual(frontOf(...stories), ["a1", "b2", "c3", "e4", "f5"]);
+      });
+
+      it("takes a second Story from a source only when no other source has one that fits", () => {
+        const stories = [aged("a", 1), aged("a", 2), aged("b", 3), aged("e", 4), aged("f", 5)];
+        assert.deepEqual(frontOf(...stories, aged("g", 6)), ["a1", "b3", "e4", "f5", "g6"]);
         assert.deepEqual(frontOf(...stories), ["a1", "a2", "b3", "e4", "f5"]);
       });
 

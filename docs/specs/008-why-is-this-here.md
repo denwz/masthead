@@ -25,7 +25,7 @@ Today every reader reads a Starter Paper (spec 007). Its rules are the Starter P
    - **Section, by source:** "In Technology, because The Morning Brief's Technology section takes stories from NASA."
    - **Section, by keyword** (for M2; no Starter Paper has one): "In Technology, because it mentions “heat pumps”, a word Technology looks for."
    - **Place:**
-     - on the Front Page: "On the front page, 2nd of 5. The front page takes new stories before older ones, then the highest-scoring, from as many sources as it can: at most 3 from one section and 2 from one source."
+     - on the Front Page: "On the front page, 2nd of 5. The front page takes new stories before older ones, each time the highest-scoring from as many sources as it can: at most 3 from one section and 2 from one source."
      - otherwise: "4th of 6 in Technology."
 
      The rank comes from the story's position in the Edition. No score is shown as a number.
