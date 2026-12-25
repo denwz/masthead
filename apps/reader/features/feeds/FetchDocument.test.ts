@@ -28,8 +28,25 @@ describe("fetchDocument", () => {
     expect(init).toMatchObject({
       credentials: "omit",
       redirect: "manual",
-      headers: { "user-agent": "Slowpaper/1.0" },
+      headers: { "user-agent": "Slowpaper/1.0", "accept-language": "*" },
     });
+  });
+
+  it.each<[string, () => Response]>([
+    ["the document is read", () => new Response("<rss/>")],
+    ["it redirects", () => redirect("https://feeds.courier.example/news")],
+    ["it is gone", () => new Response("x", { status: 404 })],
+    ["it fails", () => new Response("x", { status: 500 })],
+    ["it is too large", () => new Response("x".repeat(limits.maxBytes + 1))],
+  ])("lets go of the request once %s, so that nothing more arrives", async (_what, response) => {
+    const signals: (AbortSignal | null | undefined)[] = [];
+    const queue = [response(), new Response("<rss/>")];
+    await asked(async (_url, init) => {
+      signals.push(init.signal);
+      return queue.shift() ?? new Response("");
+    });
+    expect(signals.length).toBeGreaterThan(0);
+    expect(signals.every((signal) => signal?.aborted)).toBe(true);
   });
 
   it("follows a redirect by https and says where it ended", async () => {

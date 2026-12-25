@@ -27,7 +27,7 @@ A reader can only choose from our list of sources, and few publishers let us pri
 
 **Look and feel:** type, look, add. The next morning the stories sit in the paper like all others.
 
-**Who sees what.** The site sees the phone's IP address, the time and the app's version. We see nothing new: addresses, languages and Sections stay on the phone.
+**Who sees what.** The site sees the phone's IP address, the time and the app's version. iOS may also show it the mark (ETag) of its last answer, by which a site can tell that the same phone is back. We see nothing new: addresses, languages and Sections stay on the phone.
 
 **What it changes elsewhere.** The privacy policy, terms and support page say that we show stories under each publisher's licence, so they need new words, approved by Deniz before the app has this. No database change and no monthly cost. The server's feed library doesn't fit in the app (2.82 of 2.6 MiB), so the phone gets a small reader of its own (2.43 with its parser), tested on the same sample feeds.
 

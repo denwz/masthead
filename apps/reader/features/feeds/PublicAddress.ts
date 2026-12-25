@@ -1,5 +1,7 @@
-/** Names that only mean something inside a home or office network. */
-const localNames = /(?:^|\.)(?:local|localhost|localdomain|internal|intranet|private|home|lan|corp|arpa)$/;
+import { longestAddress } from "@slowpaper/core";
+
+/** Names that only mean something inside a home or office network, or that a common router there answers to. */
+const localNames = /(?:^|\.)(?:fritz\.box|local|localhost|localdomain|internal|intranet|private|home|lan|corp|arpa)$/;
 /** The URL parser writes every form of an IPv4 address, such as 0x7f.1, as four numbers, and IPv6 in brackets. */
 const numericAddress = /^[\d.]+$|^\[/;
 
@@ -8,13 +10,17 @@ const numericAddress = /^[\d.]+$|^\[/;
  * of those are refused: a feed must not make the phone ask the reader's router or printer for something.
  */
 function isPublicHost(hostname: string): boolean {
-  const name = hostname.replace(/\.$/, "");
+  const name = hostname.replace(/\.+$/, "");
   return name.includes(".") && !numericAddress.test(name) && !localNames.test(name);
 }
 
-function parsed(address: string, base?: string): URL | null {
+function parsed(given: string, base?: string): URL | null {
+  const address = given.trim();
+  if (address.length > longestAddress) {
+    return null;
+  }
   try {
-    return new URL(address.trim(), base);
+    return new URL(address, base);
   } catch {
     return null;
   }

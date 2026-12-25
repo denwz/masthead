@@ -70,16 +70,14 @@ function pixels(size: string | undefined): number | undefined {
 }
 
 /** The pictures in a feed's own HTML, in order. */
-export function inlineImages(html: string): FeedImage[] {
-  const images: FeedImage[] = [];
+export function* inlineImages(html: string): Generator<FeedImage> {
   for (const part of markup(html)) {
     if (part.kind === "tag" && part.name.toLowerCase() === "img") {
       const { src, ...size } = attributesOf(part.attributes);
       const [width, height] = [pixels(size.width), pixels(size.height)];
       if (src !== undefined && Math.min(width ?? Infinity, height ?? Infinity) >= smallestInlineImagePx) {
-        images.push({ url: src, width });
+        yield { url: src, width };
       }
     }
   }
-  return images;
 }

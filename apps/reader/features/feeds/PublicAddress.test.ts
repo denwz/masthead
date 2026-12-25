@@ -12,6 +12,8 @@ const homeNetwork = [
   "https://[::ffff:192.168.1.1]/",
   "https://localhost/",
   "https://localhost./",
+  "https://router.local../",
+  "https://fritz.box/",
   "https://router/",
   "https://printer.local/",
   "https://nas.home.arpa/",
@@ -37,6 +39,12 @@ describe("fetchableUrl", () => {
 
   it("refuses an address with a name or password in it", () => {
     expect(fetchableUrl("https://reader:secret@courier.example/")).toBeNull();
+    expect(fetchableUrl("https://reader@courier.example/")).toBeNull();
+    expect(fetchableUrl("https://:secret@courier.example/")).toBeNull();
+  });
+
+  it("refuses an address longer than any page has", () => {
+    expect(fetchableUrl(`https://courier.example/${"a".repeat(3_000)}`)).toBeNull();
   });
 });
 

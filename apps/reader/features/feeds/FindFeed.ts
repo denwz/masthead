@@ -3,6 +3,7 @@ import { type FeedStory, storiesOf } from "./FeedStories";
 import { plainText } from "./FeedText";
 import { attributesOf, markup } from "./Markup";
 import { askableUrl, typedUrl } from "./PublicAddress";
+import { oneAtATime, pauses } from "./Pauses";
 import { NotAFeedError, readFeed } from "./ReadFeed";
 
 /** A feed as the phone read it just now. */
@@ -38,19 +39,29 @@ const feedPath = /\/(?:rss|feeds?|atom)(?:\/|$)|\.(?:rss|atom|xml)$/i;
 const commentsFeed = /\/comments\/feed\b/;
 /** More than this is a list to search, not a choice. */
 const mostChoices = 20;
-const languageTag = /^[a-z]{2,3}(?:-[a-z\d]{2,8})*$/i;
+/** How many different links of a page are looked at for one to a feed. */
+const mostLinksRead = 1_000;
+const languageTag = /^[a-z]{2,3}(?:-[a-z\d]{2,8}){0,4}$/i;
+/** A longer name isn't one: it is cut, so that it can't fill a screen. */
+const longestName = 100;
+
+/** The name of a feed as the reader sees it; null when it has none. */
+function nameIn(html: string): string | null {
+  // Cut between letters, never through one that takes two places, such as an emoji.
+  const name = [...plainText(html.slice(0, 10 * longestName))].slice(0, longestName).join("").trim();
+  return name === "" ? null : name;
+}
 
 /** The feed in a document, or null when the document is something else, such as the site's front page. */
-function feedIn(address: string, { url, body }: Page, now: number): Feed | null {
+async function feedIn(address: string, { url, body }: Page, now: number): Promise<Feed | null> {
   try {
-    const parsed = readFeed(body);
-    const title = plainText(parsed.title ?? "");
+    const parsed = await readFeed(body);
     const language = (parsed.language ?? "").trim().replace(/_/g, "-");
     return {
       url: address,
-      title: title === "" ? null : title,
+      title: nameIn(parsed.title ?? ""),
       language: languageTag.test(language) ? language : null,
-      stories: storiesOf(parsed, url, now),
+      stories: await storiesOf(parsed, url, now),
     };
   } catch (error) {
     if (error instanceof NotAFeedError) {
@@ -66,45 +77,68 @@ export async function askFeed(url: string, ask: AskSite, now: number): Promise<F
   if (document.kind !== "fetched") {
     return document;
   }
-  const feed = feedIn(url, document, now);
+  const feed = await oneAtATime(() => feedIn(url, document, now));
   return feed === null ? { kind: "unusable", reason: "did not send a feed that can be read" } : { kind: "feed", feed };
 }
 
-/** The tags of one kind on a page that lead somewhere the phone may ask. */
-function linksOn(page: Page, name: "a" | "link"): { url: string; attributes: ReturnType<typeof attributesOf> }[] {
-  return [...markup(page.body)].flatMap((part) => {
+type Attributes = ReturnType<typeof attributesOf>;
+
+/**
+ * The feeds that the tags of one kind on a page lead to, each once. `mayBeFeed` looks at the tag before its address
+ * is read, which is slow, and `isFeed` at the address.
+ */
+async function feedsLinkedOn(
+  page: Page,
+  name: "a" | "link",
+  mayBeFeed: (attributes: Attributes) => boolean,
+  isFeed: (url: URL) => boolean,
+): Promise<FeedChoice[]> {
+  const read = new Set<string>();
+  const choices = new Map<string, FeedChoice>();
+  const pause = pauses();
+  for (const part of markup(page.body)) {
+    if (choices.size === mostChoices || read.size === mostLinksRead) {
+      break;
+    }
+    if (pause.isDue()) {
+      await pause.take();
+    }
     if (part.kind !== "tag" || part.closing || part.name.toLowerCase() !== name) {
-      return [];
+      continue;
     }
     const attributes = attributesOf(part.attributes);
-    const url = attributes.href === undefined ? null : askableUrl(attributes.href, page.url);
-    return url === null || url === page.url || commentsFeed.test(url) ? [] : [{ url, attributes }];
-  });
-}
-
-function withoutRepeats(choices: FeedChoice[]): FeedChoice[] {
-  return choices.filter((choice, index) => choices.findIndex(({ url }) => url === choice.url) === index);
+    const { href, title = "" } = attributes;
+    if (href === undefined || read.has(href) || !mayBeFeed(attributes)) {
+      continue;
+    }
+    read.add(href);
+    const url = askableUrl(href, page.url);
+    if (url !== null && url !== page.url && !choices.has(url) && !commentsFeed.test(url) && isFeed(new URL(url))) {
+      choices.set(url, { url, title: nameIn(title) });
+    }
+  }
+  return [...choices.values()];
 }
 
 /** The feeds a page announces to browsers and reading apps. */
-function announcedFeeds(page: Page): FeedChoice[] {
-  return withoutRepeats(
-    linksOn(page, "link")
-      .filter(
-        ({ attributes: { rel = "", type = "" } }) => /\balternate\b/i.test(rel) && feedTypes.has(type.toLowerCase()),
-      )
-      .map(({ url, attributes: { title = "" } }) => ({ url, title: title.trim() === "" ? null : title.trim() })),
+function announcedFeeds(page: Page): Promise<FeedChoice[]> {
+  return feedsLinkedOn(
+    page,
+    "link",
+    ({ rel = "", type = "" }) => /\balternate\b/i.test(rel) && feedTypes.has(type.toLowerCase()),
+    () => true,
   );
 }
 
 /** The feeds a page only links to, as sites do that give each subject its own. */
-function linkedFeeds(page: Page): FeedChoice[] {
+function linkedFeeds(page: Page): Promise<FeedChoice[]> {
   const { hostname } = new URL(page.url);
-  const linked = linksOn(page, "a").filter(({ url }) => {
-    const link = new URL(url);
-    return link.hostname === hostname && feedPath.test(link.pathname);
-  });
-  return withoutRepeats(linked.map(({ url }) => ({ url, title: null }))).slice(0, mostChoices);
+  return feedsLinkedOn(
+    page,
+    "a",
+    () => true,
+    (url) => url.hostname === hostname && feedPath.test(url.pathname),
+  );
 }
 
 /** The only choice, read, or all of them for the reader to pick from; null when there is nothing to choose. */
@@ -122,7 +156,7 @@ async function chosenFrom(choices: FeedChoice[], ask: AskSite, now: number): Pro
 
 /** What a page announces. Some announce another page, which lists the feeds. */
 async function announcedFeed(page: Page, ask: AskSite, now: number): Promise<FoundFeed | null> {
-  const announced = announcedFeeds(page);
+  const announced = await announcedFeeds(page);
   const [only] = announced;
   if (only === undefined || announced.length > 1) {
     return chosenFrom(announced, ask, now);
@@ -131,8 +165,8 @@ async function announcedFeed(page: Page, ask: AskSite, now: number): Promise<Fou
   if (document.kind !== "fetched") {
     return null;
   }
-  const feed = feedIn(only.url, document, now);
-  return feed === null ? chosenFrom(linkedFeeds(document), ask, now) : { kind: "feed", feed };
+  const feed = await feedIn(only.url, document, now);
+  return feed === null ? chosenFrom(await linkedFeeds(document), ask, now) : { kind: "feed", feed };
 }
 
 async function feedAtCommonPath(site: string, ask: AskSite, now: number): Promise<FoundFeed | null> {
@@ -156,13 +190,13 @@ export async function findFeed(typed: string, ask: AskSite, now: number): Promis
   if (page.kind !== "fetched") {
     return (await feedAtCommonPath(address, ask, now)) ?? page;
   }
-  const feed = feedIn(address, page, now);
+  const feed = await feedIn(address, page, now);
   if (feed !== null) {
     return { kind: "feed", feed };
   }
   return (
     (await announcedFeed(page, ask, now)) ??
     (await feedAtCommonPath(page.url, ask, now)) ??
-    (await chosenFrom(linkedFeeds(page), ask, now)) ?? { kind: "none" }
+    (await chosenFrom(await linkedFeeds(page), ask, now)) ?? { kind: "none" }
   );
 }
