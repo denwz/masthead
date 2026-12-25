@@ -1,4 +1,3 @@
-import fixtureBundle from "@slowpaper/core/fixtures/EditionBundle.json";
 import { parseEditionBundle, readerHour } from "@slowpaper/core";
 
 import { deviceHasNetwork, type NetworkCheck } from "../app-shell/Network";
@@ -89,9 +88,6 @@ export function editionsBase(base: string | undefined = process.env.EXPO_PUBLIC_
   return base === undefined || base.length === 0 ? null : base.replace(/\/+$/, "");
 }
 
-/** The Paper the made-up fixture Edition belongs to. */
-export const fixturePaperId = fixtureBundle.paper.id;
-
 const hourMs = 60 * 60 * 1000;
 
 /** How many of the hours before a missing one may take its place (spec 010, decision 21). */
@@ -163,11 +159,11 @@ export function editionSource(
   if (base !== null) {
     return (delivery) => fetchForDelivery(base, paperId, delivery, editionCutoff);
   }
-  if (isDevelopment) {
-    return async () =>
-      paperId === fixturePaperId
-        ? { kind: "fetched", json: fixtureBundle }
-        : { kind: "offline", cause: `The fixture has no Edition of ${paperId}` };
+  // __DEV__ is written out so that a release build leaves the fixture out of its bundle.
+  if (__DEV__ && isDevelopment) {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- an import would put it in every build
+    const { fixtureEdition } = require("./EditionFixture") as typeof import("./EditionFixture");
+    return async () => fixtureEdition(paperId);
   }
   return async () => ({ kind: "failed", reason: "EXPO_PUBLIC_EDITIONS_URL was not set for this build" });
 }

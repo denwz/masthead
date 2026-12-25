@@ -1,14 +1,14 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { findStarterPaper, type StarterPaper } from "@slowpaper/core";
 import { render, screen } from "@testing-library/react-native";
-import { useLocalSearchParams } from "expo-router";
 
 import HomeRoute from "../../app/index";
 import ShelfRoute from "../../app/shelf";
+import { useLocalSearchParams } from "../app-shell/Router";
 import { useChosenPaper } from "./ChosenPaper";
 
 jest.mock("./ChosenPaper", () => ({ useChosenPaper: jest.fn() }));
-jest.mock("expo-router", () => {
+jest.mock("../app-shell/Router", () => {
   const { Text: MockText } = jest.requireActual<typeof import("react-native")>("react-native");
   return {
     Redirect: ({ href }: { href: string }) => <MockText>{`Redirect to ${href}`}</MockText>,

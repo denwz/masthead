@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
-import { blockers, filesThatWait, humanHasCleared, parseAlwaysWait, parseVerdict } from "./rules.mjs";
+import { blockers, filesThatWait, labelsToAdd, parseAlwaysWait, parseVerdict } from "./rules.mjs";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const patterns = parseAlwaysWait(readFileSync(path.join(root, ".github/always-wait.txt"), "utf8"));
@@ -15,21 +15,15 @@ describe("the always-wait list", () => {
 
   for (const file of [
     "packages/db/migrations/0001_first.sql",
-    "packages/core/src/StarterPapers.ts",
+    "packages/db/supabase/dispatch.sql",
+    "packages/db/src/Migrate.ts",
     "services/ingest/seed/Sources.ts",
-    "services/api/.env.example",
+    "packages/core/bench/Bench.ts",
     "docs/01-principles.md",
-    "docs/06-launch-plan.md",
-    "docs/adr/0009-new.md",
-    "docs/design/012-new/a.png",
-    "docs/specs/012-new.md",
-    "packages/ui/src/tokens/Palette.ts",
-    "packages/ui/src/fonts/EditionFonts.ts",
+    "docs/05-agentic-development.md",
     "apps/reader/app.json",
     "apps/reader/app.config.ts",
     "apps/reader/eas.json",
-    "apps/reader/modules/slowpaper-metrics/ios/SlowpaperMetrics.podspec",
-    "apps/reader/plugins/withPaperLaunchScreen.js",
     "apps/reader/features/notification/MorningNotification.ts",
     ".github/always-wait.txt",
     ".github/workflows/ci.yml",
@@ -49,6 +43,8 @@ describe("the always-wait list", () => {
     "apps/reader/jest.config.ts",
     "apps/reader/tsconfig.json",
     "turbo.json",
+    "apps/site/content/index.html",
+    "apps/site/src/Pages.ts",
     "apps/reader/features/about/PrivacyScreen.tsx",
     "apps/reader/app/privacy/index.tsx",
     "docs/privacy-policy.md",
@@ -62,6 +58,16 @@ describe("the always-wait list", () => {
       "README.md",
       "docs/00-vision.md",
       "docs/spikes/000-results.md",
+      "docs/specs/012-new.md",
+      "docs/adr/0009-new.md",
+      "docs/06-launch-plan.md",
+      "packages/core/src/Scoring.ts",
+      "packages/db/src/Schema.ts",
+      "packages/ui/src/tokens/Palette.ts",
+      "services/ingest/src/Pass.ts",
+      "services/edition/src/Deliver.ts",
+      "apps/reader/modules/slowpaper-metrics/ios/SlowpaperMetrics.podspec",
+      "apps/site/src/Styles.ts",
       "apps/reader/app/index.tsx",
       "apps/reader/features/edit/Private.test.tsx",
       "apps/reader/features/edition/Words.ts",
@@ -113,6 +119,7 @@ describe("blockers", () => {
     ["a fork", pull({ head: { repo: { full_name: "someone/masthead" } } }), /fork/],
     ["a fork that was deleted", pull({ head: { repo: null } }), /fork/],
     ["needs-human", pull({ labels: [{ name: "needs-human" }] }), /needs-human/],
+    ["needs-simulator", pull({ labels: [{ name: "needs-simulator" }] }), /needs-simulator/],
     ["an open pause issue", { pauseIssues: [12] }, /paused by #12/],
     ["a branch behind main", { upToDate: false }, /up to date/],
     ["an always-wait file", { waitingFiles: ["CLAUDE.md"] }, /always waits for Deniz: CLAUDE\.md/],
@@ -139,37 +146,109 @@ describe("blockers", () => {
     it(`stops ${name}`, () => assert.match(blockers({ ...ready, ...change }).join("\n"), reason));
   }
 
+  const cancelledRun = { conclusion: "cancelled", check_suite_id: 9 };
+  const cancelledCheck = { ...check, conclusion: "cancelled", check_suite: { id: 9 } };
+
+  it("looks past a cancelled run of ci.yml beside a green one", () => {
+    const facts = { ciRuns: [cancelledRun, ...ready.ciRuns], checkRuns: [cancelledCheck, check] };
+    assert.deepEqual(blockers({ ...ready, ...facts }), []);
+  });
+
+  it("stops a commit whose only run of ci.yml was cancelled", () => {
+    const facts = { ciRuns: [cancelledRun], checkRuns: [cancelledCheck] };
+    assert.match(blockers({ ...ready, ...facts }).join("\n"), /check is not green/);
+  });
+
   it("ignores this workflow's own jobs", () => {
     const own = { ...check, name: "auto-merge: choose", status: "in_progress", conclusion: null };
     assert.deepEqual(blockers({ ...ready, checkRuns: [check, own] }), []);
   });
 });
 
-describe("humanHasCleared", () => {
-  const review = { name: "claude-review", app: actions, completed_at: "2026-12-23T12:00:00Z" };
-  const removed = (/** @type {string} */ time, name = "needs-human") => ({
+describe("labelsToAdd", () => {
+  const checked = { ...check, started_at: "2026-12-23T11:30:00Z", completed_at: "2026-12-23T11:35:00Z" };
+  const review = {
+    name: "claude-review",
+    app: actions,
+    started_at: "2026-12-23T12:00:00Z",
+    completed_at: "2026-12-23T12:00:00Z",
+  };
+  const removed = (/** @type {string} */ time, /** @type {string} */ name) => ({
     event: "unlabeled",
     created_at: time,
     label: { name },
   });
+  const forHuman = { needsHuman: ["A new screen."], needsSimulator: [] };
+  const forSimulator = { needsHuman: [], needsSimulator: ["Open the shelf."] };
 
-  it("is true once the label came off after a review of this commit", () => {
-    assert.equal(humanHasCleared([removed("2026-12-23T13:00:00Z")], [review]), true);
+  it("adds nothing when the review asks for nothing", () => {
+    assert.deepEqual(labelsToAdd({ needsHuman: [], needsSimulator: [] }, [], [checked]), []);
   });
-  it("is false when the label came off before the review could ask", () => {
-    assert.equal(humanHasCleared([removed("2026-12-23T11:00:00Z")], [review]), false);
+  it("adds both labels when both are asked for", () => {
+    const both = { ...forHuman, needsSimulator: forSimulator.needsSimulator };
+    assert.deepEqual(labelsToAdd(both, [], [checked]), ["needs-human", "needs-simulator"]);
   });
-  it("is false for a commit that was never reviewed", () => {
-    assert.equal(humanHasCleared([removed("2026-12-23T13:00:00Z")], []), false);
-  });
-  it("is false for another label", () => {
-    assert.equal(humanHasCleared([removed("2026-12-23T13:00:00Z", "bug")], [review]), false);
-  });
+
+  /** @type {[string, typeof forHuman, ReturnType<typeof removed>[], (typeof review)[], string[]][]} */
+  const cases = [
+    [
+      "doesn't ask Deniz again once the label came off after a review of this commit",
+      forHuman,
+      [removed("2026-12-23T13:00:00Z", "needs-human")],
+      [checked, review],
+      [],
+    ],
+    [
+      "asks Deniz when the label came off before the review could say why",
+      forHuman,
+      [removed("2026-12-23T11:45:00Z", "needs-human")],
+      [checked, review],
+      ["needs-human"],
+    ],
+    [
+      "asks Deniz for a commit that was never reviewed",
+      forHuman,
+      [removed("2026-12-23T13:00:00Z", "needs-human")],
+      [checked],
+      ["needs-human"],
+    ],
+    [
+      "doesn't take needs-simulator coming off as Deniz's answer",
+      forHuman,
+      [removed("2026-12-23T13:00:00Z", "needs-simulator")],
+      [checked, review],
+      ["needs-human"],
+    ],
+    [
+      "accepts a simulator check made on this commit before its review",
+      forSimulator,
+      [removed("2026-12-23T11:45:00Z", "needs-simulator")],
+      [checked],
+      [],
+    ],
+    [
+      "asks again when the simulator check was made on an older commit",
+      forSimulator,
+      [removed("2026-12-23T11:00:00Z", "needs-simulator")],
+      [checked],
+      ["needs-simulator"],
+    ],
+    [
+      "doesn't trust a check from another app for the time",
+      forSimulator,
+      [removed("2026-12-23T11:45:00Z", "needs-simulator")],
+      [{ ...checked, app: { slug: "claude" } }],
+      ["needs-simulator"],
+    ],
+  ];
+  for (const [name, verdict, events, runs, labels] of cases) {
+    it(name, () => assert.deepEqual(labelsToAdd(verdict, events, runs), labels));
+  }
 });
 
 describe("parseVerdict", () => {
   it("accepts a complete verdict", () => {
-    const verdict = { summary: "Fine.", blocking: [], needsHuman: ["Look at the shelf."] };
+    const verdict = { summary: "Fine.", blocking: [], needsHuman: ["A new screen."], needsSimulator: [] };
     assert.deepEqual(parseVerdict(verdict), verdict);
   });
   for (const value of [
@@ -177,7 +256,8 @@ describe("parseVerdict", () => {
     null,
     {},
     { summary: "Fine.", blocking: [] },
-    { summary: "", blocking: [], needsHuman: [] },
+    { summary: "Fine.", blocking: [], needsHuman: [] },
+    { summary: "", blocking: [], needsHuman: [], needsSimulator: [] },
   ]) {
     it(`refuses ${JSON.stringify(value)}`, () => assert.throws(() => parseVerdict(value), /no review/));
   }

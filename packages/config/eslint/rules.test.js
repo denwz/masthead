@@ -82,12 +82,18 @@ describe("import boundaries", () => {
   it.each([
     ["the whole of expo-notifications", 'import { scheduleNotificationAsync } from "expo-notifications";'],
     ["its foreground handler", 'import { thing } from "expo-notifications/build/NotificationsHandler";'],
+    ["the whole of expo-router", 'import { router } from "expo-router";'],
   ])("rejects an app importing %s", async (_case, code) => {
     expect(await ruleIdsFor(appConfig, appFile, code)).toContain("no-restricted-imports");
   });
 
   it("lets an app import one file of expo-notifications", async () => {
     const code = 'export { getPermissionsAsync } from "expo-notifications/build/NotificationPermissions";';
+    expect(await ruleIdsFor(appConfig, appFile, code)).not.toContain("no-restricted-imports");
+  });
+
+  it("lets an app import one file of expo-router", async () => {
+    const code = 'export { Link } from "expo-router/build/link/Link";';
     expect(await ruleIdsFor(appConfig, appFile, code)).not.toContain("no-restricted-imports");
   });
 

@@ -28,6 +28,21 @@ describe("StoryLink", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it("looks the same under a finger, which may only be scrolling", async () => {
+    await render(
+      <StoryLink headline="Ferries return" source="Northgate Review" onPress={jest.fn()}>
+        <Type role="headline">Ferries return</Type>
+      </StoryLink>,
+    );
+    const untouched = screen.toJSON();
+    await fireEvent(screen.getByRole("link"), "responderGrant", {
+      persist: jest.fn(),
+      nativeEvent: { timestamp: 1234.5, pageX: 0, pageY: 0 },
+    });
+
+    expect(screen.toJSON()).toEqual(untouched);
+  });
+
   it("passes the touch's time on press-in, so the app can prepare the story", async () => {
     const onPressIn = jest.fn();
     await render(

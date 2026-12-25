@@ -1,10 +1,10 @@
 import { articleMeasure, Rule, space, TextLink, Type, usePalette } from "@slowpaper/ui";
 import Constants from "expo-constants";
-import { router } from "expo-router";
 import { useState } from "react";
 import { AccessibilityInfo, Linking, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { router } from "../app-shell/Router";
 import { showPublisherPage } from "../article/PublisherPage";
 import { doneLabel } from "../edit/EditWords";
 import {

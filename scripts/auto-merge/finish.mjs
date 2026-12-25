@@ -1,11 +1,14 @@
 // Puts the review's result on the commit, checks every rule again, and merges exactly that commit.
-import { all, api, readFacts, report, required } from "./github.mjs";
-import { blockers, humanHasCleared, humanLabel, parseVerdict, reviewCheck } from "./rules.mjs";
+import { all, api, checkRunsOfSameChange, readFacts, report, required } from "./github.mjs";
+import { blockers, labelsToAdd, parseVerdict, reviewCheck } from "./rules.mjs";
 
 const number = Number(required("NUMBER"));
 const sha = required("SHA");
 const verdict = parseVerdict(JSON.parse(required("VERDICT")));
 const facts = await readFacts(number);
+
+// Read before this review is put on the commit, so that a label counts as settled only by an earlier one.
+const earlierRuns = await checkRunsOfSameChange(number, sha);
 
 const list = (/** @type {string} */ title, /** @type {string[]} */ items) =>
   items.length === 0 ? "" : `\n\n**${title}**\n${items.map((item) => `- ${item}`).join("\n")}`;
@@ -19,10 +22,14 @@ await api("check-runs", {
     conclusion: verdict.blocking.length === 0 ? "success" : "failure",
     output: {
       title: verdict.blocking.length === 0 ? "Nothing blocking" : `${verdict.blocking.length} blocking`,
-      summary: `${verdict.summary}${list("Blocking", verdict.blocking)}${list("For Deniz", verdict.needsHuman)}`.slice(
-        0,
-        60_000,
-      ),
+      summary: [
+        verdict.summary,
+        list("Blocking", verdict.blocking),
+        list("For Deniz", verdict.needsHuman),
+        list("To check on the simulator", verdict.needsSimulator),
+      ]
+        .join("")
+        .slice(0, 60_000),
     },
   },
 });
@@ -31,9 +38,11 @@ await api("check-runs", {
 async function reasonsToStop() {
   if (facts.pull.head.sha !== sha) return ["a newer commit arrived"];
   if (verdict.blocking.length > 0) return [`${reviewCheck} found something blocking`];
-  if (verdict.needsHuman.length > 0 && !humanHasCleared(await all(`issues/${number}/events`), facts.checkRuns)) {
-    await api(`issues/${number}/labels`, { method: "POST", body: { labels: [humanLabel] } });
-    return [`${reviewCheck} asked for Deniz, so it now has the ${humanLabel} label`];
+  const events = await all(`issues/${number}/events`);
+  const labels = labelsToAdd(verdict, events, earlierRuns);
+  if (labels.length > 0) {
+    await api(`issues/${number}/labels`, { method: "POST", body: { labels } });
+    return [`${reviewCheck} asked for a check, so it now has the label ${labels.join(" and ")}`];
   }
   return blockers(facts);
 }

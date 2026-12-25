@@ -1,12 +1,12 @@
 import { articleStandfirst, type EditionBundle, type EditionItem, findEditionItem } from "@slowpaper/core";
 import { Article, BackToPaper, PaperScreen, space, StateMessage, TextLink, usePalette } from "@slowpaper/ui";
 import { Image } from "expo-image";
-import { Link, router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { AccessibilityInfo, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { deviceHasNetwork } from "../app-shell/Network";
+import { Link, router, useFocusEffect } from "../app-shell/Router";
 import { finishTapTiming } from "../diagnostics/TapTimer";
 import { rememberEdition, savedEdition, shownEdition } from "../edition/CurrentEdition";
 import { whyLinkLabel } from "../why/WhyWords";

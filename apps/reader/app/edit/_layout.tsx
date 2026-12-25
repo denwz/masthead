@@ -1,7 +1,7 @@
 import { usePalette } from "@slowpaper/ui";
-import { Stack } from "expo-router";
 import { useEffect } from "react";
 
+import { Stack } from "../../features/app-shell/Router";
 import { finishEditing } from "../../features/edit/EditSession";
 
 /** Opened at a Section from "Why is this here?", the editor still has its Paper page to go back to. */

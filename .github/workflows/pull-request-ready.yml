@@ -1,0 +1,18 @@
+name: Pull request ready
+
+# Starts Automatic merge when a draft is marked ready or a label comes off. GitHub refuses pull_request_target on
+# public repositories, so this empty run finishes and Automatic merge follows it through workflow_run, from main.
+on:
+  pull_request:
+    types: [ready_for_review, unlabeled]
+
+permissions: {}
+
+jobs:
+  ready:
+    # The prefix keeps this job out of the checks a merge needs (scripts/auto-merge/rules.mjs).
+    name: "auto-merge: ready"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "Automatic merge looks at the open pull requests next."

@@ -1,8 +1,8 @@
 import { type Paper, type PaperEdit, starterPapersPrinting } from "@slowpaper/core";
 import { EditorRow, Rule, space, StateMessage } from "@slowpaper/ui";
-import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
 
+import { router } from "../app-shell/Router";
 import { type CatalogueState, useCatalogue } from "./Catalogue";
 import { EditorPage, NoPaper } from "./EditorPage";
 import { makeEdit, useEditedPaper } from "./EditSession";

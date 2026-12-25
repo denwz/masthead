@@ -64,6 +64,10 @@ describe("a complete site", () => {
     for (const [, address] of css.matchAll(/url\(([^)]+)\)/g)) assert.ok(site.files.has(String(address).slice(1)));
   });
 
+  it("asks no browser to report failed page loads", () => {
+    assert.equal(String(site.files.get("_headers")), '/*\n  NEL: {"max_age":0}\n');
+  });
+
   it("serves its own typefaces as WOFF2", () => {
     const fonts = [...site.files].filter(([file]) => file.startsWith("fonts/"));
     assert.ok(fonts.length > 0);

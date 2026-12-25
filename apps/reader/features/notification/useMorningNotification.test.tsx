@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { act, renderHook } from "@testing-library/react-native";
-import { router } from "expo-router";
 import { AppState, type AppStateStatus } from "react-native";
 
+import { router } from "../app-shell/Router";
 import { closePublisherPage } from "../article/PublisherPage";
 import { deliveryTime } from "../delivery/DeliveryTime";
 import { onOpenTodaysEdition } from "../edition/TodaysEdition";
@@ -17,7 +17,7 @@ jest.mock("../own/OwnPaperFile", () => ({
   ownPaperFile: { readSync: () => null, write: async () => undefined, keepAside: () => undefined },
 }));
 jest.mock("../article/PublisherPage", () => ({ closePublisherPage: jest.fn(async () => undefined) }));
-jest.mock("expo-router", () => ({ router: { dismissTo: jest.fn() } }));
+jest.mock("../app-shell/Router", () => ({ router: { dismissTo: jest.fn() } }));
 jest.mock("./MorningNotification", () => ({
   morningNotification: { refresh: jest.fn(), clearDelivered: jest.fn() },
 }));

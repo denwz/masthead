@@ -42,7 +42,7 @@ export const starterPapers: readonly StarterPaper[] = [
         id: "world",
         name: "World",
         budget: 6,
-        sourceIds: ["govuk-fcdo", "council-eu", "global-voices", "mongabay", "the-conversation"],
+        sourceIds: ["global-voices", "the-conversation"],
       },
       { id: "technology", name: "Technology", budget: 5, sourceIds: ["nasa", "eso", "nsf", "futurity", "ncsc"] },
       {
@@ -70,7 +70,7 @@ export const starterPapers: readonly StarterPaper[] = [
         id: "governments",
         name: "Governments",
         budget: 6,
-        sourceIds: ["govuk-news", "govuk-fcdo", "council-eu", "commons-library", "lords-library"],
+        sourceIds: ["govuk-fcdo", "council-eu", "commons-library", "lords-library"],
       },
       {
         id: "around-the-world",

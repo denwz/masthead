@@ -1,9 +1,9 @@
 import { type EditionBundle, findEditionItem, ownPaperId } from "@slowpaper/core";
 import { space, StateMessage, usePalette, WhyLedger } from "@slowpaper/ui";
-import { router } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { router } from "../app-shell/Router";
 import { notInPaper } from "../article/ArticleWords";
 import { shownEdition } from "../edition/CurrentEdition";
 import { beginEditing } from "../edit/EditSession";

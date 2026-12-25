@@ -1,5 +1,4 @@
-import { useLocalSearchParams } from "expo-router";
-
+import { useLocalSearchParams } from "../../../features/app-shell/Router";
 import { AddSourceScreen } from "../../../features/edit/AddSourceScreen";
 
 export default function AddSourceRoute(): React.JSX.Element | null {

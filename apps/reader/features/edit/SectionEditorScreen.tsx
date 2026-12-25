@@ -1,8 +1,8 @@
 import { maxSectionBudget, type Paper, type PaperEdit, type TrustTier, trustTiers } from "@slowpaper/core";
 import { EditorHeading, EditorRow, Rule, space, StateMessage, Stepper, TextLink, Type, WordChoice } from "@slowpaper/ui";
-import { router } from "expo-router";
 import { Alert, StyleSheet, View } from "react-native";
 
+import { router } from "../app-shell/Router";
 import { knownNames, nameOf } from "./Catalogue";
 import { EditorPage, NoPaper } from "./EditorPage";
 import { makeEdit, useEditedPaper } from "./EditSession";

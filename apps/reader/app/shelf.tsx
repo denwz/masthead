@@ -1,5 +1,4 @@
-import { Redirect, useLocalSearchParams } from "expo-router";
-
+import { Redirect, useLocalSearchParams } from "../features/app-shell/Router";
 import { ShelfScreen } from "../features/shelf/ShelfScreen";
 
 /** The shelf opened from the end of an Edition. On a first launch the home route shows it instead. */

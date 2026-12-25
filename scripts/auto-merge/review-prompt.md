@@ -14,12 +14,18 @@ Put in `blocking`, one entry each with the file and line, what goes wrong and wh
 
 Leave out taste, small wording and ideas for later. If you find nothing blocking, return an empty list.
 
-Put in `needsHuman`, one entry each saying what the owner should look at:
-- A visible change to a screen, or a change to how the app behaves on a phone. It needs a check on the simulator or an iPhone.
-- A design pick: a new look, layout, animation or wording style that nobody has chosen yet.
-- Privacy or legal text, including licence and credit lines.
+Put in `needsHuman`, one entry each, only what the owner has to decide or approve in person:
+- A product decision: a new spec, a spec change that adds, drops or weakens scope or an acceptance criterion, or a new or changed decision in an ADR. Ticking a criterion, recording a result or correcting a fact is not one.
+- A new screen, or a new look for an existing one. A small visible change is not one.
+- Privacy or legal text, including licence and credit lines, and what we may store or show from a publisher: a new source or a changed licence mode.
 - Anything that can cost money or reach people outside the project: a new service, address, notification, email or store text.
+- Code that deletes or overwrites stored data, or shortens how long it is kept.
+- Behaviour that only a real iPhone can show, such as speed on an old phone.
 
-A change to tests, comments, internal documents or code with no effect on a reader needs no entry there.
+Put in `needsSimulator`, one entry each saying what to open and what should be seen:
+- A visible change to a screen, or a change to how the app behaves on a phone.
+- Any change to native code (`apps/reader/modules/`, `apps/reader/plugins/`), which no other check compiles.
+
+Another Claude makes that check, so don't also put it in `needsHuman`. A change to tests, comments, internal documents or code with no effect on a reader needs no entry in either list.
 
 Put in `summary` one or two plain sentences: what the change does and what you concluded.

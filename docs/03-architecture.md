@@ -91,8 +91,10 @@ letter(id, reader_id?, body, rating?, app_version, device, screenshot_url?, crea
 
 ## 6. Security and privacy
 
+What can go wrong, what stops it and what is still open: [`SECURITY.md`](SECURITY.md).
+
 - Row-level security on every reader-owned table.
-- Secrets only in the platform's secret store; never in the repo (a hook blocks it).
+- Secrets only in the platform's secret store; never in the repo.
 - Minimal PII: anonymous by default; email only if the reader signs in.
 - GDPR: export and delete my data from settings, from day one.
 
