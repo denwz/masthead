@@ -114,17 +114,25 @@ export function hamming(a: Fingerprint, b: Fingerprint): number {
   return popcount((a[0] ^ b[0]) >>> 0) + popcount((a[1] ^ b[1]) >>> 0);
 }
 
+/** Words in the one spelling that phrases are compared in, with a space around each. */
+export type PhraseWords = string & { readonly comparedAs: "phrase words" };
+
 /** The words a phrase is looked for in. Where a script has no spaces, each letter is one, so a phrase is found anywhere. */
-function phraseWords(text: string): string[] {
+export function phraseWords(text: string): PhraseWords {
   const spelled = respelled(text);
   const parted = plainText.test(spelled) ? spelled : spelled.replace(unspacedLetter, " $& ");
-  return (parted.match(wordPattern) ?? []).map(folded);
+  const words = (parted.match(wordPattern) ?? []).map(folded);
+  return (words.length === 0 ? "" : ` ${words.join(" ")} `) as PhraseWords;
+}
+
+/** Whether the phrase's words stand together among these. */
+export function holdsPhrase(words: PhraseWords, phrase: PhraseWords): boolean {
+  return phrase !== "" && words.includes(phrase);
 }
 
 /** Whether the phrase's words appear together in the text, ignoring case, punctuation and simple plurals. */
 export function containsPhrase(text: string, phrase: string): boolean {
-  const wanted = phraseWords(phrase);
-  return wanted.length > 0 && ` ${phraseWords(text).join(" ")} `.includes(` ${wanted.join(" ")} `);
+  return holdsPhrase(phraseWords(text), phraseWords(phrase));
 }
 
 /** Shared terms over all terms; 0 when both sets are empty. */

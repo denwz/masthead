@@ -5,9 +5,15 @@
  */
 export const declinedSites: readonly string[] = [];
 
-/** Whether the publisher of this address asked us to stop. */
+/** Whether the publisher of this address asked us to stop. Something that isn't an address has no publisher. */
 export function isDeclined(address: string, sites: readonly string[]): boolean {
-  const { hostname, pathname } = new URL(address);
+  let url: URL;
+  try {
+    url = new URL(address);
+  } catch {
+    return false;
+  }
+  const { hostname, pathname } = url;
   return sites.some((site) => {
     const slash = site.indexOf("/");
     const host = slash === -1 ? site : site.slice(0, slash);
