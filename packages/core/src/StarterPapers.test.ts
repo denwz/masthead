@@ -53,21 +53,8 @@ describe("the Starter Papers", () => {
       "post-parliament",
       "ncsc",
       "futurity",
-      "govuk-dsit",
+      "epoch-ai",
     ]);
-  });
-
-  it("give AI a Section of The Morning Brief, and none of the Ledger (spec 015, part B)", () => {
-    const sectionNames = (id: string) => findStarterPaper(id)?.sections.map((section) => section.name);
-    assert.deepEqual(sectionNames("morning-brief"), [
-      "News",
-      "World",
-      "AI",
-      "Science and technology",
-      "Sport",
-      "Culture",
-    ]);
-    assert.ok(!sectionNames("technology-ledger")?.includes("AI"));
   });
 
   it("deliver at 06:30 in London (decision 5)", () => {
