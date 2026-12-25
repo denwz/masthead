@@ -49,7 +49,7 @@ function story(title: string, publishedAt: number | null = Date.now()): FeedStor
 }
 
 function found(stories: FeedStory[], title: string | null = "Liman Haber"): LookedFor {
-  return { kind: "feed", feed: { url, title, language: "tr", stories } };
+  return { kind: "feed", feed: { url, readFrom: url, title, language: "tr", stories } };
 }
 
 const four = found([story("Liman açıldı"), story("Vapurlar döndü"), story("الميناء يفتح"), story("Dördüncü haber")]);

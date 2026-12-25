@@ -38,7 +38,9 @@ A reader can only choose from our list of sources, and few publishers let us pri
 3. **The name can be changed before adding,** together with the language, because feeds have names like "TLDR AI RSS Feed". Afterwards the Section's page changes the language; for another name, the reader removes the source and adds it again.
 4. **The language is picked from a list** of about ninety, by its English name or its own ("Turkish" or "Türkçe").
 5. **"Why is this here?" gives a story its own time,** also when the site published it after the paper's hour, which happens when the reader opens the paper late.
-6. **Pictures follow a site's redirects by themselves** in the picture library. The builds for readers refuse plain `http` to bare numbers from iOS 17 (denwz/masthead#114). What is left is in `docs/SECURITY.md`.
+6. **The same headline every day is not the same story.** Some feeds call each issue "The news of today" and give nothing else. For a reader's own source without summaries, only the address tells two stories apart.
+7. **A tap never waits for the whole paper.** The phone reads each story's words ahead of printing, story by story. When our own server is late, sites are asked again only once there is a paper to print.
+8. **Pictures follow a site's redirects by themselves** in the picture library. The builds for readers refuse plain `http` to bare numbers from iOS 17 (denwz/masthead#114). What is left is in `docs/SECURITY.md`.
 
 ## Acceptance criteria
 
