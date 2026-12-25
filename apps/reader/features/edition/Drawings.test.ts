@@ -5,13 +5,17 @@ import { sectionDrawing } from "./Drawings";
 
 describe("the drawings", () => {
   it("give every Section of the Starter Papers its own", () => {
-    const sectionIds = new Set(starterPapers.flatMap((paper) => paper.sections.map((section) => section.id)));
-    const names = [...sectionIds].map(sectionDrawing);
+    const sectionNames = new Set(starterPapers.flatMap((paper) => paper.sections.map((section) => section.name)));
+    const names = [...sectionNames].map(sectionDrawing);
     expect(names).not.toContain("ornament");
     expect(new Set(names).size).toBe(names.length);
   });
 
-  it("give any other Section the plain ornament", () => {
-    expect(sectionDrawing("gardening")).toBe("ornament");
+  it("give a reader's own Section with such a name the same one", () => {
+    expect(sectionDrawing("sport")).toBe("football");
+  });
+
+  it("give any other name the plain ornament, also a renamed Section", () => {
+    expect(sectionDrawing("Gardening")).toBe("ornament");
   });
 });

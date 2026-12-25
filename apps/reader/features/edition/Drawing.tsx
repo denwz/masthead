@@ -11,6 +11,8 @@ export function Drawing({ name, width }: DrawingProps): React.JSX.Element {
   return (
     <Image
       source={drawings[name]}
+      // The list reuses its rows: without a key the last row's drawing stays until this one is ready.
+      recyclingKey={name}
       svgVariables={{ "--ink": ink, "--spot": spot }}
       style={{ width, aspectRatio: drawingAspectRatio }}
       accessible={false}

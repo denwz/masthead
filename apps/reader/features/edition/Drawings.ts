@@ -38,23 +38,24 @@ export const drawings = {
 
 export type DrawingName = keyof typeof drawings;
 
-/** The drawing of each Section of the Starter Papers (packages/core/src/StarterPapers.ts). */
+/** By name, because a Section that the reader renames keeps its id. Lower case, as in `sectionDrawing`. */
 const sectionDrawings = new Map<string, DrawingName>([
   ["news", "bell"],
   ["world", "globe"],
   ["technology", "microscope"],
+  ["science and technology", "microscope"],
   ["sport", "football"],
   ["culture", "masks"],
   ["governments", "parliament"],
-  ["around-the-world", "sailingBoat"],
+  ["around the world", "sailingBoat"],
   ["space", "telescope"],
   ["science", "flask"],
-  ["digital", "padlock"],
+  ["digital rights and security", "padlock"],
   ["arts", "book"],
   ["archives", "drawers"],
 ]);
 
-/** A Section without a drawing of its own gets the plain ornament (spec 016, item 9). */
-export function sectionDrawing(sectionId: string): DrawingName {
-  return sectionDrawings.get(sectionId) ?? "ornament";
+/** The drawing for a Section's name in a Starter Paper; any other name gets the plain ornament (spec 016, item 9). */
+export function sectionDrawing(sectionName: string): DrawingName {
+  return sectionDrawings.get(sectionName.toLowerCase()) ?? "ornament";
 }

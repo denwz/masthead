@@ -301,7 +301,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
           <SectionHead
             name={row.name}
             pageLine={pageLine(row.page, row.pageCount)}
-            drawing={<Drawing name={sectionDrawing(row.sectionId)} width={drawingWidth.section} />}
+            drawing={<Drawing name={sectionDrawing(row.name)} width={drawingWidth.section} />}
           />
         </Column>
       );

@@ -16,7 +16,7 @@ export function OpeningLine({ text, drawing }: OpeningLineProps): React.JSX.Elem
   return (
     <View>
       <View style={styles.line}>
-        <WithDrawing drawing={drawing}>
+        <WithDrawing drawing={drawing} stackedAlign="flex-start">
           <Type role="standfirst">{text}</Type>
         </WithDrawing>
       </View>
