@@ -19,11 +19,15 @@ const wordPattern = /[\p{L}\p{N}][\p{L}\p{N}\p{Mn}\p{Mc}]*/gu;
 /** The wide and narrow forms that East Asian type gives to ordinary letters. */
 const wideForms = /[\uFF00-\uFFEF]+/g;
 /**
- * What writers of the same word may leave out: Hebrew and Arabic vowel signs, the line that stretches an Arabic
- * word, and the invisible characters that join or part letters, or choose how one is drawn.
+ * What writers of the same word may leave out: Hebrew and Arabic vowel signs and marks of honour, the line that
+ * stretches an Arabic word, and the invisible characters that join letters or choose how one is drawn. The one
+ * that parts letters goes only after an Indian vowel sign: in Persian it stands before an ending, as in کتاب‌ها.
  */
 const optionalSigns =
-  /[\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7\u0640\u064B-\u0652\u0670\u200C\u200D\uFE00-\uFE0F]/g;
+  /[\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7\u0610-\u061A\u0640\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED\u200D\uFE00-\uFE0F]|(?<=\p{M})\u200C/gu;
+/** Arabic letters that keyboards and writers use for one another. */
+const arabicSpellings: Record<string, string> = { أ: "ا", إ: "ا", آ: "ا", ٱ: "ا", ى: "ي", ی: "ي", ک: "ك" };
+const arabicVariant = /[أإآٱىیک]/g;
 /** The dotless ı, and the i with a loose dot that İ becomes in small letters. */
 const turkishI = /ı|i\u0307/g;
 /** Western letters, each with its accent built in, and ordinary punctuation: such a text needs no respelling. */
@@ -46,6 +50,7 @@ function respelled(text: string): string {
     .normalize("NFC")
     .toLowerCase()
     .replace(optionalSigns, "")
+    .replace(arabicVariant, (letter) => arabicSpellings[letter] as string)
     .replace(turkishI, "i");
 }
 
@@ -111,7 +116,9 @@ export function hamming(a: Fingerprint, b: Fingerprint): number {
 
 /** The words a phrase is looked for in. Where a script has no spaces, each letter is one, so a phrase is found anywhere. */
 function phraseWords(text: string): string[] {
-  return (respelled(text).replace(unspacedLetter, " $& ").match(wordPattern) ?? []).map(folded);
+  const spelled = respelled(text);
+  const parted = plainText.test(spelled) ? spelled : spelled.replace(unspacedLetter, " $& ");
+  return (parted.match(wordPattern) ?? []).map(folded);
 }
 
 /** Whether the phrase's words appear together in the text, ignoring case, punctuation and simple plurals. */

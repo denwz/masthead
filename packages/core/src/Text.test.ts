@@ -27,13 +27,21 @@ describe("tokens", () => {
     assert.deepEqual(tokens("İstanbul ISPARTA ısparta"), ["istanbul", "isparta", "isparta"]);
   });
 
-  it("leaves out Arabic and Hebrew vowel signs, which most writers do", () => {
-    assert.deepEqual(tokens("مُحَمَّد أيضًا"), ["محمد", "أيضا"]);
-    assert.deepEqual(tokens("שָׁלוֹם"), ["שלום"]);
+  it("leaves out Arabic and Hebrew vowel signs and marks, which most writers do", () => {
+    assert.deepEqual(tokens("مُحَمَّد محمدؐ قائداعظمؒ خانه\u0654 اللهٖ هٰذا قالۖ"), [
+      ...tokens("محمد محمد قائداعظم خانه الله هذا قال"),
+    ]);
+    assert.deepEqual(tokens("قا\u06dfل قا\u06e7ل قا\u06e8ل قا\u06eaل"), ["قال", "قال", "قال", "قال"]);
+    assert.deepEqual(tokens("שָׁלוֹם בֵּיתֿ כׇּל אׄבׅ שַׂר"), ["שלום", "בית", "כל", "אב", "שר"]);
+  });
+
+  it("writes the Arabic letters that stand for one another as one", () => {
+    assert.deepEqual(tokens("إيران أيضًا آب"), tokens("ايران ایضا اب"));
+    assert.deepEqual(tokens("ٱلله مصطفى کتاب"), tokens("الله مصطفي كتاب"));
   });
 
   it("leaves out the invisible joiners and the stretched line inside a word", () => {
-    assert.deepEqual(tokens("می\u200cخواهد"), ["میخواهد"]);
+    assert.deepEqual(tokens("ರ\u200d್ಯಾಲಿ क्\u200cष"), ["ರ್ಯಾಲಿ", "क्ष"]);
     assert.deepEqual(tokens("خبـــر"), ["خبر"]);
   });
 
@@ -147,6 +155,8 @@ describe("containsPhrase", () => {
     assert.equal(containsPhrase("दिल्ली में भूकंप", "दिल"), false);
     assert.equal(containsPhrase("زلزال في المغرب", "زلزال"), true);
     assert.equal(containsPhrase("زلزال في المغرب", "زلز"), false);
+    assert.equal(containsPhrase("کتاب\u200cهای تازه", "کتاب"), true);
+    assert.equal(containsPhrase("می\u200cخواهد", "می\u200cخواهد"), true);
     assert.equal(containsPhrase("İstanbul'da depremde", "deprem"), false);
     assert.equal(containsPhrase("대통령 선거", "대통령"), true);
   });
@@ -155,10 +165,12 @@ describe("containsPhrase", () => {
     assert.equal(containsPhrase("東京で地震がありました", "地震"), true);
     assert.equal(containsPhrase("東京で地震がありました", "津波"), false);
     assert.equal(containsPhrase("サーバーの障害", "サーバー"), true);
+    assert.equal(containsPhrase("テストステロンの研究", "テスト"), true);
     assert.equal(containsPhrase("北京发生地震", "地震"), true);
     assert.equal(containsPhrase("แผ่นดินไหวในกรุงเทพ", "กรุงเทพ"), true);
     assert.equal(containsPhrase("ရန်ကုန်မြို့တွင်", "မြို့"), true);
     assert.equal(containsPhrase("រាជធានីភ្នំពេញ", "ភ្នំពេញ"), true);
+    assert.equal(containsPhrase("ที่นี่", "ท"), false);
     assert.equal(containsPhrase("ນະຄອນຫຼວງວຽງຈັນ", "ວຽງຈັນ"), true);
   });
 
