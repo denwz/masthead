@@ -62,7 +62,7 @@ describe("explanation", () => {
   it("names the word a Section looks for, and a story's place in its Section", () => {
     const lines = explanation(bundle, story("news-3"));
     expect(text(lines, "Section")).toBe("In News, because it mentions “water bills”, a word News looks for.");
-    expect(text(lines, "Place")).toBe("3rd of 5 in News.");
+    expect(text(lines, "Place")).toBe("3rd of 6 in News.");
   });
 
   it("names the one source that reported a story", () => {

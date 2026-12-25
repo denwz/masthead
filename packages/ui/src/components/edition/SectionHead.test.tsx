@@ -8,10 +8,10 @@ import { resolveTypeRole } from "../../tokens/TypeRoles";
 import { SectionHead } from "./SectionHead";
 
 describe("SectionHead", () => {
-  it("sets the Section's name as a header in the Section title role", async () => {
+  it("sets the Section's name as a header large, in its own role", async () => {
     await render(<SectionHead name="Technology" pageLine="Page 4 of 6" />);
     const name = screen.getByRole("header", { name: "Technology" });
-    expect(StyleSheet.flatten(name.props.style)).toMatchObject(resolveTypeRole("sectionTitle").style);
+    expect(StyleSheet.flatten(name.props.style)).toMatchObject(resolveTypeRole("sectionName").style);
   });
 
   it("shows its page line", async () => {

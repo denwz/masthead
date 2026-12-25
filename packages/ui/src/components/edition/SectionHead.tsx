@@ -14,7 +14,7 @@ export function SectionHead({ name, pageLine }: SectionHeadProps): React.JSX.Ele
     <View style={styles.head}>
       <Rule weight="heavy" tone="ink" />
       <View style={styles.titleRow}>
-        <Type role="sectionTitle" accessibilityRole="header">
+        <Type role="sectionName" accessibilityRole="header">
           {name}
         </Type>
         <Type role="credit" tone="muted">

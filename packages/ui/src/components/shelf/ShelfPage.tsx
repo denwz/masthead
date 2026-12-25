@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { pressedOpacity, space } from "../../tokens/Layout";
+import { nameplateRole } from "../../tokens/Nameplate";
 import { usePalette } from "../../tokens/Palette";
 import { ImageWell } from "../edition/ImageWell";
 import { Rule } from "../Rule";
@@ -103,7 +104,13 @@ export function ShelfPage({
       ]}
     >
       <View style={styles.masthead}>
-        <Type role="mastheadSmall" sizeScale={0.9} numberOfLines={1} adjustsFontSizeToFit style={styles.centred}>
+        <Type
+          role={nameplateRole(name, "small")}
+          sizeScale={0.9}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={styles.centred}
+        >
           {name}
         </Type>
         {frontPage === null ? null : (

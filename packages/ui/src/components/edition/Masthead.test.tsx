@@ -46,6 +46,14 @@ describe("Masthead", () => {
     expect(StyleSheet.flatten(name.props.style).fontFamily).toBe(resolveTypeRole("masthead").style.fontFamily);
   });
 
+  it("sets a name that blackletter can't write whole in the headline face", async () => {
+    await render(<Masthead paperName="Işığın Şehri" dateLine="Monday, 14 December 2026" />);
+    const faces = screen
+      .getAllByText("Işığın Şehri", { includeHiddenElements: true })
+      .map((name) => StyleSheet.flatten(name.props.style).fontFamily);
+    expect(new Set(faces)).toEqual(new Set([resolveTypeRole("headlineLead").style.fontFamily]));
+  });
+
   it("lets the name shrink to fit until it has measured it, so a late measurement never cuts it short", async () => {
     expect(await setName({})).toMatchObject({ fontSize: mastheadSize, shrinksToFit: true });
     expect(await setName({ available: 360 })).toMatchObject({ fontSize: mastheadSize, shrinksToFit: true });

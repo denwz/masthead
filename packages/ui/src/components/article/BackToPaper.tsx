@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet } from "react-native";
 
 import { pressedOpacity, space, touchTarget } from "../../tokens/Layout";
+import { nameplateRole } from "../../tokens/Nameplate";
 import { Type } from "../Type";
 
 export type BackToPaperProps = {
@@ -8,7 +9,7 @@ export type BackToPaperProps = {
   onPress: () => void;
 };
 
-/** The Paper's name in small blackletter above a story: the way back to the Edition. */
+/** The Paper's name small above a story: the way back to the Edition. */
 export function BackToPaper({ paperName, onPress }: BackToPaperProps): React.JSX.Element {
   return (
     <Pressable
@@ -17,7 +18,7 @@ export function BackToPaper({ paperName, onPress }: BackToPaperProps): React.JSX
       onPress={onPress}
       style={({ pressed }) => [styles.back, pressed && styles.pressed]}
     >
-      <Type role="mastheadSmall" sizeScale={0.75}>
+      <Type role={nameplateRole(paperName, "small")} sizeScale={0.75}>
         {paperName}
       </Type>
     </Pressable>

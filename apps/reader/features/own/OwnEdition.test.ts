@@ -73,7 +73,7 @@ describe("printing the reader's own Paper", () => {
       ].map((item) => item.article.sourceId),
     );
     expect([...sources].sort()).toEqual(["harbour-courier", "meridian-weekly"]);
-    expect(notes[0]).toMatch(/^Printed your paper for 2026-12-1\d in 4 ms: \d+ stories from 22\.$/);
+    expect(notes[0]).toMatch(/^Printed your paper for 2026-12-1\d in 4 ms: \d+ stories from 23\.$/);
   });
 
   it("gives back the Edition already printed from this pool, not an empty reprint of it", async () => {

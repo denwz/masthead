@@ -112,10 +112,10 @@ describe("EditionScreen", () => {
     await print(today);
     expect(await screen.findByRole("header", { name: "The Morning Brief" })).toBeOnTheScreen();
     expect(screen.getByText("Monday, 14 December 2026")).toBeOnTheScreen();
-    expect(screen.getByText("Page 1 of 6")).toBeOnTheScreen();
+    expect(screen.getByText("Page 1 of 5")).toBeOnTheScreen();
     expect(
       screen.getByRole("link", {
-        name: "Coastal towns agree a shared plan to hold back winter storms. The Harbour Courier",
+        name: "Coastal towns agree a shared plan to hold back winter storms. News. The Harbour Courier",
       }),
     ).toBeOnTheScreen();
   });
@@ -168,7 +168,7 @@ describe("EditionScreen", () => {
     await print(source(async () => answers.shift() ?? { kind: "fetched", json: fixture }));
     expect(await screen.findByText("Today’s paper hasn’t arrived.")).toBeOnTheScreen();
     await act(() => jest.advanceTimersByTimeAsync(notArrivedRetryMs));
-    expect(await screen.findByText("Page 1 of 6")).toBeOnTheScreen();
+    expect(await screen.findByText("Page 1 of 5")).toBeOnTheScreen();
   });
 
   it("shows a saved paper offline, with a line saying so", async () => {
@@ -231,6 +231,24 @@ describe("EditionScreen", () => {
     await screen.unmount();
     await print(offlineWithNothing);
     await waitFor(() => expect(settled).toHaveBeenCalled());
+  });
+
+  it("prints a day with two stories on the Front Page alone, and names once the Sections that got nothing", async () => {
+    const [lead, second] = fixture.edition.frontPage;
+    const thin = {
+      ...fixture,
+      edition: {
+        ...fixture.edition,
+        frontPage: [lead, second],
+        sections: fixture.edition.sections.map((section) => ({ ...section, items: [] })),
+        storyCount: 2,
+      },
+    };
+    await print(source({ kind: "fetched", json: thin }));
+    expect(await screen.findByText("Nothing today for Technology, Sport or Culture.")).toBeOnTheScreen();
+    expect(screen.queryByText("In this edition")).toBeNull();
+    expect(screen.queryByText(/^Page /)).toBeNull();
+    expect(screen.queryByRole("header", { name: /^(News|World|Technology|Sport|Culture)$/ })).toBeNull();
   });
 
   it("prints a quiet day as the masthead, a quiet line and the end", async () => {

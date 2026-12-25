@@ -1,6 +1,6 @@
 # 016 — A warmer paper
 
-Status: Draft. Deniz approves it by merging it. Nothing is built before that.
+Status: Approved (denwz/masthead#100, merged by Deniz 25 Dec 2026). Step 1 is being built.
 Milestone: step 1 before the first public beta; step 2 later
 Design: Deniz chose the look on 25 Dec 2026 from three drawings of the same 40 stories (decision 1). They show publishers' pictures, so they stay out of this public repository. docs/design/016-a-warmer-paper/ has the test of long words and Turkish letters, with made-up stories.
 
@@ -71,6 +71,7 @@ The tablet layout; which sources and how many stories a Section gets (015); read
 1. 25 Dec 2026, Deniz: the look with two columns and small drawings, and loosening the end of tenet 6.
 2. 25 Dec 2026, Claude: step 1's page isn't thrown away. It stays the page for one column.
 3. 25 Dec 2026, Claude: the moon's drawing is the same every day and the words tell its phase, because a crescent faces the other way in the southern hemisphere.
+4. 25 Dec 2026, Claude: details of step 1. Two Front Page stories share a row only when both can end within three lines of each other, by estimate; their summaries are cut to fit, and a story that would leave a hole gets the full width. A Section's four first stories stay stories, so "In brief" starts at the fifth and never holds a single headline. When the Front Page holds every story, there is no index and no page number.
 
 ## Open questions
 
