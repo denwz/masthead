@@ -152,8 +152,11 @@ export async function fetchDocument(address: string, options: FetchOptions): Pro
     };
   });
   const timer = setTimeout(() => giveUp(`did not answer within ${limits.timeoutMs} ms`), limits.timeoutMs);
-  const noLongerNeeded = (): void => giveUp("did not answer before the paper was printed");
+  const noLongerNeeded = (): void => giveUp("did not answer before the app stopped waiting");
   signal?.addEventListener("abort", noLongerNeeded);
+  if (signal?.aborted) {
+    noLongerNeeded();
+  }
   try {
     return await Promise.race([request(address, options, controller.signal), givenUp]);
   } catch (error) {

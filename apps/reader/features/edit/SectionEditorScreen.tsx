@@ -1,8 +1,26 @@
-import { maxSectionBudget, type Paper, type PaperEdit, type TrustTier, trustTiers } from "@slowpaper/core";
-import { EditorHeading, EditorRow, Rule, space, StateMessage, Stepper, TextLink, Type, WordChoice } from "@slowpaper/ui";
+import {
+  maxSectionBudget,
+  type MissingFeed,
+  type Paper,
+  type PaperEdit,
+  type TrustTier,
+  trustTiers,
+} from "@slowpaper/core";
+import {
+  EditorHeading,
+  EditorRow,
+  Rule,
+  space,
+  StateMessage,
+  Stepper,
+  TextLink,
+  Type,
+  WordChoice,
+} from "@slowpaper/ui";
 import { Alert, StyleSheet, View } from "react-native";
 
 import { router } from "../app-shell/Router";
+import { lastPrintedEdition } from "../edition/CurrentEdition";
 import { knownNames, nameOf } from "./Catalogue";
 import { EditorPage, NoPaper } from "./EditorPage";
 import { makeEdit, useEditedPaper } from "./EditSession";
@@ -28,12 +46,19 @@ import {
   wordsHeading,
   wordsLine,
 } from "./EditWords";
+import { changeLanguageLabel, sourceDetail } from "./SiteWords";
 
 function back(): void {
   router.back();
 }
 
 const trustOptions = trustTiers.map((tier) => ({ value: tier, label: trustWords[tier] }));
+
+/** Why a source the reader added had nothing for the last paper, if it was in it. */
+function missingFromLastPaper(sourceId: string): MissingFeed | null {
+  const printed = lastPrintedEdition()?.paper.rules?.sources ?? [];
+  return printed.find((source) => source.sourceId === sourceId)?.feed?.missing ?? null;
+}
 
 /** Asks first only when the Section has sources (decision 8). */
 export function confirmRemoval(name: string, sources: number, remove: () => void): void {
@@ -53,11 +78,13 @@ export function SectionEditor({
   paper,
   sectionId,
   names,
+  missing = missingFromLastPaper,
   edit = makeEdit,
 }: {
   paper: Paper;
   sectionId: string;
   names: Record<string, string>;
+  missing?: (sourceId: string) => MissingFeed | null;
   edit?: (change: PaperEdit) => void;
 }): React.JSX.Element {
   const index = paper.sections.findIndex((candidate) => candidate.id === sectionId);
@@ -99,6 +126,11 @@ export function SectionEditor({
             {position > 0 ? <Rule /> : null}
             <EditorRow
               title={name}
+              detail={
+                source.feed === undefined
+                  ? undefined
+                  : sourceDetail(source.feed.url, source.feed.language, missing(source.sourceId))
+              }
               action={{
                 label: removeLabel,
                 accessibilityLabel: removeNamed(name),
@@ -111,6 +143,13 @@ export function SectionEditor({
               chosen={source.trust}
               onChoose={(trust) => edit({ kind: "setTrust", sourceId: source.sourceId, trust })}
             />
+            {source.feed === undefined ? null : (
+              <TextLink
+                label={changeLanguageLabel}
+                role="button"
+                onPress={() => router.push({ pathname: "/edit/language", params: { sourceId: source.sourceId } })}
+              />
+            )}
           </View>
         );
       })}
@@ -178,7 +217,7 @@ export function SectionEditor({
 
 export function SectionEditorScreen({ sectionId }: { sectionId: string }): React.JSX.Element {
   const paper = useEditedPaper();
-  return paper === null ? <NoPaper /> : <SectionEditor paper={paper} sectionId={sectionId} names={knownNames()} />;
+  return paper === null ? <NoPaper /> : <SectionEditor paper={paper} sectionId={sectionId} names={knownNames(paper)} />;
 }
 
 const styles = StyleSheet.create({

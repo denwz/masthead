@@ -16,6 +16,7 @@ import {
   leaveOutSourcesHeading,
   notSaved,
   saveLabel,
+  wholeWordsLine,
 } from "./EditWords";
 
 export type FieldKind = keyof typeof fieldWords;
@@ -95,7 +96,12 @@ export function Field({
   const muted = new Set(paper.rules.flatMap((rule) => (rule.kind === "mute_source" ? [rule.sourceId] : [])));
 
   return (
-    <EditorPage back={{ label: cancelLabel, onPress: close }} title={words.title} testID="field">
+    <EditorPage
+      back={{ label: cancelLabel, onPress: close }}
+      title={words.title}
+      line={kind === "leaveOut" ? wholeWordsLine : undefined}
+      testID="field"
+    >
       <View style={styles.field}>
         <Type role="byline" tone="muted">
           {words.label}
@@ -145,7 +151,11 @@ export function Field({
 
 export function FieldScreen({ kind, sectionId }: { kind: FieldKind; sectionId: string }): React.JSX.Element {
   const paper = useEditedPaper();
-  return paper === null ? <NoPaper /> : <Field kind={kind} paper={paper} sectionId={sectionId} names={knownNames()} />;
+  return paper === null ? (
+    <NoPaper />
+  ) : (
+    <Field kind={kind} paper={paper} sectionId={sectionId} names={knownNames(paper)} />
+  );
 }
 
 const styles = StyleSheet.create({

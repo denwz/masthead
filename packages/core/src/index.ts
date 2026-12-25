@@ -25,6 +25,7 @@ export {
   truncationMark,
   usableStandfirstMinCharacters,
 } from "./Text.ts";
+export { readsFromRight } from "./Direction.ts";
 export { canonicalUrl, longestAddress } from "./CanonicalUrl.ts";
 export { clusterArticles } from "./Clustering.ts";
 export { constants } from "./Constants.ts";
@@ -62,8 +63,8 @@ export {
   parseEditionBundle,
   toEditionBundle,
 } from "./Bundle.ts";
-export type { IndexedSection, LayoutOptions, LayoutRow, PrintedStory, StoryTemplate } from "./Layout.ts";
-export { layoutEdition } from "./Layout.ts";
+export type { IndexedSection, LayoutOptions, LayoutRow, PrintedStory, Reading, StoryTemplate } from "./Layout.ts";
+export { layoutEdition, readingOf } from "./Layout.ts";
 export type { StarterPaper, StarterSection } from "./StarterPapers.ts";
 export { findStarterPaper, paperOf, starterPapers } from "./StarterPapers.ts";
 export type { ParsedShelf, Shelf, ShelfEntry, ShelfFrontPage } from "./Shelf.ts";

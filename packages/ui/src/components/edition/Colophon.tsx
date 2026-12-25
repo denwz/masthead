@@ -13,6 +13,8 @@ export type ColophonProps = {
   nextAction?: ColophonAction;
   /** What the Edition held. Left out on a quiet day. */
   detail?: string;
+  /** What this Edition had to do without, such as a source that did not answer (spec 017, item 7). */
+  notes?: string[];
   /** Quiet links after the colophon, such as "Read another paper" (spec 007, item 6) and "Edit this paper" (spec 009). */
   actions?: ColophonAction[];
   /** On the reader's first day, a heading, a line and one link before the others (docs/specs/012-launch-essentials.md, item 4). */
@@ -41,6 +43,7 @@ export function Colophon({
   nextLine,
   nextAction,
   detail,
+  notes = [],
   actions = [],
   invitation,
 }: ColophonProps): React.JSX.Element {
@@ -63,6 +66,11 @@ export function Colophon({
             {detail}
           </Type>
         ) : null}
+        {notes.map((note) => (
+          <Type key={note} role="credit" tone="muted" style={styles.centred}>
+            {note}
+          </Type>
+        ))}
         {invitation ? (
           <>
             <Type role="headline" accessibilityRole="header" style={[styles.centred, styles.invitation]}>

@@ -1,5 +1,6 @@
 import type { EditionBundle } from "./Bundle.ts";
-import type { EditionItem } from "./Domain.ts";
+import { readsFromRight } from "./Direction.ts";
+import type { Article, EditionItem } from "./Domain.ts";
 import { isUsableStandfirst } from "./Text.ts";
 
 /** How a story is printed, from what it has: an image, a usable standfirst, or neither. */
@@ -14,6 +15,14 @@ export type PrintedStory = {
   source: string;
   imageUrl: string | null;
   url: string;
+  reading: Reading;
+};
+
+/** How a story's own words are read (docs/specs/017-add-your-own-sources.md, item 5). */
+export type Reading = {
+  /** The language of a source the reader added, for VoiceOver's voice; null for ours, which are in English. */
+  language: string | null;
+  fromRight: boolean;
 };
 
 export type IndexedSection = {
@@ -70,16 +79,22 @@ function templateOf(item: EditionItem): StoryTemplate {
   return isUsableStandfirst(item.article) ? "text" : "brief";
 }
 
-function printed(item: EditionItem, sources: Readonly<Record<string, string>>): PrintedStory {
+export function readingOf({ paper }: EditionBundle, { sourceId, title }: Pick<Article, "sourceId" | "title">): Reading {
+  const source = paper.rules?.sources.find((candidate) => candidate.sourceId === sourceId);
+  return { language: source?.feed?.language ?? null, fromRight: readsFromRight(title) };
+}
+
+function printed(item: EditionItem, bundle: EditionBundle): PrintedStory {
   const { article } = item;
   return {
     key: item.storyKey,
     template: templateOf(item),
     headline: article.title,
     standfirst: isUsableStandfirst(article) ? article.standfirst : null,
-    source: sources[article.sourceId] as string,
+    source: bundle.sources[article.sourceId] as string,
     imageUrl: article.imageUrl,
     url: article.canonicalUrl,
+    reading: readingOf(bundle, article),
   };
 }
 
@@ -97,7 +112,7 @@ function sectionOf(item: EditionItem): string | null {
  * options always give the same rows, so a printed Edition never reshuffles.
  */
 export function layoutEdition(bundle: EditionBundle, options: LayoutOptions): LayoutRow[] {
-  const { edition, paper, sources } = bundle;
+  const { edition, paper } = bundle;
   const pageCount = paper.sections.length + 1;
   const masthead = (pages: number | null): LayoutRow => ({
     kind: "masthead",
@@ -126,14 +141,14 @@ export function layoutEdition(bundle: EditionBundle, options: LayoutOptions): La
   const rows: LayoutRow[] = [masthead(pageCount)];
   const [lead, ...secondaries] = edition.frontPage;
   if (lead !== undefined) {
-    rows.push({ kind: "lead", key: `lead:${lead.storyKey}`, story: printed(lead, sources) });
+    rows.push({ kind: "lead", key: `lead:${lead.storyKey}`, story: printed(lead, bundle) });
   }
   const perRow = options.fontScale >= options.singleColumnFontScale ? 1 : options.columns;
   for (let index = 0; index < secondaries.length; index += perRow) {
     rows.push({
       kind: "storyRow",
       key: `front:${index}`,
-      stories: secondaries.slice(index, index + perRow).map((item) => printed(item, sources)),
+      stories: secondaries.slice(index, index + perRow).map((item) => printed(item, bundle)),
     });
   }
 
@@ -169,7 +184,7 @@ export function layoutEdition(bundle: EditionBundle, options: LayoutOptions): La
       });
     }
     for (const [position, item] of items.entries()) {
-      rows.push({ kind: "story", key: `story:${item.storyKey}`, story: printed(item, sources), first: position === 0 });
+      rows.push({ kind: "story", key: `story:${item.storyKey}`, story: printed(item, bundle), first: position === 0 });
     }
   }
   rows.push(end);

@@ -91,8 +91,20 @@ describe("fetchDocument", () => {
     const options = { limits, userAgent: "Slowpaper/1.0", declinedSites: [], signal: paper.signal, fetchImpl };
     const answer = fetchDocument(url, options);
     paper.abort();
-    expect(await answer).toEqual({ kind: "unreachable", reason: "did not answer before the paper was printed" });
+    expect(await answer).toEqual({ kind: "unreachable", reason: "did not answer before the app stopped waiting" });
     expect(request?.aborted).toBe(true);
+  });
+
+  it("asks nothing when the app had stopped waiting before it began", async () => {
+    const stopped = AbortSignal.abort();
+    const signals: (AbortSignal | null | undefined)[] = [];
+    const fetchImpl: Fetcher = (_url, init) => {
+      signals.push(init.signal);
+      return new Promise(() => undefined);
+    };
+    const options = { limits, userAgent: "Slowpaper/1.0", declinedSites: [], signal: stopped, fetchImpl };
+    expect(await fetchDocument(url, options)).toMatchObject({ kind: "unreachable" });
+    expect(signals).toEqual([]);
   });
 
   it("asks nobody more when a redirect comes after the time is over", async () => {

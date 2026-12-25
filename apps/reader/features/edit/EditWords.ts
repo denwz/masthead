@@ -23,7 +23,9 @@ export const removeLabel = "Remove";
 export const addLabel = "Add";
 export const fewerStories = "Fewer stories";
 export const moreStories = "More stories";
-export const wordsLine = "A story from any of your sources that mentions one of these comes here.";
+/** A word matches as it is written (spec 017, item 5). */
+export const wholeWordsLine = "A word with another ending doesn’t count: “storm” doesn’t find “storms”.";
+export const wordsLine = `A story from any of your sources that mentions one of these comes here. ${wholeWordsLine}`;
 export const closingLine =
   "Nothing else decides what’s in your paper: not what you or anyone else reads, taps or shares.";
 
@@ -70,7 +72,7 @@ export const keepLabel = "Keep";
 
 /** The add-a-source sheet. */
 export const addSourceTitle = (section: string): string => `Add a source to ${section}`;
-export const addSourceLine = "Sources we have checked: each allows its stories to be shown here.";
+export const addSourceLine = "Each allows its stories to be shown here.";
 export const inYourSection = (section: string): string => `In your ${section} section`;
 export function printedIn(papers: string[]): string | undefined {
   if (papers.length === 0) {

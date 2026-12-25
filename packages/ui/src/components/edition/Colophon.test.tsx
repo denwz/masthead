@@ -26,6 +26,11 @@ describe("Colophon", () => {
     expect(screen.getByText("22 stories from 14 of your sources, in 6 pages.")).toBeOnTheScreen();
   });
 
+  it("says what the Edition had to do without", async () => {
+    await render(<Colophon {...props} notes={["Northgate Review didn’t answer in time."]} />);
+    expect(screen.getByText("Northgate Review didn’t answer in time.")).toBeOnTheScreen();
+  });
+
   it("leaves the detail out on a quiet day", async () => {
     await render(<Colophon {...props} />);
     expect(screen.queryByText(/stories from/)).toBeNull();

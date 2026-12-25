@@ -84,6 +84,42 @@ describe("explanation", () => {
     expect(text(explanation(bundle, older), "Published")).toBe(`${asArticle}. ${halving}`);
   });
 
+  it("says which source the reader added, and when its story was published, also after the paper's hour", () => {
+    const { rules } = bundle.paper;
+    if (rules === null) {
+      throw new Error("The fixture carries its rules");
+    }
+    const { sourceId } = story("news-2").article;
+    const added: EditionBundle = {
+      ...bundle,
+      paper: {
+        ...bundle.paper,
+        rules: {
+          ...rules,
+          sources: rules.sources.map((source) =>
+            source.sourceId === sourceId ? { ...source, feed: { language: "tr", missing: null } } : source,
+          ),
+        },
+      },
+    };
+    const paperHour = Date.UTC(2026, 11, 14, 6, 30);
+    const item = withReasons("news-2", [{ kind: "recency", newestPublishedAt: paperHour }]);
+    const later = { ...item, article: { ...item.article, publishedAt: Date.UTC(2026, 11, 14, 8, 5) } };
+    const name = bundle.sources[sourceId];
+    expect(explanation(added, later)).toEqual([
+      expect.objectContaining({
+        label: "Added by you",
+        text: `You added ${name} by its address. Slowpaper hasn’t checked it.`,
+      }),
+      expect.objectContaining({ label: "Place" }),
+      { label: "Published", text: `Published 08:05. ${halving}` },
+    ]);
+    expect(rulesWords(added)?.shared).toContain(
+      "A site you added yourself can also fill places that would stay empty.",
+    );
+    expect(rulesWords(bundle)?.shared.join(" ")).not.toContain("added yourself");
+  });
+
   it("says how the reader's trust in a source counts when the Paper's sources differ", () => {
     const rules = bundle.paper.rules;
     if (rules === null) {

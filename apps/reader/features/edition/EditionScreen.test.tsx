@@ -528,6 +528,16 @@ describe("an own Paper put aside", () => {
 });
 
 describe("the delivery time at the end of the Edition (spec 010)", () => {
+  it("names the reader's own sources that this paper went without, at its end", async () => {
+    const [first, ...others] = fixture.paper.rules.sources;
+    const missing = { ...first, name: "Liman Haber", feed: { language: "tr", missing: "noAnswer" } };
+    const rules = { ...fixture.paper.rules, sources: [missing, ...others] };
+    await print(source({ kind: "fetched", json: { ...fixture, paper: { ...fixture.paper, rules } } }));
+    expect(
+      await screen.findByText("Liman Haber didn’t answer in time, so this paper went without it."),
+    ).toBeOnTheScreen();
+  });
+
   it("offers Change the time under Next edition, which opens the Delivery time sheet", async () => {
     await print(source({ kind: "fetched", json: fixture }));
     await fireEvent.press(await screen.findByRole("link", { name: "Change the time" }));

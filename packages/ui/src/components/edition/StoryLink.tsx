@@ -2,6 +2,7 @@ import type { ReactElement, ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { space } from "../../tokens/Layout";
+import { useStoryReading } from "../StoryReading";
 
 /** How a story opens. The app supplies these, so this package stays free of the router. */
 export type StoryOpening = {
@@ -33,10 +34,12 @@ export function StoryLink({
   wrapLink,
   children,
 }: StoryLinkProps): React.JSX.Element {
+  const { language } = useStoryReading();
   const pressable = (
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={`${headline}. ${source}`}
+      accessibilityLanguage={language}
       onPress={onPress}
       onPressIn={onPressIn === undefined ? undefined : (event) => onPressIn(event.nativeEvent.timestamp)}
     >

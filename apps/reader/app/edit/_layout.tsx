@@ -28,6 +28,7 @@ export default function EditLayout(): React.JSX.Element {
       <Stack.Screen name="section/[id]" />
       <Stack.Screen name="add-source/[id]" options={sheet} />
       <Stack.Screen name="field" options={sheet} />
+      <Stack.Screen name="language" options={sheet} />
     </Stack>
   );
 }

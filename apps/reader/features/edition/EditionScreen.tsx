@@ -23,6 +23,7 @@ import {
   singleColumnFontScale,
   space,
   StateMessage,
+  StoryReading,
   StoryRow,
   TextLink,
   TextStory,
@@ -44,6 +45,7 @@ import { diagnosticsEnabled } from "../diagnostics/Diagnostics";
 import { startTapTiming } from "../diagnostics/TapTimer";
 import { beginEditing } from "../edit/EditSession";
 import { editThisPaper, makeItYours } from "../edit/EditWords";
+import { missingLines } from "../edit/SiteWords";
 import { morningNotification } from "../notification/MorningNotification";
 import { type OwnPaperStore, ownPaperStore, useOwnPaper } from "../own/OwnPaperStore";
 import type { ReadPaper } from "../shelf/ChosenPaper";
@@ -76,11 +78,20 @@ function Picture({ uri }: { uri: string }): React.JSX.Element {
   return <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />;
 }
 
+/** A story in the direction and voice of its own language. */
+function Story(props: { story: PrintedStory; reduceMotion: boolean; lead?: boolean }): React.JSX.Element {
+  return (
+    <StoryReading {...props.story.reading}>
+      <StoryInTemplate {...props} />
+    </StoryReading>
+  );
+}
+
 /**
  * A story in the template its content earned. An image without a usable standfirst prints as a brief.
  * A tap opens its Article view, which grows out of its picture or headline unless the reader asked for less motion.
  */
-function Story({
+function StoryInTemplate({
   story,
   reduceMotion,
   lead = false,
@@ -143,6 +154,8 @@ type RowContext = {
   nextAction: ColophonAction;
   /** Says the reader's own Paper was put aside and this one opened instead (spec 009, "Error"). */
   keptAside: string | null;
+  /** The reader's own sources that this paper went without, and why (spec 017, item 7). */
+  missing: string[];
   reduceMotion: boolean;
   columns: 1 | 2;
   onOpenSection: (sectionId: string) => void;
@@ -242,6 +255,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
             nextLine={words.nextLine}
             nextAction={context.nextAction}
             detail={row.storyCount === 0 ? undefined : words.detail}
+            notes={context.missing}
             {...context.endLinks}
           />
         </Column>
@@ -286,6 +300,7 @@ function PrintedEdition({
     endLinks: endLinks(bundle.paper.id, ownPaper !== null, first.isFirst(bundle.date)),
     nextAction: { label: changeTheTime, onPress: openDeliveryTime },
     keptAside: own.keptAside()?.from === bundle.paper.id ? ownPaperKeptAside(bundle.paper.name) : null,
+    missing: missingLines(bundle.paper.rules?.sources ?? []),
     reduceMotion,
     columns,
     onOpenSection,
