@@ -1,6 +1,6 @@
 # 017 — Add your own sources
 
-Status: Draft. Merging this spec is Deniz's OK to build it.
+Status: Building. Deniz approved it by merging it (denwz/masthead#102, 25 Dec 2026).
 Milestone: before the first public beta, after spec 015 (a fuller paper) and the first step of spec 016 (a warmer paper)
 Design: four drawings, shown to Deniz with this spec. They use publishers' real headlines, so they are not in this public repository.
 
@@ -10,11 +10,11 @@ A reader can only choose from our list of sources, and few publishers let us pri
 
 **Who has it, and how we know:** Deniz, on a real iPhone, 25 Dec 2026: asked for AI news, for news in a reader's own languages, such as Dutch and Turkish, and for the TLDR newsletters. That others want this is **a guess**. Cheapest check, before we build: ask five beta readers for three sites each that they read, and try all fifteen. Go on if at least ten work.
 
-**What we found:** we tried the plain address of 23 news sites in nine languages. 14 led to their stories, NOS, TechCrunch, Evrensel and TLDR among them; two refused our test machine. For bianet, TLDR AI and TLDR Product, the reader has to paste the address of the feed (the list of new stories that a site publishes for apps).
+**What we found:** we tried the plain address of 23 news sites in nine languages. 14 led to their stories, NOS, TechCrunch, Evrensel and TLDR among them; two refused our test machine. For bianet, TLDR AI and TLDR Product, the reader has to paste the address of the feed (the list of new stories that a site publishes for apps). While building we found that following a page's own links makes bianet work too.
 
 ## What to build
 
-1. **Type a site.** "Add a source" on a Section's page gets a field for a web address, above our checked sources. The phone finds the feed: at that address, in what the page announces, or at `/feed`, `/rss`, `/rss.xml` or `/atom.xml`. If there are several, the reader picks one.
+1. **Type a site.** "Add a source" on a Section's page gets a field for a web address, above our checked sources. The phone finds the feed: at that address, in what the page announces, at `/feed`, `/rss`, `/rss.xml` or `/atom.xml`, or in the page's own links to a feed. If there are several, the reader picks one.
 2. **See it first.** The next page shows the feed's name, language and three newest stories, and says that the phone fetches them straight from that site and that we haven't checked its terms. "Add to Nederland" puts it in the Section the reader came from.
 3. **It works like any source:** trust, muting, words, the front page, and "Why is this here?", which adds that the reader added it. We print the feed's own headline, picture and summary, unchanged, or the first paragraph when the feed holds the whole story. The rest opens at the publisher. TLDR's feeds give one headline per issue: one line in the paper.
 4. **More than two stories from one source.** Our own sources keep their limit of two in a Section. A reader's own source may also fill places that would stay empty, up to the Section's number. Otherwise a Section with only NOS prints two stories.
