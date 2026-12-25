@@ -1,5 +1,13 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import { findStarterPaper, itemsOf, ownPaperFrom, parseEditionBundle, type StarterPaper } from "@slowpaper/core";
+import {
+  findStarterPaper,
+  itemsOf,
+  ownPaperFrom,
+  parseEditionBundle,
+  printOwnEdition,
+  type StarterPaper,
+  type Story,
+} from "@slowpaper/core";
 
 import { fixturePool } from "../edition/EditionFixture";
 import { type FetchedJson, fetchForDelivery } from "../edition/EditionSource";
@@ -26,6 +34,8 @@ const fixtureCopy = {
   ],
 };
 
+const nothingKept = { read: async () => null, write: async () => undefined };
+
 function storeHolding(paper: typeof fixtureCopy | null): OwnPaperStore {
   return {
     current: () => (paper === null ? null : { from: "morning-brief", paper }),
@@ -49,8 +59,10 @@ function dependencies(
     deps: {
       fetchPool: async () => fetched,
       own: storeHolding(paper),
-      store: { read: async () => saved, write: async () => undefined },
-      earlierStore: { read: async () => null, write: async () => undefined },
+      storesOf: (paperId: string) => ({
+        store: { read: async () => (paperId === "yours" ? saved : null), write: async () => undefined },
+        earlierStore: nothingKept,
+      }),
       clock: () => (time += 4),
       note: (message: string) => notes.push(message),
     },
@@ -117,7 +129,8 @@ describe("printing the reader's own Paper", () => {
     });
     const phone = (deliveryTime: string): EditionDependencies => ({
       store,
-      fetchEdition: ownEditionSource({ ...deps, store, fetchPool }),
+      earlierStore: nothingKept,
+      fetchEdition: ownEditionSource({ ...deps, storesOf: () => ({ store, earlierStore: nothingKept }), fetchPool }),
       now: Date.UTC(2026, 11, 14, 9, 0),
       clock: { deliveryTime, timezone: "Europe/London" },
       log: (message) => notes.push(message),
@@ -171,65 +184,129 @@ describe("printing the reader's own Paper", () => {
   describe("filling places with older stories (spec 015)", () => {
     const dayMs = 24 * 60 * 60 * 1000;
     const pool = fixturePool();
+    const onePlace = (section: { id: string; name: string; budget: number }) => ({ ...section, budget: 1 });
+    /** The pool's stories as first seen just before a day's paper, except those named. */
+    const seenOn =
+      (day: number, except: string[]) =>
+      (story: Story): Story =>
+        except.includes(story.key)
+          ? story
+          : {
+              ...story,
+              articles: story.articles.map((article) => ({
+                ...article,
+                firstSeenAt: pool.cutoff + day * dayMs - 60_000,
+              })),
+            };
 
-    /** A phone that saves every Edition it prints, as the Edition screen does. */
-    function phone(earlier: string | null = null) {
-      const files = { saved: null as string | null, earlier };
+    type Printed = { stories: string[]; filled: string[] };
+
+    /** A phone with its files, on which the reader opens a Paper on the morning of a day. */
+    function phone(files: Map<string, string> = new Map()) {
       const notes: string[] = [];
-      let earlierWrites: () => Promise<void> = async () => undefined;
-      const printOn = async (days: number, stories = pool.stories) => {
-        const json = { ...pool, cutoff: pool.cutoff + days * dayMs, stories };
-        const { deps } = dependencies({ kind: "fetched", json });
-        const fetched = await ownEditionSource({
-          ...deps,
-          store: { read: async () => files.saved, write: async () => undefined },
-          earlierStore: {
-            read: async () => files.earlier,
-            write: async (text) => {
-              await earlierWrites();
-              files.earlier = text;
-            },
-          },
+      let refuses = "";
+      const file = (name: string) => ({
+        read: async () => files.get(name) ?? null,
+        write: async (text: string) => {
+          if (name === refuses) {
+            throw new Error("The phone is full");
+          }
+          files.set(name, text);
+        },
+      });
+      const storesOf = (paperId: string) => ({ store: file(paperId), earlierStore: file(`${paperId}-earlier`) });
+      const open = async (paperId: string, day: number, fetchEdition: EditionDependencies["fetchEdition"]) => {
+        const { state } = await openEdition({
+          ...storesOf(paperId),
+          fetchEdition,
+          now: delivery + day * dayMs,
+          clock: { deliveryTime: "06:30", timezone: "Europe/London" },
+          log: (message) => notes.push(message),
           note: (message) => notes.push(message),
-        })(delivery);
-        const parsed = parseEditionBundle(fetched.kind === "fetched" ? fetched.json : null);
-        if (!parsed.ok) {
-          throw new Error(parsed.reason);
+          textsStore: nothingKept,
+          fetchTexts: async () => ({ kind: "failed", reason: "no texts in this test" }),
+          prefetch: async () => true,
+        });
+        if (state.kind !== "ready") {
+          throw new Error(state.kind);
         }
-        files.saved = JSON.stringify(parsed.bundle);
-        return itemsOf(parsed.bundle.edition);
+        const items = itemsOf(state.bundle.edition);
+        const isFilled = (item: (typeof items)[number]) => item.reasons.some((reason) => reason.kind === "filled");
+        return {
+          stories: items.map((item) => item.storyKey),
+          filled: items.filter(isFilled).map((item) => item.storyKey),
+        };
       };
+      const poolOf = (day: number, stories = pool.stories) => ({ ...pool, cutoff: pool.cutoff + day * dayMs, stories });
       return {
         files,
         notes,
-        printOn,
-        refuseToKeep: () => {
-          earlierWrites = async () => {
-            throw new Error("The phone is full");
-          };
+        refuseToWrite: (name: string) => {
+          refuses = name;
+        },
+        openOwn: (day: number, stories = pool.stories): Promise<Printed> => {
+          const { deps } = dependencies({ kind: "fetched", json: poolOf(day, stories) });
+          const note = (message: string) => notes.push(message);
+          return open("yours", day, ownEditionSource({ ...deps, storesOf, note }));
+        },
+        /** The Starter Paper as the server prints it, here from the same feeds with fewer places. */
+        openStarter: (day: number, stories = pool.stories): Promise<Printed> => {
+          const paper = { ...fixtureCopy, id: "morning-brief", sections: fixtureCopy.sections.map(onePlace) };
+          const json = printOwnEdition(paper, poolOf(day, stories), null);
+          return open("morning-brief", day, async () => ({ kind: "fetched", json }));
         },
       };
     }
 
     it("fills tomorrow's paper with what today's had no room for, and never with what the last three printed", async () => {
-      const { printOn } = phone();
-      const printed = new Set((await printOn(0)).map((item) => item.storyKey));
+      const { openOwn } = phone();
+      const printed = new Set((await openOwn(0)).stories);
       for (const day of [1, 2]) {
-        const items = await printOn(day);
-        expect(items.every((item) => item.reasons.some((reason) => reason.kind === "filled"))).toBe(true);
-        expect(items.filter((item) => printed.has(item.storyKey))).toEqual([]);
-        items.forEach((item) => printed.add(item.storyKey));
+        const { stories, filled } = await openOwn(day);
+        expect(filled).toEqual(stories);
+        expect(stories.filter((story) => printed.has(story))).toEqual([]);
+        stories.forEach((story) => printed.add(story));
       }
       expect(printed.size).toBeGreaterThan(0);
     });
 
     it("keeps the three Editions before the saved one, newest first", async () => {
-      const { files, printOn } = phone();
+      const { files, openOwn } = phone();
       for (const day of [0, 1, 2, 3, 4]) {
-        await printOn(day, []);
+        await openOwn(day, []);
       }
-      const kept = JSON.parse(files.earlier ?? "[]") as { edition: { cutoff: number } }[];
+      const kept = JSON.parse(files.get("yours-earlier") ?? "[]") as { edition: { cutoff: number } }[];
       expect(kept.map((entry) => (entry.edition.cutoff - pool.cutoff) / dayMs)).toEqual([3, 2, 1]);
+    });
+
+    it("fills the first own paper with nothing its Starter Paper printed on earlier mornings, but keeps today's", async () => {
+      const { openStarter, openOwn } = phone();
+      const yesterday = (await openStarter(0)).stories;
+      const today = (await openStarter(1, pool.stories.map(seenOn(1, yesterday)))).stories;
+      expect(yesterday.length).toBeGreaterThan(0);
+      expect(today.length).toBeGreaterThan(0);
+
+      const first = (await openOwn(1, pool.stories.map(seenOn(1, yesterday)))).stories;
+      expect(first.filter((story) => yesterday.includes(story))).toEqual([]);
+      expect(first).toEqual(expect.arrayContaining(today));
+    });
+
+    it("fills the second own paper with nothing the reader read in the Starter Paper before the first", async () => {
+      const { openStarter, openOwn } = phone();
+      const read = [...(await openStarter(0)).stories];
+      const onlyOther = pool.stories.filter((story) => !read.includes(story.key));
+      await openOwn(0, onlyOther);
+      const { stories } = await openOwn(1);
+      expect(stories.filter((story) => read.includes(story))).toEqual([]);
+    });
+
+    it("prints what the Starter Paper brought since the reader's last own paper", async () => {
+      const { openStarter, openOwn } = phone();
+      await openOwn(0, []);
+      const fresh = pool.stories.map(seenOn(1, []));
+      const read = (await openStarter(1, fresh)).stories;
+      expect(read.length).toBeGreaterThan(0);
+      expect((await openOwn(2, fresh)).stories).toEqual(expect.arrayContaining(read));
     });
 
     it.each([
@@ -237,17 +314,27 @@ describe("printing the reader's own Paper", () => {
       ["is not a list", "{}"],
       ["holds something that is not an Edition", "[3]"],
     ])("prints as if there were no earlier Editions when their file %s, and says so", async (_, earlier) => {
-      const { notes, printOn } = phone(earlier);
-      expect((await printOn(0)).length).toBeGreaterThan(0);
-      expect(notes[0]).toBe("Your earlier papers could not be read, and don't count today");
+      const { notes, openOwn } = phone(new Map([["yours-earlier", earlier]]));
+      expect((await openOwn(0)).stories.length).toBeGreaterThan(0);
+      expect(notes[0]).toBe("Earlier papers could not be read, and don't count");
     });
 
     it("prints all the same when the phone cannot keep the last Edition", async () => {
-      const { notes, printOn, refuseToKeep } = phone();
-      await printOn(0);
-      refuseToKeep();
-      await printOn(1);
-      expect(notes).toContain("Your last paper could not be kept for later ones");
+      const { notes, openOwn, refuseToWrite } = phone();
+      await openOwn(0);
+      refuseToWrite("yours-earlier");
+      expect((await openOwn(1)).stories.length).toBeGreaterThan(0);
+      expect(notes).toContain("The last paper could not be kept for later ones");
+    });
+
+    it("keeps an Edition once when saving the one after it failed at first", async () => {
+      const { files, openOwn, refuseToWrite } = phone();
+      await openOwn(0, []);
+      refuseToWrite("yours");
+      await openOwn(1, []);
+      refuseToWrite("");
+      await openOwn(1, []);
+      expect(JSON.parse(files.get("yours-earlier") ?? "[]")).toHaveLength(1);
     });
   });
 

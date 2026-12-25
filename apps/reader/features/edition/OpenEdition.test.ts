@@ -43,6 +43,7 @@ function dependencies(saved: EditionBundle | string | null, fetched: FetchedJson
     note: (message) => {
       noted.push(message);
     },
+    earlierStore: { read: async () => null, write: async () => undefined },
     textsStore: { read: async () => null, write: async () => undefined },
     fetchTexts: async () => ({ kind: "failed", reason: "no texts in this test" }),
     prefetch: async () => true,
