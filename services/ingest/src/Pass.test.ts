@@ -274,6 +274,16 @@ describe("ingest pass", () => {
     ]);
   });
 
+  it("stores an archive's record with an excerpt in its own words", async () => {
+    const filed = "<blockquote><p>Record Group 9: Records of the Harbour</p></blockquote>";
+    const words = `${filed}<p>Three men stand on the wall at low tide.</p>`.replaceAll("<", "&lt;");
+    routes.set("/feed.xml", serve(rssOf(rssItem("one", `<description>${words}</description>`))));
+    await pass([{ ...entry("archive", "/feed.xml"), archiveRecords: true }]);
+    assert.deepEqual(await database.db.select({ standfirst: article.standfirst }).from(article), [
+      { standfirst: "Three men stand on the wall at low tide." },
+    ]);
+  });
+
   it("never has two requests in flight to one host, and spaces them at least the gap apart", async () => {
     routes.set("/one.xml", serve(rss));
     routes.set("/two.xml", serve(rss.replaceAll("courier-2026-0412", "courier-2026-0413")));

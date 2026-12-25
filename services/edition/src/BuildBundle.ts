@@ -15,7 +15,9 @@ import {
   toEditionBundle,
 } from "@slowpaper/core";
 import { article, type Database, source } from "@slowpaper/db";
-import { and, eq, gt, inArray, lte } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, lte } from "drizzle-orm";
+
+import { archiveSources, isMostlyCodes } from "./ArchiveRecords.ts";
 
 /** All that the assembly reads; an article's full text is fetched only for the stories that need it. */
 const articleColumns = {
@@ -32,7 +34,20 @@ const articleColumns = {
   firstSeenAt: article.firstSeenAt,
 };
 
-/** The sources' articles first seen after `earliest` and up to `cutoff`. */
+/** The articles among these that are archive records and codes rather than something to read. */
+async function unreadableRecords(db: Database, articles: { id: number; sourceId: string }[]): Promise<Set<number>> {
+  const records = articles.filter((entry) => archiveSources.has(entry.sourceId)).map((entry) => entry.id);
+  const rows =
+    records.length === 0
+      ? []
+      : await db
+          .select({ id: article.id, fullText: article.fullText })
+          .from(article)
+          .where(and(inArray(article.id, records), isNotNull(article.fullText)));
+  return new Set(rows.filter((row) => row.fullText && isMostlyCodes(row.fullText.blocks)).map((row) => row.id));
+}
+
+/** The sources' articles first seen after `earliest` and up to `cutoff`, without archive records nobody can read. */
 async function articlesSeen(db: Database, sourceIds: string[], earliest: number, cutoff: number): Promise<Article[]> {
   const rows =
     sourceIds.length === 0
@@ -47,7 +62,9 @@ async function articlesSeen(db: Database, sourceIds: string[], earliest: number,
               lte(article.firstSeenAt, new Date(cutoff)),
             ),
           );
-  return rows.map((row) => ({
+  const unreadable = await unreadableRecords(db, rows);
+  const readable = rows.filter((row) => !unreadable.has(row.id));
+  return readable.map((row) => ({
     ...row,
     id: String(row.id),
     publishedAt: row.publishedAt.getTime(),

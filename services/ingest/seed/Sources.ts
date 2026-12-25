@@ -348,6 +348,7 @@ export const seedSources: CatalogueSource[] = [
     language: "en",
     licenceMode: "feed_full_text",
     licenceEvidence: "https://www.archives.gov/global-pages/privacy.html#copyright",
+    archiveRecords: true,
     fullText: { licence: publicDomain, textIn: "description" },
   },
 ];
