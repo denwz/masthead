@@ -421,6 +421,14 @@ describe("assembleEdition", () => {
       }
     });
 
+    it("knows a printed story when the copy it printed is gone and only another report is left", () => {
+      const shown = seen("1", "trusted-world", 26 * hour, { title: "Harbour reopens after storm repairs" });
+      const report = seen("2", "normal-world", 26 * hour, { title: "Second day of the harbour inquiry" });
+      const before = printed([story("a", [shown, report])], yesterday);
+      assert.deepEqual(keys(allItems(before)), ["a"]);
+      assert.equal(assembleEdition(paper(), [story("a", [report])], before, cutoff).storyCount, 0);
+    });
+
     it("doesn't call a printed story new because another feed lists it a day later, but does when there is a new report", () => {
       const before = printed([story("a", [seen("1", "trusted-world", 26 * hour)])], yesterday);
       const first = seen("1", "trusted-world", 26 * hour);

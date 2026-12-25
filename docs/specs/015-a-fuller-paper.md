@@ -21,7 +21,7 @@ There is too little to read in the paper (J2). With today's sources and rules, T
 
 **Part A: use what we have**
 
-1. **Fill the gaps.** Places left after the new stories go to stories first seen in the last three days that this Paper didn't print in its last three Editions. New stories always go first, also on the Front Page. For a reader's own Paper, the phone keeps the list of what it printed.
+1. **Fill the gaps.** Places left after the new stories go to stories first seen in the last three days that this Paper didn't print in its last three Editions. New stories always go first, also on the Front Page. For a reader's own Paper, the phone keeps the list of what it printed. Until that Paper has three Editions of its own, what the reader got on earlier mornings in the Starter Paper it was copied from doesn't fill a place either.
 2. **The closest match decides the Section:** first a word the reader chose for it, then a feed about one subject (The Conversation's technology desk), then a general feed (its UK edition).
 3. **The Morning Brief:** News goes from 6 to 8 places. Technology becomes **Science and technology**, with 6 places instead of 5, for EFF, The Conversation's technology desk, Parliament's science office, NCSC and Futurity. NASA, ESO and NSF stay in The Technology Ledger only. With NASA in both, about two thirds of the Ledger would be in The Morning Brief too.
 4. **"Why is this here?"** says it: "There was room, and this paper hadn't printed it yet." The Paper's rules say it too: "New stories come first. Places they leave go to stories from the last 3 days that the paper hadn't printed." The front page's line says there that it takes new stories before older ones.

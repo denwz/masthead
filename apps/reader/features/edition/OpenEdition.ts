@@ -7,6 +7,7 @@ import {
   retime,
 } from "@slowpaper/core";
 
+import { keepReplaced } from "./EarlierEditions";
 import type { FetchedJson } from "./EditionSource";
 import type { SavedEditionStore } from "./SavedEdition";
 
@@ -27,6 +28,8 @@ export type EditionState =
 
 export type EditionDependencies = {
   store: SavedEditionStore;
+  /** The Editions the saved one replaced (spec 015, item 1). */
+  earlierStore: SavedEditionStore;
   /** The reader's Edition for a delivery (docs/specs/010-your-morning.md, item 4). */
   fetchEdition: (delivery: number) => Promise<FetchedJson>;
   now: number;
@@ -102,7 +105,15 @@ async function readSavedAsPrinted({ store, log }: EditionDependencies): Promise<
   return parsed.bundle;
 }
 
-async function save({ store, log }: EditionDependencies, bundle: EditionBundle): Promise<void> {
+/** Saves an Edition in the place of the one it replaces, which is kept among the earlier ones. */
+async function save(
+  { store, earlierStore, log, note }: EditionDependencies,
+  bundle: EditionBundle,
+  replaced: EditionBundle | null,
+): Promise<void> {
+  if (replaced !== null) {
+    await keepReplaced(earlierStore, replaced, note);
+  }
   try {
     await store.write(JSON.stringify(bundle));
   } catch (cause) {
@@ -149,7 +160,7 @@ export async function openEdition(dependencies: EditionDependencies): Promise<Op
   if (fetched.kind === "bundle") {
     const shown = saved === null || isLaterPaper(fetched.bundle, saved) ? fetched.bundle : saved;
     if (shown !== saved) {
-      await save(dependencies, shown);
+      await save(dependencies, shown, saved);
     }
     return {
       state: { kind: "ready", bundle: shown, notice: isCurrent(shown, now) ? null : "late" },
@@ -174,7 +185,7 @@ export async function refreshSaved(
 ): Promise<{ network: "online" | "offline"; saved: EditionBundle | null }> {
   const fetched = await fetchBundle(dependencies);
   if (fetched.kind === "bundle" && isLaterPaper(fetched.bundle, shown)) {
-    await save(dependencies, fetched.bundle);
+    await save(dependencies, fetched.bundle, shown);
     return { network: "online", saved: fetched.bundle };
   }
   return { network: fetched.kind === "offline" ? "offline" : "online", saved: null };
@@ -209,6 +220,6 @@ export async function downloadEdition(dependencies: EditionDependencies): Promis
   if (saved !== null && !isLaterPaper(fetched.bundle, saved)) {
     return { outcome: "unchanged" };
   }
-  await save(dependencies, fetched.bundle);
+  await save(dependencies, fetched.bundle, saved);
   return { outcome: "saved", bundle: fetched.bundle };
 }
