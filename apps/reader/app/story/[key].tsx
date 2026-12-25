@@ -1,5 +1,4 @@
-import { useLocalSearchParams } from "expo-router";
-
+import { useLocalSearchParams } from "../../features/app-shell/Router";
 import { ArticleScreen } from "../../features/article/ArticleScreen";
 
 export default function StoryRoute(): React.JSX.Element {

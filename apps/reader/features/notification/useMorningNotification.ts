@@ -1,7 +1,7 @@
-import { router } from "expo-router";
 import { useEffect } from "react";
 import { AppState } from "react-native";
 
+import { router } from "../app-shell/Router";
 import { closePublisherPage } from "../article/PublisherPage";
 import { deliveryTime } from "../delivery/DeliveryTime";
 import { openTodaysEdition } from "../edition/TodaysEdition";

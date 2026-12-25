@@ -1,9 +1,9 @@
 import { space, StateMessage, TextLink, Type, usePalette } from "@slowpaper/ui";
-import { router } from "expo-router";
 import type { ReactNode } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { router } from "../app-shell/Router";
 import { useEditProblem } from "./EditSession";
 import { doneLabel, noPaper } from "./EditWords";
 

@@ -1,13 +1,13 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { router } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { router } from "../app-shell/Router";
 import type { MorningNotification } from "../notification/MorningNotification";
 import { deliveryTimeFrom } from "./DeliveryTime";
 import { DeliveryTimeScreen } from "./DeliveryTimeScreen";
 
-jest.mock("expo-router", () => ({ router: { back: jest.fn() } }));
+jest.mock("../app-shell/Router", () => ({ router: { back: jest.fn() } }));
 
 const phone = {
   frame: { x: 0, y: 0, width: 402, height: 874 },

@@ -1,35 +1,8 @@
-import fixtureBundle from "@slowpaper/core/fixtures/EditionBundle.json";
-import {
-  type EditionBundle,
-  parseEditionBundle,
-  parseStoryPool,
-  poolPaperId,
-  printOwnEdition,
-  type StoryPool,
-  storyPoolVersion,
-} from "@slowpaper/core";
+import { type EditionBundle, parseEditionBundle, parseStoryPool, poolPaperId, printOwnEdition } from "@slowpaper/core";
 
 import { editionsBase, type FetchedJson, fetchForDelivery } from "../edition/EditionSource";
 import type { SavedEditionStore } from "../edition/SavedEdition";
 import type { OwnPaperStore } from "./OwnPaperStore";
-
-/**
- * A pool made from the made-up fixture Edition, so a development build without a server prints the reader's
- * own Paper from the same stories the fixture Edition shows.
- */
-export function fixturePool(): StoryPool {
-  const items = [
-    ...fixtureBundle.edition.frontPage,
-    ...fixtureBundle.edition.sections.flatMap((section) => section.items),
-  ];
-  return {
-    version: storyPoolVersion,
-    date: fixtureBundle.date,
-    cutoff: fixtureBundle.edition.cutoff,
-    sources: Object.fromEntries(fixtureBundle.paper.rules.sources.map((source) => [source.sourceId, source.name])),
-    stories: items.map((item) => ({ key: item.storyKey, articles: [item.article] })),
-  };
-}
 
 /** A story pool's cutoff, or null when it is not a pool the app can read. */
 export function poolCutoff(json: unknown): number | null {
@@ -48,7 +21,10 @@ export function poolSource(
   if (base !== null) {
     return (delivery) => fetchForDelivery(base, poolPaperId, delivery, poolCutoff);
   }
-  if (isDevelopment) {
+  // __DEV__ is written out so that a release build leaves the fixture out of its bundle.
+  if (__DEV__ && isDevelopment) {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- an import would put it in every build
+    const { fixturePool } = require("../edition/EditionFixture") as typeof import("../edition/EditionFixture");
     return async () => ({ kind: "fetched", json: fixturePool() });
   }
   return async () => ({ kind: "failed", reason: "EXPO_PUBLIC_EDITIONS_URL was not set for this build" });

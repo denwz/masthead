@@ -9,11 +9,11 @@ import {
   Type,
 } from "@slowpaper/ui";
 import { Image } from "expo-image";
-import { router } from "expo-router";
 import { useEffect, useEffectEvent, useState } from "react";
 import { AppState, ScrollView, StyleSheet, View } from "react-native";
 
 import { deviceHasNetwork } from "../app-shell/Network";
+import { router } from "../app-shell/Router";
 import { readerClock } from "../delivery/DeliveryTime";
 import { shownEdition } from "../edition/CurrentEdition";
 import { liveDependencies } from "../edition/LiveDependencies";

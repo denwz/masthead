@@ -9,10 +9,10 @@ import {
 } from "@slowpaper/core";
 import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { router } from "expo-router";
 import { Alert } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { router } from "../app-shell/Router";
 import { ownPaperStoreFrom, PaperNotSaved } from "../own/OwnPaperStore";
 import { chosenPaperFrom } from "../shelf/ChosenPaper";
 import { AddSource } from "./AddSourceScreen";
@@ -30,7 +30,7 @@ jest.mock("../own/OwnPaperFile", () => ({
 jest.mock("../shelf/ChosenPaperFile", () => ({
   chosenPaperFile: { readSync: () => null, write: async () => undefined },
 }));
-jest.mock("expo-router", () => ({ router: { push: jest.fn(), back: jest.fn() } }));
+jest.mock("../app-shell/Router", () => ({ router: { push: jest.fn(), back: jest.fn() } }));
 
 const morningBrief = findStarterPaper("morning-brief") as StarterPaper;
 const names: Record<string, string> = {

@@ -4,15 +4,15 @@ import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
 import { dayEdition } from "@slowpaper/ui";
 import NetInfo, { type NetInfoState } from "@react-native-community/netinfo";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { router } from "../app-shell/Router";
 import { rememberEdition, shownEdition } from "../edition/CurrentEdition";
 import { ArticleScreen } from "./ArticleScreen";
 
 jest.mock("expo-web-browser", () => ({ openBrowserAsync: jest.fn(async () => ({ type: "dismiss" })) }));
-jest.mock("expo-router", () => ({
+jest.mock("../app-shell/Router", () => ({
   router: { back: jest.fn(), canGoBack: jest.fn(() => true), push: jest.fn(), replace: jest.fn() },
   useFocusEffect: jest.fn(),
   Link: { AppleZoomTarget: ({ children }: { children: React.ReactNode }) => children },

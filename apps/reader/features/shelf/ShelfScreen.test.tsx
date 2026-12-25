@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals
 import { type EditionBundle, parseEditionBundle, starterPapers } from "@slowpaper/core";
 import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { router } from "expo-router";
 import { AppState, type AppStateStatus } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { router } from "../app-shell/Router";
 import { shownEdition } from "../edition/CurrentEdition";
 import type { FetchedJson } from "../edition/EditionSource";
 import { liveDependencies } from "../edition/LiveDependencies";
@@ -15,7 +15,7 @@ import type { ShelfDependencies } from "./OpenShelf";
 import { ShelfScreen } from "./ShelfScreen";
 import { offlineLine } from "./ShelfWords";
 
-jest.mock("expo-router", () => ({
+jest.mock("../app-shell/Router", () => ({
   router: { back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn() },
 }));
 jest.mock("../app-shell/Network", () => ({ deviceHasNetwork: async () => true }));
