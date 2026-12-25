@@ -29,6 +29,13 @@ describe("wholeText", () => {
     ]);
   });
 
+  it("sets a pull quote apart, so that a line the story repeats doesn't read as a slip", () => {
+    assert.deepEqual(wholeText('<p>We were lucky.</p><p class="pull-quote">We were lucky.</p>', pageUrl), [
+      paragraph("We were lucky."),
+      { kind: "quote", runs: [{ text: "We were lucky." }] },
+    ]);
+  });
+
   it("keeps emphasis and links, with whole addresses, and drops links the app must not open", () => {
     const html =
       '<p>Read <a href="/plan">the <em>whole</em> plan</a>, <strong>today</strong>, ' +

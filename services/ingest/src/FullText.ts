@@ -25,6 +25,8 @@ const pictures = names("figcaption figure img picture svg");
 const besideTheStory = names("button link meta nav noscript script style template");
 /** A picture and its caption: WordPress's older way, and NASA's own for one picture and for several. */
 const captioned = /\b(wp-caption|hds-media|wp-block-nasa-blocks-image-carousel)\b/;
+/** A line of the story repeated in large type beside it, which some feeds send as a paragraph like any other. */
+const pullQuote = /\bpull-?quote\b/;
 /** What NASA's pages put around a story: menus, its headline once more, and links to other pages. */
 const besideNasaStory = new RegExp(
   `\\bwp-block-nasa-blocks-(${[
@@ -246,13 +248,13 @@ function convert(nodes: readonly Node[], pageUrl: string): TextBlock[] {
       blocks.start("heading");
       walk(childNodes, place);
       blocks.start(container);
+    } else if (tag === "blockquote" || pullQuote.test(classes)) {
+      blocks.start("quote");
+      walk(childNodes, { ...place, block: "quote", inItem: false });
+      blocks.start(container);
     } else if (containers.has(tag)) {
       blocks.start(container);
       walk(childNodes, place);
-      blocks.start(container);
-    } else if (tag === "blockquote") {
-      blocks.start("quote");
-      walk(childNodes, { ...place, block: "quote", inItem: false });
       blocks.start(container);
     } else if (tag === "ul" || tag === "ol") {
       walkList(element, place);
