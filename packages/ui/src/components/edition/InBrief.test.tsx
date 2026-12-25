@@ -26,6 +26,7 @@ describe("InBrief", () => {
     const third = screen.getByText("Third").parent;
     expect(first).toBe(screen.getByText("Second").parent);
     expect(first).not.toBe(third);
+    expect([first, third].map((column) => column?.props.collapsable)).toEqual([false, false]);
     expect([first, third].map((column) => StyleSheet.flatten(column?.props.style).flex)).toEqual([1, 1]);
   });
 

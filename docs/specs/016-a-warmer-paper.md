@@ -71,7 +71,7 @@ The tablet layout; which sources and how many stories a Section gets (015); read
 1. 25 Dec 2026, Deniz: the look with two columns and small drawings, and loosening the end of tenet 6.
 2. 25 Dec 2026, Claude: step 1's page isn't thrown away. It stays the page for one column.
 3. 25 Dec 2026, Claude: the moon's drawing is the same every day and the words tell its phase, because a crescent faces the other way in the southern hemisphere.
-4. 25 Dec 2026, Claude: details of step 1. Two Front Page stories share a row only when both can end within three lines of each other, by estimate; their summaries are cut to fit, and a story that would leave a hole gets the full width. A Section's four first stories stay stories, so "In brief" starts at the fifth and never holds a single headline. When the Front Page holds every story, there is no index and no page number.
+4. 25 Dec 2026, Claude: details of step 1. Two Front Page stories share a row only when both can end within three lines of each other, by estimate; their summaries are cut to fit, and a story that would leave a hole gets the full width. A Section's four first stories stay stories, so "In brief" starts at the fifth and never holds a single headline. After the main one they print three lines of summary at most, whole at large text. When the Front Page holds every story, there is no index and no page number.
 
 ## Open questions
 

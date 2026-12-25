@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { AppState, type AppStateStatus } from "react-native";
+import { AppState, type AppStateStatus, StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { type EditionBundle, findStarterPaper } from "@slowpaper/core";
+import { resolveTypeRole } from "@slowpaper/ui";
 
 import { router } from "../app-shell/Router";
 import { deliveryTimeFrom } from "../delivery/DeliveryTime";
@@ -249,6 +250,26 @@ describe("EditionScreen", () => {
     expect(screen.queryByText("In this edition")).toBeNull();
     expect(screen.queryByText(/^Page /)).toBeNull();
     expect(screen.queryByRole("header", { name: /^(News|World|Technology|Sport|Culture)$/ })).toBeNull();
+  });
+
+  it("prints a Section's second story as large without a picture and a summary as with them", async () => {
+    const [news] = fixture.edition.sections;
+    const [first, , , bare] = news?.items ?? [];
+    const section = {
+      ...fixture,
+      edition: {
+        ...fixture.edition,
+        frontPage: [],
+        sections: fixture.edition.sections.map((entry) => ({
+          ...entry,
+          items: entry.sectionId === "news" ? [first, bare] : [],
+        })),
+        storyCount: 2,
+      },
+    };
+    await print(source({ kind: "fetched", json: section }));
+    const headline = await screen.findByText("Ferry timetable changes for the holidays");
+    expect(StyleSheet.flatten(headline.props.style)).toMatchObject(resolveTypeRole("headline").style);
   });
 
   it("prints a quiet day as the masthead, a quiet line and the end", async () => {

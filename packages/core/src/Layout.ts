@@ -75,7 +75,10 @@ const type = {
   summary: { characterWidth: 7.4, lineHeight: 21 },
   pictureProportion: 3 / 2,
 };
-/** The most lines of summary in a row of two: under a picture, and without one. */
+/**
+ * The lines of summary a story in a row of two asks for: under a picture, and without one. A neighbour that is
+ * taller by itself gives it more.
+ */
 const pairSummaryLines = { underPicture: 3, withoutPicture: 6 };
 /** One line of summary says too little to print. */
 const fewestSummaryLines = 2;

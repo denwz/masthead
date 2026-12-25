@@ -125,7 +125,7 @@ function Story({
       <PictureStory {...common} section={section} summaryLines={summaryLines} renderImage={renderImage} />
     );
   }
-  if (place === "inBrief" || (place !== "frontPage" && story.standfirst === null)) {
+  if (place === "inBrief") {
     return <Brief {...linked} />;
   }
   return <TextStory {...common} section={section} summaryLines={summaryLines} />;

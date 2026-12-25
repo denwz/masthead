@@ -21,7 +21,8 @@ export function InBrief({ label, columns }: InBriefProps): React.JSX.Element {
       </Type>
       <View style={styles.columns}>
         {columns.map((headlines, index) => (
-          <View key={index} style={styles.column}>
+          // Kept as a native view, or VoiceOver would read across the columns instead of down each one.
+          <View key={index} collapsable={false} style={styles.column}>
             {headlines}
           </View>
         ))}
