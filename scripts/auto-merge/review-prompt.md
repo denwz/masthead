@@ -18,6 +18,7 @@ Put in `needsHuman`, one entry each, only what the owner has to decide or approv
 - A product decision: a new spec, a spec change that adds, drops or weakens scope or an acceptance criterion, or a new or changed decision in an ADR. Ticking a criterion, recording a result or correcting a fact is not one.
 - A new screen, or a new look for an existing one. A small visible change is not one.
 - Privacy or legal text, including licence and credit lines, and what we may store or show from a publisher: a new source or a changed licence mode.
+- In the source list (`services/ingest/seed/Sources.ts`): a source added, removed or swapped for another feed, any change to `licenceMode`, `licenceEvidence` or `fullText`, and anything that lets through more of a publisher's stories, text or pictures than before, such as a looser or removed `leavesOut`, `withoutPictures` or `archiveRecords`. If you can't tell whether it lets more through, it needs an entry. A fix that only shows less of a publisher doesn't.
 - Anything that can cost money or reach people outside the project: a new service, address, notification, email or store text.
 - Code that deletes or overwrites stored data, or shortens how long it is kept.
 - Behaviour that only a real iPhone can show, such as speed on an old phone.
