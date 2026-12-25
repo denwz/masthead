@@ -25,5 +25,15 @@ export const constants = {
   recencyHalfLifeMs: 12 * hour,
   /** Most Stories shown from one source in one Section. */
   storiesPerSourcePerSection: 2,
-  frontPage: { size: 5, perSection: 2, perSource: 1 },
+  /**
+   * The Front Page takes this share of the Stories, from `min` to `max` (spec 016, item 8). `varied` caps come first;
+   * a place they leave goes to a Story within the `most` caps.
+   */
+  frontPage: {
+    share: 1 / 4,
+    min: 5,
+    max: 11,
+    varied: { perSection: 2, perSource: 1 },
+    most: { perSection: 3, perSource: 2 },
+  },
 } as const;

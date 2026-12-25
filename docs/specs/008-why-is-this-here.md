@@ -25,7 +25,7 @@ Today every reader reads a Starter Paper (spec 007). Its rules are the Starter P
    - **Section, by source:** "In Technology, because The Morning Brief's Technology section takes stories from NASA."
    - **Section, by keyword** (for M2; no Starter Paper has one): "In Technology, because it mentions “heat pumps”, a word Technology looks for."
    - **Place:**
-     - on the Front Page: "On the front page, 2nd of 5. The front page takes new stories before older ones, then the highest-scoring, at most 2 from one section and 1 from one source."
+     - on the Front Page: "On the front page, 2nd of 5. The front page takes new stories before older ones, then the highest-scoring, from as many sources as it can: at most 3 from one section and 2 from one source."
      - otherwise: "4th of 6 in Technology."
 
      The rank comes from the story's position in the Edition. No score is shown as a number.
@@ -42,7 +42,7 @@ Today every reader reads a Starter Paper (spec 007). Its rules are the Starter P
 3. **No adjusting yet.** J3's "one tap to adjust" waits for M2's editing. Until then, the explanation ends with the closing line and the link to the Paper's rules. It makes no promise of features to come (decision 4).
 4. **The Paper's rules** (decision 2). A view, reached from the explanation, lists the Paper's rules as they were when this Edition was printed:
    - each Section in order, with its story budget ("up to 6 stories") and its sources by name;
-   - then the rules every Paper shares, in words: at most 2 stories from one source in a Section; new stories first, and what fills the places they leave (spec 015); the Front Page's 5 stories, at most 2 from a Section and 1 from a source; and what makes a story count for more (more of the Paper's sources reporting it, being newer), then trust: "Every source in The Morning Brief counts the same." when every source has one tier, otherwise "A source you count as trusted counts for more, and one you count as occasional for less." These come under the heading "Every section". A Section with no sources says "No sources."
+   - then the rules every Paper shares, in words: at most 2 stories from one source in a Section; new stories first, and what fills the places they leave (spec 015); the Front Page's quarter of the stories, from 5 to 11, at most 3 from a Section and 2 from a source; and what makes a story count for more (more of the Paper's sources reporting it, being newer), then trust: "Every source in The Morning Brief counts the same." when every source has one tier, otherwise "A source you count as trusted counts for more, and one you count as occasional for less." These come under the heading "Every section". A Section with no sources says "No sources."
 
    It opens as a modal over the sheet, headed "<Paper>’s rules" with "As this paper was printed." under it, and closes with "Close" at its top (decision 8). It ends after the last rule and the closing line (tenet 2).
 5. **The bundle carries the Paper's rules** (decision 2). Today `bundle.paper` holds each Section's id and name, and `bundle.sources` names only the sources with a story printed. The bundle gains:

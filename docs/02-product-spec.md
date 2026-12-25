@@ -29,7 +29,7 @@ Use these words everywhere: in code, copy, tickets and prompts.
 4. After the reader finishes or exits the first edition, one gentle card: *"Make it yours"* (name your paper, add sources, set delivery time).
 
 ### J2. The daily read
-1. Open app → today's Edition front page (masthead, date, weather line optional, lead story, 3–5 secondary stories, section index).
+1. Open app → today's Edition front page (masthead, date, weather line optional, lead story, 4–10 secondary stories, section index).
 2. Read headline + standfirst on the page; tap opens the **Article view**: the story as the feed gave it (byline, time, full excerpt, image), with full text in our reader mode where the licence allows, and otherwise the publisher's page one tap away, in Safari Reader where Safari offers it (spec 006, ADR 0006).
 3. Swipe/scroll through sections. Progress shown discreetly like page numbers ("Page 4 of 12").
 4. **End of edition** page: "That's the paper for today." Shows what's next (tomorrow's delivery time, Weekend edition), and options: browse Back Issues, follow a Developing Story. No auto-continue.
@@ -70,7 +70,7 @@ Transparent, deterministic and explainable. Inputs are **only** reader settings 
 2. Deduplicate (canonical URL, near-duplicate text) and cluster into Stories.
 3. Score each Story per Section: topic match × source trust tier × recency × coverage breadth (how many of *your* sources cover it).
 4. Fill each Section up to its budget, enforcing **source diversity** (no more than N stories from one source per section).
-5. Pick the Front Page: top-scoring Stories across sections, max 1–2 per section.
+5. Pick the Front Page: top-scoring Stories across sections, max 3 per section and 2 per source.
 6. Optional **perspective balance**: if enabled and the reader tagged sources by perspective, a Story's article choice rotates across perspectives. [Q] how to tag perspective fairly; reader-defined only for v1.
 7. Freeze → Edition is immutable and stored.
 

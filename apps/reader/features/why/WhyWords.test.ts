@@ -44,7 +44,7 @@ describe("explanation", () => {
       },
       {
         label: "Place",
-        text: "On the front page, 1st of 5. The front page takes new stories before older ones, then the highest-scoring, at most 2 from one section and 1 from one source.",
+        text: "On the front page, 1st of 5. The front page takes new stories before older ones, then the highest-scoring, from as many sources as it can: at most 3 from one section and 2 from one source.",
       },
       { label: "Reported by", text: "3 of the paper’s sources reported it." },
       { label: "Published", text: `Published yesterday, 20:37. ${halving}` },
@@ -246,7 +246,7 @@ describe("rulesWords", () => {
     expect(words?.shared).toEqual([
       "At most 2 stories from one source in a section.",
       "New stories come first. Places they leave go to stories from the last 3 days that the paper hadn’t printed.",
-      "The front page takes 5 stories: new before older, then the highest-scoring, at most 2 from one section and 1 from one source.",
+      "The front page takes a quarter of the stories, from 5 to 11: new before older, then the highest-scoring, from as many sources as it can: at most 3 from one section and 2 from one source.",
       "A story counts for more the more of the paper’s sources report it, and the newer it is: its weight halves every 12 hours.",
       "Every source in The Morning Brief counts the same.",
     ]);

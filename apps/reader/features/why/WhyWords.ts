@@ -14,7 +14,7 @@ const hour = 60 * 60 * 1000;
 const halfLifeHours = constants.recencyHalfLifeMs / hour;
 const fillDays = constants.fillLookbackMs / (24 * hour);
 const { storiesPerSourcePerSection } = constants;
-const { size: frontPageSize, perSection: frontPerSection, perSource: frontPerSource } = constants.frontPage;
+const { min: frontMin, max: frontMax, most: frontMost } = constants.frontPage;
 
 export const whyLinkLabel = "Why is this here?";
 
@@ -96,8 +96,8 @@ function placeLine(bundle: EditionBundle, item: EditionItem): string | null {
   if (front !== undefined) {
     return (
       `On the front page, ${ordinal(front.rank)} of ${bundle.edition.frontPage.length}. ` +
-      `The front page takes new stories before older ones, then the highest-scoring, at most ${frontPerSection} from one section ` +
-      `and ${frontPerSource} from one source.`
+      `The front page takes new stories before older ones, then the highest-scoring, from as many sources as it can: at most ${frontMost.perSection} from one section ` +
+      `and ${frontMost.perSource} from one source.`
     );
   }
   const home = bundle.edition.sections.find((section) =>
@@ -230,7 +230,7 @@ export function rulesWords(bundle: EditionBundle): PaperRulesViewProps | null {
     shared: [
       `At most ${storiesPerSourcePerSection} stories from one source in a section.`,
       `New stories come first. Places they leave go to stories from the last ${fillDays} days that the paper hadn’t printed.`,
-      `The front page takes ${frontPageSize} stories: new before older, then the highest-scoring, at most ${frontPerSection} from one section and ${frontPerSource} from one source.`,
+      `The front page takes a quarter of the stories, from ${frontMin} to ${frontMax}: new before older, then the highest-scoring, from as many sources as it can: at most ${frontMost.perSection} from one section and ${frontMost.perSource} from one source.`,
       `A story counts for more the more of the paper’s sources report it, and the newer it is: its weight halves every ${halfLifeHours} hours.`,
       sameTiers
         ? `Every source in ${bundle.paper.name} counts the same.`
