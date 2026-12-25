@@ -24,6 +24,7 @@ export {
   truncationMark,
   usableStandfirstMinCharacters,
 } from "./Text.ts";
+export { canonicalUrl, longestAddress } from "./CanonicalUrl.ts";
 export { clusterArticles } from "./Clustering.ts";
 export { constants } from "./Constants.ts";
 export type { TrustOf } from "./Duplicates.ts";
