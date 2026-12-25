@@ -34,7 +34,7 @@ Conditions:
 2. **Tap-to-article is a tracked budget.** The article-view spec must include rendering on press-in, a light first frame (text first, image after) and a measured result from an older iPhone through the TestFlight diagnostics.
 3. **Fallback before a rewrite.** If, after that work, older iPhones in TestFlight still show a P2 median over 120 ms or a P1 median over 1%, first try a native article screen inside the Expo app (an Expo module written in SwiftUI). Write ADR 0003 to move the whole iOS client to SwiftUI only if that also fails.
 4. **Typography decisions stand.** Ragged-right text and no drop caps (docs/04-design-direction.md). Justified, hyphenated text needs a native text module and is not planned for v1.
-5. **Budgets in CI.** Fail the build if the iOS JS bundle exceeds 3 MB. Profile fast flicks on the front page when it is rebuilt in packages/ui.
+5. **Budgets in CI.** Fail the build if the iOS JS bundle exceeds 3 MB. Since 25 December 2026 release builds leave out Hermes debug info, about 0.6 MB, and the budget measures the bundle without it, as it ships; figures from before then include it. Profile fast flicks on the front page when it is rebuilt in packages/ui.
 
 ## Alternatives considered
 - **Native SwiftUI, then Kotlin, then a web app.** Best iOS fidelity and direct access to Apple's text system. Three codebases, three times the agent and review work, and web sharing pages built separately. Kept as the fallback.

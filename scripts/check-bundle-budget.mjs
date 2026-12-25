@@ -20,10 +20,9 @@ if (!Number.isFinite(limitMiB) || limitMiB <= 0) {
 }
 
 rmSync(outputDir, { recursive: true, force: true });
-const exportRun = spawnSync("pnpm", ["exec", "expo", "export", "--platform", "ios", "--output-dir", outputDir], {
-  cwd: appDir,
-  stdio: "inherit",
-});
+// Source maps on, as in a release build (plugins/withReleaseSourceMap.js): Hermes then leaves its debug info out.
+const exportArgs = ["exec", "expo", "export", "--platform", "ios", "--source-maps", "--output-dir", outputDir];
+const exportRun = spawnSync("pnpm", exportArgs, { cwd: appDir, stdio: "inherit" });
 if (exportRun.status !== 0) {
   console.error("expo export failed, so the bundle could not be measured. See the output above.");
   process.exit(exportRun.status ?? 1);
