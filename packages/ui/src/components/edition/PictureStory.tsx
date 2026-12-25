@@ -8,6 +8,8 @@ import { StorySection } from "./StorySection";
 export type PictureStoryProps = StoryOpening & {
   section?: string;
   headline: string;
+  /** Sets the headline smaller, as a share of its size, so that a very long word stays whole. */
+  headlineScale?: number;
   standfirst?: string;
   /** The most lines the standfirst takes. */
   summaryLines?: number;
@@ -18,6 +20,7 @@ export type PictureStoryProps = StoryOpening & {
 export function PictureStory({
   section,
   headline,
+  headlineScale,
   standfirst,
   summaryLines,
   source,
@@ -29,7 +32,9 @@ export function PictureStory({
     <StoryLink section={section} headline={headline} source={source} {...opening}>
       {zoomSource(<ImageWell>{renderImage()}</ImageWell>, wrapZoomSource)}
       <StorySection name={section} />
-      <Type role="headline">{headline}</Type>
+      <Type role="headline" sizeScale={headlineScale}>
+        {headline}
+      </Type>
       {standfirst ? (
         <Type role="summary" numberOfLines={summaryLines}>
           {standfirst}

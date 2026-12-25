@@ -26,10 +26,10 @@ It needs nothing from the spec 002 measurement week. The Starter Paper definitio
 2. **`services/edition`**, created by this spec with one command: `pnpm edition --paper <id>` builds one bundle from the database (`INGEST_DATABASE_URL` or the local PGlite) with `assembleEdition`, and writes it to a file. Scheduling, storage and the CDN come with the delivery spec. Lint keeps analytics code out of `services/edition` (CLAUDE.md), with rule tests.
 3. **A provisional Paper for development**: one Paper, "The Masthead Daily", with a Section for each Starter Paper grouping in the seed catalogue (News, World, Technology, Sport, Culture). Each source sits in its first grouping's Section. The budgets are 6, 6, 5, 5, 4, delivery is at 06:30, and the timezone is Europe/London. It lives in `services/edition` as data and is replaced by the real Starter Papers after spec 002.
 4. **Getting the bundle to the app in development**: `pnpm edition:serve` serves the latest bundle on localhost, and the app reads it from `EXPO_PUBLIC_EDITION_URL`. Tests and the Maestro flow use a checked-in fixture bundle of made-up stories, like the spike's, so no publisher's text is stored in the repository (decision 1).
-5. **Edition layout** (`packages/core`, as the spike recommended): `layoutEdition(bundle, { columns, fontScale })` turns an Edition into the rows the screen draws. Same inputs, same rows, so a printed Edition never reshuffles. The rows are:
+5. **Edition layout** (`packages/core`, as the spike recommended): `layoutEdition(bundle, options)` turns an Edition into the rows the screen draws. Same inputs, same rows, so a printed Edition never reshuffles. The rows are:
    - masthead and date;
    - the lead story;
-   - the secondary stories, two to a row on a phone and one to a row from `singleColumnFontScale`;
+   - the secondary stories, in as many columns as fit the paper and the text size (spec 016, item 6);
    - the Section index, with page numbers;
    - for each Section, a head and then its stories;
    - the end.
@@ -55,7 +55,7 @@ It needs nothing from the spec 002 measurement week. The Starter Paper definitio
 - [x] **Bundle.** Given an Edition from `assembleEdition`, when it is written as a bundle and parsed back, then the result is deep-equal. Given a bundle with a missing field, an unknown version or a story whose Section is not in the Paper, then `parseEditionBundle` returns a reason and no Edition.
 - [x] **Command.** Given the local database after `pnpm ingest`, when `pnpm edition --paper masthead-daily` runs, then it writes a bundle that parses, with every Section of the provisional Paper. Given an unknown Paper id, then it exits non-zero and names the known ids.
 - [x] **Boundary.** Given a file in `services/edition` that imports analytics code or `apps/`, when lint runs, then it fails, and rule tests prove it.
-- [x] **Layout.** Given the same bundle and options, then `layoutEdition` returns the same rows. Given a story with an image and a usable standfirst, a story with only a standfirst and a story with neither, then they get the picture, text and brief templates. Given a font scale at or above `singleColumnFontScale`, then no row holds two stories.
+- [x] **Layout.** Given the same bundle and options, then `layoutEdition` returns the same rows. Given a story with an image and a usable standfirst, a story with only a standfirst and a story with neither, then they get the picture, text and brief templates. Given the largest text, then no row on a phone holds two stories.
 - [x] **Front page.** Given the fixture Edition, when the app opens, then it shows the masthead with the Paper's name and the Edition's date, the lead story, the secondary stories and the Section index, in that order.
 - [x] **Sections.** Given the Section index, when a Section is tapped, then the screen moves to that Section's head, which shows its page number. Given a Section with no stories, then its head and its quiet-day line are shown.
 - [x] **End.** Given the end of any Edition, then the colophon shows the Edition's date and the next delivery time in the Paper's timezone, and nothing follows it.

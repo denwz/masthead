@@ -99,7 +99,7 @@ name: The reader makes The Morning Brief their own, and the phone prints it with
 # The lead, whichever story that is: a story's label ends in its source.
 - tapOn:
     text: ".+\\. [^.]+"
-    below: "The Morning Brief, yours"
+    below: "\\w+, \\d+ \\w+ \\d{4}"
 # Centred, or as high as a short story lets it go, so the warning banner cannot take the tap.
 - scrollUntilVisible:
     element: "Why is this here\\?"
