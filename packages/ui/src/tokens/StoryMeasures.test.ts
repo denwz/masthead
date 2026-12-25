@@ -5,15 +5,19 @@ import { type TypeRoleName, typeRoles } from "./TypeRoles";
 
 describe("storyMeasures", () => {
   it.each([
-    [storyMeasures.lead, "headlineLead"],
-    [storyMeasures.sectionLead, "headlineSection"],
-    [storyMeasures.brief, "headlineBrief"],
-    [storyMeasures.across.headline, "headline"],
-    [storyMeasures.column.headline, "headlineColumn"],
-  ] as [typeof storyMeasures.lead, TypeRoleName][])("measures a headline as its type role sets it", (measure, role) => {
-    const { size, lineHeight, maxScale } = typeRoles[role];
-    expect(measure).toEqual({ size, lineHeight, maxScale });
-  });
+    [storyMeasures.lead, "headlineLead", "standfirst"],
+    [storyMeasures.sectionLead, "headlineSection", "summary"],
+    [storyMeasures.brief, "headlineBrief", "credit"],
+    [storyMeasures.across.headline, "headline", "summary"],
+    [storyMeasures.column.headline, "headlineColumn", "summaryColumn"],
+  ] as [typeof storyMeasures.lead, TypeRoleName, TypeRoleName][])(
+    "measures a headline as its type role sets it, above its text",
+    (measure, role, text) => {
+      const { size, lineHeight, maxScale } = typeRoles[role];
+      const above = { size: typeRoles[text].size, maxScale: typeRoles[text].maxScale };
+      expect(measure).toEqual({ size, lineHeight, maxScale, above });
+    },
+  );
 
   it("gives a line without a line height of its own a little room", () => {
     expect(storyMeasures.column.credit.lineHeight).toBeCloseTo(14.4);

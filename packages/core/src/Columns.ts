@@ -1,10 +1,12 @@
 import type { PrintedStory } from "./Layout.ts";
-import { lineCount, type TypeSize, widestWord } from "./TextFit.ts";
+import { lineCount, type MeasuredText, type MeasureText, type TypeSize, widestWord } from "./TextFit.ts";
 
 /** A headline as one place on the page sets it. */
 export type HeadlineSize = TypeSize & {
   /** The most it grows with the reader's text size. */
   maxScale: number;
+  /** The text it stands above, which it is always larger than. */
+  above: { size: number; maxScale: number };
 };
 
 /** The sizes a story is set in, in points at the default text size, from the design tokens of packages/ui. */
@@ -26,6 +28,7 @@ export type ColumnSpace = {
   fontScale: number;
   /** A story in one column, and one that goes across several. */
   measures: { column: StoryMeasures; across: StoryMeasures };
+  measureText: MeasureText;
 };
 
 /** A story in a column, with a picture as tall as makes its column end with the others. */
@@ -52,8 +55,8 @@ const tallestPicture = 1.3;
 const largestHoleLines = 3;
 /** Widths are estimates, so a word counts as this much wider before it is trusted to a column. */
 const wordMargin = 1.06;
-/** The smallest a headline is set to keep a long word whole, in points: about the size of a summary. */
-const smallestHeadline = 14;
+/** The smallest a headline is set to keep a long word whole, as a multiple of the text under it. */
+const smallestHeadline = 1.05;
 
 /** How many columns fit, from the paper's width between its margins and the reader's text size. */
 export function columnsThatFit(width: number, columnGap: number, fontScale: number): number {
@@ -62,11 +65,19 @@ export function columnsThatFit(width: number, columnGap: number, fontScale: numb
   return Math.min(Math.max(fitting, 1), mostColumns);
 }
 
-/** The share of its size at which the longest word of a headline fits a width whole: 1 for nearly every headline. */
-export function headlineScale(text: string, headline: HeadlineSize, fontScale: number, width: number): number {
-  const size = headline.size * Math.min(fontScale, headline.maxScale);
+function sizeAt(fontScale: number, { size, maxScale }: { size: number; maxScale: number }): number {
+  return size * Math.min(fontScale, maxScale);
+}
+
+/**
+ * The share of its size at which the longest word of a headline fits a width whole: 1 for nearly every headline. It
+ * stays larger than the text under it (spec 004), so a word too long even then breaks.
+ */
+export function headlineScale(text: MeasuredText, headline: HeadlineSize, fontScale: number, width: number): number {
+  const size = sizeAt(fontScale, headline);
   const widest = widestWord(text, size) * wordMargin;
-  return widest <= width ? 1 : Math.max(Math.floor((width / widest) * 100) / 100, smallestHeadline / size);
+  const smallest = (smallestHeadline * sizeAt(fontScale, headline.above)) / size;
+  return widest <= width ? 1 : Math.max(Math.floor((width / widest) * 100) / 100, smallest);
 }
 
 function widthOf(span: number, space: ColumnSpace): number {
@@ -74,15 +85,14 @@ function widthOf(span: number, space: ColumnSpace): number {
 }
 
 /** How many columns a story needs for its longest word to stay whole at full size, or all of them. */
-function spanOf(story: PrintedStory, { measures, ...space }: ColumnSpace): number {
-  if (headlineScale(story.headline, measures.column.headline, space.fontScale, space.columnWidth) === 1) {
+function spanOf(story: PrintedStory, space: ColumnSpace): number {
+  const { column, across } = space.measures;
+  const text = space.measureText(story.headline);
+  if (headlineScale(text, column.headline, space.fontScale, space.columnWidth) === 1) {
     return 1;
   }
   let span = 2;
-  while (
-    span < space.columns &&
-    headlineScale(story.headline, measures.across.headline, space.fontScale, widthOf(span, { measures, ...space })) < 1
-  ) {
+  while (span < space.columns && headlineScale(text, across.headline, space.fontScale, widthOf(span, space)) < 1) {
     span += 1;
   }
   return span;
@@ -93,16 +103,16 @@ function heightOf(
   story: PrintedStory,
   picture: number,
   width: number,
-  measures: StoryMeasures,
-  fontScale: number,
+  { headline, summary, credit, gap, padding }: StoryMeasures,
+  { fontScale, measureText }: ColumnSpace,
 ): number {
-  const { headline, summary, credit, gap, padding } = measures;
   const scale = Math.min(fontScale, headline.maxScale);
-  const linesOf = (text: string, type: TypeSize): number => lineCount(text, type.size * scale, width);
+  const linesOf = (text: string, type: TypeSize, share = 1): number =>
+    lineCount(measureText(text), type.size * scale * share, width);
   const parts = [
     picture,
     story.section === null ? 0 : credit.lineHeight * scale,
-    linesOf(story.headline, headline) * headline.lineHeight * scale,
+    linesOf(story.headline, headline, story.headlineScale) * headline.lineHeight * scale * story.headlineScale,
     Math.min(linesOf(story.standfirst ?? "", summary), story.summaryLines ?? 0) * summary.lineHeight * scale,
     linesOf(story.source, credit) * credit.lineHeight * scale,
   ].filter((part) => part > 0);
@@ -117,9 +127,9 @@ function columnStory(story: PrintedStory, space: ColumnSpace): ColumnStory {
   };
 }
 
-function columnHeight(stories: ColumnStory[], { measures, columnWidth, fontScale }: ColumnSpace): number {
+function columnHeight(stories: ColumnStory[], space: ColumnSpace): number {
   return stories.reduce(
-    (sum, story) => sum + heightOf(story, story.pictureHeight ?? 0, columnWidth, measures.column, fontScale),
+    (sum, story) => sum + heightOf(story, story.pictureHeight ?? 0, space.columnWidth, space.measures.column, space),
     0,
   );
 }
@@ -143,7 +153,7 @@ function filledTo(target: number, column: ColumnStory[], space: ColumnSpace): Co
     if (story.standfirst === null || story.summaryLines === null) {
       return story;
     }
-    const whole = lineCount(story.standfirst, size, space.columnWidth);
+    const whole = lineCount(space.measureText(story.standfirst), size, space.columnWidth);
     const more = Math.min(Math.floor(room / lineHeight), Math.min(whole, summaryLines.atMost) - story.summaryLines);
     if (more <= 0) {
       return story;
@@ -189,15 +199,9 @@ function acrossBlock(story: PrintedStory, span: number, next: PrintedStory[], sp
   const printed = {
     ...story,
     summaryLines: story.standfirst === null ? null : summaryLines.across,
-    headlineScale: headlineScale(story.headline, across.headline, space.fontScale, width),
+    headlineScale: headlineScale(space.measureText(story.headline), across.headline, space.fontScale, width),
   };
-  const height = heightOf(
-    printed,
-    story.imageUrl === null ? 0 : width / pictureProportion,
-    width,
-    across,
-    space.fontScale,
-  );
+  const height = heightOf(printed, story.imageUrl === null ? 0 : width / pictureProportion, width, across, space);
   const columns: ColumnStory[][] = [];
   let left = next.map((candidate) => columnStory(candidate, space));
   while (columns.length < space.columns - span && left.length > 0) {

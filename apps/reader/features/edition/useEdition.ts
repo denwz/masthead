@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { AppState } from "react-native";
 
-import type { EditionBundle } from "@slowpaper/core";
+import { type EditionBundle, editionDate } from "@slowpaper/core";
 
 import { useIsFocused } from "../app-shell/Router";
 import { keepFullTexts, showFullTexts } from "./FullTexts";
@@ -38,11 +38,18 @@ function keepWhenIdle(
   });
 }
 
+function phoneDate({ now, clock }: EditionDependencies): string {
+  return editionDate(now, clock.timezone);
+}
+
 /** Today's Edition for the screen, and a way to try again after the presses jam. */
 export function useEdition(dependencies: () => EditionDependencies): {
   state: EditionState;
+  /** The phone's date "YYYY-MM-DD" when the reader last opened the paper or came back to it. */
+  today: string | null;
   retry: () => void;
 } {
+  const [today, setToday] = useState<string | null>(null);
   const [latest, setLatest] = useState<EditionState>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
 
@@ -57,6 +64,7 @@ export function useEdition(dependencies: () => EditionDependencies): {
           return;
         }
         setLatest(opened.state);
+        setToday(phoneDate(deps));
         if (opened.state.kind === "ready") {
           cancels.push(keepWhenIdle(opened.state.bundle, deps, showFullTexts));
         }
@@ -103,6 +111,7 @@ export function useEdition(dependencies: () => EditionDependencies): {
   // iOS keeps the app in memory overnight, so look again when the reader comes back to it and the paper is no
   // longer today's, or was still loading when they left. Full texts that could not be fetched get another try.
   const onReturn = useEffectEvent(() => {
+    setToday(phoneDate(dependencies()));
     if (latest.kind === "ready" ? isOutOfDate(latest.bundle, dependencies()) : latest.kind !== "error") {
       setAttempt((previous) => previous + 1);
     } else if (latest.kind === "ready") {
@@ -138,6 +147,7 @@ export function useEdition(dependencies: () => EditionDependencies): {
 
   return {
     state,
+    today,
     retry: () => {
       setLatest({ kind: "loading" });
       setAttempt((previous) => previous + 1);
