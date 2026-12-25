@@ -5,10 +5,8 @@ name: Automatic merge
 # from main, never from the pull request, and nothing from a pull request is ever run here.
 on:
   workflow_run:
-    workflows: [CI]
+    workflows: [CI, Pull request ready]
     types: [completed]
-  pull_request_target:
-    types: [ready_for_review, unlabeled]
   issues:
     types: [closed, unlabeled]
   workflow_dispatch:

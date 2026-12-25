@@ -18,8 +18,9 @@ const schema = {
     summary: { type: "string" },
     blocking: { type: "array", items: { type: "string" } },
     needsHuman: { type: "array", items: { type: "string" } },
+    needsSimulator: { type: "array", items: { type: "string" } },
   },
-  required: ["summary", "blocking", "needsHuman"],
+  required: ["summary", "blocking", "needsHuman", "needsSimulator"],
   additionalProperties: false,
 };
 
@@ -87,9 +88,13 @@ const verdict =
         summary: "Not reviewed.",
         blocking: ["The change is too large to review in one piece. Split it."],
         needsHuman: [],
+        needsSimulator: [],
       }
     : askClaude(text);
 if (binary.length > 0) verdict.needsHuman.push(`Look at the files a text review can't read: ${binary.join(", ")}`);
 
-report(`${verdict.blocking.length} blocking, ${verdict.needsHuman.length} for Deniz, on ${sha}.`);
+report(
+  `${verdict.blocking.length} blocking, ${verdict.needsHuman.length} for Deniz, ` +
+    `${verdict.needsSimulator.length} for the simulator, on ${sha}.`,
+);
 setOutput("verdict", JSON.stringify(verdict));
