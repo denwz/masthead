@@ -22,6 +22,7 @@ Reference points to study (for feel, not to copy): printed broadsheets and their
 - **Day edition**: warm off-white "newsprint" paper, ink near-black, one restrained accent (a deep red or ink blue) used for section labels and the active state only.
 - **Night edition** (dark mode): charcoal paper, soft ivory ink. Not pure black/white.
 - Images: subtle, optional "print" treatment (slight desaturation, no gimmicky halftone by default).
+- **Drawings**: small ink drawings with one amber tone, which no text uses: one for each Section, a sun or moon by the opening line, a moon and a calendar in "The day in small", and a cup at the end. They never stand beside a story (spec 016).
 - Contrast: WCAG 2.2 AA minimum for all text.
 
 ## 4. Layout

@@ -79,16 +79,18 @@ function capitalised(text: string): string {
 
 const hourMs = 60 * 60 * 1000;
 
+export type PartOfDay = "morning" | "afternoon" | "evening";
+
 /**
- * The greeting for the time an Edition arrived: one to two hours after its cutoff (spec 010, item 4). It follows the
- * Edition and not the time set now, so choosing another time leaves today's paper as it is.
+ * When an Edition arrived: one to two hours after its cutoff (spec 010, item 4). It follows the Edition and not the
+ * time set now, so choosing another time leaves today's paper as it is.
  */
-function greeting({ cutoff, timezone }: Pick<OpeningRow, "cutoff" | "timezone">): string {
+export function partOfDay({ cutoff, timezone }: Pick<OpeningRow, "cutoff" | "timezone">): PartOfDay {
   const hour = Number(clockTime(cutoff + hourMs, timezone).slice(0, 2));
   if (hour < 12) {
-    return "Good morning";
+    return "morning";
   }
-  return hour < 18 ? "Good afternoon" : "Good evening";
+  return hour < 18 ? "afternoon" : "evening";
 }
 
 /** "Good morning. Forty stories today, about seven minutes to look through." (spec 016, item 10) */
@@ -97,7 +99,7 @@ export function openingLine(row: OpeningRow): string {
   const rest = row.quiet
     ? "; most of your sources are quiet."
     : `, about ${row.minutes === 1 ? "a minute" : `${inWords(row.minutes)} minutes`} to look through.`;
-  return `${greeting(row)}. ${stories}${rest}`;
+  return `Good ${partOfDay(row)}. ${stories}${rest}`;
 }
 
 const moonPhases: Record<MoonPhase, { on: string; after: string; before: string }> = {

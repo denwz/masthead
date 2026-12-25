@@ -57,6 +57,8 @@ export {
   articleMeasure,
   buttonCornerRadius,
   columnGap,
+  drawingAspectRatio,
+  drawingWidth,
   ledgerLabelWidth,
   paperMeasure,
   pressedOpacity,

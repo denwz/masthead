@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { pressedOpacity, space, touchTarget } from "../../tokens/Layout";
@@ -7,6 +8,7 @@ import { Type } from "../Type";
 
 export type ColophonProps = {
   paperName: string;
+  drawing: ReactNode;
   /** Closes the Edition, such as "That's the paper for Monday, 14 December." */
   line: string;
   nextLine: string;
@@ -38,6 +40,7 @@ function QuietLink({ action, spaced = false }: { action: ColophonAction; spaced?
 
 export function Colophon({
   paperName,
+  drawing,
   line,
   nextLine,
   nextAction,
@@ -49,6 +52,9 @@ export function Colophon({
     <View style={styles.colophon} accessibilityRole="summary">
       <Rule weight="heavy" tone="ink" />
       <View style={styles.body}>
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {drawing}
+        </View>
         <Type role={nameplateRole(paperName, "small")} style={styles.centred}>
           {paperName}
         </Type>
