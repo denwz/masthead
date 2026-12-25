@@ -305,6 +305,28 @@ describe("ingest pass", () => {
     assert.equal(errors.healthy, null);
   });
 
+  it("logs why a connection failed, not only that it did", async () => {
+    routes.set("/cut.xml", (request) => {
+      request.socket.destroy();
+    });
+    const closed = createServer();
+    await new Promise<void>((resolve) => closed.listen(0, resolve));
+    const { port } = closed.address() as AddressInfo;
+    await new Promise((resolve) => closed.close(resolve));
+
+    await pass([
+      entry("cut", "/cut.xml"),
+      { ...entry("refused", "/feed.xml"), feedUrl: `http://localhost:${port}/feed.xml` },
+    ]);
+
+    const errors = Object.fromEntries(
+      (await database.db.select().from(fetchLog)).map((row) => [row.sourceId, row.error]),
+    );
+    assert.equal(errors.cut, "fetch failed: other side closed");
+    assert.match(errors.refused ?? "", /^fetch failed: .*ECONNREFUSED/);
+    assert.ok(log.includes("cut: error: fetch failed: other side closed"));
+  });
+
   it("skips a feed that robots.txt disallows without requesting it", async () => {
     routes.set("/robots.txt", (_request, response) => {
       response.writeHead(200, { "content-type": "text/plain" }).end("User-agent: *\nDisallow: /private/\n");
