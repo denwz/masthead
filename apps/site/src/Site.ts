@@ -8,6 +8,14 @@ import { stylesheet } from "./Styles.ts";
 
 export const contentFolder = path.join(import.meta.dirname, "../content");
 
+/**
+ * Cloudflare Pages sends the headers in this file with every page. This one stops Cloudflare from adding its own, which
+ * asks browsers to report failed page loads to a.nel.cloudflare.com, and makes a browser forget one it already has.
+ */
+const headers = `/*
+  NEL: {"max_age":0}
+`;
+
 export type Site = {
   files: Map<string, string | Uint8Array>;
   /** Why this site may not be published: unfinished text, and anything a page may not hold. */
@@ -29,6 +37,7 @@ export async function buildSite(folders: string[], readFont = webFont): Promise<
 
   const { css, fonts } = stylesheet(await readFile(path.join(import.meta.dirname, "site.css"), "utf8"));
   files.set("site.css", css);
+  files.set("_headers", headers);
   for (const font of fonts) files.set(`fonts/${font}.woff2`, await readFont(font));
 
   const content = await readContent(folders);
