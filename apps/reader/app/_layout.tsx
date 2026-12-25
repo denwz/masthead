@@ -1,10 +1,10 @@
 import { useEditionFonts, usePalette } from "@slowpaper/ui";
-import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
 import { FontLoadError } from "../features/app-shell/FontLoadError";
+import { Stack } from "../features/app-shell/Router";
 import { useReduceMotion } from "../features/app-shell/useReduceMotion";
 import { useSplashScreen } from "../features/app-shell/useSplashScreen";
 import { diagnosticsEnabled } from "../features/diagnostics/Diagnostics";

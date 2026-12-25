@@ -1,9 +1,9 @@
 import { DeliveryTimeView, space, TextLink, Type, usePalette } from "@slowpaper/ui";
-import { router } from "expo-router";
 import { useState } from "react";
 import { ScrollView, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { router } from "../app-shell/Router";
 import { shownEdition } from "../edition/CurrentEdition";
 import { doneLabel } from "../edit/EditWords";
 import { type MorningNotification, morningNotification } from "../notification/MorningNotification";

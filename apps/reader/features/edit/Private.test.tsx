@@ -12,7 +12,7 @@ import { SectionEditorScreen } from "./SectionEditorScreen";
 jest.mock("../own/OwnPaperFile", () => ({
   ownPaperFile: { readSync: () => null, write: async () => undefined, keepAside: () => undefined },
 }));
-jest.mock("expo-router", () => ({ router: { push: jest.fn(), back: jest.fn() } }));
+jest.mock("../app-shell/Router", () => ({ router: { push: jest.fn(), back: jest.fn() } }));
 
 const phone = { frame: { x: 0, y: 0, width: 402, height: 874 }, insets: { top: 0, left: 0, right: 0, bottom: 34 } };
 

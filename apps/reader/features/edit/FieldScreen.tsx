@@ -1,9 +1,9 @@
 import type { Paper, PaperEdit } from "@slowpaper/core";
 import { EditorField, EditorHeading, EditorRow, space, TextLink, Type } from "@slowpaper/ui";
-import { router } from "expo-router";
 import { useState } from "react";
 import { AccessibilityInfo, StyleSheet, View } from "react-native";
 
+import { router } from "../app-shell/Router";
 import { knownNames, nameOf } from "./Catalogue";
 import { EditorPage, NoPaper } from "./EditorPage";
 import { PaperNotSaved } from "../own/OwnPaperStore";

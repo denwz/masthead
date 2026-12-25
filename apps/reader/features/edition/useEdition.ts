@@ -1,9 +1,9 @@
-import { useIsFocused } from "expo-router";
 import { useEffect, useEffectEvent, useState } from "react";
 import { AppState } from "react-native";
 
 import type { EditionBundle } from "@slowpaper/core";
 
+import { useIsFocused } from "../app-shell/Router";
 import { type EditionDependencies, type EditionState, isOutOfDate, openEdition, refreshSaved } from "./OpenEdition";
 import { prefetchImages } from "./PrefetchImages";
 import { onOpenTodaysEdition } from "./TodaysEdition";

@@ -1,9 +1,10 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { findStarterPaper, ownPaperFrom, parseEditionBundle, type StarterPaper } from "@slowpaper/core";
 
+import { fixturePool } from "../edition/EditionFixture";
 import { type FetchedJson, fetchForDelivery } from "../edition/EditionSource";
 import { type EditionDependencies, openEdition, refreshSaved } from "../edition/OpenEdition";
-import { fixturePool, ownEditionSource, poolCutoff, poolSource } from "./OwnEdition";
+import { ownEditionSource, poolCutoff, poolSource } from "./OwnEdition";
 import type { OwnPaperStore } from "./OwnPaperStore";
 
 jest.mock("./OwnPaperFile", () => ({
@@ -147,7 +148,9 @@ describe("printing the reader's own Paper", () => {
     };
     const fetchPool = (asked: number): Promise<FetchedJson> =>
       fetchForDelivery("https://cdn.example", "pool", asked, poolCutoff, answer, async () => true);
-    const printed = await ownEditionSource({ ...dependencies({ kind: "fetched", json: pool }).deps, fetchPool })(delivery);
+    const printed = await ownEditionSource({ ...dependencies({ kind: "fetched", json: pool }).deps, fetchPool })(
+      delivery,
+    );
     const parsed = parseEditionBundle(printed.kind === "fetched" ? printed.json : null);
     expect(parsed.ok && parsed.bundle.edition.cutoff).toBe(cutoff);
     expect(parsed.ok && parsed.bundle.edition.storyCount).toBeGreaterThan(0);

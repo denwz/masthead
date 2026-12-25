@@ -1,5 +1,4 @@
-import { useLocalSearchParams } from "expo-router";
-
+import { useLocalSearchParams } from "../../../features/app-shell/Router";
 import { SectionEditorScreen } from "../../../features/edit/SectionEditorScreen";
 
 export default function SectionEditRoute(): React.JSX.Element | null {

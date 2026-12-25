@@ -2,15 +2,8 @@ import { describe, expect, it, jest } from "@jest/globals";
 
 import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
 
-import {
-  editionCutoff,
-  editionSource,
-  editionsBase,
-  type Fetcher,
-  fetchForDelivery,
-  fetchJson,
-  fixturePaperId,
-} from "./EditionSource";
+import { fixturePaperId } from "./EditionFixture";
+import { editionCutoff, editionSource, editionsBase, type Fetcher, fetchForDelivery, fetchJson } from "./EditionSource";
 
 const url = "http://localhost:8090/edition.json";
 

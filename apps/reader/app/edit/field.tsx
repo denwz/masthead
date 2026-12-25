@@ -1,5 +1,4 @@
-import { useLocalSearchParams } from "expo-router";
-
+import { useLocalSearchParams } from "../../features/app-shell/Router";
 import { FieldScreen, isFieldKind } from "../../features/edit/FieldScreen";
 
 export default function FieldRoute(): React.JSX.Element | null {

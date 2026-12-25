@@ -4,7 +4,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { LicencesScreen } from "./LicencesScreen";
 
-jest.mock("expo-router", () => ({ router: { back: jest.fn() } }));
+jest.mock("../app-shell/Router", () => ({ router: { back: jest.fn() } }));
 jest.mock("./LicencesFile", () => ({ readLicences: jest.fn() }));
 
 const phoneMetrics = {

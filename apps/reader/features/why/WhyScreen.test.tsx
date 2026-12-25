@@ -2,14 +2,14 @@ import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { type EditionBundle, parseEditionBundle } from "@slowpaper/core";
 import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { router } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { router } from "../app-shell/Router";
 import { editingFrom } from "../edit/EditSession";
 import { RulesScreen } from "./RulesScreen";
 import { WhyScreen } from "./WhyScreen";
 
-jest.mock("expo-router", () => ({ router: { back: jest.fn(), push: jest.fn() } }));
+jest.mock("../app-shell/Router", () => ({ router: { back: jest.fn(), push: jest.fn() } }));
 jest.mock("../own/OwnPaperFile", () => ({
   ownPaperFile: { readSync: () => null, write: async () => undefined, keepAside: () => undefined },
 }));

@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { router } from "expo-router";
 import { AppState, type AppStateStatus } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { findStarterPaper } from "@slowpaper/core";
 
+import { router } from "../app-shell/Router";
 import { deliveryTimeFrom } from "../delivery/DeliveryTime";
 import { editingFrom } from "../edit/EditSession";
 import { type OwnPaperStore, ownPaperStoreFrom } from "../own/OwnPaperStore";
@@ -33,7 +33,7 @@ jest.mock("./FirstEditionFile", () => ({
 
 jest.mock("../notification/MorningNotification", () => ({ morningNotification: { editionSettled: jest.fn() } }));
 
-jest.mock("expo-router", () => {
+jest.mock("../app-shell/Router", () => {
   const { cloneElement } = jest.requireActual<typeof import("react")>("react");
   const router = { push: jest.fn() };
   const Link = ({
