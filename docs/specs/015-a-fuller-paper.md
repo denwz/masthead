@@ -92,7 +92,11 @@ Unchanged. The web reader keeps nothing between visits (spec 004), so a reader's
 ## Decisions
 
 1. 25 Dec 2026, Deniz: fill the paper first, with better use of our sources, then with open-licence sources and an AI Section. The public beta waits for this, the warmer look and adding your own sources.
-2. 25 Dec 2026, Deniz, by decision card: all five new sources in part B may be added, and Deniz asks The Conversation by email. The card showed only its US terms. We read the stricter UK page afterwards, so its three new feeds go into a pull request of their own, which waits for Deniz. Until those are in, the AI Section has Epoch AI only: on 22 to 25 Dec it would have had 2, 2, 0 and 0 stories. We recognise the French stories in the Africa feed by everyday French words and the space before a colon or question mark: on 25 Dec 2026 that found all 9 French stories in the feed and none of its 41 English ones.
+2. 25 Dec 2026, Deniz, by decision card: all five new sources in part B may be added, and Deniz asks The Conversation by email. The card showed only its US terms. We read the stricter UK page afterwards, so its three new feeds go into a pull request of their own, which waits for Deniz.
+3. 25 Dec 2026, while building, for Deniz to confirm or change:
+   - **The UK science ministry is not added.** [GOV.UK says](https://www.gov.uk/government/organisations/department-for-science-innovation-and-technology) it existed until 2026, and its feed only lists documents. The table above counted two of those. A successor's feed would be a new source.
+   - **The AI Section starts together with The Conversation's AI topic.** With Epoch AI alone it would have had no story on 75 of the 112 mornings since 5 September.
+   - **French stories in the Africa feed** are recognised by everyday French words and the space before a colon or question mark. On 25 Dec 2026 that found all 9 French stories in the feed and none of its 41 English ones.
 
 ## Open questions
 

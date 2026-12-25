@@ -316,16 +316,6 @@ export const seedSources: CatalogueSource[] = [
     licenceEvidence: "https://www.gov.uk/help/terms-conditions",
   },
   {
-    id: "govuk-dsit",
-    publisher: "HM Government (DSIT)",
-    homepage: "https://www.gov.uk/government/organisations/department-for-science-innovation-and-technology",
-    feedUrl: "https://www.gov.uk/government/organisations/department-for-science-innovation-and-technology.atom",
-    papers: ["morning-brief"],
-    language: "en",
-    licenceMode: "link_only",
-    licenceEvidence: "https://www.gov.uk/help/terms-conditions",
-  },
-  {
     id: "epoch-ai",
     publisher: "Epoch AI",
     homepage: "https://epoch.ai",
@@ -333,7 +323,7 @@ export const seedSources: CatalogueSource[] = [
     papers: ["morning-brief"],
     language: "en",
     licenceMode: "link_only",
-    licenceEvidence: "https://epoch.ai/gradient-updates/keeping-up-with-the-gpts",
+    licenceEvidence: "https://epoch.ai/about",
   },
   {
     id: "conversation-arts",

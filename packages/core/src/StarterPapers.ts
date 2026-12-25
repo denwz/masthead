@@ -54,7 +54,7 @@ export const starterPapers: readonly StarterPaper[] = [
         id: "technology",
         name: "Science and technology",
         budget: 6,
-        sourceIds: ["eff", "conversation-tech", "post-parliament", "ncsc", "futurity", "govuk-dsit"],
+        sourceIds: ["eff", "conversation-tech", "post-parliament", "ncsc", "futurity"],
       },
       {
         id: "sport",

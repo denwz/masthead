@@ -47,27 +47,13 @@ describe("the Starter Papers", () => {
   it("keep NASA, ESO and NSF out of The Morning Brief, so it doesn't print most of the Ledger (spec 015)", () => {
     const technology = findStarterPaper("morning-brief")?.sections.find((section) => section.id === "technology");
     assert.equal(technology?.name, "Science and technology");
-    assert.deepEqual(technology?.sourceIds, [
-      "eff",
-      "conversation-tech",
-      "post-parliament",
-      "ncsc",
-      "futurity",
-      "govuk-dsit",
-    ]);
+    assert.deepEqual(technology?.sourceIds, ["eff", "conversation-tech", "post-parliament", "ncsc", "futurity"]);
   });
 
   it("give AI a Section of The Morning Brief, and none of the Ledger (spec 015, part B)", () => {
-    const sectionNames = (id: string) => findStarterPaper(id)?.sections.map((section) => section.name);
-    assert.deepEqual(sectionNames("morning-brief"), [
-      "News",
-      "World",
-      "AI",
-      "Science and technology",
-      "Sport",
-      "Culture",
-    ]);
-    assert.ok(!sectionNames("technology-ledger")?.includes("AI"));
+    const aiIn = (id: string) => findStarterPaper(id)?.sections.find((section) => section.name === "AI");
+    assert.deepEqual(aiIn("morning-brief")?.sourceIds, ["epoch-ai", "conversation-ai"]);
+    assert.equal(aiIn("technology-ledger"), undefined);
   });
 
   it("deliver at 06:30 in London (decision 5)", () => {
