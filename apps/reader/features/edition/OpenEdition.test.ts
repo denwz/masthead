@@ -359,6 +359,26 @@ describe("refreshSaved", () => {
   });
 });
 
+describe("keeping the Edition that a new one replaces (spec 015)", () => {
+  it.each([
+    ["opening the app", async (deps: EditionDependencies) => openEdition(deps)],
+    ["the refresh behind a saved Edition", async (deps: EditionDependencies) => refreshSaved(deps, yesterday)],
+    ["the background download", async (deps: EditionDependencies) => downloadEdition(deps)],
+  ])("does so for %s", async (_, arrive) => {
+    const { deps } = dependencies(yesterday, fetchedToday);
+    const kept: string[] = [];
+    const earlierStore = {
+      read: async () => null,
+      write: async (json: string) => {
+        kept.push(json);
+      },
+    };
+    await arrive({ ...deps, earlierStore });
+    const dates = kept.map((json) => (JSON.parse(json) as EditionBundle[]).map((bundle) => bundle.date));
+    expect(dates).toEqual([["2026-12-13"]]);
+  });
+});
+
 describe("downloadEdition", () => {
   it("fetches nothing while the saved Edition is today's", async () => {
     const fetchEdition = jest.fn(async () => fetchedToday);
