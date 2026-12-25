@@ -2,7 +2,7 @@
 
 Status: Building. Deniz approved the plan on 25 Dec 2026 (decision 1).
 Milestone: before the first public beta
-Design: a first drawing is with Deniz. Every state of the page is drawn and approved before the app part is built, as in spec 006.
+Design: every state of the page was drawn, and Deniz approved the drawing on 25 Dec 2026 (decision 3).
 
 ## Why
 
@@ -62,6 +62,8 @@ Copying or cleaning publishers' pages, blocking their ads (ADR 0006), pictures i
 
 1. 25 Dec 2026, Deniz: build it, before the first public beta, starting with the five publishers. The design, the database change and the new website texts each come back for approval.
 2. 25 Dec 2026, Claude: the server reads the feed's HTML with `parse5`, which reads it exactly as a browser does. It never reaches the app.
+3. 25 Dec 2026, Deniz: the page as drawn. The story runs on in the paper's own type, with its links underlined; a hairline, the credit and "See it at Futurity" close it.
+4. 25 Dec 2026, Claude: whether a story is whole is decided when it opens. Texts that arrive while it is being read are there the next time.
 
 ## Open questions
 

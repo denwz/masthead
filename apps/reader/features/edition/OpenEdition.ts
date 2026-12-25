@@ -36,6 +36,9 @@ export type EditionDependencies = {
   log: (message: string, cause?: unknown) => void;
   /** An expected condition worth recording, such as being offline. */
   note: (message: string, cause?: unknown) => void;
+  /** The full texts of the saved Edition's stories, and where today's come from (spec 014, item 5). */
+  textsStore: SavedEditionStore;
+  fetchTexts: (textsPath: string) => Promise<FetchedJson>;
   /** Keeps one image in the device's disk cache for offline reading; false when it could not. */
   prefetch: (url: string) => Promise<boolean>;
 };

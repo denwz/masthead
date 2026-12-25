@@ -26,7 +26,24 @@ export function fullStoryLabel(source: string): string {
   return `Read the full story at ${source}`;
 }
 
+/** The end of a story printed whole, up to its licence's name (docs/specs/014-full-stories.md, item 2). */
+export function storyCredit(source: string, byline: string | null): string {
+  const by = byline === null ? "" : ` by ${byline}`;
+  return `This story${by} first appeared at ${source}. It is printed here in full, under`;
+}
+
+export const picturesLeftOut = "Pictures inside the story are left out.";
+
+export function originalLabel(source: string): string {
+  return `See it at ${source}`;
+}
+
 export const offlineNotice = "The full story needs a connection. Try again when you’re online.";
+
+/** For a link in or under a story that is already here whole. */
+export const linkOfflineNotice = "That page needs a connection. Try again when you’re online.";
+
+export const mailFailedNotice = "No app on this phone can write that email.";
 
 export const pageFailedNotice = "The publisher’s page didn’t open. Try again in a moment.";
 

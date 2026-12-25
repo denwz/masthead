@@ -13,11 +13,13 @@ import { type OwnPaperStore, ownPaperStoreFrom } from "../own/OwnPaperStore";
 import { lastPrintedEdition } from "./CurrentEdition";
 import { EditionScreen, endLinks } from "./EditionScreen";
 import { morningNotification } from "../notification/MorningNotification";
+import { fullTextOf } from "./FullTexts";
 import { firstEditionFrom } from "./FirstEdition";
 import type { FetchedJson } from "./EditionSource";
 import type { EditionDependencies } from "./OpenEdition";
 import { openTodaysEdition } from "./TodaysEdition";
 import { notArrivedRetryMs } from "./useEdition";
+import fixtureTexts from "./FullTextsFixture.json";
 
 jest.mock("../delivery/DeliveryTimeFile", () => ({
   deliveryTimeFile: { readSync: () => null, write: async () => undefined },
@@ -84,6 +86,8 @@ function source(
     clock: { deliveryTime: "06:30", timezone: "Europe/London" },
     log: () => undefined,
     note: () => undefined,
+    textsStore: { read: async () => null, write: async () => undefined },
+    fetchTexts: async () => ({ kind: "failed", reason: "no texts in this test" }),
     prefetch: async () => true,
   };
   return () => dependencies;
@@ -318,6 +322,22 @@ describe("coming back to the app (spec 010, item 4)", () => {
     await comeBack();
     expect(await screen.findByText(tuesdays)).toBeOnTheScreen();
     expect(screen.queryByText(mondays)).toBeNull();
+  });
+
+  it("asks again for full texts that could not be fetched, and not once it has them (spec 014)", async () => {
+    const { deps } = phone();
+    const fetchTexts = jest.fn(async (): Promise<FetchedJson> => ({ kind: "offline", cause: "no network" }));
+    deps.fetchTexts = fetchTexts;
+    await print(() => deps);
+    await screen.findByText(mondays);
+    await waitFor(() => expect(fetchTexts).toHaveBeenCalledTimes(1));
+    expect(fullTextOf({ id: "lead" })).toBeNull();
+
+    fetchTexts.mockResolvedValue({ kind: "fetched", json: fixtureTexts });
+    await comeBack();
+    await waitFor(() => expect(fullTextOf({ id: "lead" })).not.toBeNull());
+    await comeBack();
+    expect(fetchTexts).toHaveBeenCalledTimes(2);
   });
 
   it("keeps the paper, and fetches nothing, until the next delivery", async () => {

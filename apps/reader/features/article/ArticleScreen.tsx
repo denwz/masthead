@@ -1,16 +1,44 @@
-import { articleStandfirst, type EditionBundle, type EditionItem, findEditionItem } from "@slowpaper/core";
-import { Article, BackToPaper, PaperScreen, space, StateMessage, TextLink, usePalette } from "@slowpaper/ui";
+import {
+  articleStandfirst,
+  type EditionBundle,
+  type EditionItem,
+  findEditionItem,
+  printedStory,
+} from "@slowpaper/core";
+import {
+  Article,
+  BackToPaper,
+  PaperScreen,
+  space,
+  StateMessage,
+  StoryEnd,
+  StoryText,
+  TextLink,
+  usePalette,
+} from "@slowpaper/ui";
 import { Image } from "expo-image";
 import { useCallback, useEffect, useState } from "react";
-import { AccessibilityInfo, ScrollView, StyleSheet, View } from "react-native";
+import { AccessibilityInfo, Linking, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { deviceHasNetwork } from "../app-shell/Network";
 import { Link, router, useFocusEffect } from "../app-shell/Router";
 import { finishTapTiming } from "../diagnostics/TapTimer";
 import { rememberEdition, savedEdition, shownEdition } from "../edition/CurrentEdition";
+import { fullTextOf } from "../edition/FullTexts";
 import { whyLinkLabel } from "../why/WhyWords";
-import { fullStoryLabel, notInPaper, offlineNotice, pageFailedNotice, published } from "./ArticleWords";
+import {
+  fullStoryLabel,
+  linkOfflineNotice,
+  mailFailedNotice,
+  notInPaper,
+  offlineNotice,
+  originalLabel,
+  pageFailedNotice,
+  picturesLeftOut,
+  published,
+  storyCredit,
+} from "./ArticleWords";
 import { showPublisherPage } from "./PublisherPage";
 
 type StoryState =
@@ -70,46 +98,70 @@ function goBack(): void {
   }
 }
 
-/** The picture from the disk cache, drawn on the frame after the text so the first frame stays light (item 5). */
-function usePictureAfterFirstFrame(): boolean {
-  const [canDraw, setCanDraw] = useState(false);
+/** Why a page did not open, said where the reader tapped. */
+type Notice = { line: string; url: string };
+
+/** How much of a full story the first frame draws: more than a screen, so nothing seems missing. */
+const firstFrameBlocks = 8;
+
+/** The picture and the rest of a long story come on the frame after, so the first frame stays light (item 5). */
+function useAfterFirstFrame(): boolean {
+  const [isPast, setIsPast] = useState(false);
   useEffect(() => {
-    const frame = requestAnimationFrame(() => setCanDraw(true));
+    const frame = requestAnimationFrame(() => setIsPast(true));
     return () => cancelAnimationFrame(frame);
   }, []);
-  return canDraw;
+  return isPast;
 }
 
 function Story({ bundle, item }: { bundle: EditionBundle; item: EditionItem }): React.JSX.Element {
   const palette = usePalette();
-  const canDrawPicture = usePictureAfterFirstFrame();
+  const isPastFirstFrame = useAfterFirstFrame();
   const [pictureFailed, setPictureFailed] = useState(false);
-  const [notice, setNotice] = useState<string | undefined>(undefined);
+  const [notice, setNotice] = useState<Notice | undefined>(undefined);
   const { article } = item;
   const source = bundle.sources[article.sourceId] ?? article.sourceId;
+  const [fullText] = useState(() => fullTextOf(article));
+  const printed = fullText === null ? null : printedStory(article, fullText);
+  const isLinkInStory =
+    notice !== undefined && printed?.blocks.some((block) => block.runs.some((run) => run.url === notice.url));
   const imageUrl = pictureFailed ? null : article.imageUrl;
 
-  const say = (line: string): void => {
-    setNotice(line);
+  const say = (line: string, url: string): void => {
+    setNotice({ line, url });
     AccessibilityInfo.announceForAccessibility(line);
   };
 
-  const openPublisherPage = async (): Promise<void> => {
+  const openPage = async (url: string, readerMode: boolean): Promise<void> => {
     setNotice(undefined);
     if (!(await deviceHasNetwork())) {
-      say(offlineNotice);
+      say(fullText === null ? offlineNotice : linkOfflineNotice, url);
       return;
     }
     try {
-      await showPublisherPage(article.canonicalUrl, {
-        readerMode: true,
+      await showPublisherPage(url, {
+        readerMode,
         controlsColor: palette.accent,
         toolbarColor: palette.paper,
         dismissButtonStyle: "close",
       });
     } catch (cause) {
-      console.error(`The publisher's page did not open: ${article.canonicalUrl}`, cause);
-      say(pageFailedNotice);
+      console.error(`The publisher's page did not open: ${url}`, cause);
+      say(pageFailedNotice, url);
+    }
+  };
+  const openOriginal = (): Promise<void> => openPage(article.canonicalUrl, true);
+  const openLink = async (url: string): Promise<void> => {
+    if (!url.startsWith("mailto:")) {
+      await openPage(url, false);
+      return;
+    }
+    setNotice(undefined);
+    try {
+      await Linking.openURL(url);
+    } catch (cause) {
+      console.info("No app opened an email address in a story", cause);
+      say(mailFailedNotice, url);
     }
   };
 
@@ -117,16 +169,16 @@ function Story({ bundle, item }: { bundle: EditionBundle; item: EditionItem }): 
     <>
       <BackToPaper paperName={bundle.paper.name} onPress={goBack} />
       <Article
-        headline={article.title}
+        headline={printed?.title ?? article.title}
         source={source}
         byline={article.byline ?? undefined}
         published={published(article.publishedAt, { date: bundle.date, timezone: bundle.paper.timezone })}
-        standfirst={articleStandfirst(article) ?? undefined}
+        standfirst={printed?.standfirst === null ? undefined : (articleStandfirst(article) ?? undefined)}
         renderImage={
           imageUrl === null
             ? undefined
             : () =>
-                canDrawPicture ? (
+                isPastFirstFrame ? (
                   <Image
                     source={{ uri: imageUrl }}
                     style={StyleSheet.absoluteFill}
@@ -139,9 +191,27 @@ function Story({ bundle, item }: { bundle: EditionBundle; item: EditionItem }): 
                 ) : null
         }
         wrapZoomTarget={(target) => <Link.AppleZoomTarget>{target}</Link.AppleZoomTarget>}
-        action={{ label: fullStoryLabel(source), onPress: openPublisherPage }}
-        notice={notice}
-      />
+        action={fullText === null ? { label: fullStoryLabel(source), onPress: openOriginal } : undefined}
+        notice={isLinkInStory ? undefined : notice?.line}
+      >
+        {fullText === null || printed === null ? null : (
+          <>
+            <StoryText
+              blocks={isPastFirstFrame ? printed.blocks : printed.blocks.slice(0, firstFrameBlocks)}
+              onOpenLink={openLink}
+              notice={notice}
+            />
+            {isPastFirstFrame ? (
+              <StoryEnd
+                credit={storyCredit(source, article.byline)}
+                licence={{ name: fullText.licence.name, onPress: () => openPage(fullText.licence.url, false) }}
+                leftOut={fullText.picturesLeftOut ? picturesLeftOut : undefined}
+                link={{ label: originalLabel(source), onPress: openOriginal }}
+              />
+            ) : null}
+          </>
+        )}
+      </Article>
       <View style={styles.why}>
         <TextLink
           label={whyLinkLabel}

@@ -1,0 +1,19 @@
+appId: app.slowpaper.reader
+name: A story whose licence allows it is printed whole in its Article view, down to its credit
+# Needs a development build with no EXPO_PUBLIC_EDITIONS_URL, so it prints the fixture Edition (spec 014).
+---
+- runFlow: subflows/open-morning-brief.yaml
+- tapOn: "Coastal towns agree a shared plan to hold back winter storms.*"
+- assertVisible: "Eleven councils will pool their sea-defence budgets.*"
+- assertNotVisible: "Read the full story at .*"
+- scrollUntilVisible:
+    element: "Saltmere comes first"
+    direction: DOWN
+    timeout: 30000
+- scrollUntilVisible:
+    element: "See it at The Harbour Courier"
+    direction: DOWN
+    timeout: 30000
+- assertVisible: "This story.* first appeared at The Harbour Courier\\. It is printed here in full, under CC BY 4\\.0.*"
+- assertVisible: "Why is this here\\?"
+- assertNotVisible: "Read the full story at .*"

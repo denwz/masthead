@@ -3,6 +3,7 @@ import * as TaskManager from "expo-task-manager";
 
 import { morningNotification } from "../notification/MorningNotification";
 import { chosenPaper } from "../shelf/ChosenPaper";
+import { keepFullTexts } from "./FullTexts";
 import { liveDependencies } from "./LiveDependencies";
 import { downloadEdition, type EditionDependencies } from "./OpenEdition";
 import { prefetchImages } from "./PrefetchImages";
@@ -19,7 +20,7 @@ function chosenPaperDependencies(): EditionDependencies | null {
 
 /**
  * One background run: fetch and save today's Edition of the chosen Paper if the saved one is out of date,
- * then its images (spec 007, item 5). Before a Paper is chosen there is nothing to fetch.
+ * then its full texts and its images (spec 007, item 5). Before a Paper is chosen there is nothing to fetch.
  */
 export async function runEditionDownload(
   dependencies: EditionDependencies | null = chosenPaperDependencies(),
@@ -31,6 +32,7 @@ export async function runEditionDownload(
     const download = await downloadEdition(dependencies);
     if (download.outcome === "saved") {
       await morningNotification?.downloaded(download.bundle.date);
+      await keepFullTexts(download.bundle, dependencies);
       await prefetchImages(download.bundle, dependencies.prefetch, dependencies.note);
     }
     return download.outcome === "failed"

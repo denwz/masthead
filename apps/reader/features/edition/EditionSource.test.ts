@@ -3,7 +3,15 @@ import { describe, expect, it, jest } from "@jest/globals";
 import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
 
 import { fixturePaperId } from "./EditionFixture";
-import { editionCutoff, editionSource, editionsBase, type Fetcher, fetchForDelivery, fetchJson } from "./EditionSource";
+import {
+  editionCutoff,
+  editionSource,
+  textsSource,
+  editionsBase,
+  type Fetcher,
+  fetchForDelivery,
+  fetchJson,
+} from "./EditionSource";
 
 const url = "http://localhost:8090/edition.json";
 
@@ -253,5 +261,21 @@ describe("editionSource", () => {
       kind: "failed",
       reason: "EXPO_PUBLIC_EDITIONS_URL was not set for this build",
     });
+  });
+});
+
+describe("textsSource", () => {
+  const textsPath = "papers/full-texts/2026-12-14T05Z-world-desk.json";
+
+  it("reads the file an Edition names, under the base address", async () => {
+    const fetch = jest.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json({ version: 1 }));
+    expect((await textsSource("https://cdn.example/editions", false)(textsPath)).kind).toBe("fetched");
+    expect(fetch.mock.calls[0]?.[0]).toBe(`https://cdn.example/editions/${textsPath}`);
+    fetch.mockRestore();
+  });
+
+  it("gives the fixture's texts in a development build with no address, and none in a release build", async () => {
+    expect((await textsSource(null, true)(textsPath)).kind).toBe("fetched");
+    expect((await textsSource(null, false)(textsPath)).kind).toBe("failed");
   });
 });

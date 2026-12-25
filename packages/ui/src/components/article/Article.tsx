@@ -24,7 +24,10 @@ export type ArticleProps = {
   renderImage?: () => ReactNode;
   /** Wraps the element the opening transition lands on: the picture, or the headline when there is none. */
   wrapZoomTarget?: (target: ReactElement) => ReactNode;
-  action: ArticleAction;
+  /** The way on to the publisher's page; none when the whole story is here. */
+  action?: ArticleAction;
+  /** The whole story and its end, in place of the action. */
+  children?: ReactNode;
   /** A line under the action, such as why it did not open. */
   notice?: string;
 };
@@ -35,7 +38,7 @@ function zoomTarget(target: ReactElement, wrap: ArticleProps["wrapZoomTarget"]):
 
 /**
  * One story as the paper holds it (spec 006, direction B): the picture edge to edge, the headline, who and when,
- * the standfirst, and the one way on to the publisher's page.
+ * the standfirst, and then the whole story (spec 014) or the one way on to the publisher's page.
  */
 export function Article({
   headline,
@@ -46,6 +49,7 @@ export function Article({
   renderImage,
   wrapZoomTarget,
   action,
+  children,
   notice,
 }: ArticleProps): React.JSX.Element {
   const palette = usePalette();
@@ -81,16 +85,19 @@ export function Article({
             {standfirst}
           </Type>
         ) : null}
-        <Pressable
-          accessibilityRole="link"
-          accessibilityLabel={action.label}
-          onPress={action.onPress}
-          style={({ pressed }) => [styles.action, { backgroundColor: palette.accent }, pressed && styles.pressed]}
-        >
-          <Type role="sectionLabel" tone="paper" style={styles.centred}>
-            {action.label}
-          </Type>
-        </Pressable>
+        {children}
+        {action ? (
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={action.label}
+            onPress={action.onPress}
+            style={({ pressed }) => [styles.action, { backgroundColor: palette.accent }, pressed && styles.pressed]}
+          >
+            <Type role="sectionLabel" tone="paper" style={styles.centred}>
+              {action.label}
+            </Type>
+          </Pressable>
+        ) : null}
         {notice ? (
           <Type role="summary" tone="muted" style={[styles.notice, styles.centred]}>
             {notice}

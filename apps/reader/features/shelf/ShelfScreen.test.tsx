@@ -57,6 +57,8 @@ function shelfAnswering(morningBrief: Answer, over: Partial<ShelfDependencies> =
       clock: { deliveryTime: "06:30", timezone: "Europe/London" },
       log,
       note: log,
+      textsStore: { read: async () => null, write: async () => undefined },
+      fetchTexts: async () => ({ kind: "failed", reason: "no texts in this test" }),
       prefetch: async () => true,
     }),
     shown: () => null,

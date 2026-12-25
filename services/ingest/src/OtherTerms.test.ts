@@ -24,6 +24,9 @@ describe("namesOtherTerms", () => {
       "First published in the Harbour Courier.",
       "Republished with permission.",
       "Cross-posted from the Courier.",
+      "Excerpted from the Harbour Almanac.",
+      "Used with permission.",
+      "A version of this post appeared on courier.example.",
       "© 2026 The Harbour Courier",
       "Copyright 2026 The Harbour Courier. All rights reserved.",
     ]) {

@@ -8,6 +8,7 @@ import type { FetchedJson } from "./EditionSource";
 import { morningNotification } from "../notification/MorningNotification";
 import { liveDependencies } from "./LiveDependencies";
 import type { EditionDependencies } from "./OpenEdition";
+import fixtureTexts from "./FullTextsFixture.json";
 
 jest.mock("expo-background-task", () => ({
   BackgroundTaskResult: { Success: 1, Failed: 2 },
@@ -39,6 +40,8 @@ function dependencies(fetched: FetchedJson, overrides: Partial<EditionDependenci
     clock: { deliveryTime: "06:30", timezone: "Europe/London" },
     log: () => undefined,
     note: () => undefined,
+    textsStore: { read: async () => null, write: async () => undefined },
+    fetchTexts: async () => ({ kind: "failed", reason: "no texts in this test" }),
     prefetch: async (url) => {
       prefetched.push(url);
       return true;
@@ -73,6 +76,24 @@ describe("the background download", () => {
     expect(await runEditionDownload(deps)).toBe(BackgroundTask.BackgroundTaskResult.Success);
     expect(written).toHaveLength(1);
     expect(prefetched.length).toBeGreaterThan(0);
+  });
+
+  it("saves the Edition's full texts too (spec 014)", async () => {
+    const saved: string[] = [];
+    const { deps } = dependencies(
+      { kind: "fetched", json: fixture },
+      {
+        fetchTexts: async () => ({ kind: "fetched", json: fixtureTexts }),
+        textsStore: {
+          read: async () => null,
+          write: async (json) => {
+            saved.push(json);
+          },
+        },
+      },
+    );
+    await runEditionDownload(deps);
+    expect(saved.map((json) => JSON.parse(json))).toEqual([{ ...fixtureTexts, textsPath: fixture.textsPath }]);
   });
 
   it("sets what is left of the week of notifications for a new Edition, and only then", async () => {

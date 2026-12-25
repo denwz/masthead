@@ -26,6 +26,11 @@ export function savedEditionStore(paperId: string): SavedEditionStore {
   };
 }
 
+/** The full texts of a Paper's saved Edition, kept beside it (docs/specs/014-full-stories.md). */
+export function savedTextsStore(paperId: string): SavedEditionStore {
+  return savedEditionStore(`${paperId}-texts`);
+}
+
 /** Removes the one Edition spec 004 kept, of The Masthead Daily, which is no longer printed (spec 007, item 8). */
 export function removeRetiredSavedEdition(): void {
   try {

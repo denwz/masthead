@@ -40,6 +40,9 @@ export const specimenSamples: SpecimenSample[] = [
     name: "Body",
     text: "The first scheduled train in four years left Halden Central a little late and very full. Most passengers were commuters who had spent the closure on replacement buses; a few had come simply to ride it, fifty-one years after the line first opened.",
   },
+  { role: "bodyEmphasis", name: "Body, emphasis", text: "The plan is called One Shore." },
+  { role: "bodyStrong", name: "Body, strong", text: "Costs are shared by the length of coast." },
+  { role: "storyCredit", name: "Story credit", text: "First published by The Harbour Courier" },
   { role: "byline", name: "Byline", text: "By Maren Holt, The Harbour Courier", tone: "muted" },
   {
     role: "caption",
