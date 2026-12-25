@@ -153,20 +153,35 @@ export function assembleEdition(
   });
 
   const placed = new Map<string, Placed[]>(paper.sections.map((section) => [section.id, []]));
-  for (const candidate of candidates.sort(ranked)) {
+  /** Gives a Story one of its Section's places, shown from its first source that may have another. */
+  const place = (candidate: Candidate, mayHaveAnother: (sourceId: string, items: Placed[]) => boolean): boolean => {
     const items = placed.get(candidate.section.id) as Placed[];
-    if (items.length >= candidate.section.budget) {
-      continue;
+    const article =
+      items.length < candidate.section.budget
+        ? candidate.shownOrder.find((option) => mayHaveAnother(option.sourceId, items))
+        : undefined;
+    if (article === undefined) {
+      return false;
     }
-    const article = candidate.shownOrder.find(
-      (option) =>
-        items.filter((item) => item.article.sourceId === option.sourceId).length < constants.storiesPerSourcePerSection,
+    const first = candidate.shownOrder[0] as Article;
+    const extra: Reason[] = article === first ? [] : [{ kind: "source_cap", sourceId: first.sourceId }];
+    items.push({ candidate, article, extra });
+    return true;
+  };
+  const leftOver: Candidate[] = [];
+  for (const candidate of candidates.sort(ranked)) {
+    const isPlaced = place(
+      candidate,
+      (sourceId, items) =>
+        items.filter((item) => item.article.sourceId === sourceId).length < constants.storiesPerSourcePerSection,
     );
-    if (article !== undefined) {
-      const first = candidate.shownOrder[0] as Article;
-      const extra: Reason[] = article === first ? [] : [{ kind: "source_cap", sourceId: first.sourceId }];
-      items.push({ candidate, article, extra });
+    if (!isPlaced) {
+      leftOver.push(candidate);
     }
+  }
+  // Places still empty go to more stories from the feeds the reader added, and only those (spec 017, item 4).
+  for (const candidate of leftOver) {
+    place(candidate, (sourceId) => sources.get(sourceId)?.feed !== undefined);
   }
 
   const frontPage: Placed[] = [];
@@ -193,6 +208,7 @@ export function assembleEdition(
     sectionId: section.id,
     items: (placed.get(section.id) as Placed[])
       .filter((entry) => !onFrontPage.has(entry))
+      .sort((a, b) => ranked(a.candidate, b.candidate))
       .map((entry) => itemOf(entry, [])),
   }));
 

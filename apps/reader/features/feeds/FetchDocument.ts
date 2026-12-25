@@ -1,3 +1,5 @@
+import { isDeclined } from "@slowpaper/core";
+
 import type { Fetcher } from "../edition/EditionSource";
 import { askableUrl } from "./PublicAddress";
 
@@ -13,6 +15,8 @@ export type FetchedDocument =
   | { kind: "gone"; reason: string }
   /** The address, or one it leads to, is not one the phone may ask. */
   | { kind: "refused"; reason: string }
+  /** The publisher asked us to stop (item 10). */
+  | { kind: "declined"; reason: string }
   /** The site answered with something the phone can't use. */
   | { kind: "unusable"; reason: string }
   /** No answer in time, or none at all. */
@@ -68,17 +72,28 @@ async function bytesOf(response: Response, maxBytes: number): Promise<Uint8Array
   return bytes;
 }
 
+export type FetchOptions = {
+  limits: FetchLimits;
+  userAgent: string;
+  /** The sites that asked us to stop: never asked, also not after a redirect. */
+  declinedSites: readonly string[];
+  /** Gives up early, when the answer is no longer needed. */
+  signal?: AbortSignal | undefined;
+  fetchImpl?: Fetcher | undefined;
+};
+
 async function request(
   address: string,
-  { maxBytes, maxRedirects }: FetchLimits,
-  userAgent: string,
-  fetchImpl: Fetcher,
+  { limits: { maxBytes, maxRedirects }, userAgent, declinedSites, fetchImpl = fetch }: FetchOptions,
   signal: AbortSignal,
 ): Promise<FetchedDocument> {
   let url = askableUrl(address);
   for (let redirects = 0; redirects <= maxRedirects; redirects += 1) {
     if (url === null) {
       return { kind: "refused", reason: "leads to an address that is not https, or not on the open internet" };
+    }
+    if (isDeclined(url, declinedSites)) {
+      return { kind: "declined", reason: "belongs to a publisher who asked us to stop" };
     }
     // Redirects are followed by hand, so that each address is checked before the phone asks it.
     const response = await fetchImpl(url, {
@@ -108,25 +123,27 @@ async function request(
  * A feed or page of a site the reader added, asked for straight from the phone: only https on the open internet,
  * no cookies, and never more time, size or redirects than the limits. It doesn't throw.
  */
-export async function fetchDocument(
-  address: string,
-  { limits, userAgent, fetchImpl = fetch }: { limits: FetchLimits; userAgent: string; fetchImpl?: Fetcher | undefined },
-): Promise<FetchedDocument> {
+export async function fetchDocument(address: string, options: FetchOptions): Promise<FetchedDocument> {
+  const { limits, signal } = options;
   const controller = new AbortController();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeUp = new Promise<FetchedDocument>((resolve) => {
-    timer = setTimeout(() => {
+  let giveUp: (reason: string) => void = () => undefined;
+  const givenUp = new Promise<FetchedDocument>((resolve) => {
+    giveUp = (reason) => {
       controller.abort();
-      resolve({ kind: "unreachable", reason: `did not answer within ${limits.timeoutMs} ms` });
-    }, limits.timeoutMs);
+      resolve({ kind: "unreachable", reason });
+    };
   });
+  const timer = setTimeout(() => giveUp(`did not answer within ${limits.timeoutMs} ms`), limits.timeoutMs);
+  const noLongerNeeded = (): void => giveUp("did not answer before the paper was printed");
+  signal?.addEventListener("abort", noLongerNeeded);
   try {
-    return await Promise.race([request(address, limits, userAgent, fetchImpl, controller.signal), timeUp]);
+    return await Promise.race([request(address, options, controller.signal), givenUp]);
   } catch (error) {
     return error instanceof Refusal
       ? error.outcome
       : { kind: "unreachable", reason: `could not be reached: ${String(error)}` };
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener("abort", noLongerNeeded);
   }
 }

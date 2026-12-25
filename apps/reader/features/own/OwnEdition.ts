@@ -1,16 +1,23 @@
 import {
   constants,
   type EditionBundle,
+  editionDate,
+  feedArticles,
   type OwnPaper,
   parseEditionBundle,
   parseStoryPool,
   poolPaperId,
+  type PrintedFeeds,
   printOwnEdition,
+  seenByReader,
+  type StoryPool,
 } from "@slowpaper/core";
 
 import { earlierEditions } from "../edition/EarlierEditions";
 import { editionsBase, type FetchedJson, fetchForDelivery } from "../edition/EditionSource";
+import { type AskedFeeds, askFeeds, type AskSiteForPaper, type FeedPatience } from "../feeds/AskFeeds";
 import type { SavedEditionStore } from "../edition/SavedEdition";
+import { type FeedMemory, keepFeedMemory, readFeedMemory } from "./FeedMemory";
 import type { OwnPaperStore } from "./OwnPaperStore";
 
 /** A story pool's cutoff, or null when it is not a pool the app can read. */
@@ -46,6 +53,15 @@ export type OwnEditionDependencies = {
   own: OwnPaperStore;
   /** Where a Paper's last Edition is saved, and the ones it replaced. */
   storesOf: (paperId: string) => PaperStores;
+  /** The feeds the reader added (spec 017). */
+  feeds: {
+    ask: AskSiteForPaper;
+    patience: FeedPatience;
+    memory: SavedEditionStore;
+    now: () => number;
+    /** Where the reader is, for the date of the paper that a delivery brings. */
+    timezone: string;
+  };
   clock: () => number;
   note: (message: string, cause?: unknown) => void;
 };
@@ -97,16 +113,58 @@ async function editionsBefore(
 }
 
 /**
+ * Asks the feeds the reader added for the paper of this delivery, beside the pool. Null when there are none, or when
+ * the reader already has that day's paper: opening the app again asks the publishers nothing.
+ */
+async function askReaderFeeds(
+  delivery: number,
+  { own, storesOf, feeds, clock, note }: OwnEditionDependencies,
+): Promise<{ asked: AskedFeeds; memory: FeedMemory } | null> {
+  const paper = own.current()?.paper;
+  if (paper === undefined || paper.sources.every((source) => source.feed === undefined)) {
+    return null;
+  }
+  const previous = await lastPrinted(storesOf(paper.id).store);
+  if (previous !== null && previous.date >= editionDate(delivery, feeds.timezone)) {
+    return null;
+  }
+  const memory = await readFeedMemory(feeds.memory, note);
+  const muted = new Set(paper.rules.flatMap((rule) => (rule.kind === "mute_source" ? [rule.sourceId] : [])));
+  const asked = askFeeds(
+    paper.sources.filter((source) => !muted.has(source.sourceId)),
+    { ask: feeds.ask, patience: feeds.patience, declinedSites: memory.declinedSites, now: feeds.now(), clock, note },
+  );
+  return { asked, memory };
+}
+
+/** What the reader's feeds bring to the Edition printed from this pool; remembered for the next one. */
+async function readerFeedsFor(
+  readerFeeds: { asked: AskedFeeds; memory: FeedMemory } | null,
+  pool: StoryPool,
+  { paper }: OwnPaper,
+  previous: EditionBundle | null,
+  { feeds, note }: OwnEditionDependencies,
+): Promise<PrintedFeeds | undefined> {
+  if (readerFeeds === null) {
+    return undefined;
+  }
+  const { stories, missing } = await readerFeeds.asked.brought(pool.declinedSites);
+  const seenBefore = seenByReader(readerFeeds.memory.seen, paper.sources, previous?.edition ?? null);
+  const { articles, seen } = feedArticles(stories, seenBefore, pool.cutoff);
+  await keepFeedMemory(feeds.memory, { seen, declinedSites: pool.declinedSites }, note);
+  return { articles, missing };
+}
+
+/**
  * Today's Edition of the reader's own Paper, printed on the phone from the day's story pool (item 4), in the
- * shape of a fetched Edition, so saving, offline reading and the notices work as for a Starter Paper. Only
- * the pool is fetched: the reader's rules never leave the phone.
+ * shape of a fetched Edition, so saving, offline reading and the notices work as for a Starter Paper. Our server is
+ * asked for the pool alone, whatever the Paper holds: the reader's rules and own sources never reach it.
  */
 export function ownEditionSource(dependencies: OwnEditionDependencies): (delivery: number) => Promise<FetchedJson> {
-  return async (delivery) => {
-    const fetched = await dependencies.fetchPool(delivery);
-    if (fetched.kind !== "fetched") {
-      return fetched;
-    }
+  async function print(
+    fetched: Extract<FetchedJson, { kind: "fetched" }>,
+    readerFeeds: Awaited<ReturnType<typeof askReaderFeeds>>,
+  ): Promise<FetchedJson> {
     const parsed = parseStoryPool(fetched.json);
     if (!parsed.ok) {
       return { kind: "failed", reason: `The story pool is unusable: ${parsed.reason}` };
@@ -121,16 +179,30 @@ export function ownEditionSource(dependencies: OwnEditionDependencies): (deliver
       return { kind: "fetched", json: previous };
     }
     const earlier = await editionsBefore(previous, own, dependencies);
+    const feeds = await readerFeedsFor(readerFeeds, parsed.pool, own, previous, dependencies);
     const started = dependencies.clock();
     const bundle = printOwnEdition(
       own.paper,
       parsed.pool,
       previous?.edition ?? null,
       earlier.map((bundle) => bundle.edition),
+      feeds,
     );
     dependencies.note(
       `Printed your paper for ${parsed.pool.date} in ${Math.round(dependencies.clock() - started)} ms: ${bundle.edition.storyCount} stories from ${parsed.pool.stories.length}.`,
     );
     return { kind: "fetched", json: bundle };
+  }
+
+  return async (delivery) => {
+    const [fetched, readerFeeds] = await Promise.all([
+      dependencies.fetchPool(delivery),
+      askReaderFeeds(delivery, dependencies),
+    ]);
+    try {
+      return fetched.kind === "fetched" ? await print(fetched, readerFeeds) : fetched;
+    } finally {
+      readerFeeds?.asked.cancel();
+    }
   };
 }

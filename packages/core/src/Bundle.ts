@@ -1,5 +1,6 @@
 import type { Article, Edition, EditionItem, EditionSection, Paper, Reason, TrustTier } from "./Domain.ts";
 import { trustTiers } from "./Domain.ts";
+import { type MissingFeed, missingFeedKinds } from "./ReaderFeeds.ts";
 import {
   checked,
   fail,
@@ -22,8 +23,11 @@ export const editionBundleVersion = 1;
  */
 export type PrintedRules = {
   sections: { sectionId: string; budget: number; sourceIds: string[] }[];
-  sources: { sourceId: string; name: string; trust: TrustTier }[];
+  sources: { sourceId: string; name: string; trust: TrustTier; feed?: PrintedFeed }[];
 };
+
+/** What the paper says of a source the reader added: its language, and why today's paper has nothing from it. */
+export type PrintedFeed = { language: string | null; missing: MissingFeed | null };
 
 /**
  * The JSON an Edition travels in (docs/specs/004-reader-edition.md, item 1): the Edition itself, with its
@@ -81,6 +85,7 @@ export function toEditionBundle(
   paper: Paper,
   edition: Edition,
   sourceNames: Readonly<Record<string, string>>,
+  missing: Readonly<Record<string, MissingFeed>> = {},
 ): EditionBundle {
   const nameOf = (sourceId: string): string => {
     const name = sourceNames[sourceId];
@@ -103,6 +108,9 @@ export function toEditionBundle(
       sourceId: entry.sourceId,
       name: nameOf(entry.sourceId),
       trust: entry.trust,
+      ...(entry.feed === undefined
+        ? {}
+        : { feed: { language: entry.feed.language, missing: missing[entry.sourceId] ?? null } }),
     })),
   };
   return {
@@ -206,6 +214,19 @@ function parseItems(value: unknown, path: string, unknown: UnknownKinds): Editio
   return listAt(value, path).map((item, index) => parseItem(item, `${path}[${index}]`, unknown));
 }
 
+function parsePrintedFeed(value: unknown, path: string): PrintedFeed {
+  const fields = objectAt(value, path);
+  const missing = nullableText(fields, "missing", path);
+  return {
+    language: nullableText(fields, "language", path),
+    missing:
+      missing === null
+        ? null
+        : (missingFeedKinds.find((kind) => kind === missing) ??
+          fail(`${path}.missing ${missing}`, "is not a reason a feed is missing")),
+  };
+}
+
 function parseRules(value: unknown, sections: { id: string }[]): PrintedRules | null {
   if (value === undefined) {
     return null;
@@ -219,6 +240,7 @@ function parseRules(value: unknown, sections: { id: string }[]): PrintedRules | 
       sourceId: text(sourceFields, "sourceId", sourcePath),
       name: text(sourceFields, "name", sourcePath),
       trust: trustTierAt(sourceFields.trust, `${sourcePath}.trust`),
+      ...(sourceFields.feed === undefined ? {} : { feed: parsePrintedFeed(sourceFields.feed, `${sourcePath}.feed`) }),
     };
   });
   const known = new Set(sources.map((source) => source.sourceId));

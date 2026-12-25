@@ -1,6 +1,7 @@
 import * as BackgroundTask from "expo-background-task";
 import * as TaskManager from "expo-task-manager";
 
+import { backgroundPatience } from "../feeds/AskFeeds";
 import { morningNotification } from "../notification/MorningNotification";
 import { chosenPaper } from "../shelf/ChosenPaper";
 import { keepFullTexts } from "./FullTexts";
@@ -15,7 +16,7 @@ export const editionDownloadIntervalMinutes = 15;
 
 function chosenPaperDependencies(): EditionDependencies | null {
   const paper = chosenPaper.current();
-  return paper === null ? null : liveDependencies(paper.id);
+  return paper === null ? null : liveDependencies(paper.id, backgroundPatience);
 }
 
 /**

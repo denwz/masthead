@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
+import type { FeedStory } from "@slowpaper/core";
 
-import { type FeedStory, mostFeedStories, storiesOf } from "./FeedStories";
+import { mostFeedStories, storiesOf } from "./FeedStories";
 import type { FeedItem } from "./ReadFeed";
 
 const feedUrl = "https://courier.example/feed.xml";

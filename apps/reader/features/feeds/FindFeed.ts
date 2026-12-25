@@ -1,5 +1,7 @@
+import type { FeedStory } from "@slowpaper/core";
+
 import type { FetchedDocument } from "./FetchDocument";
-import { type FeedStory, storiesOf } from "./FeedStories";
+import { storiesOf } from "./FeedStories";
 import { plainText } from "./FeedText";
 import { attributesOf, markup } from "./Markup";
 import { askableUrl, typedUrl } from "./PublicAddress";
@@ -150,7 +152,7 @@ export async function findFeed(typed: string, ask: AskSite, now: number): Promis
     return { kind: "refused", reason: "is not a web address on the open internet" };
   }
   const page = await ask(address);
-  if (page.kind === "unreachable") {
+  if (page.kind === "unreachable" || page.kind === "declined") {
     return page;
   }
   if (page.kind !== "fetched") {

@@ -16,7 +16,7 @@ function redirect(location: string, status = 302): Response {
 }
 
 function asked(fetchImpl: Fetcher, address = url): Promise<FetchedDocument> {
-  return fetchDocument(address, { limits, userAgent: "Slowpaper/1.0", fetchImpl });
+  return fetchDocument(address, { limits, userAgent: "Slowpaper/1.0", declinedSites: ["stopped.example"], fetchImpl });
 }
 
 describe("fetchDocument", () => {
@@ -54,6 +54,29 @@ describe("fetchDocument", () => {
       expect(direct).not.toHaveBeenCalled();
     },
   );
+
+  it("never asks a site that asked us to stop, also when another leads there", async () => {
+    const fetchImpl = answering(redirect("https://www.stopped.example/feed"));
+    expect(await asked(fetchImpl)).toMatchObject({ kind: "declined" });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const direct = answering();
+    expect(await asked(direct, "https://stopped.example/feed")).toMatchObject({ kind: "declined" });
+    expect(direct).not.toHaveBeenCalled();
+  });
+
+  it("lets go of the request when its answer is no longer needed", async () => {
+    const paper = new AbortController();
+    let request: AbortSignal | null | undefined;
+    const fetchImpl: Fetcher = (_url, init) => {
+      request = init.signal;
+      return new Promise(() => undefined);
+    };
+    const options = { limits, userAgent: "Slowpaper/1.0", declinedSites: [], signal: paper.signal, fetchImpl };
+    const answer = fetchDocument(url, options);
+    paper.abort();
+    expect(await answer).toEqual({ kind: "unreachable", reason: "did not answer before the paper was printed" });
+    expect(request?.aborted).toBe(true);
+  });
 
   it("stops after five redirects", async () => {
     const fetchImpl = jest.fn<Fetcher>(async (address) => redirect(`${address}/again`));

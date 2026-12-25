@@ -72,7 +72,7 @@ export function terms(text: string): Set<string> {
   );
 }
 
-function fnv1a(text: string, offsetBasis: number): number {
+export function fnv1a(text: string, offsetBasis: number): number {
   let hash = offsetBasis;
   for (let index = 0; index < text.length; index += 1) {
     hash ^= text.charCodeAt(index);

@@ -350,6 +350,50 @@ describe("assembleEdition", () => {
     });
   });
 
+  describe("a feed the reader added (spec 017)", () => {
+    const nos = { url: "https://feeds.nos.example/nieuws", name: "NOS", language: "nl" };
+    const sources: PaperSource[] = [
+      { sourceId: "nos", trust: "normal", sectionId: "world", feed: nos },
+      { sourceId: "ours", trust: "normal", sectionId: "world" },
+    ];
+    const from = (sourceId: string, count: number, overrides: Partial<Article> = {}): Story[] =>
+      Array.from({ length: count }, (_, index) => {
+        const id = `${sourceId}-${index + 1}`;
+        const publishedAt = cutoff - (index + 1) * hour;
+        return story(id, [fresh(id, sourceId, { title: `Report ${id}`, publishedAt, ...overrides })]);
+      });
+    const printedKeys = (stories: Story[], budget = 6): string[] => {
+      const sections = [{ id: "world", name: "World", budget }];
+      return keys(allItems(assembleEdition(paper({ sections, sources }), stories, null, cutoff)));
+    };
+
+    it("goes past 2 stories in a Section only where the place would stay empty, and never past the budget", () => {
+      assert.deepEqual(printedKeys(from("nos", 8)), ["nos-1", "nos-2", "nos-3", "nos-4", "nos-5", "nos-6"]);
+      assert.deepEqual(printedKeys([...from("nos", 8), ...from("ours", 8)], 3).sort(), ["nos-1", "nos-2", "ours-1"]);
+    });
+
+    it("leaves our own sources at 2, and every place they fill before the reader's third", () => {
+      assert.deepEqual(printedKeys([...from("nos", 3), ...from("ours", 8)]).sort(), [
+        "nos-1",
+        "nos-2",
+        "nos-3",
+        "ours-1",
+        "ours-2",
+      ]);
+      const older = from("ours", 2, { firstSeenAt: cutoff - 30 * hour, publishedAt: cutoff - 30 * hour });
+      assert.deepEqual(printedKeys([...from("nos", 8), ...older], 4).sort(), ["nos-1", "nos-2", "ours-1", "ours-2"]);
+    });
+
+    it("keeps the Section in order: its third new story still comes before an older one", () => {
+      const older = from("ours", 2, { firstSeenAt: cutoff - 30 * hour, publishedAt: cutoff - 30 * hour });
+      assert.deepEqual(printedKeys([...from("nos", 4), ...older]), [
+        // The Front Page takes one story of each source.
+        ...["nos-1", "ours-1"],
+        ...["nos-2", "nos-3", "nos-4", "ours-2"],
+      ]);
+    });
+  });
+
   describe("filling the places new stories leave (spec 015)", () => {
     const day = 24 * hour;
     const yesterday = cutoff - day;
