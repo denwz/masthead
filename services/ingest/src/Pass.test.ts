@@ -235,6 +235,45 @@ describe("ingest pass", () => {
     );
   });
 
+  it("drops the stored pictures of a source set to go without, though its feed is unchanged, and no other's", async () => {
+    const image = '<media:content url="https://archive.example/a.jpg" medium="image" width="640"/>';
+    const unchanged =
+      (id: string): Route =>
+      (request, response) => {
+        if (request.headers["if-none-match"] === '"v1"') {
+          response.writeHead(304).end();
+          return;
+        }
+        serve(rssOf(rssItem(id, image)), { etag: '"v1"' })(request, response);
+      };
+    routes.set("/feed.xml", unchanged("one"));
+    routes.set("/other.xml", unchanged("other"));
+    const other = entry("other", "/other.xml");
+    const pictures = async (): Promise<unknown[]> =>
+      database.db
+        .select({ title: article.title, url: article.imageUrl, width: article.imageWidth })
+        .from(article)
+        .orderBy(asc(article.guid));
+    const kept = { title: "Archive story other", url: "https://archive.example/a.jpg", width: 640 };
+
+    await pass([entry("archive", "/feed.xml"), other]);
+    assert.deepEqual(await pictures(), [{ ...kept, title: "Archive story one" }, kept]);
+
+    now += hour;
+    const without: CatalogueSource[] = [{ ...entry("archive", "/feed.xml"), withoutPictures: true }, other];
+    assert.equal((await pass(without)).outcomes.not_modified, 2);
+    assert.deepEqual(await pictures(), [{ title: "Archive story one", url: null, width: null }, kept]);
+
+    now += hour;
+    routes.set("/feed.xml", serve(rssOf(rssItem("one", image), rssItem("two", image)), { etag: '"v2"' }));
+    await pass(without);
+    assert.deepEqual(await pictures(), [
+      { title: "Archive story one", url: null, width: null },
+      kept,
+      { title: "Archive story two", url: null, width: null },
+    ]);
+  });
+
   it("never has two requests in flight to one host, and spaces them at least the gap apart", async () => {
     routes.set("/one.xml", serve(rss));
     routes.set("/two.xml", serve(rss.replaceAll("courier-2026-0412", "courier-2026-0413")));

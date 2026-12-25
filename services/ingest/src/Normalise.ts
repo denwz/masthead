@@ -29,6 +29,8 @@ export type NormaliseContext = {
   seenAt: Date;
   /** Only for a source whose licence and feed allow the whole text. */
   terms?: FullTextTerms | undefined;
+  /** For a source whose pictures we may not show: the article is stored as if the feed gave none. */
+  withoutPictures?: boolean | undefined;
 };
 
 const trackingParameter = /^(utm_.+|fbclid|gclid|mc_.+)$/i;
@@ -109,7 +111,10 @@ function bylineFrom(authors: string[]): string | null {
   return names.length === 0 ? null : names.join(", ");
 }
 
-export function normaliseItem(item: FeedItem, { feedUrl, seenAt, terms }: NormaliseContext): NormalisedArticle | null {
+export function normaliseItem(
+  item: FeedItem,
+  { feedUrl, seenAt, terms, withoutPictures = false }: NormaliseContext,
+): NormalisedArticle | null {
   const url = item.link === undefined ? null : canonicalUrl(item.link, feedUrl);
   const title = item.title === undefined ? "" : cleanText(item.title);
   if (url === null || title === "") {
@@ -118,15 +123,14 @@ export function normaliseItem(item: FeedItem, { feedUrl, seenAt, terms }: Normal
 
   const { standfirst, bodyWords } = excerptFrom(item.summaryHtml);
   const contentWords = item.contentHtml === undefined ? null : wordCount(cleanText(item.contentHtml));
-  const image = [
+  const pictures = [
     ...item.images.map((candidate) => ({ ...candidate, base: feedUrl })),
     ...[...inlineImages(item.contentHtml), ...inlineImages(item.summaryHtml)].map((candidate) => ({
       ...candidate,
       base: url,
     })),
-  ]
-    .map((candidate) => ({ url: canonicalImageUrl(candidate.url, candidate.base), width: storedWidth(candidate) }))
-    .find((candidate) => candidate.url !== null);
+  ].map((candidate) => ({ url: canonicalImageUrl(candidate.url, candidate.base), width: storedWidth(candidate) }));
+  const image = withoutPictures ? undefined : pictures.find((candidate) => candidate.url !== null);
   const { publishedAt, estimated } = publishedDate(item.published, seenAt);
   const guid = item.guid === undefined ? undefined : withoutNul(item.guid).trim();
 
