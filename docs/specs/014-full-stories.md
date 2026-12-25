@@ -2,7 +2,7 @@
 
 Status: Building. Deniz approved the plan on 25 Dec 2026 (decision 1).
 Milestone: before the first public beta
-Design: a first drawing is with Deniz. Every state of the page is drawn and approved before the app part is built, as in spec 006.
+Design: every state of the page was drawn, and Deniz approved the drawing on 25 Dec 2026 (decision 3).
 
 ## Why
 
@@ -23,7 +23,7 @@ A story stops after its first lines, and the rest is on the publisher's site, wh
 ## What to build
 
 1. **The story goes on.** Where licence and feed allow it, the Article view prints the whole text under the standfirst. The big button goes.
-2. **An honest end:** the author, where the story first appeared, its licence, that pictures inside it are left out, and a quiet "See it at Futurity".
+2. **An honest end:** the author, where the story first appeared, the licence of its text, that the picture above can have other terms, that pictures inside it are left out, and a quiet "See it at Futurity".
 3. **Whole or not at all.** Words and links stay as published. A story with a table, a video, a script or anything else we can't show keeps today's button. So does one whose text stops mid-sentence or says that the rest is behind a link, and one the source's licence may not cover: by a guest of EFF, or naming another licence or an earlier publisher. Left out: pictures, buttons, and the menus and links to other pages that some feeds put around the story. A headline or standfirst that the text repeats is printed once, and a headline the feed cut short is printed whole from the text.
 4. **First step, five publishers:** EFF, Futurity, NASA, Wikimedia Diff and the U.S. National Archives. The Library of Congress and the UK Parliament libraries follow once Deniz likes the result. Others need a clear licence or a written yes.
 5. **The text comes after the paper,** in a second file for each Paper and hour, and each pool. Everyone fetches the same file, so no server learns which story is opened. The Edition or pool names the file (`textsPath`), and is published without it when the texts fail. All these files are in one folder, so a run finds each one, also after a failure. A file goes when its Edition or pool goes (7 and 2 days), and caches keep it for an hour. When a source stops allowing full texts, the next run deletes every such file.
@@ -62,6 +62,8 @@ Copying or cleaning publishers' pages, blocking their ads (ADR 0006), pictures i
 
 1. 25 Dec 2026, Deniz: build it, before the first public beta, starting with the five publishers. The design, the database change and the new website texts each come back for approval.
 2. 25 Dec 2026, Claude: the server reads the feed's HTML with `parse5`, which reads it exactly as a browser does. It never reaches the app.
+3. 25 Dec 2026, Deniz: the page as drawn. The story runs on in the paper's own type, with its links underlined; a hairline, the credit and "See it at Futurity" close it.
+4. 25 Dec 2026, Claude: whether a story is whole is decided when it opens. Texts that arrive while it is being read are there the next time.
 
 ## Open questions
 

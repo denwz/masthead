@@ -4,6 +4,7 @@ import { AppState } from "react-native";
 import type { EditionBundle } from "@slowpaper/core";
 
 import { useIsFocused } from "../app-shell/Router";
+import { keepFullTexts, showFullTexts } from "./FullTexts";
 import { type EditionDependencies, type EditionState, isOutOfDate, openEdition, refreshSaved } from "./OpenEdition";
 import { prefetchImages } from "./PrefetchImages";
 import { onOpenTodaysEdition } from "./TodaysEdition";
@@ -21,11 +22,18 @@ function whenIdle(work: () => void): () => void {
   return () => clearTimeout(timer);
 }
 
-/** Keeps an Edition's images for offline once the screen is idle, so it never competes with the first frame. */
-function prefetchWhenIdle(bundle: EditionBundle, deps: EditionDependencies): () => void {
+/**
+ * Keeps what follows an Edition, its full texts and its images, once the screen is idle, so it never competes
+ * with the first frame. Neither waits for the other: the texts can take a minute on a slow connection.
+ */
+function keepWhenIdle(
+  bundle: EditionBundle,
+  deps: EditionDependencies,
+  keepTexts: (bundle: EditionBundle, deps: EditionDependencies) => Promise<unknown>,
+): () => void {
   return whenIdle(() => {
-    prefetchImages(bundle, deps.prefetch, deps.note).catch((cause: unknown) => {
-      deps.log("Keeping the Edition's images for offline failed", cause);
+    Promise.all([keepTexts(bundle, deps), prefetchImages(bundle, deps.prefetch, deps.note)]).catch((cause: unknown) => {
+      deps.log("Keeping the Edition's full texts and images for offline failed", cause);
     });
   });
 }
@@ -50,7 +58,7 @@ export function useEdition(dependencies: () => EditionDependencies): {
         }
         setLatest(opened.state);
         if (opened.state.kind === "ready") {
-          cancels.push(prefetchWhenIdle(opened.state.bundle, deps));
+          cancels.push(keepWhenIdle(opened.state.bundle, deps, showFullTexts));
         }
         if (opened.refreshAfter !== null) {
           const shown = opened.refreshAfter;
@@ -62,7 +70,7 @@ export function useEdition(dependencies: () => EditionDependencies): {
             setLatest({ kind: "ready", bundle: shown, notice: "offline" });
           }
           if (refreshed.saved !== null) {
-            cancels.push(prefetchWhenIdle(refreshed.saved, deps));
+            cancels.push(keepWhenIdle(refreshed.saved, deps, keepFullTexts));
           }
         }
       } catch (cause) {
@@ -93,10 +101,15 @@ export function useEdition(dependencies: () => EditionDependencies): {
   }, [isWaiting]);
 
   // iOS keeps the app in memory overnight, so look again when the reader comes back to it and the paper is no
-  // longer today's, or was still loading when they left.
+  // longer today's, or was still loading when they left. Full texts that could not be fetched get another try.
   const onReturn = useEffectEvent(() => {
     if (latest.kind === "ready" ? isOutOfDate(latest.bundle, dependencies()) : latest.kind !== "error") {
       setAttempt((previous) => previous + 1);
+    } else if (latest.kind === "ready") {
+      const deps = dependencies();
+      showFullTexts(latest.bundle, deps).catch((cause: unknown) => {
+        deps.log("Fetching the full texts again failed", cause);
+      });
     }
   });
   useEffect(() => {

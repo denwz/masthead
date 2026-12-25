@@ -14,6 +14,7 @@ export type TypeProps = Pick<
   | "minimumFontScale"
   | "numberOfLines"
   | "onLayout"
+  | "onPress"
   | "selectable"
   | "testID"
 > & {

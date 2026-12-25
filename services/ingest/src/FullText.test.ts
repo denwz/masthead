@@ -102,6 +102,14 @@ describe("wholeText", () => {
     assert.deepEqual(wholeText("<p>It held.</p><p data-ogsc='black'></p>", pageUrl), [paragraph("It held.")]);
   });
 
+  it("leaves out a heading that is only a picture's file name", () => {
+    const html = '<h3><a href="/file/1">img_3745.jpg</a></h3><p>It held.</p><h3>What is a .jpg?</h3><p>A picture.</p>';
+    assert.deepEqual(
+      wholeText(html, pageUrl)?.map((block) => block.kind),
+      ["paragraph", "heading", "paragraph"],
+    );
+  });
+
   it("leaves out the menus and links NASA's pages put around a story", () => {
     const html =
       '<div class="hds-module wp-block-nasa-blocks-article-intro"><h1>4 min read</h1></div><p>The rover drove on.</p>' +

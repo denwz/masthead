@@ -1,4 +1,6 @@
 export { Article, type ArticleAction, type ArticleProps } from "./components/article/Article";
+export { StoryEnd, type StoryEndProps } from "./components/article/StoryEnd";
+export { type StoryBlock, type StoryRun, StoryText, type StoryTextProps } from "./components/article/StoryText";
 export { BackToPaper, type BackToPaperProps } from "./components/article/BackToPaper";
 export { Brief, type BriefProps } from "./components/edition/Brief";
 export {

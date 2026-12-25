@@ -25,7 +25,7 @@ J2 says a tap on a story "opens the Article view (reader mode where licence allo
    - the headline, in the `headlineLead` role;
    - the source's name, the byline where the feed gave one, and the time, each on its own line. The time is written like the Edition's dates ("Published 07:12", or "Published yesterday, 21:40" when the day differs);
    - the standfirst in full, in the `body` role. When the feed cut it short (`excerptTruncated`), it ends with one ellipsis: the feed's own mark ("[…]", "...", "Read more") is replaced by it, never doubled;
-   - one primary action, a full-width button in the accent colour: "Read the full story at The Harbour Courier".
+   - one primary action, a full-width button in the accent colour: "Read the full story at The Harbour Courier". Where the licence allows the whole story in the paper, the story goes on in its place (spec 014).
 
    A story with neither image nor standfirst (a brief) shows the hairline, headline, source, byline, time and the action.
 2. **The publisher's page** opens from that action in the in-app browser (`expo-web-browser`), in Safari Reader where Safari offers it (`readerMode`, decision 3), with a "Close" button. The app passes the paper's colours for the controls; iOS 27 draws Safari's controls in its own style and does not use them (decision 9). Where Safari has no Reader for a page, the page opens as published. The reader can leave Reader with Safari's own control. Closing it returns to the Article view. On the web, the action is a link that opens the publisher's page in a new tab.

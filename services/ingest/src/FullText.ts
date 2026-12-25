@@ -79,6 +79,9 @@ for (const [plain, small] of Object.entries({ "8": "⁸", "9": "⁹", "+": "⁺"
 }
 const lowered = new Map([..."0123456789+-"].map((plain, index) => [plain, "₀₁₂₃₄₅₆₇₈₉₊₋"[index] as string]));
 
+/** A heading that is only the name of a picture's file, which an editor's tools can leave behind. */
+const pictureFile = /^[\w-]+\.(?:gif|jpe?g|png|webp)$/i;
+
 /** WordPress closes its feeds with this line, and the end of the story in the paper says the same. */
 const feedFooter = /^The post .+ appeared first on .+\.$/;
 
@@ -372,6 +375,7 @@ export function wholeText(storyHtml: string, pageUrl: string): TextBlock[] | nul
     }
     throw error;
   }
+  blocks = blocks.filter((block) => block.kind !== "heading" || !pictureFile.test(wordsOf(block)));
   const last = blocks.at(-1);
   const whole = last !== undefined && feedFooter.test(wordsOf(last)) ? blocks.slice(0, -1) : blocks;
   const end = whole.at(-1);

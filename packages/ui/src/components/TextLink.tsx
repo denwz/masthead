@@ -36,7 +36,12 @@ export function TextLink({
       hitSlop={space.s}
       style={({ pressed }) => [styles.link, align === "centre" && styles.centre, pressed && styles.pressed]}
     >
-      <Type role="sectionLabel" tone={tone} selectable={copyable} style={copyable && styles.copyable}>
+      <Type
+        role="sectionLabel"
+        tone={tone}
+        selectable={copyable}
+        style={[copyable && styles.copyable, align === "centre" && styles.centredLabel]}
+      >
         {label}
       </Type>
     </Pressable>
@@ -47,5 +52,6 @@ const styles = StyleSheet.create({
   link: { minHeight: touchTarget, justifyContent: "center", alignSelf: "flex-start" },
   copyable: { paddingVertical: space.m },
   centre: { alignSelf: "center" },
+  centredLabel: { textAlign: "center" },
   pressed: { opacity: pressedOpacity },
 });

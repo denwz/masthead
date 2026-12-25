@@ -139,6 +139,26 @@ export async function fetchForDelivery(
   };
 }
 
+/** Full texts come after the paper and nobody waits for them, so a slow connection gets time to bring them. */
+export const textsFetchTimeoutMs = 60_000;
+
+/** Where an Edition's full texts come from: its `textsPath` under the same base (spec 014, item 5). */
+export function textsSource(
+  base: string | null = editionsBase(),
+  isDevelopment: boolean = __DEV__,
+): (textsPath: string) => Promise<FetchedJson> {
+  if (base !== null) {
+    return (textsPath) => fetchJson(`${base}/${textsPath}`, fetch, deviceHasNetwork, textsFetchTimeoutMs);
+  }
+  // __DEV__ is written out so that a release build leaves the fixture out of its bundle.
+  if (__DEV__ && isDevelopment) {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- an import would put it in every build
+    const { fetchFixtureTexts } = require("./EditionFixture") as typeof import("./EditionFixture");
+    return async () => fetchFixtureTexts();
+  }
+  return async () => ({ kind: "failed", reason: "EXPO_PUBLIC_EDITIONS_URL was not set for this build" });
+}
+
 /** An Edition's cutoff, or null when it is not an Edition the app can read. */
 export function editionCutoff(json: unknown): number | null {
   const parsed = parseEditionBundle(json);

@@ -120,6 +120,8 @@ describe("printing the reader's own Paper", () => {
       clock: { deliveryTime, timezone: "Europe/London" },
       log: (message) => notes.push(message),
       note: (message) => notes.push(message),
+      textsStore: { read: async () => null, write: async () => undefined },
+      fetchTexts: async () => ({ kind: "failed", reason: "no texts in this test" }),
       prefetch: async () => true,
     });
     const storiesOnOpening = async (deliveryTime: string): Promise<number | null> => {

@@ -2,6 +2,7 @@ import fixtureBundle from "@slowpaper/core/fixtures/EditionBundle.json";
 import { type StoryPool, storyPoolVersion } from "@slowpaper/core";
 
 import type { FetchedJson } from "./EditionSource";
+import fixtureTexts from "./FullTextsFixture.json";
 
 /** The Paper the made-up fixture Edition belongs to. */
 export const fixturePaperId = fixtureBundle.paper.id;
@@ -11,6 +12,10 @@ export function fixtureEdition(paperId: string): FetchedJson {
   return paperId === fixturePaperId
     ? { kind: "fetched", json: fixtureBundle }
     : { kind: "offline", cause: `The fixture has no Edition of ${paperId}` };
+}
+
+export function fetchFixtureTexts(): FetchedJson {
+  return { kind: "fetched", json: fixtureTexts };
 }
 
 /**
@@ -28,6 +33,6 @@ export function fixturePool(): StoryPool {
     cutoff: fixtureBundle.edition.cutoff,
     sources: Object.fromEntries(fixtureBundle.paper.rules.sources.map((source) => [source.sourceId, source.name])),
     stories: items.map((item) => ({ key: item.storyKey, articles: [item.article] })),
-    textsPath: null,
+    textsPath: fixtureBundle.textsPath,
   };
 }

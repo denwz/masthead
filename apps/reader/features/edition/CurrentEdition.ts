@@ -1,7 +1,8 @@
 import { type EditionBundle, parseEditionBundle } from "@slowpaper/core";
 
 import { chosenPaper } from "../shelf/ChosenPaper";
-import { savedEditionStore } from "./SavedEdition";
+import { rememberSavedTexts } from "./FullTexts";
+import { savedEditionStore, savedTextsStore } from "./SavedEdition";
 
 let shown: EditionBundle | null = null;
 
@@ -20,13 +21,16 @@ export function lastPrintedEdition(): EditionBundle | null {
   return shown;
 }
 
-/** The chosen Paper's saved Edition, for a story opened before the Edition was printed; null when none parses. */
+/**
+ * The chosen Paper's saved Edition, for a story opened before the Edition was printed; null when none parses. Its
+ * full texts are in memory by then, so the story opens whole.
+ */
 export async function savedEdition(): Promise<EditionBundle | null> {
   const paper = chosenPaper.current();
   if (paper === null) {
     return null;
   }
-  const json = await savedEditionStore(paper.id).read();
+  const [json] = await Promise.all([savedEditionStore(paper.id).read(), rememberSavedTexts(savedTextsStore(paper.id))]);
   if (json === null) {
     return null;
   }

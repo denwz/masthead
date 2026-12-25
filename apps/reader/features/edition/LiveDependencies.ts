@@ -4,9 +4,9 @@ import { Image } from "expo-image";
 import { ownEditionSource, poolSource } from "../own/OwnEdition";
 import { readerClock } from "../delivery/DeliveryTime";
 import { ownPaperStore } from "../own/OwnPaperStore";
-import { editionSource } from "./EditionSource";
+import { editionSource, textsSource } from "./EditionSource";
 import type { EditionDependencies } from "./OpenEdition";
-import { savedEditionStore } from "./SavedEdition";
+import { savedEditionStore, savedTextsStore } from "./SavedEdition";
 
 function log(message: string, cause?: unknown): void {
   console.error(message, ...(cause === undefined ? [] : [cause]));
@@ -29,6 +29,8 @@ export function liveDependencies(paperId: string): EditionDependencies {
     clock: readerClock(),
     log,
     note,
+    textsStore: savedTextsStore(paperId),
+    fetchTexts: textsSource(),
     prefetch: (url) => Image.prefetch(url, "disk"),
   };
 }

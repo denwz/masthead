@@ -5,8 +5,8 @@ import { resolveTypeRole, typeRoleNames, typeRoles } from "./TypeRoles";
 
 const displayRoles = ["masthead", "mastheadSmall", "sectionTitle", "headlineLead"] as const;
 const storyRoles = ["headline", "headlineBrief", "standfirst", "summary"] as const;
-const labelRoles = ["dateline", "sectionLabel", "byline", "credit"] as const;
-const articleRoles = ["body", "caption"] as const;
+const labelRoles = ["dateline", "sectionLabel", "byline", "credit", "storyCredit"] as const;
+const articleRoles = ["body", "bodyEmphasis", "bodyStrong", "caption"] as const;
 
 describe("type roles", () => {
   it.each(typeRoleNames)("%s uses a font the app loads", (role) => {

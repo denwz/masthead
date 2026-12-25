@@ -1,15 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { type EditionBundle, parseEditionBundle } from "@slowpaper/core";
+import { type EditionBundle, findEditionItem, parseEditionBundle } from "@slowpaper/core";
 import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
 import { dayEdition } from "@slowpaper/ui";
 import NetInfo, { type NetInfoState } from "@react-native-community/netinfo";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import * as WebBrowser from "expo-web-browser";
+import { Linking } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { router } from "../app-shell/Router";
 import { rememberEdition, shownEdition } from "../edition/CurrentEdition";
+import { showFullTexts } from "../edition/FullTexts";
 import { ArticleScreen } from "./ArticleScreen";
+import fixtureTexts from "../edition/FullTextsFixture.json";
 
 jest.mock("expo-web-browser", () => ({ openBrowserAsync: jest.fn(async () => ({ type: "dismiss" })) }));
 jest.mock("../app-shell/Router", () => ({
@@ -25,7 +28,14 @@ const mockSavedStore = {
   read: jest.fn(async (): Promise<string | null> => null),
   write: jest.fn(async () => undefined),
 };
-jest.mock("../edition/SavedEdition", () => ({ savedEditionStore: () => mockSavedStore }));
+const mockTextsStore = {
+  read: jest.fn(async (): Promise<string | null> => null),
+  write: jest.fn(async () => undefined),
+};
+jest.mock("../edition/SavedEdition", () => ({
+  savedEditionStore: () => mockSavedStore,
+  savedTextsStore: () => mockTextsStore,
+}));
 jest.mock("../shelf/ChosenPaper", () => ({
   chosenPaper: { current: () => ({ id: "morning-brief", name: "The Morning Brief" }) },
 }));
@@ -59,12 +69,16 @@ function bundleWithByline(): EditionBundle {
   return { ...bundle, edition: { ...bundle.edition, frontPage: [{ ...lead, article }, ...rest] } };
 }
 
-async function open(storyKey: string): Promise<void> {
-  await render(
+function article(storyKey: string): React.JSX.Element {
+  return (
     <SafeAreaProvider initialMetrics={phone}>
       <ArticleScreen storyKey={storyKey} />
-    </SafeAreaProvider>,
+    </SafeAreaProvider>
   );
+}
+
+async function open(storyKey: string): Promise<void> {
+  await render(article(storyKey));
 }
 
 /** Frames run only when a test asks, so the picture's frame never lands outside act(). */
@@ -235,5 +249,161 @@ describe("ArticleScreen opened from a link, before the Edition is printed", () =
     expect(await screen.findByRole("header", { name: "Not in today’s paper" })).toBeOnTheScreen();
     expect(logged).toHaveBeenCalled();
     logged.mockRestore();
+  });
+
+  it("opens a story whole when its full text was saved with the Edition", async () => {
+    mockSavedStore.read.mockResolvedValueOnce(JSON.stringify(fixture));
+    mockTextsStore.read.mockResolvedValueOnce(JSON.stringify({ ...fixtureTexts, textsPath: fixture.textsPath }));
+    await render(
+      <SafeAreaProvider initialMetrics={phone}>
+        <ArticleScreen storyKey="lead" shown={() => null} />
+      </SafeAreaProvider>,
+    );
+    expect(await screen.findByRole("header", { name: "Saltmere comes first" })).toBeOnTheScreen();
+  });
+});
+
+describe("a story printed whole (spec 014)", () => {
+  const standfirst = /^Eleven councils will pool their sea-defence budgets/;
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    rememberEdition(fixtureBundle());
+    await show(fixtureTexts);
+  });
+
+  async function show(json: unknown, textsPath: string = fixture.textsPath): Promise<void> {
+    await showFullTexts(
+      { ...fixtureBundle(), textsPath },
+      {
+        textsStore: mockTextsStore,
+        fetchTexts: async () => ({ kind: "fetched", json }),
+        log: () => undefined,
+        note: () => undefined,
+      },
+    );
+  }
+
+  it("goes on under the first lines, which are printed once, and has no button to the publisher", async () => {
+    await open("lead");
+    await nextFrame();
+
+    expect(screen.getAllByText(standfirst)).toHaveLength(1);
+    expect(screen.getByRole("header", { name: "Saltmere comes first" })).toBeOnTheScreen();
+    expect(screen.getByText(/The first joint inspection is on 11 January/)).toBeOnTheScreen();
+    expect(screen.queryByRole("link", { name: /^Read the full story at/ })).toBeNull();
+  });
+
+  it("draws the start of a long story first, and the rest with its end on the next frame", async () => {
+    await open("lead");
+    expect(screen.getByRole("header", { name: "Saltmere comes first" })).toBeOnTheScreen();
+    expect(screen.queryByText(/The first joint inspection/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "See it at The Harbour Courier" })).toBeNull();
+
+    await nextFrame();
+    expect(screen.getByText(/The first joint inspection/)).toBeOnTheScreen();
+    expect(screen.getByRole("link", { name: "See it at The Harbour Courier" })).toBeOnTheScreen();
+  });
+
+  it("ends with where it first appeared, its licence, and what was left out", async () => {
+    await open("lead");
+    await nextFrame();
+    expect(
+      screen.getByText(
+        "This story first appeared at The Harbour Courier. Its text is printed here in full, under CC BY 4.0. " +
+          "The picture above can have other terms. Pictures inside the story are left out.",
+      ),
+    ).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole("link", { name: "CC BY 4.0" }));
+    expect(WebBrowser.openBrowserAsync).toHaveBeenLastCalledWith(
+      "https://creativecommons.org/licenses/by/4.0/",
+      expect.objectContaining({ readerMode: false }),
+    );
+    await fireEvent.press(screen.getByRole("link", { name: "See it at The Harbour Courier" }));
+    expect(WebBrowser.openBrowserAsync).toHaveBeenLastCalledWith(
+      findEditionItem(fixtureBundle(), "lead")?.article.canonicalUrl as string,
+      expect.objectContaining({ readerMode: true }),
+    );
+  });
+
+  it("opens the story's own links, and says under the words when one needs a connection", async () => {
+    await open("lead");
+    await nextFrame();
+    await fireEvent.press(screen.getByRole("link", { name: "published in full" }));
+    expect(WebBrowser.openBrowserAsync).toHaveBeenLastCalledWith("https://example.org/one-shore", expect.anything());
+
+    jest.mocked(NetInfo.fetch).mockResolvedValueOnce(offline);
+    await fireEvent.press(screen.getByRole("link", { name: "published in full" }));
+    expect(screen.getAllByText("That page needs a connection. Try again when you’re online.")).toHaveLength(1);
+    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("names the author at the end", async () => {
+    rememberEdition(bundleWithByline());
+    await open("lead");
+    await nextFrame();
+    expect(screen.getByText(/^This story by Ida Pell first appeared at The Harbour Courier\./)).toBeOnTheScreen();
+  });
+
+  it("says nothing of a picture above when there is none", async () => {
+    const bundle = fixtureBundle();
+    bundle.edition.frontPage.forEach((item) => {
+      item.article.imageUrl = null;
+    });
+    rememberEdition(bundle);
+    await open("lead");
+    await nextFrame();
+    expect(screen.getByText(/^This story first appeared at/)).toBeOnTheScreen();
+    expect(screen.queryByText(/The picture above/)).toBeNull();
+  });
+
+  it("changes nothing under a reader when the texts arrive, and prints the story whole the next time", async () => {
+    await show({ version: 1, texts: {} }, "none-yet.json");
+    await open("lead");
+    await nextFrame();
+    await act(() => show(fixtureTexts, "arrived.json"));
+    await screen.rerender(article("lead"));
+    expect(screen.getByRole("link", { name: /^Read the full story at/ })).toBeOnTheScreen();
+    expect(screen.queryByRole("header", { name: "Saltmere comes first" })).toBeNull();
+
+    await screen.unmount();
+    await open("lead");
+    expect(screen.getByRole("header", { name: "Saltmere comes first" })).toBeOnTheScreen();
+  });
+
+  it("prints whole a headline the feed cut short", async () => {
+    const whole = "Coastal towns agree a shared plan to hold back winter storms";
+    const heading = { kind: "heading", runs: [{ text: whole }] };
+    const { lead } = fixtureTexts.texts;
+    await show({ version: 1, texts: { lead: { ...lead, blocks: [heading, ...lead.blocks] } } }, "headed.json");
+    const bundle = fixtureBundle();
+    bundle.edition.frontPage.forEach((item) => {
+      item.article.title = "Coastal towns agree a shared plan…";
+    });
+    rememberEdition(bundle);
+    await open("lead");
+    expect(screen.getAllByRole("header", { name: whole })).toHaveLength(1);
+  });
+
+  it("opens an email address in the mail app, and says so when there is none", async () => {
+    const email = { kind: "paragraph", runs: [{ text: "Write to us", url: "mailto:desk@example.org" }] };
+    const { lead } = fixtureTexts.texts;
+    await show({ version: 1, texts: { lead: { ...lead, blocks: [email] } } }, "email.json");
+    const openURL = jest.spyOn(Linking, "openURL").mockResolvedValueOnce(undefined);
+    await open("lead");
+    await fireEvent.press(screen.getByRole("link", { name: "Write to us" }));
+    expect(openURL).toHaveBeenCalledWith("mailto:desk@example.org");
+    expect(WebBrowser.openBrowserAsync).not.toHaveBeenCalled();
+
+    openURL.mockRejectedValueOnce(new Error("No app"));
+    jest.spyOn(console, "info").mockImplementation(() => undefined);
+    await fireEvent.press(screen.getByRole("link", { name: "Write to us" }));
+    expect(screen.getByText("No app on this phone can write that email.")).toBeOnTheScreen();
+  });
+
+  it("leaves a story without a full text as it was", async () => {
+    await open("news-4");
+    expect(screen.getByRole("link", { name: "Read the full story at Valley Post" })).toBeOnTheScreen();
   });
 });

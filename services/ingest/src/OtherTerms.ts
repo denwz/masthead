@@ -5,7 +5,7 @@ const openingBlocks = 2;
 const closingBlocks = 3;
 
 const elsewhereFirst =
-  /\b(?:originally|first) (?:written|published|posted|appeared|printed)\b|\bre-?(?:published|printed|posted) (?:from|with|by|here)\b|\bcross-?posted\b/i;
+  /\b(?:originally|first) (?:written|published|posted|appeared|printed)\b|\bre-?(?:published|printed|posted) (?:from|with|by|here)\b|\bcross-?posted\b|\bexcerpted from\b|\bused with permission\b|\ba version of this (?:post|story|article|piece)\b/i;
 const reserved = /\ball rights reserved\b|(?:\bcopyright|©|\(c\))\s*(?:©|\(c\))?\s*\d{4}\b/i;
 /** A Creative Commons licence that keeps a story out of a commercial app, or allows no changes. */
 const narrower = /\bnon-?commercial\b|\bCC[ -]BY(?:-SA)?-N[CD]\b/i;
