@@ -114,6 +114,10 @@ async function request(address: string, options: FetchOptions, signal: AbortSign
     if (isDeclined(url, declinedSites)) {
       return { kind: "declined", reason: "belongs to a publisher who asked us to stop" };
     }
+    // A redirect may arrive when the time is already over.
+    if (signal.aborted) {
+      return { kind: "unreachable", reason: "did not answer in time" };
+    }
     const controller = new AbortController();
     const letGo = (): void => controller.abort();
     signal.addEventListener("abort", letGo);

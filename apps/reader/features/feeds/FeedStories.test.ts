@@ -76,6 +76,13 @@ describe("storiesOf", () => {
     expect((await story({ images: [{ url: "https://192.168.1.1/camera.jpg" }] }))?.imageUrl).toBeNull();
   });
 
+  it("tries ten pictures and no more, because each address takes time to read", async () => {
+    const unusable = Array.from({ length: 9 }, (_, index) => ({ url: `http://courier.example/${index}.jpg` }));
+    const usable = { url: "https://courier.example/a.jpg" };
+    expect((await story({ images: [...unusable, usable] }))?.imageUrl).toBe(usable.url);
+    expect((await story({ images: [...unusable, unusable[0] ?? usable, usable] }))?.imageUrl).toBeNull();
+  });
+
   it("gives no date where the feed's can't be right", async () => {
     for (const published of ["yesterday", "", "2027-06-01T00:00:00Z"]) {
       expect((await story({ published }))?.publishedAt).toBeNull();

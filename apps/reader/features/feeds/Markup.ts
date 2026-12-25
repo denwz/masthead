@@ -19,10 +19,17 @@ const tagStart = /<[!?/a-z_]/gi;
 const quoteOrEnd = /["'>]/g;
 const codeEnd = /<\/(?:script|style)/gi;
 
-/** Where a tag that starts at `from` ends, passing over ">" inside a quoted value; -1 when it never does. */
+/** No tag has more quotes than this. One that does was made to hold the phone up, or is broken. */
+const mostQuotes = 1_000;
+
+/** Where a tag that starts at `from` ends, passing over ">" inside a quoted value; -1 when it never does, or not in reason. */
 function tagEnd(source: string, from: number): number {
   quoteOrEnd.lastIndex = from;
-  for (let found = quoteOrEnd.exec(source); found !== null; found = quoteOrEnd.exec(source)) {
+  for (let quotes = 0; quotes <= mostQuotes; quotes += 1) {
+    const found = quoteOrEnd.exec(source);
+    if (found === null) {
+      return -1;
+    }
     if (found[0] === ">") {
       return found.index;
     }
@@ -97,7 +104,7 @@ function declarationEnd(source: string, start: number): number {
 const attributePattern = /([^\s=/"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
 
 /** The attributes of a tag are read this far. */
-const longestAttributes = 10_000;
+const longestAttributes = 5_000;
 
 /** The attributes of a tag, by name in small letters, with their entities as letters. */
 export function attributesOf(attributes: string): Partial<Record<string, string>> {
@@ -121,6 +128,8 @@ export type XmlElement = {
 
 /** An element's text is read this far, which is more than is used of any story. */
 const longestText = 100_000;
+/** An element's children are kept so far: twice the stories that are read of a feed. */
+const mostChildren = 2_000;
 /** Deeper than any feed goes. */
 const deepestElement = 100;
 
@@ -144,7 +153,9 @@ export async function parseXml(source: string): Promise<XmlElement> {
       }
     } else if (!part.closing) {
       const element = { name: part.name, attributes: part.attributes, children: [], text: "", inside: () => "" };
-      current?.element.children.push(element);
+      if (current !== undefined && current.element.children.length < mostChildren) {
+        current.element.children.push(element);
+      }
       if (part.selfClosing) {
         continue;
       }

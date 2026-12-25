@@ -95,6 +95,15 @@ describe("fetchDocument", () => {
     expect(request?.aborted).toBe(true);
   });
 
+  it("asks nobody more when a redirect comes after the time is over", async () => {
+    let answerLate: (response: Response) => void = () => undefined;
+    const fetchImpl = jest.fn<Fetcher>(() => new Promise((resolve) => (answerLate = resolve)));
+    await asked(fetchImpl);
+    answerLate(redirect("https://feeds.courier.example/news"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
   it("stops after five redirects", async () => {
     const fetchImpl = jest.fn<Fetcher>(async (address) => redirect(`${address}/again`));
     expect(await asked(fetchImpl)).toEqual({ kind: "unusable", reason: "redirects more than 5 times" });
