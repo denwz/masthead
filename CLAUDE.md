@@ -6,9 +6,9 @@ A calm, finite, daily newspaper the reader edits themselves. Mobile/tablet first
 1. The reader is the editor: selection uses only the reader's own rules. Never engagement, never monetization.
 2. Finite over infinite: every surface has an end.
 3. Calm by default: no ads in flow, no badges, notifications opt-in and ≤ 1/day.
-4. Five seconds to the first story.
+4. Five seconds to the first story of a finished paper; making your own may take longer.
 5. Speed is a feature: < 100 ms response, no dropped frames.
-6. Typography is the interface.
+6. Typography is the interface: colour and drawings may give character, never compete with a headline.
 7. The best read: reader mode where allowed, no ads or clutter, within the licence.
 8. Respect the publisher: honour licences (a hard rule), credit and link the source, never rewrite.
 9. Private by design: analytics never reach the edition builder.

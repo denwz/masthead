@@ -7,9 +7,9 @@ These are tie-breakers. When two good options conflict, the higher tenet wins. E
 1. **The reader is the editor.** What appears in the paper is decided by rules the reader set and can see. We never rank by engagement, never train on clicks, never let monetization touch selection. *Test: can every story explain "why is this here" using only the reader's own settings?*
 2. **Finite over infinite.** Every surface has an end. Editions end. Sections end. Archives are browsed deliberately, never auto-fed.
 3. **Calm by default.** No ads in the reading flow, no badges, no red dots, no autoplay, no intrusive prompts. Notifications are opt-in, one per day at most.
-4. **Five seconds to the first story.** Any onboarding step that delays reading must earn its place or move to later.
+4. **Five seconds to the first story.** This holds for every finished paper we offer. Readers who choose to make their own may take longer, and a finished paper is always one tap away. Any other step that delays reading must earn its place or move to later.
 5. **Speed is a feature.** Every interaction responds in under 100 ms. Scrolling never drops a frame. A slow screen is a bug.
-6. **Typography is the interface.** Reading comfort beats decoration. If it does not help reading, it goes.
+6. **Typography is the interface.** Reading comfort comes first. Colour, drawings and small daily corners are welcome when they give the paper character, and never compete with a headline.
 7. **The best read.** Wherever a story is read, in the paper or on the publisher's page, we give the calmest reading we can: reader mode, no ads, pop-ups or clutter, within what the licence allows.
 8. **Respect the publisher.** We honour licences, credit the source and link to the publisher's own page. We never rewrite, copy beyond what a licence allows, or pass off others' work. Licences are a hard rule: no tenet outranks them (ADR 0006).
 9. **Private by design.** We collect the minimum. Product analytics are aggregate and never feed ranking.
