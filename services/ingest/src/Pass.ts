@@ -76,6 +76,10 @@ async function syncCatalogue(db: Database, catalogue: CatalogueSource[]): Promis
     .set({ status: "paused" })
     .where(and(eq(source.status, "active"), listed.length === 0 ? undefined : notInArray(source.id, listed)));
   await forgetWithdrawnTexts(db);
+  await forgetPictures(
+    db,
+    catalogue.filter((entry) => entry.withoutPictures).map((entry) => entry.id),
+  );
 }
 
 /** Drops the full texts of a source that no longer allows them, or has left the catalogue (spec 014). */
@@ -88,6 +92,14 @@ async function forgetWithdrawnTexts(db: Database): Promise<void> {
     .update(article)
     .set({ fullText: null })
     .where(and(isNotNull(article.fullText), inArray(article.sourceId, withdrawn)));
+}
+
+/** Drops the pictures stored before their source was set to go without: an unchanged feed is not read again. */
+async function forgetPictures(db: Database, sourceIds: string[]): Promise<void> {
+  await db
+    .update(article)
+    .set({ imageUrl: null, imageWidth: null })
+    .where(and(isNotNull(article.imageUrl), inArray(article.sourceId, sourceIds)));
 }
 
 /** Stores each article once per source: a second sighting updates it but keeps when it was first seen. */
@@ -256,9 +268,9 @@ async function recordResult(row: SourceRow, result: FetchResult, at: Date, optio
       if (result.movedTo !== null) {
         log(`${row.id}: the feed has moved permanently to ${result.movedTo}; update the catalogue by hand.`);
       }
-      const { leavesOut, fullText: terms } = catalogue.find((entry) => entry.id === row.id) ?? {};
+      const { leavesOut, withoutPictures, fullText: terms } = catalogue.find((entry) => entry.id === row.id) ?? {};
       const articles = items
-        .flatMap((item) => normaliseItem(item, { feedUrl: row.feedUrl, seenAt: at, terms }) ?? [])
+        .flatMap((item) => normaliseItem(item, { feedUrl: row.feedUrl, seenAt: at, terms, withoutPictures }) ?? [])
         .filter((item) => !leavesOut?.test(item.title) && !leavesOut?.test(item.canonicalUrl));
       const newCount = await storeArticles(db, row.id, articles, at);
       await db

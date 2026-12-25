@@ -46,6 +46,28 @@ describe("normaliseItem", () => {
     }
   });
 
+  it("gives a source without pictures none, wherever its feed has them, and says so under a whole story", () => {
+    const licence = { name: "CC BY-SA 4.0", url: "https://creativecommons.org/licenses/by-sa/4.0/" };
+    const picture = '<img src="https://courier.example/wall.jpg">';
+    const pictured = item({
+      images: [{ url: "https://courier.example/wall.jpg", width: 1024 }],
+      contentHtml: `${picture}<p>The wall held.</p>`,
+      summaryHtml: picture,
+    });
+    const context = { feedUrl, seenAt, terms: { licence, textIn: "content" as const } };
+    const shown = normaliseItem(pictured, context);
+    assert.equal(shown?.imageUrl, "https://courier.example/wall.jpg");
+    assert.equal(shown.fullText?.picturesLeftOut, false);
+
+    const without = normaliseItem(pictured, { ...context, withoutPictures: true });
+    assert.deepEqual(without, {
+      ...shown,
+      imageUrl: null,
+      imageWidth: null,
+      fullText: { ...shown.fullText, picturesLeftOut: true },
+    });
+  });
+
   it("takes the whole text from the part of the feed that has it, and says when its pictures are left out", () => {
     const licence = { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" };
     const lead = '<img src="https://courier.example/wall-1024x683.jpg">';
