@@ -31,6 +31,11 @@ export function savedTextsStore(paperId: string): SavedEditionStore {
   return savedEditionStore(`${paperId}-texts`);
 }
 
+/** The Editions of the reader's own Paper printed before the saved one (docs/specs/015-a-fuller-paper.md, item 1). */
+export function earlierEditionsStore(paperId: string): SavedEditionStore {
+  return savedEditionStore(`${paperId}-earlier`);
+}
+
 /** Removes the one Edition spec 004 kept, of The Masthead Daily, which is no longer printed (spec 007, item 8). */
 export function removeRetiredSavedEdition(): void {
   try {

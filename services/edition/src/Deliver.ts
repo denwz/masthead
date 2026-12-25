@@ -1,4 +1,5 @@
 import {
+  constants,
   type Edition,
   type EditionBundle,
   editionHour,
@@ -73,6 +74,7 @@ export type DeliveryReport = {
 };
 
 const hourMs = 60 * 60 * 1000;
+const dayMs = 24 * hourMs;
 
 /** Rows of hourly Editions from the day before this long before the hour are the previous Edition. */
 const previousBeforeMs = 23 * hourMs;
@@ -112,36 +114,59 @@ async function missedHours(db: Database, paperId: string, hour: string): Promise
   return hours;
 }
 
-/**
- * The Edition this hour's leaves out (spec 010, item 1): the latest cut off more than 23 hours before the
- * hour began, which is the same hour's Edition the day before, read back from storage.
- */
-async function previousEdition(
-  { db, storage, log }: DeliveryDependencies,
+/** An Edition as published, read back from storage; null, and a line in the log, when it is missing or unusable. */
+async function publishedEdition(
+  { storage, log }: DeliveryDependencies,
   paperId: string,
-  hour: string,
+  path: string,
 ): Promise<Edition | null> {
-  const [row] = await db
-    .select({ path: edition.path })
-    .from(edition)
-    .where(and(eq(edition.paperId, paperId), lt(edition.cutoff, new Date(hourStart(hour) - previousBeforeMs))))
-    .orderBy(desc(edition.cutoff))
-    .limit(1);
-  if (row === undefined) {
-    return null;
-  }
-  const text = await storage.get(row.path);
+  const text = await storage.get(path);
   if (text === null) {
-    log(`The previous Edition of ${paperId} is missing from ${storage.description} at ${row.path}`);
+    log(`The previous Edition of ${paperId} is missing from ${storage.description} at ${path}`);
     return null;
   }
   const parsed = parseEditionBundle(JSON.parse(text));
   if (!parsed.ok) {
-    log(`The previous Edition of ${paperId} at ${row.path} is unusable: ${parsed.reason}`);
+    log(`The previous Edition of ${paperId} at ${path} is unusable: ${parsed.reason}`);
     return null;
   }
-  logUnknownReasons(log, parsed.unknownReasons, row.path);
+  logUnknownReasons(log, parsed.unknownReasons, path);
   return parsed.bundle.edition;
+}
+
+/**
+ * What this hour's Edition doesn't repeat. The previous one, whose stories are no longer new, is the latest cut off
+ * more than 23 hours before the hour began: the same hour's Edition the day before (spec 010, item 1). The earlier
+ * ones are the same hour's on the days before that, whose stories don't fill a place (spec 015).
+ */
+async function lastEditions(
+  dependencies: DeliveryDependencies,
+  paperId: string,
+  hour: string,
+): Promise<{ previous: Edition | null; earlier: Edition[] }> {
+  const paths = new Set<string>();
+  for (let day = 0; day < constants.editionsNotRepeated; day += 1) {
+    const before = hourStart(hour) - previousBeforeMs - day * dayMs;
+    const [row] = await dependencies.db
+      .select({ path: edition.path })
+      .from(edition)
+      .where(and(eq(edition.paperId, paperId), lt(edition.cutoff, new Date(before))))
+      .orderBy(desc(edition.cutoff))
+      .limit(1);
+    if (row !== undefined) {
+      paths.add(row.path);
+    }
+  }
+  const [previousPath, ...earlierPaths] = paths;
+  const previous = previousPath === undefined ? null : await publishedEdition(dependencies, paperId, previousPath);
+  const earlier: Edition[] = [];
+  for (const path of earlierPaths) {
+    const found = await publishedEdition(dependencies, paperId, path);
+    if (found !== null) {
+      earlier.push(found);
+    }
+  }
+  return { previous, earlier };
 }
 
 /** A bundle written by a newer build can carry reasons this one does not read; they are left out (spec 008, item 6). */
@@ -192,7 +217,8 @@ async function publish(
 ): Promise<{ storyCount: number; publishedAt: number }> {
   const { db, storage, clock } = dependencies;
   const cutoff = hourCutoff(hour, clock());
-  const built = await buildEditionBundle(db, paper, cutoff, await previousEdition(dependencies, paper.id, hour));
+  const { previous, earlier } = await lastEditions(dependencies, paper.id, hour);
+  const built = await buildEditionBundle(db, paper, cutoff, previous, earlier);
   const textsPath = await textsPathFor(dependencies, report, paper.id, hour, printedArticleIds(built));
   const bundle: EditionBundle = { ...built, textsPath };
   const builtAt = clock();

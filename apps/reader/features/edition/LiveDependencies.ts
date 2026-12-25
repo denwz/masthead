@@ -6,7 +6,7 @@ import { readerClock } from "../delivery/DeliveryTime";
 import { ownPaperStore } from "../own/OwnPaperStore";
 import { editionSource, textsSource } from "./EditionSource";
 import type { EditionDependencies } from "./OpenEdition";
-import { savedEditionStore, savedTextsStore } from "./SavedEdition";
+import { earlierEditionsStore, savedEditionStore, savedTextsStore } from "./SavedEdition";
 
 function log(message: string, cause?: unknown): void {
   console.error(message, ...(cause === undefined ? [] : [cause]));
@@ -23,7 +23,14 @@ export function liveDependencies(paperId: string): EditionDependencies {
     store,
     fetchEdition:
       paperId === ownPaperId
-        ? ownEditionSource({ fetchPool: poolSource(), own: ownPaperStore, store, clock: () => performance.now(), note })
+        ? ownEditionSource({
+            fetchPool: poolSource(),
+            own: ownPaperStore,
+            store,
+            earlierStore: earlierEditionsStore(paperId),
+            clock: () => performance.now(),
+            note,
+          })
         : editionSource(paperId),
     now: Date.now(),
     clock: readerClock(),

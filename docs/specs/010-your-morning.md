@@ -18,7 +18,7 @@ Slowpaper launches worldwide, in English (launch plan, decision 3). Today every 
 
 ## What to build
 
-1. **Hourly Editions.** Every hour, the delivery run builds each Starter Paper's Edition and publishes it for that hour (an "hourly Edition"), so there is always one that is less than two hours old. Each hourly Edition covers the 24 hours before its cutoff, and leaves out stories the same hour's Edition the day before carried, as today's Edition does for yesterday's (spec 003).
+1. **Hourly Editions.** Every hour, the delivery run builds each Starter Paper's Edition and publishes it for that hour (an "hourly Edition"), so there is always one that is less than two hours old. Each hourly Edition covers the 24 hours before its cutoff, and leaves out stories the same hour's Edition the day before carried, as today's Edition does for yesterday's (spec 003). Places left are filled with older stories that the same hour's last three Editions didn't carry (spec 015).
    - Hourly Editions are published at `papers/<id>/hours/<YYYY-MM-DDTHH>Z.json` (the UTC hour of the run) and as `papers/<id>/latest.json`.
    - The `edition` table records the hour. A migration adds it and keeps the rows spec 005 wrote.
 2. **An hourly story pool.** The same run publishes the story pool for the hour at `papers/pool/hours/<YYYY-MM-DDTHH>Z.json` and as `papers/pool/latest.json`, so the reader's own Paper prints from a pool no older than a Starter Paper's Edition (spec 009, item 4).

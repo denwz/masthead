@@ -44,6 +44,12 @@ describe("the Starter Papers", () => {
     );
   });
 
+  it("keep NASA, ESO and NSF out of The Morning Brief, so it doesn't print most of the Ledger (spec 015)", () => {
+    const technology = findStarterPaper("morning-brief")?.sections.find((section) => section.id === "technology");
+    assert.equal(technology?.name, "Science and technology");
+    assert.deepEqual(technology?.sourceIds, ["eff", "conversation-tech", "post-parliament", "ncsc", "futurity"]);
+  });
+
   it("deliver at 06:30 in London (decision 5)", () => {
     for (const paper of starterPapers) {
       assert.equal(paper.deliveryTime, "06:30");

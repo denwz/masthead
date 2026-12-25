@@ -30,9 +30,15 @@ export type ParsedStoryPool = { ok: true; pool: StoryPool } | { ok: false; reaso
 /**
  * The reader's Paper printed from the pool, exactly as the server prints a Paper from the same articles.
  * A source the pool no longer names (it left the catalogue) is left out instead of failing. The window
- * starts where the reader's last Edition ended, so nothing it printed is printed again.
+ * starts where the reader's last Edition ended, so nothing it printed is printed again. The Editions before that
+ * one are only read to keep their stories from filling a place (spec 015).
  */
-export function printOwnEdition(paper: Paper, pool: StoryPool, previous: Edition | null): EditionBundle {
+export function printOwnEdition(
+  paper: Paper,
+  pool: StoryPool,
+  previous: Edition | null,
+  earlier: readonly Edition[] = [],
+): EditionBundle {
   const printable: Paper = { ...paper, sources: paper.sources.filter((source) => source.sourceId in pool.sources) };
   const stories = storiesForPaper(indexStoriesBySource(pool.stories), printable);
   const edition = assembleEdition(
@@ -40,6 +46,7 @@ export function printOwnEdition(paper: Paper, pool: StoryPool, previous: Edition
     stories,
     previous !== null && previous.paperId === paper.id ? previous : null,
     pool.cutoff,
+    earlier,
   );
   return { ...toEditionBundle(printable, edition, pool.sources), textsPath: pool.textsPath };
 }

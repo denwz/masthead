@@ -70,6 +70,8 @@ export type Reason =
   | { kind: "recency"; newestPublishedAt: number }
   /** The best source already had its 2 Stories in this Section, so another source's article is shown. */
   | { kind: "source_cap"; sourceId: string }
+  /** An older story in a place new ones left, which the Paper hadn't printed (spec 015). */
+  | { kind: "filled" }
   | { kind: "front_page"; rank: number };
 
 export type EditionItem = {
@@ -88,7 +90,7 @@ export type EditionSection = {
 /** One dated, finite issue of a Paper. */
 export type Edition = {
   paperId: string;
-  /** Articles first seen after this and up to the cutoff were candidates. */
+  /** Articles first seen after this and up to the cutoff were new. */
   windowStart: number;
   cutoff: number;
   frontPage: EditionItem[];
