@@ -13,7 +13,7 @@ export type MarkupPart =
       end: number;
     };
 
-const tagStart = /<(?:[!?/]|[\p{L}_])/gu;
+const tagStart = /<[!?/a-z_]/gi;
 const quoteOrEnd = /["'>]/g;
 const codeEnd = /<\/(?:script|style)/gi;
 
