@@ -12,6 +12,14 @@ name: A fresh install picks a paper, opens on it from then on, and changes paper
 - assertVisible: "Pick your paper"
 - assertVisible: "Four papers, printed this morning\\..*"
 - assertVisible: "The Morning Brief\\. The day.s news.*Coastal towns agree a shared plan.*"
+# About Slowpaper opens from the foot of the shelf, and Done goes back to it (spec 012, item 2).
+- scrollUntilVisible:
+    element: "About Slowpaper"
+    direction: DOWN
+- tapOn: "About Slowpaper"
+- assertVisible: "Write to the editor"
+- assertVisible: "Privacy policy"
+- tapOn: "Done"
 - tapOn: "The Morning Brief\\..*"
 - assertVisible: "Today.s paper is running late\\..*"
 # The next launch opens on the chosen Paper, without the shelf.

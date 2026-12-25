@@ -31,9 +31,9 @@ In this order. Each item is a spec with a design round where readers see somethi
    - Delivery's 99%-on-time target (product spec §7) then holds for every timezone, and the late alarm watches each of them.
 2. **Spec 011, The morning notification** (decision 4). Opt-in from the end of the Edition or the settings, a local notification at the delivery time, one line in the paper's voice, never a count or a badge.
 3. **Spec 012, Launch essentials.**
-   - The app icon and the launch screen artwork (design round).
-   - A settings page for the delivery time (010) and the notification (011), and an About page: version, credits, privacy, and "Write to the editor", which opens an email to the support address. In-app Letters stay in M3.
-   - The "Make it yours" card after the first Edition (J1, step 4), which leads new readers to the editor.
+   - The app icon (design round). The launch screen stays the plain paper colour, as Apple advises (spec 012).
+   - An About page: version, credits, privacy, and "Write to the editor", which opens an email to the support address. In-app Letters stay in M3. There is no settings page: the delivery time (010) and the notification (011) share a sheet at the end of the Edition.
+   - "Make it yours" at the end of the first day's Edition (J1, step 4), which leads new readers to the editor.
    - Release settings: version 1.0.0, `ITSAppUsesNonExemptEncryption` set to false (HTTPS only), the diagnostics screen left out of App Store builds (spec 005 already does this).
    - A still first launch. Today, with no Paper chosen, the shelf slides in over an empty page. It should be the first page the reader sees, already in place when the splash screen goes. The likely cause: the home route draws nothing and redirects to `/shelf`, and that move is animated.
 4. **Spec 013, Slowpaper on the web.** A small site at slowpaper.app with what the stores require: a home page, the privacy policy, a support page with the contact address, and the terms of use. Static pages, no tracking.

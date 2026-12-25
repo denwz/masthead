@@ -24,6 +24,7 @@ import {
   space,
   StateMessage,
   StoryRow,
+  TextLink,
   TextStory,
   Type,
 } from "@slowpaper/ui";
@@ -35,6 +36,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { aboutSlowpaper } from "../about/AboutWords";
 import { useReduceMotion } from "../app-shell/useReduceMotion";
 import { type DeliveryTime, deliveryTime, readerClock, useDeliveryTime } from "../delivery/DeliveryTime";
 import { changeTheTime } from "../delivery/DeliveryWords";
@@ -314,12 +316,15 @@ function Notice({
   title,
   body,
   action,
+  after,
 }: {
   /** For the masthead before an Edition has arrived (spec 004, item 3). */
   paperName: string;
   title: string;
   body: string;
   action?: { label: string; onPress: () => void };
+  /** A quiet link under the message. */
+  after?: { label: string; onPress: () => void };
 }): React.JSX.Element {
   const [today] = useState(() => localDate(Date.now()));
   return (
@@ -328,6 +333,11 @@ function Notice({
         <Column>
           <Masthead paperName={paperName} dateLine={longDate(today)} />
           {title.length === 0 ? null : <StateMessage title={title} body={body} action={action} />}
+          {after === undefined ? null : (
+            <View style={styles.after}>
+              <TextLink {...after} align="centre" />
+            </View>
+          )}
         </Column>
       </ScrollView>
     </PaperScreen>
@@ -335,21 +345,25 @@ function Notice({
 }
 
 /**
- * The links at the end of the Edition: another paper (spec 007, item 6), and the editor (spec 009, item 1). A
+ * The links at the end of the Edition: another paper (spec 007, item 6), the editor (spec 009, item 1), and About
+ * Slowpaper (spec 012, item 2). A
  * Starter Paper is copied on the first edit, so it offers the editor only until the reader has a Paper of their
  * own (decision 11). On the reader's first day the editor comes first, under "Make it yours" (spec 012, item 4).
  */
 export function endLinks(paperId: string, hasOwnPaper: boolean, isFirstEdition: boolean): EndLinks {
   const another = { label: readAnotherPaper, onPress: openShelf };
   if (paperId !== ownPaperId && hasOwnPaper) {
-    return { actions: [another] };
+    return { actions: [another, about] };
   }
   const from = paperId === ownPaperId ? undefined : paperId;
   const edit = { label: editThisPaper, onPress: () => openEditor(from) };
   return isFirstEdition && paperId !== ownPaperId
-    ? { invitation: { ...makeItYours, action: edit }, actions: [another] }
-    : { actions: [another, edit] };
+    ? { invitation: { ...makeItYours, action: edit }, actions: [another, about] }
+    : { actions: [another, edit, about] };
 }
+
+/** About Slowpaper, with the way to write to the editor (spec 012, item 2). */
+const about: ColophonAction = { label: aboutSlowpaper, onPress: () => router.push("/about") };
 
 function openEditor(from: string | undefined): void {
   beginEditing(from);
@@ -412,6 +426,7 @@ export function EditionScreen({
           title={pressesJammed.title}
           body={pressesJammed.body}
           action={{ label: pressesJammed.action, onPress: retry }}
+          after={about}
         />
       );
     case "notArrived":
@@ -424,5 +439,6 @@ const styles = StyleSheet.create({
   column: { width: "100%", maxWidth: articleMeasure, alignSelf: "center", paddingHorizontal: space.l },
   notice: { textAlign: "center", marginTop: space.m },
   lead: { paddingVertical: space.l },
+  after: { marginTop: space.l },
   sectionStory: { paddingVertical: space.l },
 });
