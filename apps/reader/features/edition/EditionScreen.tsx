@@ -188,6 +188,8 @@ type EndLinks = Pick<ColophonProps, "actions" | "invitation">;
 
 type RowContext = {
   notice: EditionNotice;
+  /** Whether this is the paper of the phone's own date, and not of the day before. */
+  isTodays: boolean;
   /** The quiet links after the colophon, and "Make it yours" before them on the reader's first day. */
   endLinks: EndLinks;
   /** "Change the time", under "Next edition" (spec 010, decision 5). */
@@ -223,8 +225,8 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
         </Column>
       );
     case "opening":
-      // It speaks of today, so an older paper leaves it out: the line above it says which day this is.
-      return context.notice === "late" || context.notice === "offlineOlder" ? (
+      // It speaks of today: until the next delivery, the paper on the phone can be yesterday's.
+      return !context.isTodays ? (
         <></>
       ) : (
         <Column>
@@ -352,12 +354,14 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
 function PrintedEdition({
   bundle: printed,
   notice,
+  isTodays,
   own,
   delivery,
   first,
 }: {
   bundle: EditionBundle;
   notice: EditionNotice;
+  isTodays: boolean;
   own: OwnPaperStore;
   delivery: DeliveryTime;
   first: FirstEdition;
@@ -387,6 +391,7 @@ function PrintedEdition({
   const ownPaper = useOwnPaper(own);
   const context: RowContext = {
     notice,
+    isTodays,
     endLinks: endLinks(bundle.paper.id, ownPaper !== null, first.isFirst(bundle.date)),
     nextAction: { label: changeTheTime, onPress: openDeliveryTime },
     keptAside: own.keptAside()?.from === bundle.paper.id ? ownPaperKeptAside(bundle.paper.name) : null,
@@ -501,7 +506,7 @@ export function EditionScreen({
   first?: FirstEdition;
 }): React.JSX.Element {
   const live = useCallback(() => liveDependencies(paper.id), [paper.id]);
-  const { state, retry } = useEdition(dependencies ?? live);
+  const { state, today, retry } = useEdition(dependencies ?? live);
   useEffect(() => {
     if (state.kind !== "loading") {
       morningNotification?.editionSettled();
@@ -517,6 +522,7 @@ export function EditionScreen({
           key={state.bundle.date}
           bundle={state.bundle}
           notice={state.notice}
+          isTodays={state.bundle.date === today}
           own={own}
           delivery={delivery}
           first={first}

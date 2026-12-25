@@ -190,6 +190,15 @@ describe("EditionScreen", () => {
     expect(await screen.findByText("You’re offline. This is the paper for Sunday, 13 December.")).toBeOnTheScreen();
   });
 
+  it("doesn't greet from a saved paper of the day before, also when no line above says which day it is", async () => {
+    const saved = JSON.stringify(fixture);
+    const nextMorning = { ...source({ kind: "fetched", json: fixture }, saved)(), now: Date.UTC(2026, 11, 15, 6, 0) };
+    await print(() => nextMorning);
+    expect(await screen.findByText("Monday, 14 December 2026")).toBeOnTheScreen();
+    expect(screen.queryByText(/running late|offline/)).toBeNull();
+    expect(screen.queryByText(/stories today/)).toBeNull();
+  });
+
   it("opens with a greeting and what the paper holds, and ends the Front Page with the day in small", async () => {
     await print(today);
     expect(await screen.findByText(/^Good morning\. Twenty-three stories today, about \w+ minutes/)).toBeOnTheScreen();
@@ -433,6 +442,16 @@ describe("coming back to the app (spec 010, item 4)", () => {
     await comeBack();
     expect(await screen.findByText(tuesdays)).toBeOnTheScreen();
     expect(screen.queryByText(mondays)).toBeNull();
+  });
+
+  it("no longer greets once the same paper is yesterday's, before the next one is due", async () => {
+    const { deps } = phone();
+    await print(() => deps);
+    expect(await screen.findByText(/stories today/)).toBeOnTheScreen();
+    deps.now = Date.UTC(2026, 11, 15, 6, 0);
+    await comeBack();
+    expect(screen.getByText(mondays)).toBeOnTheScreen();
+    expect(screen.queryByText(/stories today/)).toBeNull();
   });
 
   it("asks again for full texts that could not be fetched, and not once it has them (spec 014)", async () => {

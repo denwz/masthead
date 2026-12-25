@@ -27,7 +27,7 @@ It needs nothing from the spec 002 measurement week. The Starter Paper definitio
 3. **A provisional Paper for development**: one Paper, "The Masthead Daily", with a Section for each Starter Paper grouping in the seed catalogue (News, World, Technology, Sport, Culture). Each source sits in its first grouping's Section. The budgets are 6, 6, 5, 5, 4, delivery is at 06:30, and the timezone is Europe/London. It lives in `services/edition` as data and is replaced by the real Starter Papers after spec 002.
 4. **Getting the bundle to the app in development**: `pnpm edition:serve` serves the latest bundle on localhost, and the app reads it from `EXPO_PUBLIC_EDITION_URL`. Tests and the Maestro flow use a checked-in fixture bundle of made-up stories, like the spike's, so no publisher's text is stored in the repository (decision 1).
 5. **Edition layout** (`packages/core`, as the spike recommended): `layoutEdition(bundle, options)` turns an Edition into the rows the screen draws. Same inputs, same rows, so a printed Edition never reshuffles. The rows are:
-   - masthead and date, then the opening line (spec 016, item 10);
+   - masthead and date, then, on the paper's own date, the opening line (spec 016, item 10);
    - the lead story;
    - the secondary stories, in as many columns as fit the paper and the text size (spec 016, item 6);
    - the daily corner (spec 016, item 11);

@@ -26,30 +26,57 @@ function characterShare(character: string): number {
   return character === character.toLowerCase() ? shares.other : shares.capital;
 }
 
+/** A text in the parts a line can't break inside of: how wide each is, and with the space after it, for a size of 1. */
+export type MeasuredText = readonly { width: number; withSpace: number }[];
+
+/** Measures a text once for every size and width it is tried at. */
+export type MeasureText = (text: string) => MeasuredText;
+
 /** About how wide a text is on one line, in points. */
 export function textWidth(text: string, size: number): number {
-  let width = 0;
+  let share = 0;
   for (const character of text) {
-    width += characterShare(character) * size;
+    share += characterShare(character);
   }
-  return width;
+  return share * size;
+}
+
+/** Measures texts and remembers them, because working out one page tries the same stories in many places. */
+export function rememberingMeasure(): MeasureText {
+  const known = new Map<string, MeasuredText>();
+  return (text) => {
+    const measured =
+      known.get(text) ??
+      (text.match(pieces) ?? []).map((piece) => ({
+        width: textWidth(piece.trimEnd(), 1),
+        withSpace: textWidth(piece, 1),
+      }));
+    known.set(text, measured);
+    return measured;
+  };
 }
 
 /** About how wide the widest part is that can't be broken over two lines. */
-export function widestWord(text: string, size: number): number {
-  return Math.max(0, ...(text.match(pieces) ?? []).map((piece) => textWidth(piece.trimEnd(), size)));
+export function widestWord(text: MeasuredText, size: number): number {
+  return Math.max(0, ...text.map(({ width }) => width)) * size;
 }
 
-/** About how many lines a text takes in a column. */
-export function lineCount(text: string, size: number, columnWidth: number): number {
+/** About how many lines a text takes in a column. A word wider than the column breaks over as many as it needs. */
+export function lineCount(text: MeasuredText, size: number, columnWidth: number): number {
+  const lineWidth = columnWidth / size;
   let lines = 1;
   let used = 0;
-  for (const piece of text.match(pieces) ?? []) {
-    if (used > 0 && used + textWidth(piece.trimEnd(), size) > columnWidth) {
+  for (const { width, withSpace } of text) {
+    if (used > 0 && used + width > lineWidth) {
       lines += 1;
       used = 0;
     }
-    used += textWidth(piece, size);
+    used += withSpace;
+    if (width > lineWidth) {
+      const wholeLines = Math.floor(width / lineWidth);
+      lines += wholeLines;
+      used -= wholeLines * lineWidth;
+    }
   }
   return lines;
 }

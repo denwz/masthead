@@ -88,7 +88,6 @@ describe("the opening line", () => {
     timezone: "Europe/London",
     storyCount: 40,
     minutes: 7,
-    quiet: false,
   };
 
   it("greets the reader and says how much there is", () => {
@@ -96,12 +95,7 @@ describe("the opening line", () => {
     expect(openingLine({ ...row, storyCount: 23, minutes: 4 })).toMatch(/Twenty-three stories today, about four min/);
     expect(openingLine({ ...row, storyCount: 6, minutes: 1 })).toMatch(/Six stories today, about a minute to look/);
     expect(openingLine({ ...row, storyCount: 112, minutes: 16 })).toMatch(/112 stories today, about sixteen minutes/);
-  });
-
-  it("says so on a quiet day", () => {
-    const quiet = { ...row, storyCount: 2, minutes: 1, quiet: true };
-    expect(openingLine(quiet)).toBe("Good morning. Two stories today; most of your sources are quiet.");
-    expect(openingLine({ ...quiet, storyCount: 1 })).toMatch(/One story today; most/);
+    expect(openingLine({ ...row, storyCount: 1, minutes: 1 })).toMatch(/One story today, about a minute to look/);
   });
 
   it("greets for the time the Edition arrived, where it is read", () => {

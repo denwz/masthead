@@ -94,10 +94,8 @@ function greeting({ cutoff, timezone }: Pick<OpeningRow, "cutoff" | "timezone">)
 /** "Good morning. Forty stories today, about seven minutes to look through." (spec 016, item 10) */
 export function openingLine(row: OpeningRow): string {
   const stories = `${capitalised(inWords(row.storyCount))} ${row.storyCount === 1 ? "story" : "stories"} today`;
-  const rest = row.quiet
-    ? "; most of your sources are quiet."
-    : `, about ${row.minutes === 1 ? "a minute" : `${inWords(row.minutes)} minutes`} to look through.`;
-  return `${greeting(row)}. ${stories}${rest}`;
+  const minutes = row.minutes === 1 ? "a minute" : `${inWords(row.minutes)} minutes`;
+  return `${greeting(row)}. ${stories}, about ${minutes} to look through.`;
 }
 
 const moonPhases: Record<MoonPhase, { on: string; after: string; before: string }> = {
