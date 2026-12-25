@@ -31,9 +31,20 @@ const notificationsWhole = [
   },
 ];
 
+/**
+ * The package's index brings its tabs, its experimental stack and its error screen, about 65 KB of the iOS bundle
+ * (ADR 0002, condition 5).
+ */
+const routerWhole = [
+  {
+    name: "expo-router",
+    message: "Import it from features/app-shell/Router, which takes only the parts the app uses.",
+  },
+];
+
 /** no-restricted-imports keeps only its last configuration, so every config passes the full list. */
 function restrictedImports(patterns, paths = []) {
   return ["error", { paths, patterns }];
 }
 
-module.exports = { analytics, apps, spikes, appsAndServices, notificationsWhole, restrictedImports };
+module.exports = { analytics, apps, spikes, appsAndServices, notificationsWhole, restrictedImports, routerWhole };
