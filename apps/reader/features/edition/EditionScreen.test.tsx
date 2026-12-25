@@ -143,6 +143,12 @@ describe("EditionScreen", () => {
     expect(await screen.findByText("The presses jammed.")).toBeOnTheScreen();
   });
 
+  it("leads to About Slowpaper, with the way to write to the editor, when the presses jammed", async () => {
+    await print(source({ kind: "failed", reason: "answered 503" }));
+    await fireEvent.press(await screen.findByRole("link", { name: "About Slowpaper" }));
+    expect(router.push).toHaveBeenCalledWith("/about");
+  });
+
   it("says today's paper has not arrived when offline with nothing saved", async () => {
     await print(offlineWithNothing);
     expect(await screen.findByText("Today’s paper hasn’t arrived.")).toBeOnTheScreen();
@@ -236,6 +242,7 @@ describe("EditionScreen", () => {
       screen.getByRole("link", { name: "Change the time" }),
       screen.getByRole("link", { name: "Read another paper" }),
       screen.getByRole("link", { name: "Edit this paper" }),
+      screen.getByRole("link", { name: "About Slowpaper" }),
     ]);
   });
 
@@ -489,9 +496,9 @@ describe("the links at the end of the Edition", () => {
     endLinks(paperId, hasOwnPaper, false).actions?.map((link) => link.label);
 
   it("offer the editor on a Starter Paper until the reader has their own, and always on their own", () => {
-    expect(labels("morning-brief", false)).toEqual(["Read another paper", "Edit this paper"]);
-    expect(labels("morning-brief", true)).toEqual(["Read another paper"]);
-    expect(labels("yours", true)).toEqual(["Read another paper", "Edit this paper"]);
+    expect(labels("morning-brief", false)).toEqual(["Read another paper", "Edit this paper", "About Slowpaper"]);
+    expect(labels("morning-brief", true)).toEqual(["Read another paper", "About Slowpaper"]);
+    expect(labels("yours", true)).toEqual(["Read another paper", "Edit this paper", "About Slowpaper"]);
   });
 
   it("open the reader's own Paper in the editor, not a copy", () => {
