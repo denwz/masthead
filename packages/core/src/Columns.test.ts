@@ -1,14 +1,22 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { type ColumnSpace, columnsThatFit, inColumns, type StoryBlock } from "./Columns.ts";
+import { type ColumnSpace, columnsThatFit, headlineScale, inColumns, type StoryBlock } from "./Columns.ts";
 import type { PrintedStory } from "./Layout.ts";
 import { phonePage } from "./testing/Page.ts";
+import { rememberingMeasure, textWidth } from "./TextFit.ts";
 
 const summary = "A sentence that tells what happened and who it concerns, in plain words. ".repeat(6).trim();
 
 function space(columns: number, columnWidth = 177): ColumnSpace {
-  return { columns, columnWidth, columnGap: 16, fontScale: 1, measures: phonePage.measures };
+  return {
+    columns,
+    columnWidth,
+    columnGap: 16,
+    fontScale: 1,
+    measures: phonePage.measures,
+    measureText: rememberingMeasure(),
+  };
 }
 
 function story(key: string, overrides: Partial<PrintedStory> = {}): PrintedStory {
@@ -61,6 +69,28 @@ describe("columnsThatFit", () => {
 
   it("does not add columns for smaller text", () => {
     assert.equal(columnsThatFit(288, 16, 0.8), 1);
+  });
+});
+
+describe("headlineScale", () => {
+  const { headline } = phonePage.measures.across;
+  const scaleOf = (text: string, fontScale: number, width: number): number =>
+    headlineScale(rememberingMeasure()(text), headline, fontScale, width);
+
+  it("keeps a word whole a little before its estimated width is reached", () => {
+    const width = textWidth("Gemeenteraadsverkiezingen", headline.size);
+    assert.equal(scaleOf("Gemeenteraadsverkiezingen in maart", 1, width * 1.07), 1);
+    assert.ok(scaleOf("Gemeenteraadsverkiezingen in maart", 1, width * 1.05) < 1);
+  });
+
+  it("never sets a headline as small as the text under it, at any text size", () => {
+    for (const fontScale of [0.8, 1, 1.5, 2, 3.1]) {
+      const size = headline.size * Math.min(fontScale, headline.maxScale);
+      const summarySize = 15 * Math.min(fontScale, 2);
+      for (const word of ["Gemeenteraadsverkiezingen", "Rechtsschutzversicherungsgesellschaften"]) {
+        assert.ok(scaleOf(word, fontScale, 288) * size > summarySize, `${word} at ${fontScale}`);
+      }
+    }
   });
 });
 
@@ -154,6 +184,16 @@ describe("inColumns", () => {
     const lines = (fontScale: number): number | null | undefined =>
       inColumns(pair, { ...space(2), fontScale })[0]?.columns[1]?.[0]?.summaryLines;
     assert.ok((lines(1.2) ?? 0) < (lines(1) ?? 0));
+  });
+
+  it("expects a headline to take more lines at a larger text size", () => {
+    const headline =
+      "Coastal towns agree a shared plan to hold back winter storms and the floods that follow, and ask the " +
+      "government for help with the costs of new seawalls";
+    const pair = [story("1", { headline }), story("2", withSummary)];
+    const besideIt = (fontScale: number): number | null | undefined =>
+      inColumns(pair, { ...space(2), fontScale })[0]?.columns[1]?.[0]?.summaryLines;
+    assert.deepEqual([besideIt(1), besideIt(1.2)], [6, 8]);
   });
 
   it("sets a story with a word too long for its column across, in its place in the order", () => {

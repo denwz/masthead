@@ -48,6 +48,7 @@ describe("StoryColumns", () => {
       />,
     );
     expect(StyleSheet.flatten(screen.getByText("Wide").parent?.props.style).width).toBe(356);
+    expect(screen.getByText("Wide").parent?.props.collapsable).toBe(false);
     expect(StyleSheet.flatten(columnOf("Next")?.props.style).marginLeft).toBe(columnGap / 2);
   });
 

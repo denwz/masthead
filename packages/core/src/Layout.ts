@@ -9,6 +9,7 @@ import {
 } from "./Columns.ts";
 import type { EditionItem } from "./Domain.ts";
 import { isUsableStandfirst } from "./Text.ts";
+import { rememberingMeasure } from "./TextFit.ts";
 
 /** How a story is printed, from what it has: an image, a usable standfirst, or neither. */
 export type StoryTemplate = "picture" | "text" | "brief";
@@ -80,6 +81,8 @@ export type LayoutOptions = {
   measures: ColumnSpace["measures"] & { lead: HeadlineSize; sectionLead: HeadlineSize; brief: HeadlineSize };
 };
 
+type PageOptions = LayoutOptions & Pick<ColumnSpace, "measureText">;
+
 /** Lines of summary in one column, after the main story. */
 const laterSummaryLines = 3;
 /** A Section this long ends in brief: its last stories are headlines, after the first four, and four at most. */
@@ -118,13 +121,14 @@ function sectionOf(item: EditionItem): string | null {
 }
 
 /** A headline that goes across the page, set smaller only when it has a word wider than the page. */
-function acrossPage(story: PrintedStory, headline: HeadlineSize, { width, fontScale }: LayoutOptions): PrintedStory {
-  return { ...story, headlineScale: headlineScale(story.headline, headline, fontScale, width) };
+function acrossPage(story: PrintedStory, headline: HeadlineSize, options: PageOptions): PrintedStory {
+  const { width, fontScale, measureText } = options;
+  return { ...story, headlineScale: headlineScale(measureText(story.headline), headline, fontScale, width) };
 }
 
 /** Later stories in one column, each with its small picture beside the text, or above it when that needs the width. */
-function oneByOne(stories: PrintedStory[], options: LayoutOptions, afterColumns = false): LayoutRow[] {
-  const { width, fontScale, smallPicture, measures } = options;
+function oneByOne(stories: PrintedStory[], options: PageOptions, afterColumns = false): LayoutRow[] {
+  const { width, fontScale, smallPicture, measures, measureText } = options;
   const { headline } = measures.across;
   const largeText = fontScale >= smallPicture.aboveFrom;
   return stories.map((story) => ({
@@ -132,7 +136,8 @@ function oneByOne(stories: PrintedStory[], options: LayoutOptions, afterColumns 
     key: `story:${story.key}`,
     story: { ...acrossPage(story, headline, options), summaryLines: largeText ? null : laterSummaryLines },
     afterColumns,
-    beside: !largeText && headlineScale(story.headline, headline, fontScale, width - smallPicture.width) === 1,
+    beside:
+      !largeText && headlineScale(measureText(story.headline), headline, fontScale, width - smallPicture.width) === 1,
   }));
 }
 
@@ -140,7 +145,7 @@ function oneByOne(stories: PrintedStory[], options: LayoutOptions, afterColumns 
  * Later stories in columns. One that gets a row of its own is printed large only as the first of them: further down it
  * keeps its small picture, so that it doesn't outshine the better stories above it.
  */
-function columnRows(key: string, stories: PrintedStory[], space: ColumnSpace, options: LayoutOptions): LayoutRow[] {
+function columnRows(key: string, stories: PrintedStory[], space: ColumnSpace, options: PageOptions): LayoutRow[] {
   return inColumns(stories, space).flatMap((block, index): LayoutRow[] =>
     index > 0 && block.across !== null && block.columns.length === 0
       ? oneByOne([block.across.story], options, true)
@@ -153,7 +158,7 @@ function sectionRows(
   sectionId: string,
   stories: PrintedStory[],
   space: ColumnSpace,
-  options: LayoutOptions,
+  options: PageOptions,
 ): LayoutRow[] {
   const [main, ...later] = stories as [PrintedStory, ...PrintedStory[]];
   const lead: LayoutRow = {
@@ -181,7 +186,8 @@ function sectionRows(
  * Turns an Edition into the rows the screen draws, from the masthead to the end. The same bundle and
  * options always give the same rows, so a printed Edition never reshuffles.
  */
-export function layoutEdition(bundle: EditionBundle, options: LayoutOptions): LayoutRow[] {
+export function layoutEdition(bundle: EditionBundle, layout: LayoutOptions): LayoutRow[] {
+  const options: PageOptions = { ...layout, measureText: rememberingMeasure() };
   const { edition, paper, sources } = bundle;
   const itemsBySection = new Map(edition.sections.map((section) => [section.sectionId, section.items]));
   const paged = paper.sections
@@ -219,6 +225,7 @@ export function layoutEdition(bundle: EditionBundle, options: LayoutOptions): La
     columnGap: options.columnGap,
     fontScale: options.fontScale,
     measures: options.measures,
+    measureText: options.measureText,
   };
   const names = new Map(paper.sections.map((section) => [section.id, section.name]));
   const frontPageSections = edition.frontPage.map(sectionOf);

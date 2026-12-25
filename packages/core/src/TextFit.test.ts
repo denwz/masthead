@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { lineCount, textWidth, widestWord } from "./TextFit.ts";
+import { lineCount, rememberingMeasure, textWidth, widestWord } from "./TextFit.ts";
+
+const measure = rememberingMeasure();
 
 /** Measured in Newsreader 600, the headline face, with fontTools: the font's own widths, as a share of the size. */
 const measured = {
@@ -26,30 +28,33 @@ describe("textWidth", () => {
 
 describe("widestWord", () => {
   it("measures the longest part that can't be broken", () => {
-    assert.equal(widestWord("A windmolenvergunning for the bay", 18), textWidth("windmolenvergunning", 18));
-    assert.equal(widestWord("The Kellam-to-Saltmere line", 18), textWidth("Saltmere", 18));
-    assert.equal(widestWord("", 18), 0);
+    assert.equal(widestWord(measure("A windmolenvergunning for the bay"), 18), textWidth("windmolenvergunning", 18));
+    assert.equal(widestWord(measure("The Kellam-to-Saltmere line"), 18), textWidth("Saltmere", 18));
+    assert.equal(widestWord(measure(""), 18), 0);
   });
 
   it("knows that Chinese and Thai lines can break after any character", () => {
-    assert.equal(widestWord("冬至日的报纸", 18), 18);
-    assert.equal(widestWord("หนังสือพิมพ์", 18), textWidth("ห", 18));
+    assert.equal(widestWord(measure("冬至日的报纸"), 18), 18);
+    assert.equal(widestWord(measure("หนังสือพิมพ์"), 18), textWidth("ห", 18));
   });
 });
 
 describe("lineCount", () => {
   it("breaks a text between its words", () => {
     const width = textWidth("Night buses", 18);
-    assert.equal(lineCount("Night buses", 18, width), 1);
-    assert.equal(lineCount("Night buses return", 18, width), 2);
-    assert.equal(lineCount("Night buses", 18, width - 1), 2);
+    assert.equal(lineCount(measure("Night buses"), 18, width), 1);
+    assert.equal(lineCount(measure("Night buses return"), 18, width), 2);
+    assert.equal(lineCount(measure("Night buses"), 18, width - 1), 2);
   });
 
   it("gives an empty text one line", () => {
-    assert.equal(lineCount("", 18, 100), 1);
+    assert.equal(lineCount(measure(""), 18, 100), 1);
   });
 
-  it("gives a word too wide for its column one line of its own", () => {
-    assert.equal(lineCount("Windmolenvergunning now", 18, 40), 2);
+  it("breaks a word wider than its column over as many lines as it needs", () => {
+    const word = textWidth("Windmolenvergunning", 18);
+    assert.equal(lineCount(measure("Windmolenvergunning"), 18, word / 2.5), 3);
+    assert.equal(lineCount(measure("The Windmolenvergunning in"), 18, word / 2.5), 4);
+    assert.equal(lineCount(measure("The Windmolenvergunning"), 18, word), 2);
   });
 });

@@ -6,7 +6,7 @@ import type { Article, EditionItem, Reason } from "./Domain.ts";
 import { layoutEdition, type LayoutOptions, type LayoutRow, type PrintedStory } from "./Layout.ts";
 import { article, hour, paper, start } from "./testing/Builders.ts";
 import { phonePage as phone } from "./testing/Page.ts";
-import { widestWord } from "./TextFit.ts";
+import { rememberingMeasure, widestWord } from "./TextFit.ts";
 
 const usable = "A standfirst long enough to print under the headline, at more than eighty characters long.";
 /** Too narrow for two columns, like the smallest iPhone. */
@@ -392,8 +392,9 @@ describe("a very long word", () => {
     "Arbeidsongeschiktheidsverzekering",
   ];
 
-  it("is set smaller where it is wider than the paper, so that it stays whole at every text size", () => {
+  it("is set smaller where it is wider than the paper, but always larger than the text under it", () => {
     const { lead, sectionLead, across, brief } = phone.measures;
+    const measure = rememberingMeasure();
     for (const title of words) {
       const long = (id: string): EditionItem => item(id, "world", { title });
       const stories = { world: ["1", "2", "3", "4", "5", "6"].map(long) };
@@ -409,15 +410,23 @@ describe("a very long word", () => {
           assert.equal(printed.length, 7);
           for (const { story, headline } of printed) {
             const size = headline.size * Math.min(fontScale, headline.maxScale) * story.headlineScale;
-            assert.ok(widestWord(title, size) <= width, `${title} at ${width} points and ${fontScale} times`);
+            const under = headline.above.size * Math.min(fontScale, headline.above.maxScale);
+            const where = `${title} at ${width} points and ${fontScale} times`;
+            assert.ok(size > under, `${where}: ${size} above ${under}`);
+            assert.ok(widestWord(measure(title), size) <= width || size < under * 1.06, where);
           }
         }
       }
     }
   });
 
-  it("never sets a headline under 14 points", () => {
-    const { headlineScale } = storyOf({ title: "W".repeat(200) });
-    assert.equal(headlineScale * phone.measures.lead.size, 14);
+  it("stays whole on every iPhone from 375 points wide at the default text size", () => {
+    const measure = rememberingMeasure();
+    for (const title of words) {
+      const [lead] = layoutEdition(bundle([item("lead", "world", { title })], {}), { ...phone, width: 343 }).flatMap(
+        storiesIn,
+      );
+      assert.ok(widestWord(measure(title), phone.measures.lead.size * (lead as PrintedStory).headlineScale) <= 343);
+    }
   });
 });
