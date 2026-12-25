@@ -345,6 +345,14 @@ function wordsOf(block: TextBlock): string {
   return block.runs.map((run) => run.text).join("");
 }
 
+/** The words end in the middle of a sentence, or say that the rest is behind a link, as some transcripts do. */
+const moreElsewhere = /,$|\[[^\]]*\bat (?:the )?link\]$/i;
+
+export function stopsShort(blocks: readonly TextBlock[]): boolean {
+  const last = blocks.at(-1);
+  return last !== undefined && moreElsewhere.test(wordsOf(last));
+}
+
 /**
  * The story in the feed's HTML as plain blocks, in the publisher's words and order, with its links (spec 014,
  * items 3 and 6). Null when it isn't whole: the feed cut it short, or it holds a table, a video, a script or

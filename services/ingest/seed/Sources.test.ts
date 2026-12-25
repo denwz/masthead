@@ -51,6 +51,11 @@ describe("seed catalogue", () => {
     assert.deepEqual(without, ["wikimedia-diff"]);
   });
 
+  it("treats only the National Archives' items as archive records (spec 002, decision 11)", () => {
+    const archives = seedSources.filter((entry) => entry.archiveRecords).map((entry) => entry.id);
+    assert.deepEqual(archives, ["nara-todays-document"]);
+  });
+
   it("allows whole stories from the five sources Deniz approved, each with its licence (spec 014)", () => {
     const allowed = seedSources.filter((entry) => entry.licenceMode === "feed_full_text").map((entry) => entry.id);
     assert.deepEqual(allowed.sort(), ["eff", "futurity", "nara-todays-document", "nasa", "wikimedia-diff"]);

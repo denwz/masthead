@@ -68,6 +68,41 @@ describe("normaliseItem", () => {
     });
   });
 
+  it("keeps an archive's records to their own words, and leaves out one that is codes and loose words", () => {
+    const terms = {
+      licence: { name: "CC0 1.0", url: "https://creativecommons.org/publicdomain/zero/1.0/" },
+      textIn: "description" as const,
+    };
+    const filed =
+      '<blockquote class="npf_indented"><p><a href="https://catalog.example/id/9">Record Group 9: Records of the ' +
+      'Harbour</a><a href="https://catalog.example/id/10">Series: Photographs</a></p></blockquote>';
+    const record = (title: string, words: string): NormalisedArticle | null => {
+      const summaryHtml = `<h2><a href="https://catalog.example/id/1">The harbour wall, 1931</a></h2>${filed}${words}`;
+      return normaliseItem(item({ title, summaryHtml }), { feedUrl, seenAt, terms, archiveRecords: true });
+    };
+    const caption = "<p>Three men stand on the wall at low tide.</p>";
+
+    const kept = record("The harbour wall, 1931", caption);
+    assert.equal(kept?.standfirst, "Three men stand on the wall at low tide.");
+    assert.deepEqual(
+      kept.fullText?.blocks.map((block) => block.kind),
+      ["heading", "quote", "paragraph"],
+    );
+    assert.equal(
+      record("The harbour…", caption)?.standfirst,
+      "The harbour wall, 1931 Three men stand on the wall at low tide.",
+    );
+    assert.equal(record("The harbour wall, 1931", "<p>3-1816</p><p>Harbour</p><p>the</p><p>A388</p>"), null);
+  });
+
+  it("takes no text that stops before its end, and keeps the story", () => {
+    const licence = { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" };
+    const context = { feedUrl, seenAt, terms: { licence, textIn: "description" as const } };
+    const article = normaliseItem(item({ summaryHtml: "<p>The jury heard that the wall,</p>" }), context);
+    assert.ok(article);
+    assert.equal(article.fullText, null);
+  });
+
   it("takes the whole text from the part of the feed that has it, and says when its pictures are left out", () => {
     const licence = { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" };
     const lead = '<img src="https://courier.example/wall-1024x683.jpg">';

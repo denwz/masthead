@@ -33,6 +33,11 @@ export type CatalogueSource = {
   licenceEvidence: string;
   /** Items of the feed that the licence does not cover: one whose title or link matches is never stored. */
   leavesOut?: RegExp;
+  /**
+   * Its items are an archive's records: one that is codes and loose words is never stored, and the excerpt is only
+   * the record's own words, without where it is filed or its title once more.
+   */
+  archiveRecords?: true;
   /** The licence of its pictures asks for more than we print, so none is stored. Its stories stay. */
   withoutPictures?: true;
   /** Given for a `feed_full_text` source, and for no other. */

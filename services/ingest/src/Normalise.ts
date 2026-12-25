@@ -1,8 +1,9 @@
 import { type FullText, truncationMark } from "@slowpaper/core";
 import { decodeHTML } from "entities";
 
+import { readsAsSentences, withoutFilingLines } from "./ArchiveRecord.ts";
 import type { FullTextTerms } from "./Catalogue.ts";
-import { wholeText } from "./FullText.ts";
+import { stopsShort, wholeText } from "./FullText.ts";
 import { namesOtherTerms } from "./OtherTerms.ts";
 import type { FeedImage, FeedItem } from "./ParseFeed.ts";
 import { withoutNul } from "./Text.ts";
@@ -29,6 +30,8 @@ export type NormaliseContext = {
   seenAt: Date;
   /** Only for a source whose licence and feed allow the whole text. */
   terms?: FullTextTerms | undefined;
+  /** For a source whose items are an archive's records. */
+  archiveRecords?: boolean | undefined;
   /** For a source whose pictures we may not show: the article is stored as if the feed gave none. */
   withoutPictures?: boolean | undefined;
 };
@@ -98,6 +101,15 @@ function excerptFrom(summaryHtml: string | undefined): { standfirst: string | nu
   return { standfirst: isOwnParagraph ? first : null, bodyWords: words };
 }
 
+const heading = /<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/i;
+
+/** What a record says itself, without where it is filed, or its title once more. */
+function recordWords(summaryHtml: string, title: string): string {
+  return withoutFilingLines(summaryHtml).replace(heading, (whole, _level, words: string) =>
+    cleanText(words) === title ? " " : whole,
+  );
+}
+
 function publishedDate(published: string | undefined, seenAt: Date): { publishedAt: Date; estimated: boolean } {
   const parsed = published === undefined ? Number.NaN : Date.parse(published);
   if (Number.isNaN(parsed) || parsed > seenAt.getTime() + futureToleranceMs) {
@@ -113,7 +125,7 @@ function bylineFrom(authors: string[]): string | null {
 
 export function normaliseItem(
   item: FeedItem,
-  { feedUrl, seenAt, terms, withoutPictures = false }: NormaliseContext,
+  { feedUrl, seenAt, terms, archiveRecords = false, withoutPictures = false }: NormaliseContext,
 ): NormalisedArticle | null {
   const url = item.link === undefined ? null : canonicalUrl(item.link, feedUrl);
   const title = item.title === undefined ? "" : cleanText(item.title);
@@ -121,11 +133,17 @@ export function normaliseItem(
     return null;
   }
 
-  const { standfirst, bodyWords } = excerptFrom(item.summaryHtml);
+  const { summaryHtml } = item;
+  if (archiveRecords && summaryHtml !== undefined && !readsAsSentences(wholeText(summaryHtml, url) ?? [])) {
+    return null;
+  }
+  const { standfirst, bodyWords } = excerptFrom(
+    archiveRecords && summaryHtml !== undefined ? recordWords(summaryHtml, title) : summaryHtml,
+  );
   const contentWords = item.contentHtml === undefined ? null : wordCount(cleanText(item.contentHtml));
   const pictures = [
     ...item.images.map((candidate) => ({ ...candidate, base: feedUrl })),
-    ...[...inlineImages(item.contentHtml), ...inlineImages(item.summaryHtml)].map((candidate) => ({
+    ...[...inlineImages(item.contentHtml), ...inlineImages(summaryHtml)].map((candidate) => ({
       ...candidate,
       base: url,
     })),
@@ -163,7 +181,12 @@ function fullTextFrom(
 ): FullText | null {
   const storyHtml = textIn === "content" ? item.contentHtml : item.summaryHtml;
   const blocks = storyHtml === undefined ? null : wholeText(storyHtml, pageUrl);
-  if (blocks === null || namesOtherTerms(blocks, licence) || item.authors.some((author) => notBy?.test(author))) {
+  if (
+    blocks === null ||
+    stopsShort(blocks) ||
+    namesOtherTerms(blocks, licence) ||
+    item.authors.some((author) => notBy?.test(author))
+  ) {
     return null;
   }
   const lead = leadImageUrl === null ? null : pictureName(leadImageUrl);

@@ -274,6 +274,17 @@ describe("ingest pass", () => {
     ]);
   });
 
+  it("leaves the unreadable records of an archive out, and keeps the others", async () => {
+    const record = (id: string, words: string): string =>
+      rssItem(id, `<description>${words.replaceAll("<", "&lt;")}</description>`);
+    const readable = record("one", "<p>Three men stand on the wall at low tide.</p>");
+    routes.set("/feed.xml", serve(rssOf(readable, record("two", "<p>3-1816</p><p>Harbour</p>"))));
+    await pass([{ ...entry("archive", "/feed.xml"), archiveRecords: true }]);
+    assert.deepEqual(await database.db.select({ title: article.title }).from(article), [
+      { title: "Archive story one" },
+    ]);
+  });
+
   it("never has two requests in flight to one host, and spaces them at least the gap apart", async () => {
     routes.set("/one.xml", serve(rss));
     routes.set("/two.xml", serve(rss.replaceAll("courier-2026-0412", "courier-2026-0413")));
