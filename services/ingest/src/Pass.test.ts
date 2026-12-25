@@ -237,14 +237,17 @@ describe("ingest pass", () => {
 
   it("drops the stored pictures of a source set to go without, though its feed is unchanged, and no other's", async () => {
     const image = '<media:content url="https://archive.example/a.jpg" medium="image" width="640"/>';
-    routes.set("/feed.xml", (request, response) => {
-      if (request.headers["if-none-match"] === '"v1"') {
-        response.writeHead(304).end();
-        return;
-      }
-      serve(rssOf(rssItem("one", image)), { etag: '"v1"' })(request, response);
-    });
-    routes.set("/other.xml", serve(rssOf(rssItem("other", image))));
+    const unchanged =
+      (id: string): Route =>
+      (request, response) => {
+        if (request.headers["if-none-match"] === '"v1"') {
+          response.writeHead(304).end();
+          return;
+        }
+        serve(rssOf(rssItem(id, image)), { etag: '"v1"' })(request, response);
+      };
+    routes.set("/feed.xml", unchanged("one"));
+    routes.set("/other.xml", unchanged("other"));
     const other = entry("other", "/other.xml");
     const pictures = async (): Promise<unknown[]> =>
       database.db
@@ -258,7 +261,7 @@ describe("ingest pass", () => {
 
     now += hour;
     const without: CatalogueSource[] = [{ ...entry("archive", "/feed.xml"), withoutPictures: true }, other];
-    assert.equal((await pass(without)).outcomes.not_modified, 1);
+    assert.equal((await pass(without)).outcomes.not_modified, 2);
     assert.deepEqual(await pictures(), [{ title: "Archive story one", url: null, width: null }, kept]);
 
     now += hour;
