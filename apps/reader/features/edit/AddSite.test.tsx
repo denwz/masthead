@@ -101,7 +101,7 @@ describe("adding a site", () => {
     expect(screen.getByText("Liman açıldı").props.accessibilityLanguage).toBe("tr");
     expect(screen.getByText("الميناء يفتح")).toHaveStyle({ writingDirection: "rtl", textAlign: "right" });
     expect(screen.queryByText("Dördüncü haber")).toBeNull();
-    expect(screen.getByText(/straight from liman.example, which sees your IP address/)).toBeOnTheScreen();
+    expect(screen.getByText(/straight from liman.example. That site sees your IP address/)).toBeOnTheScreen();
     expect(edit).not.toHaveBeenCalled();
     await press("Add to Harbours");
     expect(edit).toHaveBeenCalledWith({
@@ -123,6 +123,17 @@ describe("adding a site", () => {
     expect(screen.getByRole("header", { name: "Liman" })).toBeOnTheScreen();
     await press("Add to Harbours");
     expect(edit).toHaveBeenCalledWith(expect.objectContaining({ feed: { url, name: "Liman", language: "ar" } }));
+  });
+
+  it("keeps a language the reader picks in its place, under their finger", async () => {
+    await lookAt("liman.example", four);
+    await press("Change the name or language");
+    const rows = () => screen.getAllByRole("button").map((row) => String(row.props.accessibilityLabel));
+    const before = rows();
+    const dutch = before.findIndex((row) => row.startsWith("Dutch"));
+    await press(before[dutch] as string);
+    expect(rows()[dutch]).toBe("Dutch. Chosen. Nederlands");
+    expect(rows()[1]).toBe("Turkish. Türkçe");
   });
 
   it("goes by the site's name when the feed has none, or the reader leaves it blank", async () => {
@@ -251,9 +262,11 @@ describe("a site in its Section", () => {
       />,
     );
     expect(
-      screen.getByText("From liman.example, in English. It didn’t answer in time, so the last paper went without it."),
+      screen.getByText(
+        "From liman.example, in English. The last paper went without it: it gave no stories we could read in time.",
+      ),
     ).toBeOnTheScreen();
-    await press("Change its language");
+    await press("Change the language of Liman");
     expect(router.push).toHaveBeenCalledWith({ pathname: "/edit/language", params: { sourceId } });
   });
 

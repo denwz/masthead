@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import {
+  containsPhrase,
   editPaper,
   findStarterPaper,
   ownPaperFrom,
@@ -17,9 +18,9 @@ import { ownPaperStoreFrom, PaperNotSaved } from "../own/OwnPaperStore";
 import { chosenPaperFrom } from "../shelf/ChosenPaper";
 import { AddSource } from "./AddSourceScreen";
 import { rememberEdition } from "../edition/CurrentEdition";
-import { forgetCatalogue, knownNames, loadCatalogue } from "./Catalogue";
+import { forgetCatalogue, knownNames, loadCatalogue, sitesThatDeclined } from "./Catalogue";
 import { applyEdit, beginEditing, editingFrom, finishEditing, makeEdit } from "./EditSession";
-import { budgetLabel, printedIn, removeSectionQuestion } from "./EditWords";
+import { budgetLabel, printedIn, removeSectionQuestion, wholeWordsLine } from "./EditWords";
 import { Field, fieldEdit, isFieldKind } from "./FieldScreen";
 import { PaperEditor } from "./PaperEditorScreen";
 import { SectionEditor } from "./SectionEditorScreen";
@@ -345,6 +346,16 @@ describe("the catalogue", () => {
     expect(await loadCatalogue(async () => ({ kind: "offline", cause: "x" }), log)).toEqual({ kind: "ready", names });
     forgetCatalogue();
   });
+
+  it("brings the sites that asked us to stop, before a site is looked at", async () => {
+    forgetCatalogue();
+    expect(await sitesThatDeclined()).toEqual([]);
+    const declinedSites = ["nos.example"];
+    const pool = { version: 1, date: "2026-12-20", cutoff: 1, sources: names, stories: [], declinedSites };
+    await loadCatalogue(async () => ({ kind: "fetched", json: pool }), jest.fn());
+    expect(await sitesThatDeclined()).toEqual(declinedSites);
+    forgetCatalogue();
+  });
 });
 
 describe("the names the editor knows", () => {
@@ -361,6 +372,11 @@ describe("the names the editor knows", () => {
 });
 
 describe("the editor's words", () => {
+  it("say truly which endings a word finds", () => {
+    expect(wholeWordsLine).toContain("“study” doesn’t find “studies”");
+    expect(containsPhrase("New studies of the coast", "study")).toBe(false);
+  });
+
   it("count stories and sources, and list the papers that print a source", () => {
     expect(budgetLabel(1)).toBe("Up to 1 story");
     expect(budgetLabel(6)).toBe("Up to 6 stories");

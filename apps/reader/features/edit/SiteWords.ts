@@ -20,6 +20,7 @@ export const findLanguageLabel = "Find a language";
 export const chosenLabel = "Chosen";
 export const noSuchLanguage = "No language by that name. Try its name in English.";
 export const changeLanguageLabel = "Change its language";
+export const changeLanguageOf = (source: string): string => `Change the language of ${source}`;
 
 export const sourceGone = { title: "This source is gone", body: "It was removed from your paper." };
 
@@ -44,11 +45,12 @@ const inLanguage = (tag: string | null): string | null => {
 
 export function foundAt(site: string, language: string | null): string {
   const name = inLanguage(language);
-  return name === null ? `Found at ${site}. It doesn’t say in which language.` : `Found at ${site}. In ${name}.`;
+  return name === null ? `Found at ${site}. We don’t know its language.` : `Found at ${site}. In ${name}.`;
 }
 
 export const whoFetches = (site: string): string =>
-  `Slowpaper will fetch these stories straight from ${site}, which sees your IP address. ` +
+  `Slowpaper will fetch these stories straight from ${site}. ` +
+  "That site sees your IP address, and so does any other that its stories or pictures come from. " +
   "We haven’t checked this source or its terms.";
 
 export const severalFound = (site: string): SiteProblem => ({
@@ -109,7 +111,7 @@ export function sourceDetail(address: string, language: string | null, missing: 
 }
 
 const missingSource: Record<MissingFeed, string> = {
-  noAnswer: "It didn’t answer in time, so the last paper went without it.",
+  noAnswer: "The last paper went without it: it gave no stories we could read in time.",
   empty: "It had no stories for the last paper.",
   gone: "Its stories are no longer at this address.",
   quiet: "It has had no new story for three months.",
@@ -122,7 +124,8 @@ function listed(names: string[]): string {
 }
 
 const missingHere: Record<MissingFeed, (names: string, one: boolean) => string> = {
-  noAnswer: (names, one) => `${names} didn’t answer in time, so this paper went without ${one ? "it" : "them"}.`,
+  noAnswer: (names, one) =>
+    `This paper went without ${names}: ${one ? "it" : "they"} gave no stories we could read in time.`,
   empty: (names, one) => `${names} had no stories ${one ? "in its list" : "in their lists"}.`,
   gone: (names, one) => `${names} no longer ${one ? "has its" : "have their"} stories at the address you gave.`,
   quiet: (names, one) => `${names} ${one ? "has" : "have"} had no new story for three months.`,

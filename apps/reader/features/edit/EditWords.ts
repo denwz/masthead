@@ -24,7 +24,7 @@ export const addLabel = "Add";
 export const fewerStories = "Fewer stories";
 export const moreStories = "More stories";
 /** A word matches as it is written (spec 017, item 5). */
-export const wholeWordsLine = "A word with another ending doesn’t count: “storm” doesn’t find “storms”.";
+export const wholeWordsLine = "A word with another ending often doesn’t count: “study” doesn’t find “studies”.";
 export const wordsLine = `A story from any of your sources that mentions one of these comes here. ${wholeWordsLine}`;
 export const closingLine =
   "Nothing else decides what’s in your paper: not what you or anyone else reads, taps or shares.";

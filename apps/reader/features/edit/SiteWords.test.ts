@@ -34,7 +34,8 @@ describe("the words for a site", () => {
 
   it("says where it was found and in which language, if that is known", () => {
     expect(foundAt("nos.nl", "nl-NL")).toBe("Found at nos.nl. In Dutch.");
-    expect(foundAt("nos.nl", null)).toBe("Found at nos.nl. It doesn’t say in which language.");
+    expect(foundAt("nos.nl", null)).toBe("Found at nos.nl. We don’t know its language.");
+    expect(foundAt("vatican.example", "la")).toBe("Found at vatican.example. We don’t know its language.");
   });
 
   it("has words for each way of finding nothing, that name the site", () => {
@@ -53,7 +54,7 @@ describe("the words for a site", () => {
   it("says in the Section where a source comes from, and why it was missing", () => {
     expect(sourceDetail("https://bianet.org/rss", "tr", null)).toBe("From bianet.org, in Turkish.");
     expect(sourceDetail("https://bianet.org/rss", null, "noAnswer")).toBe(
-      "From bianet.org. It didn’t answer in time, so the last paper went without it.",
+      "From bianet.org. The last paper went without it: it gave no stories we could read in time.",
     );
   });
 
@@ -61,12 +62,12 @@ describe("the words for a site", () => {
     const missing = (name: string, why: "noAnswer" | "gone" | null) => ({ name, feed: { missing: why } });
     expect(missingLines([{ name: "Futurity" }, missing("NOS", null)])).toEqual([]);
     expect(missingLines([missing("Evrensel", "noAnswer")])).toEqual([
-      "Evrensel didn’t answer in time, so this paper went without it.",
+      "This paper went without Evrensel: it gave no stories we could read in time.",
     ]);
     expect(
       missingLines([missing("NOS", "noAnswer"), missing("Old News", "gone"), missing("Evrensel", "noAnswer")]),
     ).toEqual([
-      "NOS and Evrensel didn’t answer in time, so this paper went without them.",
+      "This paper went without NOS and Evrensel: they gave no stories we could read in time.",
       "Old News no longer has its stories at the address you gave.",
     ]);
   });

@@ -46,7 +46,7 @@ import {
   wordsHeading,
   wordsLine,
 } from "./EditWords";
-import { changeLanguageLabel, sourceDetail } from "./SiteWords";
+import { changeLanguageLabel, changeLanguageOf, sourceDetail } from "./SiteWords";
 
 function back(): void {
   router.back();
@@ -146,6 +146,7 @@ export function SectionEditor({
             {source.feed === undefined ? null : (
               <TextLink
                 label={changeLanguageLabel}
+                accessibilityLabel={changeLanguageOf(name)}
                 role="button"
                 onPress={() => router.push({ pathname: "/edit/language", params: { sourceId: source.sourceId } })}
               />

@@ -534,8 +534,17 @@ describe("the delivery time at the end of the Edition (spec 010)", () => {
     const rules = { ...fixture.paper.rules, sources: [missing, ...others] };
     await print(source({ kind: "fetched", json: { ...fixture, paper: { ...fixture.paper, rules } } }));
     expect(
-      await screen.findByText("Liman Haber didn’t answer in time, so this paper went without it."),
+      await screen.findByText("This paper went without Liman Haber: it gave no stories we could read in time."),
     ).toBeOnTheScreen();
+  });
+
+  it("prints a story in Arabic from the right, in its own language", async () => {
+    const [lead, ...others] = fixture.edition.frontPage;
+    const title = "الميناء يفتح من جديد";
+    const frontPage = [{ ...lead, article: { ...lead?.article, title } }, ...others];
+    await print(source({ kind: "fetched", json: { ...fixture, edition: { ...fixture.edition, frontPage } } }));
+    expect(await screen.findByText(title)).toHaveStyle({ writingDirection: "rtl", textAlign: "right" });
+    expect(screen.getByText("Change the time")).not.toHaveStyle({ textAlign: "right" });
   });
 
   it("offers Change the time under Next edition, which opens the Delivery time sheet", async () => {

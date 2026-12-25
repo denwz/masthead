@@ -16,8 +16,9 @@ export function LanguagePicker({
 }): React.JSX.Element {
   const [typed, setTyped] = useState("");
   const current = languageOf(chosen);
-  // The chosen one comes first, where the reader sees it without looking for it.
-  const found = [...languagesNamed(typed)].sort((a, b) => Number(b === current) - Number(a === current));
+  const [first] = useState(current);
+  // The one chosen before comes first, where the reader sees it. A new choice stays in its place under the finger.
+  const found = [...languagesNamed(typed)].sort((a, b) => Number(b === first) - Number(a === first));
   return (
     <View>
       <Type role="byline" tone="muted" style={styles.label}>
