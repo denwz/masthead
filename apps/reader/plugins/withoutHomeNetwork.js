@@ -4,9 +4,10 @@ const { withInfoPlist } = require("expo/config-plugins");
 const readersBuilds = ["testflight", "production"];
 
 /**
- * Expo lets every app use plain http inside the home, to load code from a computer. Readers don't need that, and
- * without it iOS refuses a site that sends a request on to a device in their home, also for pictures, which the
- * picture library asks for by itself.
+ * Expo lets every app use plain http inside the home, to load code from a computer. Readers don't need that.
+ * Without it, iOS 17 and later refuse plain http to a bare number, also after a redirect and for pictures, which the
+ * picture library asks for by itself. iOS 16 still allows it, and Apple doesn't say what happens to .local names:
+ * there only iOS's own question to the reader is left.
  */
 module.exports = function withoutHomeNetwork(config) {
   if (!readersBuilds.includes(process.env.EAS_BUILD_PROFILE)) {
