@@ -44,7 +44,7 @@ A printed paper lands on the doormat, and the reader knows it is there. Slowpape
 - [ ] **Tap.** Given a notification on the lock screen, when the reader taps it, then today's Edition opens, from a cold start and from the shelf or a story, and Notification Center holds none of Slowpaper's.
 - [ ] **App open.** Given the app is open at the delivery time, then no banner appears.
 - [ ] **No push.** Given a release build, then it has no `aps-environment` entitlement, and turning the switch on makes no network request.
-- [ ] **Fast.** The iOS bundle stays under 3 MiB (`pnpm budget`), and the first story on a cold start comes no later than before, measured as in spec 010.
+- [ ] **Fast.** The iOS bundle stays under 2.6 MiB (`pnpm budget`), and the first story on a cold start comes no later than before, measured as in spec 010.
 - [ ] **Accessibility.** Given VoiceOver, then the switch is one element that reads its label and its state, and the line about Settings follows it. The largest text keeps the switch and its label whole.
 
 ## States

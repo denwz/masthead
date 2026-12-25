@@ -24,7 +24,7 @@ Every M1 feature needs somewhere to live and a check that tells an agent whether
    - In `apps/`, colour literals, numeric `fontSize`/`lineHeight` and `fontFamily` strings fail lint: they come from `packages/ui`.
    - The rule that `services/edition` may not import analytics code is added by the spec that creates `services/edition`.
 6. **Root commands.** `pnpm check` (typecheck, lint, unit tests across the workspace, through Turborepo), `pnpm reader:ios`, `pnpm reader:web`, `pnpm budget`, `pnpm e2e`. CLAUDE.md's Commands line is updated to match, and its Layout list gains `packages/config`.
-7. **Bundle budget.** `pnpm budget` runs `expo export --platform ios` for `apps/reader` and fails if the Hermes bytecode is over 3 MB, the same measure as the spike's P7 (ADR 0002, condition 5).
+7. **Bundle budget.** `pnpm budget` runs `expo export --platform ios` for `apps/reader` and fails if the Hermes bytecode is over the limit in ADR 0002, condition 5: 3 MB at first, the same measure as the spike's P7, and 2.6 MiB since 25 December 2026.
 8. **End-to-end.** One Maestro flow in `apps/reader/e2e/` that launches the app on the simulator and checks the type specimen shows the masthead and every role. `pnpm e2e` runs it.
 9. **CI.** `.github/workflows/ci.yml` on every pull request and on push to `main`: frozen install, `pnpm check`, `pnpm budget`, and an `expo export --platform web` build. Turborepo cache between runs. Maestro is not in CI yet (it needs a macOS runner); it runs locally through `/verify`.
 10. **Claude Code hooks** from docs/05-agentic-development.md §6: Prettier and ESLint on each file an edit changes, and a workspace typecheck when Claude stops.
