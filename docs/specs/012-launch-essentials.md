@@ -2,7 +2,7 @@
 
 Status: Draft
 Milestone: Launch (docs/06-launch-plan.md, item 3)
-Design: the icon is picked (decision 1). The About page and "Make it yours" are to come.
+Design: picked (decisions 1 and 2), in [docs/design/012-launch-essentials](../design/012-launch-essentials).
 
 ## Why
 
@@ -64,3 +64,4 @@ No loading or empty state: the page is part of the app. Error: a link that can't
 ## Decisions
 
 1. **The icon is the old newspaper letter S** (Deniz, 24 Dec 2026): the S of UnifrakturMaguntia, the nameplate's typeface, over a heavy rule. A small front page and a half sun on two lines were the other directions.
+2. **The About page and "Make it yours" are centred, with the name on top** (Deniz, 24 Dec 2026), like the end of the Edition. A left-aligned list and a table with labels were the other drawings.
