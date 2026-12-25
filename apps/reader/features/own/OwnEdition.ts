@@ -1,12 +1,14 @@
 import {
   constants,
   type EditionBundle,
+  type OwnPaper,
   parseEditionBundle,
   parseStoryPool,
   poolPaperId,
   printOwnEdition,
 } from "@slowpaper/core";
 
+import { earlierEditions } from "../edition/EarlierEditions";
 import { editionsBase, type FetchedJson, fetchForDelivery } from "../edition/EditionSource";
 import type { SavedEditionStore } from "../edition/SavedEdition";
 import type { OwnPaperStore } from "./OwnPaperStore";
@@ -37,19 +39,19 @@ export function poolSource(
   return async () => ({ kind: "failed", reason: "EXPO_PUBLIC_EDITIONS_URL was not set for this build" });
 }
 
+type PaperStores = { store: SavedEditionStore; earlierStore: SavedEditionStore };
+
 export type OwnEditionDependencies = {
   fetchPool: (delivery: number) => Promise<FetchedJson>;
   own: OwnPaperStore;
-  /** The reader's last printed Edition, where today's window starts. */
-  store: SavedEditionStore;
-  /** The reader's printed Editions before that one, whose stories don't fill a place (spec 015). */
-  earlierStore: SavedEditionStore;
+  /** Where a Paper's last Edition is saved, and the ones it replaced. */
+  storesOf: (paperId: string) => PaperStores;
   clock: () => number;
   note: (message: string, cause?: unknown) => void;
 };
 
 /**
- * The reader's last printed Edition, saved on the phone. One that cannot be read counts as none: the Edition
+ * A Paper's last Edition, saved on the phone; for the reader's own, today's window starts there. One that cannot be read counts as none: the Edition
  * screen reads the same file and logs why.
  */
 async function lastPrinted(store: SavedEditionStore): Promise<EditionBundle | null> {
@@ -68,36 +70,30 @@ async function lastPrinted(store: SavedEditionStore): Promise<EditionBundle | nu
 }
 
 /**
- * The reader's printed Editions as kept for printing the next ones, newest first. A list that cannot be read counts
- * as empty: at worst a story fills a place again.
+ * The Editions before the last printed one whose stories don't fill a place (spec 015, item 1). Until the reader's own
+ * Paper has printed three, those of the Starter Paper it was copied from count too: the reader read them. Today's
+ * doesn't count for the first own Edition, which replaces it.
  */
-async function keptEditions({ earlierStore, note }: OwnEditionDependencies): Promise<EditionBundle[]> {
-  try {
-    const text = await earlierStore.read();
-    const kept: unknown = text === null ? [] : JSON.parse(text);
-    if (!Array.isArray(kept)) {
-      throw new Error("It is not a list");
-    }
-    return kept.map((json: unknown) => {
-      const parsed = parseEditionBundle(json);
-      if (!parsed.ok) {
-        throw new Error(parsed.reason);
-      }
-      return parsed.bundle;
-    });
-  } catch (cause) {
-    note("Your earlier papers could not be read, and don't count today", cause);
-    return [];
+async function editionsBefore(
+  previous: EditionBundle | null,
+  { paper, from }: OwnPaper,
+  { storesOf, note }: OwnEditionDependencies,
+): Promise<EditionBundle[]> {
+  const wanted = constants.editionsNotRepeated - 1;
+  const own = (await earlierEditions(storesOf(paper.id).earlierStore, note)).filter(
+    (kept) => previous === null || kept.edition.cutoff < previous.edition.cutoff,
+  );
+  if (own.length >= wanted) {
+    return own.slice(0, wanted);
   }
-}
-
-/** Keeps the last printed Edition with those before it, so later ones don't repeat them once a new one replaces it. */
-async function keepEarlier({ earlierStore, note }: OwnEditionDependencies, editions: EditionBundle[]): Promise<void> {
-  try {
-    await earlierStore.write(JSON.stringify(editions.slice(0, constants.editionsNotRepeated)));
-  } catch (cause) {
-    note("Your last paper could not be kept for later ones", cause);
+  const starter = storesOf(from);
+  const replaced = await earlierEditions(starter.earlierStore, note);
+  if (previous === null) {
+    return [...own, ...replaced];
   }
+  const last = await lastPrinted(starter.store);
+  const read = [...(last === null ? [] : [last]), ...replaced];
+  return [...own, ...read.filter((edition) => edition.edition.cutoff <= previous.edition.cutoff)];
 }
 
 /**
@@ -119,27 +115,22 @@ export function ownEditionSource(dependencies: OwnEditionDependencies): (deliver
     if (own === null) {
       return { kind: "failed", reason: "There is no paper of your own to print" };
     }
-    const previous = await lastPrinted(dependencies.store);
+    const previous = await lastPrinted(dependencies.storesOf(own.paper.id).store);
     // A pool already printed gives the same Edition again: printed afresh, its window would be empty.
     if (previous !== null && previous.paper.id === own.paper.id && previous.edition.cutoff >= parsed.pool.cutoff) {
       return { kind: "fetched", json: previous };
     }
-    const earlier = (await keptEditions(dependencies)).filter(
-      (kept) => previous === null || kept.edition.cutoff < previous.edition.cutoff,
-    );
+    const earlier = await editionsBefore(previous, own, dependencies);
     const started = dependencies.clock();
     const bundle = printOwnEdition(
       own.paper,
       parsed.pool,
       previous?.edition ?? null,
-      earlier.slice(0, constants.editionsNotRepeated - 1).map((kept) => kept.edition),
+      earlier.map((bundle) => bundle.edition),
     );
     dependencies.note(
       `Printed your paper for ${parsed.pool.date} in ${Math.round(dependencies.clock() - started)} ms: ${bundle.edition.storyCount} stories from ${parsed.pool.stories.length}.`,
     );
-    if (previous !== null) {
-      await keepEarlier(dependencies, [previous, ...earlier]);
-    }
     return { kind: "fetched", json: bundle };
   };
 }
