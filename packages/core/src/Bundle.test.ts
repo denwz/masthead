@@ -162,7 +162,7 @@ describe("parseEditionBundle", () => {
   });
 
   it("reads where the full texts are, and none in a bundle from before they were published (spec 014)", () => {
-    const textsPath = "papers/morning-brief/hours/2026-12-14T06Z-texts.json";
+    const textsPath = "papers/full-texts/2026-12-14T06Z-morning-brief.json";
     for (const [given, read] of [
       [textsPath, textsPath],
       [undefined, null],

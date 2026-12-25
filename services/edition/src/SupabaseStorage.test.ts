@@ -98,6 +98,32 @@ describe("Supabase storage", () => {
     await assert.rejects(storage.remove(["a.json"]), /Deleting 1 objects from editions failed with 403/);
   });
 
+  it("lists a folder with the key, page after page until one is empty, and fails on an error", async () => {
+    const { fetchImpl, calls } = stub(
+      new Response('[{"name":"a.json","id":"1"},{"name":"hours","id":null}]', { status: 200 }),
+      new Response('[{"name":"b.json","id":"2"}]', { status: 200 }),
+      new Response("[]", { status: 200 }),
+      new Response('{"statusCode":"403"}', { status: 400 }),
+    );
+    const storage = supabaseStorage(config, fetchImpl);
+    assert.deepEqual(await storage.list("papers/full-texts"), ["a.json", "b.json"]);
+    assert.equal(calls[0]?.url, "https://abcd.supabase.co/storage/v1/object/list/editions");
+    assert.equal(calls[0]?.init.method, "POST");
+    assert.equal((calls[0]?.init.headers as Record<string, string>).authorization, "Bearer service-key");
+    const asked = calls.map((call) => JSON.parse(call.init.body as string) as Record<string, unknown>);
+    assert.deepEqual(asked[0], {
+      prefix: "papers/full-texts",
+      limit: 1000,
+      offset: 0,
+      sortBy: { column: "name", order: "asc" },
+    });
+    assert.deepEqual(
+      asked.map((body) => body.offset),
+      [0, 2, 3],
+    );
+    await assert.rejects(storage.list("papers/full-texts"), /Listing papers\/full-texts in editions failed with 403/);
+  });
+
   it("sends nothing to delete no objects", async () => {
     const { fetchImpl, calls } = stub();
     await supabaseStorage(config, fetchImpl).remove([]);

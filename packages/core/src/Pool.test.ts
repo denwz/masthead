@@ -48,7 +48,7 @@ const pool: StoryPool = {
   cutoff: start,
   sources: names,
   stories: clusterArticles(articles, []),
-  textsPath: "papers/pool/hours/2026-12-20T06Z-texts.json",
+  textsPath: "papers/full-texts/2026-12-20T06Z-pool.json",
 };
 
 const own = editPaper(

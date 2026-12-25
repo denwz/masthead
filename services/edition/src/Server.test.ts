@@ -49,7 +49,7 @@ describe("the development Edition server", () => {
     await storage.put("papers/morning-brief/editions/2027-01-10.json", '{"version":2}\n', options);
     await storage.put("papers/shelf.json", '{"version":3}\n', options);
     await storage.put("papers/pool/hours/2027-01-10T05Z.json", '{"version":4}\n', options);
-    await storage.put("papers/pool/hours/2027-01-10T05Z-texts.json", '{"version":5}\n', options);
+    await storage.put("papers/full-texts/2027-01-10T05Z-pool.json", '{"version":5}\n', options);
 
     for (const [path, version] of [
       ["/edition.json", 1],
@@ -57,7 +57,7 @@ describe("the development Edition server", () => {
       ["/papers/morning-brief/editions/2027-01-10.json", 2],
       ["/papers/shelf.json", 3],
       ["/papers/pool/hours/2027-01-10T05Z.json", 4],
-      ["/papers/pool/hours/2027-01-10T05Z-texts.json", 5],
+      ["/papers/full-texts/2027-01-10T05Z-pool.json", 5],
     ] as const) {
       const response = await fetch(`${base}${path}`);
       assert.equal(response.status, 200);
@@ -80,6 +80,7 @@ describe("the development Edition server", () => {
       get: async () => {
         throw new Error("disk error");
       },
+      list: async () => [],
       remove: async () => undefined,
     };
     const running = await listen(broken);

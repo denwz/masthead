@@ -50,6 +50,16 @@ describe("printedStory", () => {
     }
   });
 
+  it("leaves out a standfirst that starts a later paragraph, whatever its quotation marks and ending", () => {
+    const blocks: FullText["blocks"] = [
+      { kind: "heading", runs: [{ text: "From the archive" }] },
+      { kind: "paragraph", runs: [{ text: "It was close." }] },
+      { kind: "paragraph", runs: [{ text: "The harbour’s “old” wall held — for now." }] },
+    ];
+    const standfirst = 'The harbour\'s "old" wall held.';
+    assert.deepEqual(printedStory({ title, standfirst }, { ...story, blocks }), { title, standfirst: null, blocks });
+  });
+
   it("keeps a standfirst of its own, and prints none when the feed gave none", () => {
     const standfirst = "Six councils share the cost.";
     assert.equal(printedStory({ title, standfirst }, story).standfirst, standfirst);

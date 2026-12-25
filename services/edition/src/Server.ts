@@ -6,7 +6,7 @@ import { type EditionStorage, latestPath } from "./Storage.ts";
 export const editionPath = "/edition.json";
 
 const objectPath =
-  /^\/(papers\/(?:shelf|[a-z0-9-]+\/(?:latest|editions\/\d{4}-\d{2}-\d{2}|hours\/\d{4}-\d{2}-\d{2}T\d{2}Z(?:-texts)?))\.json)$/;
+  /^\/(papers\/(?:shelf|[a-z0-9-]+\/(?:latest|editions\/\d{4}-\d{2}-\d{2}|hours\/\d{4}-\d{2}-\d{2}T\d{2}Z|\d{4}-\d{2}-\d{2}T\d{2}Z-[a-z0-9-]+))\.json)$/;
 
 function send(response: ServerResponse, status: number, text: string): void {
   response.writeHead(status, { "content-type": "text/plain; charset=utf-8" });
@@ -15,8 +15,9 @@ function send(response: ServerResponse, status: number, text: string): void {
 
 /**
  * Serves Editions from storage as the CDN will, at /papers/<paper>/latest.json,
- * /papers/<paper>/editions/<date>.json and /papers/<paper>/hours/<hour>Z.json, its full texts beside it, and the
- * shelf at /papers/shelf.json. Nothing is cached, so a new build shows at once in development.
+ * /papers/<paper>/editions/<date>.json and /papers/<paper>/hours/<hour>Z.json, their full texts at
+ * /papers/full-texts/<hour>Z-<paper>.json, and the shelf at /papers/shelf.json. Nothing is cached, so a new
+ * build shows at once in development.
  */
 export function createEditionServer(storage: EditionStorage, defaultPaperId: string): Server {
   return createServer((request, response) => {

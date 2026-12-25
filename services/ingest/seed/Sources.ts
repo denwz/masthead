@@ -112,7 +112,8 @@ export const seedSources: CatalogueSource[] = [
     language: "en",
     licenceMode: "feed_full_text",
     licenceEvidence: "https://www.eff.org/copyright",
-    fullText: { licence: ccBy, textIn: "description" },
+    // Its licence covers its own work, and it prints others' under theirs, signed "Guest Author".
+    fullText: { licence: ccBy, textIn: "description", notBy: /\bguest\b/i },
   },
   {
     id: "wikimedia-diff",

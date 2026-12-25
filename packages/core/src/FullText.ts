@@ -1,6 +1,6 @@
 import type { Article } from "./Domain.ts";
 import { checked, fail, flag, listAt, objectAt, text } from "./Parse.ts";
-import { truncationMark } from "./Text.ts";
+import { tokens, truncationMark } from "./Text.ts";
 
 /** Words of one kind in a story. A link's address is always a whole https, http or mailto one. */
 export type TextRun = { text: string; em?: true; strong?: true; url?: string };
@@ -40,16 +40,28 @@ function withoutCut(text: string): string {
   return text.replace(truncationMark, "$1");
 }
 
-/** Feeds space the same words differently in an excerpt and in the text, so only the letters are compared. */
+/** Feeds space, quote and end the same words differently in an excerpt and in the text: only the words count. */
 function letters(text: string): string {
-  return text.replace(/\s/g, "").toLowerCase();
+  return tokens(text).join("");
+}
+
+/** Whether a block of the text starts this passage, which may run on into the next ones. */
+function hasPassage(blocks: readonly TextBlock[], passage: string): boolean {
+  const words = blocks.map((block) => letters(wordsOf([block])));
+  const whole = words.join("");
+  let start = 0;
+  return words.some((block) => {
+    const starts = whole.startsWith(passage, start);
+    start += block.length;
+    return starts;
+  });
 }
 
 export type PrintedStory = Pick<Article, "title" | "standfirst"> & { blocks: TextBlock[] };
 
 /**
  * A story and its full text as the Article view prints them, with nothing twice: some publishers open the text
- * with the headline or the standfirst. When the feed cut the headline short, the text's own is printed whole.
+ * with the headline, or have the standfirst as one of its paragraphs. When the feed cut the headline short, the text's own is printed whole.
  */
 export function printedStory(article: Pick<Article, "title" | "standfirst">, { blocks }: FullText): PrintedStory {
   const first = blocks[0];
@@ -63,10 +75,9 @@ export function printedStory(article: Pick<Article, "title" | "standfirst">, { b
       : letters(heading) === letters(headline));
   const standfirst = article.standfirst === null ? "" : letters(withoutCut(article.standfirst));
   const rest = repeated ? blocks.slice(1) : blocks;
-  const opensWithStandfirst = [blocks, rest].some((text) => letters(wordsOf(text)).startsWith(standfirst));
   return {
     title: repeated ? heading : article.title,
-    standfirst: opensWithStandfirst ? null : article.standfirst,
+    standfirst: hasPassage(blocks, standfirst) ? null : article.standfirst,
     blocks: rest,
   };
 }

@@ -80,18 +80,32 @@ describe("wholeText", () => {
     ]);
   });
 
-  it("leaves out pictures with their captions, scripts, buttons and WordPress's last line", () => {
+  it("keeps the link of a raised figure, such as a footnote's", () => {
+    const html = '<p>It held<sup><a href="https://courier.example/note">1</a></sup></p>';
+    assert.deepEqual(wholeText(html, pageUrl)?.[0]?.runs, [
+      { text: "It held" },
+      { text: "¹", url: "https://courier.example/note" },
+    ]);
+  });
+
+  it("leaves out pictures with their captions, buttons and WordPress's last line", () => {
     const html =
       '<figure><img src="a.jpg"><figcaption>The wall.</figcaption></figure><p>The wall held.</p>' +
-      '<div class="wp-caption"><img src="b.jpg"><p>The quay.</p></div><button>Share</button><script>track()</script>' +
+      '<div class="wp-caption"><img src="b.jpg"><p class="wp-caption-text">The quay.</p></div><button>Share</button>' +
+      '<div class="caption caption-center"><div><img src="d.jpg"><p class="caption-text">The pier.</p></div></div>' +
+      '<noscript> <img src="c.jpg"> </noscript><nav><ul><li>More</li></ul></nav>' +
       '<p>The post <a href="/x">Harbour</a> appeared first on <a href="/">The Courier</a>.</p>';
     assert.deepEqual(wholeText(html, pageUrl), [paragraph("The wall held.")]);
+  });
+
+  it("passes over an empty paragraph, whatever an editor's tools noted on it", () => {
+    assert.deepEqual(wholeText("<p>It held.</p><p data-ogsc='black'></p>", pageUrl), [paragraph("It held.")]);
   });
 
   it("leaves out the menus and links NASA's pages put around a story", () => {
     const html =
       '<div class="hds-module wp-block-nasa-blocks-article-intro"><h1>4 min read</h1></div><p>The rover drove on.</p>' +
-      '<div class="hds-media hds-module wp-block-image"><p>The rover.</p><img src="a.jpg"></div>' +
+      '<div class="hds-media hds-module wp-block-image"><img src="a.jpg"><figcaption>The rover.</figcaption></div>' +
       '<div class="hds-topic-cards wp-block-nasa-blocks-topic-cards"><h2>Keep Exploring</h2></div>';
     assert.deepEqual(wholeText(html, pageUrl), [paragraph("The rover drove on.")]);
   });
@@ -104,6 +118,16 @@ describe("wholeText", () => {
       "<figure><blockquote>Words</blockquote></figure>",
       "<figure>Words alone</figure>",
       '<blockquote class="twitter-tweet"><p>Words</p></blockquote>',
+      '<blockquote class="mastodon-embed"><a href="https://m.example/1">Post</a></blockquote>',
+      '<div class="flourish-embed" data-src="visualisation/1"></div>',
+      '<div class="fb-post" data-href="https://social.example/1"></div>',
+      '<div data-chart="1"></div>',
+      '<script src="https://code.example/1.js"></script>',
+      '<noscript><iframe src="https://video.example"></iframe></noscript>',
+      '<figure><img src="a.jpg"><p>Words</p></figure>',
+      '<figure><img src="a.jpg"><ul><li>Words</li></ul></figure>',
+      '<p>x<sup><a href="/1">1</a><a href="/2">2</a></sup></p>',
+      "<div>".repeat(10_000),
       '<div class="mytube"><p>This embed will serve content from elsewhere</p></div>',
       '<div class="wp-block-nasa-blocks-timeline"><p>1969</p></div>',
       "<ul><li>One<ul><li>Two</li></ul></li></ul>",
@@ -115,6 +139,14 @@ describe("wholeText", () => {
     ]) {
       assert.equal(wholeText(`<p>Before.</p>${part}<p>After.</p>`, pageUrl), null, part);
     }
+  });
+
+  it("takes nothing of a story whose picture, caption, menu or button was left open and took in the rest", () => {
+    for (const open of ["<figure><img>", "<figure><img><figcaption>The wall.", '<div class="wp-caption"><img>']) {
+      assert.equal(wholeText(`<p>Before.</p>${open}<p>After.</p>`, pageUrl), null, open);
+    }
+    assert.equal(wholeText("<p>Before.</p><nav><ul><li>More</li></ul><p>After.</p>", pageUrl), null);
+    assert.equal(wholeText("<p>Before.</p><button>Share<p>After.</p>", pageUrl), null);
   });
 
   it("takes nothing of a story the feed cut short, or without words", () => {

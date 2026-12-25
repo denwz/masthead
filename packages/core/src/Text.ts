@@ -18,7 +18,8 @@ const wordPattern = /[\p{L}\p{N}]+/gu;
 /** Endings that look plural but are not: crisis, virus, address, bus. */
 const notPlural = /(?:ss|us|is)$/;
 
-function tokens(text: string): string[] {
+/** The words of a text in small letters, without what stands between them. */
+export function tokens(text: string): string[] {
   return text.toLowerCase().match(wordPattern) ?? [];
 }
 

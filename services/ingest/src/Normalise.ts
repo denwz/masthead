@@ -3,6 +3,7 @@ import { decodeHTML } from "entities";
 
 import type { FullTextTerms } from "./Catalogue.ts";
 import { wholeText } from "./FullText.ts";
+import { namesOtherTerms } from "./OtherTerms.ts";
 import type { FeedImage, FeedItem } from "./ParseFeed.ts";
 import { withoutNul } from "./Text.ts";
 
@@ -154,11 +155,11 @@ function fullTextFrom(
   item: FeedItem,
   pageUrl: string,
   leadImageUrl: string | null,
-  { licence, textIn }: FullTextTerms,
+  { licence, textIn, notBy }: FullTextTerms,
 ): FullText | null {
   const storyHtml = textIn === "content" ? item.contentHtml : item.summaryHtml;
   const blocks = storyHtml === undefined ? null : wholeText(storyHtml, pageUrl);
-  if (blocks === null) {
+  if (blocks === null || namesOtherTerms(blocks, licence) || item.authors.some((author) => notBy?.test(author))) {
     return null;
   }
   const lead = leadImageUrl === null ? null : pictureName(leadImageUrl);

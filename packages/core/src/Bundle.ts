@@ -44,7 +44,7 @@ export type EditionBundle = {
   /** The display name of each source the Edition prints, by source id. */
   sources: Record<string, string>;
   edition: Edition;
-  /** Where the full texts of its stories are, beside the Edition in storage (spec 014); null when it has none. */
+  /** Where the full texts of its stories are in storage (spec 014); null when it has none. */
   textsPath: string | null;
 };
 

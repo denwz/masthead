@@ -55,6 +55,12 @@ describe("seed catalogue", () => {
     }
   });
 
+  it("takes no whole story by a guest author of EFF, whose licence covers its own work only", () => {
+    const notBy = seedSources.find((entry) => entry.id === "eff")?.fullText?.notBy;
+    assert.match("Guest Author", notBy ?? /$^/);
+    assert.doesNotMatch("Cindy Cohn", notBy ?? /$^/);
+  });
+
   it("has unique ids and feed URLs", () => {
     assert.equal(new Set(seedSources.map((entry) => entry.id)).size, seedSources.length);
     assert.equal(new Set(seedSources.map((entry) => entry.feedUrl)).size, seedSources.length);

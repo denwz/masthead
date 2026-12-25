@@ -21,7 +21,7 @@ export type StoryPool = {
   cutoff: number;
   sources: Record<string, string>;
   stories: Story[];
-  /** Where the full texts of its articles are, beside the pool in storage (spec 014); null when it has none. */
+  /** Where the full texts of its articles are in storage (spec 014); null when it has none. */
   textsPath: string | null;
 };
 

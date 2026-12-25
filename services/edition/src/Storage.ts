@@ -15,6 +15,8 @@ export type EditionStorage = {
   ) => Promise<"written" | "exists">;
   /** The object's text, or null when there is none. */
   get: (path: string) => Promise<string | null>;
+  /** The names of the objects in a folder, those in folders within it left out. */
+  list: (folder: string) => Promise<string[]>;
   /** Deletes objects; a path with no object is passed over. */
   remove: (paths: readonly string[]) => Promise<void>;
 };
@@ -37,13 +39,18 @@ export function hourPath(paperId: string, hour: string): string {
   return `papers/${paperId}/hours/${hour}Z.json`;
 }
 
+/** Every file of full texts is in this one folder, so that a run can find them all, whatever became of its Edition. */
+export const textsFolder = "papers/full-texts";
+
 /** The full texts that belong to an hourly Edition or pool (docs/specs/014-full-stories.md, item 5). */
-export function textsPathOf(hourlyPath: string): string {
-  return hourlyPath.replace(/\.json$/, "-texts.json");
+export function hourTextsPath(paperId: string, hour: string): string {
+  return `${textsFolder}/${hour}Z-${paperId}.json`;
 }
 
-export function hourTextsPath(paperId: string, hour: string): string {
-  return textsPathOf(hourPath(paperId, hour));
+/** Whose full texts a file in that folder holds, and for which hour. */
+export function textsNamed(name: string): { hour: string; paperId: string } | null {
+  const [, hour, paperId] = /^(\d{4}-\d{2}-\d{2}T\d{2})Z-(.+)\.json$/.exec(name) ?? [];
+  return hour === undefined || paperId === undefined ? null : { hour, paperId };
 }
 
 /** The sources whose full texts are published, so that a run notices when one is withdrawn. */

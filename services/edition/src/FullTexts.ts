@@ -1,15 +1,27 @@
-import { type EditionBundle, type FullText, type FullTexts, fullTextsVersion, type StoryPool } from "@slowpaper/core";
-import { article, type Database, edition, source } from "@slowpaper/db";
-import { and, eq, inArray, isNotNull, isNull, ne } from "drizzle-orm";
+import {
+  type EditionBundle,
+  type FullText,
+  type FullTexts,
+  fullTextsVersion,
+  hourStart,
+  type StoryPool,
+} from "@slowpaper/core";
+import { article, type Database, source } from "@slowpaper/db";
+import { and, eq, inArray, isNotNull, ne } from "drizzle-orm";
 
+import { editionRetentionMs, poolRetentionMs } from "./Schedule.ts";
 import {
   type EditionStorage,
   fullTextSourcesPath,
   hourTextsPath,
   latestCacheControl,
+  poolId,
   textsCacheControl,
-  textsPathOf,
+  textsFolder,
+  textsNamed,
 } from "./Storage.ts";
+
+const hourMs = 60 * 60 * 1000;
 
 type Store = { db: Database; storage: EditionStorage };
 
@@ -27,7 +39,7 @@ export function pooledArticleIds(pool: StoryPool): string[] {
 }
 
 /**
- * Writes the full texts of these articles beside the hour's Edition or pool, and gives the file's path; null,
+ * Writes the full texts of these articles for the hour's Edition or pool, and gives the file's path; null,
  * and no file, when none of them has one (docs/specs/014-full-stories.md, item 5).
  */
 export async function publishFullTexts(
@@ -73,12 +85,21 @@ export async function withdrawFullTexts({ db, storage }: Store): Promise<boolean
   const allowedNow = new Set(rows.map((row) => row.id));
   const withdrawn = before !== null && (JSON.parse(before) as string[]).some((id) => !allowedNow.has(id));
   if (withdrawn) {
-    const files = await db
-      .select({ path: edition.path })
-      .from(edition)
-      .where(and(isNotNull(edition.hour), isNull(edition.removedAt)));
-    await storage.remove(files.map((file) => textsPathOf(file.path)));
+    await storage.remove((await storage.list(textsFolder)).map((name) => `${textsFolder}/${name}`));
   }
   await storage.put(fullTextSourcesPath, json, { cacheControl: latestCacheControl, overwrite: true });
   return withdrawn;
+}
+
+/**
+ * Deletes the full texts of hours whose Edition or pool has expired (spec 010, item 10). It asks storage what is
+ * there, because a run that failed after writing the texts recorded no Edition to find them by.
+ */
+export async function removeExpiredTexts(storage: EditionStorage, now: number): Promise<void> {
+  const expired = (await storage.list(textsFolder)).filter((name) => {
+    const texts = textsNamed(name);
+    const kept = texts?.paperId === poolId ? poolRetentionMs : editionRetentionMs;
+    return texts !== null && hourStart(texts.hour) + hourMs <= now - kept;
+  });
+  await storage.remove(expired.map((name) => `${textsFolder}/${name}`));
 }

@@ -87,6 +87,7 @@ describe("deliver", () => {
         return storage.put(path, body, options);
       },
       get: (path) => storage.get(path),
+      list: (folder) => storage.list(folder),
       remove: (paths) => storage.remove(paths),
     };
   }
@@ -566,7 +567,7 @@ describe("deliver", () => {
       await database.db.update(article).set({ fullText });
     });
 
-    it("publishes the texts beside the Edition and the pool, which say where they are", async () => {
+    it("publishes the texts of the Edition and the pool, which say where they are", async () => {
       const report = await deliver(dependencies(buildTime));
 
       assert.deepEqual(report.textsFailed, []);
@@ -593,7 +594,7 @@ describe("deliver", () => {
     });
 
     it("publishes the Edition without its texts when they can't be stored, and fails the run", async () => {
-      const report = await deliver(dependencies(buildTime, { storage: refusing(/-texts/) }));
+      const report = await deliver(dependencies(buildTime, { storage: refusing(/full-texts\//) }));
 
       assert.deepEqual(report.textsFailed, ["harbour-gazette", poolId]);
       assert.deepEqual(report.published, [{ paperId: "harbour-gazette", storyCount: 1 }]);
@@ -620,6 +621,25 @@ describe("deliver", () => {
       assert.equal(await storage.get(poolTexts), null);
       assert.notEqual(await storage.get(hourly), null);
       assert.equal(await storage.get(fullTextSourcesPath), "[]\n");
+    });
+
+    it("withdraws and expires the texts of an hour whose Edition and pool could not be stored", async () => {
+      const stranded = async (): Promise<void> => {
+        await deliver(dependencies(buildTime, { storage: refusing(/hours\//) }));
+        assert.notEqual(await storage.get(editionTexts), null);
+        assert.notEqual(await storage.get(poolTexts), null);
+      };
+      await stranded();
+      await setLicenceMode("link_only");
+      await deliver(dependencies(buildTime + hour));
+      assert.equal(await storage.get(editionTexts), null);
+      assert.equal(await storage.get(poolTexts), null);
+
+      await setLicenceMode("feed_full_text");
+      await stranded();
+      await deliver(dependencies(buildTime + 8 * day));
+      assert.equal(await storage.get(editionTexts), null);
+      assert.equal(await storage.get(poolTexts), null);
     });
 
     it("deletes the texts with the Edition and the pool they belong to", async () => {

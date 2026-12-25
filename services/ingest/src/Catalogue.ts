@@ -17,6 +17,8 @@ export type FullTextTerms = {
   licence: Licence;
   /** Which part of the feed carries the whole story: its content, or its description. */
   textIn: "content" | "description";
+  /** Authors whose stories the licence doesn't cover, such as guests: their text is not taken. */
+  notBy?: RegExp;
 };
 
 export type CatalogueSource = {

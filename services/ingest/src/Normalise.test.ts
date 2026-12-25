@@ -68,6 +68,18 @@ describe("normaliseItem", () => {
     assert.equal(textOf({ summaryHtml }), null);
   });
 
+  it("takes no text that its source's licence doesn't cover: another's, or by an author named so", () => {
+    const licence = { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" };
+    function textOf(overrides: Partial<FeedItem>) {
+      const terms = { licence, textIn: "content", notBy: /\bguest\b/i } as const;
+      return normaliseItem(item({ contentHtml: "<p>The wall held.</p>", ...overrides }), { feedUrl, seenAt, terms })
+        ?.fullText;
+    }
+    assert.notEqual(textOf({ authors: ["Ada Bakker"] }), null);
+    assert.equal(textOf({ authors: ["Ada Bakker", "Guest Author"] }), null);
+    assert.equal(textOf({ contentHtml: "<p>First published in the Harbour Courier.</p><p>It held.</p>" }), null);
+  });
+
   it("skips an item with no link or no title", () => {
     assert.equal(normaliseItem(item({ link: undefined }), { feedUrl, seenAt }), null);
     assert.equal(normaliseItem(item({ title: "  " }), { feedUrl, seenAt }), null);

@@ -14,7 +14,13 @@ import { type Database, edition } from "@slowpaper/db";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, ne, or } from "drizzle-orm";
 
 import { buildEditionBundle, buildStoryPool } from "./BuildBundle.ts";
-import { pooledArticleIds, printedArticleIds, publishFullTexts, withdrawFullTexts } from "./FullTexts.ts";
+import {
+  pooledArticleIds,
+  printedArticleIds,
+  publishFullTexts,
+  removeExpiredTexts,
+  withdrawFullTexts,
+} from "./FullTexts.ts";
 import { editionRetentionMs, hourCutoff, isDatedHour, minutesLate, poolRetentionMs } from "./Schedule.ts";
 import {
   datedCacheControl,
@@ -25,7 +31,6 @@ import {
   latestPath,
   poolId,
   shelfPath,
-  textsPathOf,
 } from "./Storage.ts";
 
 export type DeliveryDependencies = {
@@ -309,8 +314,8 @@ async function publishPool(
 }
 
 /**
- * Deletes hourly Editions older than 7 days and hourly pools older than 2 (spec 010, item 10), with their full
- * texts, and notes on each row that its file is gone. Dated Editions are kept.
+ * Deletes hourly Editions older than 7 days and hourly pools older than 2 (spec 010, item 10), and notes on each
+ * row that its file is gone. Dated Editions are kept.
  */
 async function removeExpired(dependencies: DeliveryDependencies, now: number): Promise<number> {
   const { db, storage } = dependencies;
@@ -330,7 +335,7 @@ async function removeExpired(dependencies: DeliveryDependencies, now: number): P
   if (expired.length === 0) {
     return 0;
   }
-  await storage.remove(expired.flatMap((row) => [row.path, textsPathOf(row.path)]));
+  await storage.remove(expired.map((row) => row.path));
   await db
     .update(edition)
     .set({ removedAt: new Date(now) })
@@ -407,6 +412,7 @@ export async function deliver(dependencies: DeliveryDependencies): Promise<Deliv
   }
   try {
     report.removed = await removeExpired(dependencies, dependencies.clock());
+    await removeExpiredTexts(dependencies.storage, dependencies.clock());
   } catch (cause) {
     dependencies.log("Deleting expired hourly files failed", cause);
     report.removed = "failed";
