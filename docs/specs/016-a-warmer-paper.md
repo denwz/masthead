@@ -1,0 +1,77 @@
+# 016 — A warmer paper
+
+Status: Draft. Deniz approves it by merging it. Nothing is built before that.
+Milestone: step 1 before the first public beta; step 2 later
+Design: Deniz chose the look on 25 Dec 2026 from three drawings of the same 40 stories (decision 1). They show publishers' pictures, so they stay out of this public repository. docs/design/016-a-warmer-paper/ has the test of long words and Turkish letters, with made-up stories.
+
+## Why
+
+The paper feels "very cold, empty and bleak" (J2). Deniz said so on 25 Dec 2026, after testing the app. That others feel it is **a guess**. Cheapest check: show five people today's paper and ask for three words.
+
+Part of it is too few stories, which spec 015 answers. The rest is the design: a greyish paper, Section stories that all look alike, and empty pages. That evening The Morning Brief had 2 stories and said "quiet" ten times. With 40 stories, today's design is 14½ screens long; the chosen one is about 9½.
+
+## What to build
+
+**Step 1: warm and tidy**
+
+1. **Warm paper.** New palettes, day and night: cream and warm charcoal, brown-black and ivory ink, one green accent, and one amber tone that only drawings use. Every text keeps at least 4.5:1 contrast.
+2. **No empty pages.** A Section with nothing to print gets no head, no page number and no line in "In this edition". One sentence above the end names the Sections that got nothing: "Nothing today for Sport or Culture." Front Page stories carry their Section's name, so a Section whose only stories are there isn't lost. This replaces decision 6 of spec 004.
+3. **A Section has an order of importance.** The first story is the main one, printed large. The next are smaller, with a small picture beside the text. In a Section of six or more, the last ones, four at most, are headlines "In brief". Rank decides, never the picture (tenet 1).
+4. **No holes.** Beside a picture story, a story without a picture prints more of its summary.
+5. **Every letter in the nameplate.** The blackletter has no ğ, ş, ı or İ, nor some Polish, Czech and Romanian letters. A Paper name it can't set whole is printed in the headline face, never in two faces.
+
+**Step 2: character**
+
+6. **Columns.** Below its main story, the Front Page and each Section run in columns: two on most iPhones. The number follows from the width the paper has and the text size, never from the device. A column is at least 144 points wide, times the text size, so larger text and very narrow phones get step 1's single column. On paper wider than 600 points, as on a tablet, a column is at least 195 points wide, and there are never more than five. The tablet spec may adjust these two numbers.
+7. **Long words.** A headline is never cut or squeezed. A story with a word too long for its column goes across as many columns as the word needs, in its place in the order. On a phone that is the whole page.
+8. **A fuller Front Page.** It takes a quarter of the stories, from 5 to 11, at most 3 from one Section and 2 from one source (today 5, 2 and 1). This changes spec 003 and is settled with spec 015.
+9. **Drawings.** One for each Section of the Starter Papers and each subject of spec 018, plus a sun, a moon, a calendar and a cup at the end. They are vectors in the palette's ink and amber. A Section without its own drawing gets a plain ornament. VoiceOver skips them.
+10. **An opening line,** under the nameplate: "Good morning. Forty stories today, about seven minutes to look through." The greeting follows the delivery time. The minutes count the words the paper prints. On a day with 5 stories or fewer: "Good morning. Two stories today; most of your sources are quiet."
+11. **A daily corner,** at the foot of the Front Page: the moon ("The moon is one day past full.") and the day ("Day 359 of the year. Six to go."). Both are worked out on the phone from the date, without a location. No AI writes any of these lines.
+
+**Room for tablets.** This spec builds the phone. So that a tablet doesn't mean starting over, `layoutEdition` in packages/core places every story for any number of columns, from estimated heights, so nothing moves after it is drawn. A Section stays one group. A story can span columns, and its headline size follows from the span. Components take the width they are given. The paper's width and the longest reading line become two tokens, and the date and drawings around the nameplate separate slots.
+
+## Acceptance criteria
+
+- [ ] **No empty pages.** Given a Paper of five Sections with 2 stories, both on the Front Page, then no empty Section is printed, and Sections that got nothing are named once.
+- [ ] **By rank.** Given a Section, then its main story is its first, with or without a picture, and VoiceOver reads the head, the main story, then column by column.
+- [ ] **Same page every time.** Given the same Edition and options, then `layoutEdition` gives the same rows, tested with 1 to 5 columns, with every story printed once.
+- [ ] **Whole headlines.** Given made-up Dutch, German and Turkish headlines with words of up to 33 letters, on the narrowest and widest iPhone, then no headline is cut or leaves its column.
+- [ ] **Whole names.** Given "Işığın Şehri", then the nameplate uses one face. Given "The Morning Brief", then it is still blackletter.
+- [ ] **Readable.** Contrast is tested for every text tone, day and night. At the largest text a phone shows one column, and nothing is clipped.
+- [ ] **As fast.** The first story comes no later than before, tap-to-article and scrolling are no slower on the simulator, `pnpm budget` passes, and no package is added.
+
+**How we'll know it worked:** Deniz reads the new paper for a week and no longer finds it cold. Then five beta readers describe it in three words: at least four don't say cold, empty or dull, and none says cluttered. The app counts nothing.
+
+## States
+
+Loading, error, offline and "no stories at all" keep their words, on the new paper. Dark is the night palette. Largest text and VoiceOver order are in the criteria.
+
+## What it changes elsewhere
+
+- The shelf's front pages, the editor, the Article view and "Why is this here?" take the new colours. The shelf keeps its layout.
+- The launch screen's colour is in `app.json`, so it gets its own pull request.
+- The website uses the same palette, so its next upload changes colour. Deniz sees it first. The app icon stays.
+- docs/04-design-direction.md is updated with the code: the palette, the accent and the columns.
+
+## Out of scope
+
+The tablet layout; which sources and how many stories a Section gets (015); reader-added sources (017); the first-run journey (018); translating the app's own words; other alphabets, which show in the iPhone's own font; weather, puzzles and quotes.
+
+## Tenet check
+
+- Engagement used for selection? No. Rank and the reader's rules decide.
+- Notification, badge or infinite surface? No. The paper gets shorter.
+- Delays the first story? No. The opening line sits above it and needs no request.
+- Performance risk? Yes: a block of columns is one large row. Blocks hold at most three stories per column, and we measure before and after.
+- Typography first? Under the new wording of tenet 6 (ADR 0009).
+
+## Decisions
+
+1. 25 Dec 2026, Deniz: the look with two columns and small drawings, and loosening the end of tenet 6.
+2. 25 Dec 2026, Claude: step 1's page isn't thrown away. It stays the page for one column.
+3. 25 Dec 2026, Claude: the moon's drawing is the same every day and the words tell its phase, because a crescent faces the other way in the southern hemisphere.
+
+## Open questions
+
+1. **Who makes the final drawings?** About 20. Proposal, which merging accepts: Claude draws them, at no cost, and Deniz approves each one at real size before step 2 merges. If they don't pass, step 2 ships without them, or Deniz decides on an illustrator, whose price comes first.
