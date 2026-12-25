@@ -37,11 +37,17 @@ describe("tokens", () => {
 
   it("writes the Arabic letters that stand for one another as one", () => {
     assert.deepEqual(tokens("إيران أيضًا آب"), tokens("ايران ایضا اب"));
-    assert.deepEqual(tokens("ٱلله مصطفى کتاب"), tokens("الله مصطفي كتاب"));
+    assert.deepEqual(tokens("ٱلله علی کتاب"), tokens("الله علي كتاب"));
+  });
+
+  it("keeps the Arabic ى and ي apart, which make two words of on and Ali", () => {
+    assert.equal(containsPhrase("زلزال يؤثر على المغرب", "علي"), false);
+    assert.equal(containsPhrase("زلزال يؤثر على المغرب", "على"), true);
   });
 
   it("leaves out the invisible joiners and the stretched line inside a word", () => {
     assert.deepEqual(tokens("ರ\u200d್ಯಾಲಿ क्\u200cष"), ["ರ್ಯಾಲಿ", "क्ष"]);
+    assert.deepEqual(tokens("র\u200c্যাব র\u200d্যাব"), ["র্যাব", "র্যাব"]);
     assert.deepEqual(tokens("خبـــر"), ["خبر"]);
   });
 
