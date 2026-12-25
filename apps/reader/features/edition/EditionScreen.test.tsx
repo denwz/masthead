@@ -272,6 +272,29 @@ describe("EditionScreen", () => {
     expect(StyleSheet.flatten(headline.props.style)).toMatchObject(resolveTypeRole("headline").style);
   });
 
+  it("prints a story in brief without its picture", async () => {
+    const [news] = fixture.edition.sections;
+    const [pictured] = news?.items ?? [];
+    const items = Array.from({ length: 6 }, (_, index) => ({ ...pictured, storyKey: `news-${index + 1}` }));
+    const section = {
+      ...fixture,
+      edition: {
+        ...fixture.edition,
+        frontPage: [],
+        sections: fixture.edition.sections.map((entry) => ({
+          ...entry,
+          items: entry.sectionId === "news" ? items : [],
+        })),
+        storyCount: 6,
+      },
+    };
+    await print(source({ kind: "fetched", json: section }));
+    expect(await screen.findByText("In brief")).toBeOnTheScreen();
+    expect(screen.getAllByRole("link", { name: /^Night buses/ })).toHaveLength(6);
+    const pictures = JSON.stringify(screen.toJSON()).split(pictured?.article.imageUrl ?? "no picture").length - 1;
+    expect(pictures).toBe(4);
+  });
+
   it("prints a quiet day as the masthead, a quiet line and the end", async () => {
     const quiet = {
       ...fixture,

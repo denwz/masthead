@@ -90,8 +90,9 @@ name: The reader makes The Morning Brief their own, and the phone prints it with
     element: ".*Space and science.*"
     direction: DOWN
     timeout: 60000
+# Back to the top, which only the nameplate's date tells from the end: the paper's name is printed there too.
 - scrollUntilVisible:
-    element: "The Morning Brief, yours"
+    element: "\\w+, \\d+ \\w+ \\d{4}"
     direction: UP
     timeout: 60000
 - waitForAnimationToEnd

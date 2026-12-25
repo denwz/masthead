@@ -272,6 +272,12 @@ describe("the Front Page", () => {
     assert.deepEqual(summaryLines({ standfirst: long }, { ...picture, standfirst: long }), [6, 0]);
   });
 
+  it("puts two stories in rows of their own when one would end three lines or more before the other", () => {
+    const words = (lines: number): string => Array.from({ length: lines }, () => "seventeen letters").join(" ");
+    assert.deepEqual(summaryLines({ title: words(4) }, { title: words(2) }), [0, 0]);
+    assert.equal(summaryLines({ title: words(5) }, { title: words(2) }), null);
+  });
+
   it("prints three lines under two pictures, and none when one of them has no summary", () => {
     const both = { ...picture, standfirst: long };
     assert.deepEqual(summaryLines(both, both), [3, 3]);

@@ -14,9 +14,12 @@ describe("SectionHead", () => {
     expect(StyleSheet.flatten(name.props.style)).toMatchObject(resolveTypeRole("sectionName").style);
   });
 
-  it("shows its page line", async () => {
-    await render(<SectionHead name="Technology" pageLine="Page 4 of 6" />);
-    expect(screen.getByText("Page 4 of 6")).toBeOnTheScreen();
+  it("shows its page line above the name, which then has the whole width", async () => {
+    await render(<SectionHead name="Science and technology" pageLine="Page 4 of 6" />);
+    expect(screen.getAllByText(/./).map((text) => text.props.children)).toEqual([
+      "Page 4 of 6",
+      "Science and technology",
+    ]);
   });
 
   it("uses the night ink in the night edition", async () => {

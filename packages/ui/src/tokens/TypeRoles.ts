@@ -23,7 +23,7 @@ const roles = {
   dateline: { font: "LibreFranklin_500Medium", size: 13, maxScale: 2, fontVariant: ["oldstyle-nums"] },
   mastheadPlain: { font: "Newsreader_700Bold", size: 42, letterSpacing: -0.6, maxScale: 1.2 },
   mastheadPlainSmall: { font: "Newsreader_700Bold", size: 25, letterSpacing: -0.3, maxScale: 1.2 },
-  sectionName: { font: "Newsreader_700Bold", size: 34, lineHeight: 38, letterSpacing: -0.6, maxScale: 1.3 },
+  sectionName: { font: "Newsreader_700Bold", size: 32, lineHeight: 36, letterSpacing: -0.6, maxScale: 1.3 },
   sectionTitle: { font: "Newsreader_700Bold", size: 26, maxScale: 1.5 },
   sectionLabel: { font: "LibreFranklin_600SemiBold", size: 13, maxScale: 2 },
   headlineLead: { font: "Newsreader_700Bold", size: 32, lineHeight: 36, letterSpacing: -0.5, maxScale: 1.5 },
