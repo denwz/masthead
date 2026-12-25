@@ -12,23 +12,24 @@ export type Palette = {
 /** What a text or a line may be printed in: every tone but the drawings' amber, which is too light to read. */
 export type PaletteTone = Exclude<keyof Palette, "spot">;
 
+/** Warm paper: cream, brown-black ink and one green accent (docs/specs/016-a-warmer-paper.md, item 1). */
 export const dayEdition: Palette = {
-  paper: "#ECEAE3",
-  ink: "#1C1B19",
-  muted: "#5E5B53",
-  rule: "#BDB9AE",
-  accent: "#23395B",
-  imageWash: "#D9D6CC",
+  paper: "#F5E8CF",
+  ink: "#221E17",
+  muted: "#645843",
+  rule: "#CDBB98",
+  accent: "#1D5A45",
+  imageWash: "#E4D4B4",
   spot: "#EDA156",
 };
 
-/** The night edition: the same tones for reading in the dark. */
+/** The night edition: the same tones for reading in the dark, on warm charcoal. */
 export const nightEdition: Palette = {
-  paper: "#1B1B19",
-  ink: "#E4E0D5",
-  muted: "#9C978B",
-  rule: "#3B3A36",
-  accent: "#93AACB",
-  imageWash: "#2A2A27",
+  paper: "#1B1A16",
+  ink: "#EEE4CD",
+  muted: "#AFA287",
+  rule: "#474132",
+  accent: "#8CC5A8",
+  imageWash: "#2B2820",
   spot: "#A9602A",
 };
