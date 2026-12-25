@@ -7,5 +7,7 @@ export const generalFeeds: ReadonlySet<string> = new Set([
   "conversation-uk",
   "conversation-us",
   "the-conversation",
+  "conversation-canada",
+  "conversation-africa",
   "global-voices",
 ]);

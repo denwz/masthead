@@ -276,11 +276,15 @@ async function recordResult(row: SourceRow, result: FetchResult, at: Date, optio
         log(`${row.id}: the feed has moved permanently to ${result.movedTo}; update the catalogue by hand.`);
       }
       const entry = catalogue.find(({ id }) => id === row.id);
-      const { leavesOut, archiveRecords, withoutPictures, fullText: terms } = entry ?? {};
+      const { leavesOut, keepsOnly, archiveRecords, withoutPictures, fullText: terms } = entry ?? {};
       const context = { feedUrl: row.feedUrl, seenAt: at, terms, archiveRecords, withoutPictures };
       const articles = items
         .flatMap((item) => normaliseItem(item, context) ?? [])
-        .filter((item) => !leavesOut?.test(item.title) && !leavesOut?.test(item.canonicalUrl));
+        .filter(({ title, canonicalUrl, standfirst }) => {
+          const words = [title, standfirst ?? ""];
+          const isLeftOut = [...words, canonicalUrl].some((value) => leavesOut?.test(value));
+          return !isLeftOut && (keepsOnly === undefined || words.some((value) => keepsOnly.test(value)));
+        });
       const newCount = await storeArticles(db, row.id, articles, at);
       await db
         .update(source)

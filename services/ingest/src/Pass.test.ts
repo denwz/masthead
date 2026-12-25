@@ -235,6 +235,24 @@ describe("ingest pass", () => {
     );
   });
 
+  it("leaves out an item by its standfirst too, and keeps only what a source is read for", async () => {
+    const item = (guid: string, title: string, standfirst: string): string =>
+      rssItem(guid, `<description>${standfirst}</description>`).replace(`Archive story ${guid}`, title);
+    routes.set(
+      "/feed.xml",
+      serve(
+        rssOf(
+          item("title", "Robots at work", "A day on the floor."),
+          item("standfirst", "A day on the floor", "What robots change."),
+          item("other", "Dinosaurs of the year", "Old bones."),
+          item("french", "Robots", "Les robots au travail."),
+        ),
+      ),
+    );
+    await pass([{ ...entry("archive", "/feed.xml"), keepsOnly: /robots/i, leavesOut: /\bLes\b/ }]);
+    assert.deepEqual((await database.db.select().from(article)).map((row) => row.guid).sort(), ["standfirst", "title"]);
+  });
+
   it("drops the stored pictures of a source set to go without, though its feed is unchanged, and no other's", async () => {
     const image = '<media:content url="https://archive.example/a.jpg" medium="image" width="640"/>';
     const unchanged =

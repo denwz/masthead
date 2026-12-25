@@ -46,6 +46,36 @@ describe("seed catalogue", () => {
     }
   });
 
+  it("leaves the French stories out of The Conversation's Africa feed, and keeps the English (spec 015)", () => {
+    const { leavesOut } = seedSources.find((entry) => entry.id === "conversation-africa") ?? {};
+    assert.ok(leavesOut);
+    for (const value of [
+      "Élevage ovin en Afrique : pourquoi le choix des animaux reproducteurs est essentiel",
+      "Ebola de Bundibugyo : trois vaccins candidats face à une épidémie sans précédent",
+      "Pourrait-elle être habitable\u00a0?",
+    ]) {
+      assert.match(value, leavesOut);
+    }
+    for (const value of [
+      "Benin’s 12 native palms have 246 uses. First-ever inventory shows some face threat of extinction",
+      "Can 2Baba still surprise? The Nigerian star’s first album in six years mostly plays it safe",
+      "Carnival Calabar: the history, bands and politics of Nigeria’s Christmas festival",
+    ]) {
+      assert.doesNotMatch(value, leavesOut);
+    }
+  });
+
+  it("keeps only the stories of The Conversation's AI topic that mention AI (spec 015)", () => {
+    const { keepsOnly } = seedSources.find((entry) => entry.id === "conversation-ai") ?? {};
+    assert.ok(keepsOnly);
+    for (const value of ["What AI means for exams", "A chatbot is not your doctor", "How algorithms set your rent"]) {
+      assert.match(value, keepsOnly);
+    }
+    for (const value of ["Dinosaurs: the best of 2026 research", "Rain is said to fall on the plain"]) {
+      assert.doesNotMatch(value, keepsOnly);
+    }
+  });
+
   it("goes without the pictures of Wikimedia's blog, and of no other source (spec 002, decision 9)", () => {
     const without = seedSources.filter((entry) => entry.withoutPictures).map((entry) => entry.id);
     assert.deepEqual(without, ["wikimedia-diff"]);
