@@ -77,6 +77,7 @@ describe("ingest pass", () => {
     return runPass({
       db: database.db,
       catalogue,
+      withdrawnSources: [],
       queue,
       robots: createRobotsCheck(queue),
       clock,
@@ -88,6 +89,22 @@ describe("ingest pass", () => {
   function feedRequests(path: string): number {
     return requests.filter((request) => request.path === path).length;
   }
+
+  it("deletes everything stored from a withdrawn source, and nothing of another (spec 015)", async () => {
+    routes.set("/a.xml", serve(rssOf(rssItem("a"))));
+    routes.set("/b.xml", serve(rssOf(rssItem("b"))));
+    await pass([entry("a", "/a.xml"), entry("b", "/b.xml")]);
+    now += hour;
+    await pass([entry("b", "/b.xml")], { withdrawnSources: ["a"] });
+
+    assert.deepEqual(await database.db.select({ id: source.id }).from(source), [{ id: "b" }]);
+    assert.deepEqual(await database.db.selectDistinct({ sourceId: article.sourceId }).from(article), [
+      { sourceId: "b" },
+    ]);
+    assert.deepEqual(await database.db.selectDistinct({ sourceId: fetchLog.sourceId }).from(fetchLog), [
+      { sourceId: "b" },
+    ]);
+  });
 
   beforeEach(async () => {
     routes = new Map();

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { starterPapers as starterPaperDefinitions } from "@slowpaper/core";
+import { starterPapers as starterPaperDefinitions, withdrawnSources } from "@slowpaper/core";
 import { licenceModes } from "@slowpaper/db";
 
 import { starterPapers } from "../src/Catalogue.ts";
@@ -69,6 +69,14 @@ describe("seed catalogue", () => {
     const notBy = seedSources.find((entry) => entry.id === "eff")?.fullText?.notBy;
     assert.match("Guest Author", notBy ?? /$^/);
     assert.doesNotMatch("Cindy Cohn", notBy ?? /$^/);
+  });
+
+  it("lists no source whose publisher asked us to stop (spec 015)", () => {
+    const listed = seedSources.map((entry) => entry.id);
+    assert.deepEqual(
+      withdrawnSources.filter((id) => listed.includes(id)),
+      [],
+    );
   });
 
   it("has unique ids and feed URLs", () => {

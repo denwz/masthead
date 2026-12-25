@@ -37,6 +37,9 @@ There is too little to read in the paper (J2). With today's sources and rules, T
 | [The Conversation, Africa](https://theconversation.com/africa/articles.atom), without its French stories (at least 9 of the last 50) | World | [CC BY-ND, with conditions](https://theconversation.com/africa/republishing-guidelines) | 4 |
 
 5. **Taking a source out.** When a publisher asks, the next hourly run leaves the source out of every new paper. Within a week, its stored stories and every published file that holds one are deleted. Today some of these stay for 30 days or for good. Each such deletion needs Deniz's yes.
+   - **How:** take the source out of the seed catalogue and the Starter Papers, and add its id to `packages/core/src/WithdrawnLicences.ts`. That file always waits for Deniz, whose merge is the yes. The next hourly run deletes the source, its stories and its fetch log from the database. It then takes its stories out of every published paper, story pool and shelf.
+   - **As built:** a published paper is rewritten without those stories instead of deleted, so that nobody's paper goes missing that day. A file that can't be read is deleted.
+   - **Copies in the delivery network** last at most a day, because published files are now cached for a day and not a year. Dated papers from before this change may be cached for longer. A paper already on a phone stays until it's replaced.
 
 **What it gives.** Stories in The Morning Brief at about 06:30, from the real paper builder with these rules:
 
