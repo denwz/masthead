@@ -1,8 +1,8 @@
 # 015 — A fuller paper
 
-Status: Draft. Merging this brief is Deniz's OK to build it. Deniz said yes to the five new sources on 25 Dec 2026 (decision 2).
+Status: Building. Deniz merged this brief on 25 Dec 2026 (#101), which is the OK to build it. Part A comes first, then taking a source out, then part B. Deniz said yes to the five new sources on 25 Dec 2026 (decision 2).
 Milestone: before the first public beta
-Design: none. No screen changes, except one line in "Why is this here?". The look is spec 016.
+Design: none. No screen changes, except one line in "Why is this here?" and one in the Paper's rules. The look is spec 016.
 
 ## Why
 
@@ -24,7 +24,7 @@ There is too little to read in the paper (J2). With today's sources and rules, T
 1. **Fill the gaps.** Places left after the new stories go to stories first seen in the last three days that this Paper didn't print in its last three Editions. New stories always go first, also on the Front Page. For a reader's own Paper, the phone keeps the list of what it printed.
 2. **The closest match decides the Section:** first a word the reader chose for it, then a feed about one subject (The Conversation's technology desk), then a general feed (its UK edition).
 3. **The Morning Brief:** News goes from 6 to 8 places. Technology becomes **Science and technology**, with 6 places instead of 5, for EFF, The Conversation's technology desk, Parliament's science office, NCSC and Futurity. NASA, ESO and NSF stay in The Technology Ledger only. With NASA in both, about two thirds of the Ledger would be in The Morning Brief too.
-4. **"Why is this here?"** says it: "There was room, and this paper hadn't printed it yet."
+4. **"Why is this here?"** says it: "There was room, and this paper hadn't printed it yet." The Paper's rules say it too: "New stories come first. Places they leave go to stories from the last 3 days that the paper hadn't printed." The front page's line says there that it takes new stories before older ones.
 
 **Part B: new sources, and an AI Section** with 5 places in The Morning Brief. These five and no others (decision 2): a new source reaches the live database, so each needs Deniz's yes. We read the terms on 25 Dec 2026; this is not legal advice.
 
@@ -73,7 +73,7 @@ There is too little to read in the paper (J2). With today's sources and rules, T
 
 ## States
 
-Unchanged. The new line wraps at the largest text, and VoiceOver reads it after the publishing time.
+Unchanged. The web reader keeps nothing between visits (spec 004), so a reader's own Paper can fill a place there with the same story twice. The new line wraps at the largest text, and VoiceOver reads it after the publishing time.
 
 ## Out of scope
 
@@ -92,7 +92,7 @@ Unchanged. The new line wraps at the largest text, and VoiceOver reads it after 
 ## Decisions
 
 1. 25 Dec 2026, Deniz: fill the paper first, with better use of our sources, then with open-licence sources and an AI Section. The public beta waits for this, the warmer look and adding your own sources.
-2. 25 Dec 2026, Deniz, by decision card: all five new sources in part B may be added, and Deniz asks The Conversation by email. We build without waiting for the answer.
+2. 25 Dec 2026, Deniz, by decision card: all five new sources in part B may be added, and Deniz asks The Conversation by email. The card showed only its US terms. We read the stricter UK page afterwards, so its three new feeds go into a pull request of their own, which waits for Deniz.
 
 ## Open questions
 

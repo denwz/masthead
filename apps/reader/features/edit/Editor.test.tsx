@@ -34,7 +34,7 @@ jest.mock("../app-shell/Router", () => ({ router: { push: jest.fn(), back: jest.
 
 const morningBrief = findStarterPaper("morning-brief") as StarterPaper;
 const names: Record<string, string> = {
-  nasa: "NASA",
+  futurity: "Futurity",
   noirlab: "NSF NOIRLab",
   "govuk-news": "HM Government (GOV.UK)",
 };
@@ -43,7 +43,7 @@ const paper = editPaper(
     kind: "leaveOutWord",
     word: "transfer rumours",
   }),
-  { kind: "leaveOutSource", sourceId: "nasa" },
+  { kind: "leaveOutSource", sourceId: "futurity" },
 );
 const technology = paper.sections.find((section) => section.id === "technology");
 const technologySources = paper.sources.filter((source) => source.sectionId === "technology");
@@ -64,8 +64,8 @@ describe("the Paper page", () => {
     await show(<PaperEditor paper={paper} names={names} edit={jest.fn()} />);
     expect(screen.getByRole("header", { name: "The Morning Brief, yours" })).toBeOnTheScreen();
     expect(screen.getByText("Changes print in tomorrow’s paper.")).toBeOnTheScreen();
-    const sectionRow = screen.getByRole("button", { name: /^Technology\. Up to 5 stories\. / });
-    expect(sectionRow.props.accessibilityLabel).toContain("NASA");
+    const sectionRow = screen.getByRole("button", { name: /^Science and technology\. Up to 6 stories\. / });
+    expect(sectionRow.props.accessibilityLabel).toContain("Futurity");
     expect(screen.getByText("Stories that mention “transfer rumours”")).toBeOnTheScreen();
     expect(
       screen.getByText("Nothing else decides what’s in your paper: not what you or anyone else reads, taps or shares."),
@@ -74,7 +74,7 @@ describe("the Paper page", () => {
 
   it("opens a Section, and the sheets to rename, add a section and leave something out", async () => {
     await show(<PaperEditor paper={paper} names={names} edit={jest.fn()} />);
-    await fireEvent.press(screen.getByRole("button", { name: /^Technology\./ }));
+    await fireEvent.press(screen.getByRole("button", { name: /^Science and technology\./ }));
     await fireEvent.press(screen.getByRole("button", { name: "Rename The Morning Brief, yours" }));
     await fireEvent.press(screen.getByRole("button", { name: "Add a section" }));
     await fireEvent.press(screen.getByRole("button", { name: "Leave out a word or a source" }));
@@ -91,8 +91,8 @@ describe("the Paper page", () => {
   it("brings back what was left out", async () => {
     const edit = jest.fn<(change: PaperEdit) => void>();
     await show(<PaperEditor paper={paper} names={names} edit={edit} />);
-    await fireEvent.press(screen.getByRole("button", { name: "Bring back NASA" }));
-    expect(edit).toHaveBeenCalledWith({ kind: "bringBack", rule: { kind: "mute_source", sourceId: "nasa" } });
+    await fireEvent.press(screen.getByRole("button", { name: "Bring back Futurity" }));
+    expect(edit).toHaveBeenCalledWith({ kind: "bringBack", rule: { kind: "mute_source", sourceId: "futurity" } });
   });
 
   it("says when the Paper has no Sections", async () => {
@@ -105,20 +105,20 @@ describe("a Section's page", () => {
   it("steps the budget, sets a source's trust, and removes a source or a word", async () => {
     const edit = jest.fn<(change: PaperEdit) => void>();
     await show(<SectionEditor paper={paper} sectionId="technology" names={names} edit={edit} />);
-    expect(screen.getByRole("header", { name: "Technology" })).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Science and technology" })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "More stories" }));
     const [trusted] = screen.getAllByRole("radio", { name: "Trusted" });
     if (trusted === undefined) {
       throw new Error("No source to trust");
     }
     await fireEvent.press(trusted);
-    await fireEvent.press(screen.getByRole("button", { name: "Remove NASA" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Remove Futurity" }));
     await fireEvent.press(screen.getByRole("button", { name: "Remove “solar”" }));
     const first = technologySources[0]?.sourceId;
     expect(edit.mock.calls).toEqual([
       [{ kind: "setBudget", sectionId: "technology", budget: (technology?.budget ?? 0) + 1 }],
       [{ kind: "setTrust", sourceId: first, trust: "trusted" }],
-      [{ kind: "removeSource", sourceId: "nasa" }],
+      [{ kind: "removeSource", sourceId: "futurity" }],
       [{ kind: "removeSectionWord", sectionId: "technology", word: "solar" }],
     ]);
   });
@@ -126,11 +126,11 @@ describe("a Section's page", () => {
   it("moves the Section, and goes to the sheets to add a source or a word and to rename", async () => {
     const edit = jest.fn<(change: PaperEdit) => void>();
     await show(<SectionEditor paper={paper} sectionId="technology" names={names} edit={edit} />);
-    await fireEvent.press(screen.getByRole("button", { name: "Move Technology up" }));
-    await fireEvent.press(screen.getByRole("button", { name: "Move Technology down" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Move Science and technology up" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Move Science and technology down" }));
     await fireEvent.press(screen.getByRole("button", { name: "Add a source" }));
     await fireEvent.press(screen.getByRole("button", { name: "Add a word" }));
-    await fireEvent.press(screen.getByRole("button", { name: "Rename Technology" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Rename Science and technology" }));
     expect(edit.mock.calls).toEqual([
       [{ kind: "moveSection", sectionId: "technology", by: -1 }],
       [{ kind: "moveSection", sectionId: "technology", by: 1 }],
@@ -146,10 +146,10 @@ describe("a Section's page", () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
     const edit = jest.fn<(change: PaperEdit) => void>();
     await show(<SectionEditor paper={paper} sectionId="technology" names={names} edit={edit} />);
-    await fireEvent.press(screen.getByRole("button", { name: "Remove Technology" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Remove Science and technology" }));
     expect(edit).not.toHaveBeenCalled();
     const buttons = alert.mock.calls[0]?.[2] ?? [];
-    expect(alert.mock.calls[0]?.[0]).toBe("Remove Technology?");
+    expect(alert.mock.calls[0]?.[0]).toBe("Remove Science and technology?");
     buttons[1]?.onPress?.();
     expect(edit).toHaveBeenCalledWith({ kind: "removeSection", sectionId: "technology" });
     expect(router.back).toHaveBeenCalledTimes(1);
@@ -182,10 +182,10 @@ describe("adding a source", () => {
         edit={edit}
       />,
     );
-    expect(screen.getByRole("header", { name: "Add a source to Technology" })).toBeOnTheScreen();
-    expect(screen.getByText("In your Technology section")).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Add a source to Science and technology" })).toBeOnTheScreen();
+    expect(screen.getByText("In your Science and technology section")).toBeOnTheScreen();
     expect(screen.getByText("In your News section")).toBeOnTheScreen();
-    expect(screen.queryByRole("button", { name: "Add NASA" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add Futurity" })).toBeNull();
     expect(screen.getByText("Printed in The Technology Ledger")).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Add NSF NOIRLab" }));
     expect(edit).toHaveBeenCalledWith({ kind: "addSource", sectionId: "technology", sourceId: "noirlab" });
@@ -209,7 +209,7 @@ describe("the one-field sheet", () => {
     const edit = jest.fn<(change: PaperEdit) => Promise<void>>(async () => undefined);
     await show(<Field kind="renameSection" paper={paper} sectionId="technology" names={names} edit={edit} />);
     const field = screen.getByLabelText("Name");
-    expect(field.props.value).toBe("Technology");
+    expect(field.props.value).toBe("Science and technology");
     await fireEvent.changeText(field, "Gadgets");
     await fireEvent.press(screen.getByRole("button", { name: "Save" }));
     expect(edit).toHaveBeenCalledWith({ kind: "renameSection", sectionId: "technology", name: "Gadgets" });
@@ -247,7 +247,7 @@ describe("the one-field sheet", () => {
   it("leaves out a source from the Paper's sources, except one already left out", async () => {
     const edit = jest.fn<(change: PaperEdit) => Promise<void>>(async () => undefined);
     await show(<Field kind="leaveOut" paper={paper} sectionId="" names={names} edit={edit} />);
-    expect(screen.queryByRole("button", { name: "Leave out NASA" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Leave out Futurity" })).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Leave out HM Government (GOV.UK)" }));
     expect(edit).toHaveBeenCalledWith({ kind: "leaveOutSource", sourceId: "govuk-news" });
   });
@@ -280,7 +280,7 @@ describe("making your own Paper", () => {
   it("copies the Starter Paper on the first edit, and turns to the copy only when the editor closes", async () => {
     const { own, chosen } = stores();
     beginEditing("morning-brief");
-    await act(() => applyEdit({ kind: "setTrust", sourceId: "nasa", trust: "trusted" }, own));
+    await act(() => applyEdit({ kind: "setTrust", sourceId: "futurity", trust: "trusted" }, own));
     await act(() => applyEdit({ kind: "renamePaper", name: "Mine" }, own));
     expect(chosen.current()?.id).toBe("morning-brief");
     await act(() => finishEditing({ own, chosen }));
@@ -350,12 +350,12 @@ describe("the catalogue", () => {
 describe("the names the editor knows", () => {
   it("come from the last Edition printed, whichever Paper it was, until the catalogue arrives", () => {
     forgetCatalogue();
-    const parsed = parseEditionBundle({ ...fixture, sources: { ...fixture.sources, nasa: "NASA" } });
+    const parsed = parseEditionBundle({ ...fixture, sources: { ...fixture.sources, futurity: "Futurity" } });
     if (!parsed.ok) {
       throw new Error(parsed.reason);
     }
     rememberEdition(parsed.bundle);
-    expect(knownNames().nasa).toBe("NASA");
+    expect(knownNames().futurity).toBe("Futurity");
     expect(knownNames()["meridian-weekly"]).toBe("Meridian Weekly");
   });
 });
