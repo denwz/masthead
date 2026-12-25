@@ -22,8 +22,8 @@ Part of it is too few stories, which spec 015 answers. The rest is the design: a
 
 **Step 2: character**
 
-6. **Columns.** Below its main story, the Front Page and each Section run in columns: two on most iPhones. The number follows from the width the paper has and the text size, never from the device. A column is at least 144 points wide, times the text size, so larger text and very narrow phones get step 1's single column.
-7. **Long words.** A headline is never cut or squeezed. A story with a word too long for its column goes across the page, in its place in the order.
+6. **Columns.** Below its main story, the Front Page and each Section run in columns: two on most iPhones. The number follows from the width the paper has and the text size, never from the device. A column is at least 144 points wide, times the text size, so larger text and very narrow phones get step 1's single column. On paper wider than 600 points, as on a tablet, a column is at least 195 points wide, and there are never more than five. The tablet spec may adjust these two numbers.
+7. **Long words.** A headline is never cut or squeezed. A story with a word too long for its column goes across as many columns as the word needs, in its place in the order. On a phone that is the whole page.
 8. **A fuller Front Page.** It takes a quarter of the stories, from 5 to 11, at most 3 from one Section and 2 from one source (today 5, 2 and 1). This changes spec 003 and is settled with spec 015.
 9. **Drawings.** One for each Section of the Starter Papers and each subject of spec 018, plus a sun, a moon, a calendar and a cup at the end. They are vectors in the palette's ink and amber. A Section without its own drawing gets a plain ornament. VoiceOver skips them.
 10. **An opening line,** under the nameplate: "Good morning. Forty stories today, about seven minutes to look through." The greeting follows the delivery time. The minutes count the words the paper prints. On a day with 5 stories or fewer: "Good morning. Two stories today; most of your sources are quiet."
@@ -35,10 +35,10 @@ Part of it is too few stories, which spec 015 answers. The rest is the design: a
 
 - [ ] **No empty pages.** Given a Paper of five Sections with 2 stories, both on the Front Page, then no empty Section is printed, and Sections that got nothing are named once.
 - [ ] **By rank.** Given a Section, then its main story is its first, with or without a picture, and VoiceOver reads the head, the main story, then column by column.
-- [ ] **Same page every time.** Given the same Edition and options, then `layoutEdition` gives the same rows, tested with 1, 2, 3 and 4 columns, with every story printed once.
+- [ ] **Same page every time.** Given the same Edition and options, then `layoutEdition` gives the same rows, tested with 1 to 5 columns, with every story printed once.
 - [ ] **Whole headlines.** Given made-up Dutch, German and Turkish headlines with words of up to 33 letters, on the narrowest and widest iPhone, then no headline is cut or leaves its column.
 - [ ] **Whole names.** Given "Işığın Şehri", then the nameplate uses one face. Given "The Morning Brief", then it is still blackletter.
-- [ ] **Readable.** Contrast is tested for every text tone, day and night. At the largest text everything is one column and nothing is clipped.
+- [ ] **Readable.** Contrast is tested for every text tone, day and night. At the largest text a phone shows one column, and nothing is clipped.
 - [ ] **As fast.** The first story comes no later than before, tap-to-article and scrolling are no slower on the simulator, `pnpm budget` passes, and no package is added.
 
 **How we'll know it worked:** Deniz reads the new paper for a week and no longer finds it cold. Then five beta readers describe it in three words: at least four don't say cold, empty or dull, and none says cluttered. The app counts nothing.
@@ -63,7 +63,7 @@ The tablet layout; which sources and how many stories a Section gets (015); read
 - Engagement used for selection? No. Rank and the reader's rules decide.
 - Notification, badge or infinite surface? No. The paper gets shorter.
 - Delays the first story? No. The opening line sits above it and needs no request.
-- Performance risk? Yes: a block of columns is one large row. Blocks hold at most six stories, and we measure before and after.
+- Performance risk? Yes: a block of columns is one large row. Blocks hold at most three stories per column, and we measure before and after.
 - Typography first? Under the new wording of tenet 6 (ADR 0009).
 
 ## Decisions
