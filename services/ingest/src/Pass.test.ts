@@ -539,7 +539,7 @@ describe("ingest pass", () => {
   it("logs a feed whose article the database refuses, and still stores the healthy feed", async () => {
     // Too long for the index on guids, and random, so that compression cannot shorten it.
     const guid = randomBytes(8_000).toString("hex");
-    routes.set("/odd.xml", serve(rssOf(rssItem(guid))));
+    routes.set("/odd.xml", serve(rssOf(rssItem("odd").replace("<guid>odd", `<guid>${guid}`))));
     routes.set("/healthy.xml", serve(rss));
 
     const summary = await pass([entry("odd", "/odd.xml"), entry("healthy", "/healthy.xml")]);
