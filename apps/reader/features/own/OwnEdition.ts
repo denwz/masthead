@@ -1,6 +1,7 @@
 import {
   constants,
   type EditionBundle,
+  editionDate,
   type OwnPaper,
   parseEditionBundle,
   parseStoryPool,
@@ -71,12 +72,13 @@ async function lastPrinted(store: SavedEditionStore): Promise<EditionBundle | nu
 
 /**
  * The Editions before the last printed one whose stories don't fill a place (spec 015, item 1). Until the reader's own
- * Paper has printed three, those of the Starter Paper it was copied from count too: the reader read them. Today's
- * doesn't count for the first own Edition, which replaces it.
+ * Paper has printed three, those of the Starter Paper it was copied from count too: the reader read them. The one
+ * from the morning being printed doesn't count for the first own Edition, which replaces it.
  */
 async function editionsBefore(
   previous: EditionBundle | null,
   { paper, from }: OwnPaper,
+  delivery: number,
   { storesOf, note }: OwnEditionDependencies,
 ): Promise<EditionBundle[]> {
   const wanted = constants.editionsNotRepeated - 1;
@@ -88,12 +90,13 @@ async function editionsBefore(
   }
   const starter = storesOf(from);
   const replaced = await earlierEditions(starter.earlierStore, note);
-  if (previous === null) {
-    return [...own, ...replaced];
-  }
   const last = await lastPrinted(starter.store);
   const read = [...(last === null ? [] : [last]), ...replaced];
-  return [...own, ...read.filter((edition) => edition.edition.cutoff <= previous.edition.cutoff)];
+  const wasRead = (kept: EditionBundle): boolean =>
+    previous === null
+      ? kept.date < editionDate(delivery, kept.paper.timezone)
+      : kept.edition.cutoff <= previous.edition.cutoff;
+  return [...own, ...read.filter(wasRead)];
 }
 
 /**
@@ -120,7 +123,7 @@ export function ownEditionSource(dependencies: OwnEditionDependencies): (deliver
     if (previous !== null && previous.paper.id === own.paper.id && previous.edition.cutoff >= parsed.pool.cutoff) {
       return { kind: "fetched", json: previous };
     }
-    const earlier = await editionsBefore(previous, own, dependencies);
+    const earlier = await editionsBefore(previous, own, delivery, dependencies);
     const started = dependencies.clock();
     const bundle = printOwnEdition(
       own.paper,

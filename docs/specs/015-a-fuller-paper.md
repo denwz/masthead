@@ -97,6 +97,12 @@ Unchanged. The web reader keeps nothing between visits (spec 004), so a reader's
    - **The UK science ministry is not added.** [GOV.UK says](https://www.gov.uk/government/organisations/department-for-science-innovation-and-technology) it existed until 2026, and its feed only lists documents. The table above counted two of those. A successor's feed would be a new source.
    - **Epoch AI starts in Science and technology.** With Epoch AI alone, an AI Section would have had no story on 75 of the 112 mornings since 5 September. The Section starts together with The Conversation's AI topic, if that is added.
 
+Chosen while building, and not yet put to Deniz:
+
+- What the reader got in the Starter Paper counts as printed for the Paper copied from it (item 1), so the phone keeps the last three Editions of every Paper.
+- Of two reports with the same trust, the one from a feed of the story's Section is shown, even when the other has a picture or a summary (spec 003, item 7). Otherwise a story placed by a subject feed would name the general feed as its source.
+- On the web, which keeps no Editions, a reader's own Paper can fill a place with the same story twice.
+
 ## Open questions
 
 What The Conversation answers.

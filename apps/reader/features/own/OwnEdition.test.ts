@@ -291,6 +291,16 @@ describe("printing the reader's own Paper", () => {
       expect(first).toEqual(expect.arrayContaining(today));
     });
 
+    it("fills a first own paper printed a morning after the last Starter Paper with nothing that one printed", async () => {
+      const { openStarter, openOwn } = phone();
+      const yesterday = (await openStarter(0)).stories;
+      expect(yesterday.length).toBeGreaterThan(0);
+
+      const { stories } = await openOwn(1);
+      expect(stories.length).toBeGreaterThan(0);
+      expect(stories.filter((story) => yesterday.includes(story))).toEqual([]);
+    });
+
     it("fills the second own paper with nothing the reader read in the Starter Paper before the first", async () => {
       const { openStarter, openOwn } = phone();
       const read = [...(await openStarter(0)).stories];
