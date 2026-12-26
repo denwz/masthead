@@ -17,7 +17,7 @@ describe("Colophon", () => {
   it("ends the Edition with the Paper's name small, its closing line and the next edition", async () => {
     await render(<Colophon {...props} detail="22 stories from 14 of your sources, in 6 pages." />);
 
-    expect(screen.getByText(props.paperName).parent?.parent?.props.accessibilityRole).toBe("summary");
+    expect(screen.getByText(props.line).parent?.parent?.props.accessibilityRole).toBe("summary");
     expect(StyleSheet.flatten(screen.getByText(props.paperName).props.style)).toMatchObject(
       resolveTypeRole("mastheadSmall").style,
     );

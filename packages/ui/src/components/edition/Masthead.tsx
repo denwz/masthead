@@ -4,6 +4,7 @@ import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
 import { space } from "../../tokens/Layout";
 import { nameplateRole } from "../../tokens/Nameplate";
 import { Rule } from "../Rule";
+import { Nameplate } from "../Nameplate";
 import { Type } from "../Type";
 
 /**
@@ -30,7 +31,6 @@ function needsCutting(availableWidth: number, nameWidth: number): boolean {
 export function Masthead({ paperName, dateLine, pageLine }: MastheadProps): React.JSX.Element {
   const [availableWidth, setAvailableWidth] = useState(0);
   const [nameWidth, setNameWidth] = useState(0);
-  const role = nameplateRole(paperName, "large");
   const cut = needsCutting(availableWidth, nameWidth);
   return (
     <View style={styles.masthead}>
@@ -40,23 +40,24 @@ export function Masthead({ paperName, dateLine, pageLine }: MastheadProps): Reac
         pointerEvents="none"
         style={styles.measuring}
       >
-        <Type role={role} onLayout={(event: LayoutChangeEvent) => setNameWidth(event.nativeEvent.layout.width)}>
+        <Type
+          role={nameplateRole(paperName, "large")}
+          onLayout={(event: LayoutChangeEvent) => setNameWidth(event.nativeEvent.layout.width)}
+        >
           {paperName}
         </Type>
       </View>
       <View onLayout={(event: LayoutChangeEvent) => setAvailableWidth(event.nativeEvent.layout.width)}>
-        <Type
-          role={role}
+        <Nameplate
+          paperName={paperName}
+          size="large"
           accessibilityRole="header"
           adjustsFontSizeToFit={!cut}
           minimumFontScale={minimumMastheadScale}
           sizeScale={cut ? minimumMastheadScale : undefined}
           numberOfLines={1}
           ellipsizeMode="tail"
-          style={styles.name}
-        >
-          {paperName}
-        </Type>
+        />
       </View>
       <Rule weight="thin" tone="ink" />
       <View style={styles.dateRow}>
@@ -75,6 +76,5 @@ export function Masthead({ paperName, dateLine, pageLine }: MastheadProps): Reac
 const styles = StyleSheet.create({
   masthead: { paddingTop: space.xl, gap: space.s },
   measuring: { position: "absolute", top: 0, left: 0, width: measuringWidth, flexDirection: "row", opacity: 0 },
-  name: { textAlign: "center" },
   dateRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: space.l },
 });
