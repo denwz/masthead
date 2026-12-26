@@ -18,6 +18,7 @@ import {
   columnGap,
   ColumnStory,
   DailyCorner,
+  drawingWidth,
   InBrief,
   LeadStory,
   Masthead,
@@ -62,6 +63,8 @@ import { type OwnPaperStore, ownPaperStore, useOwnPaper } from "../own/OwnPaperS
 import type { ReadPaper } from "../shelf/ChosenPaper";
 import { ownPaperKeptAside, readAnotherPaper } from "../shelf/ShelfWords";
 import { rememberEdition } from "./CurrentEdition";
+import { Drawing } from "./Drawing";
+import { sectionDrawing } from "./Drawings";
 import { firstEdition, type FirstEdition } from "./FirstEdition";
 import { liveDependencies } from "./LiveDependencies";
 import type { EditionDependencies, EditionNotice } from "./OpenEdition";
@@ -80,6 +83,7 @@ import {
   offlineLine,
   openingLine,
   pageLine,
+  partOfDay,
   pressesJammed,
   quietEdition,
   yearDayLine,
@@ -232,7 +236,10 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
         <></>
       ) : (
         <Column>
-          <OpeningLine text={openingLine(row)} />
+          <OpeningLine
+            text={openingLine(row)}
+            drawing={<Drawing name={partOfDay(row) === "evening" ? "moon" : "sun"} width={drawingWidth.opening} />}
+          />
         </Column>
       );
     case "lead":
@@ -267,7 +274,13 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
     case "dailyCorner":
       return (
         <Column>
-          <DailyCorner label={dailyCornerLabel} lines={[moonLine(row.moon), yearDayLine(row.yearDay)]} />
+          <DailyCorner
+            label={dailyCornerLabel}
+            facts={[
+              { text: moonLine(row.moon), drawing: <Drawing name="moon" width={drawingWidth.dayInSmall} /> },
+              { text: yearDayLine(row.yearDay), drawing: <Drawing name="calendar" width={drawingWidth.dayInSmall} /> },
+            ]}
+          />
         </Column>
       );
     case "sectionIndex":
@@ -287,7 +300,11 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
     case "sectionHead":
       return (
         <Column>
-          <SectionHead name={row.name} pageLine={pageLine(row.page, row.pageCount)} />
+          <SectionHead
+            name={row.name}
+            pageLine={pageLine(row.page, row.pageCount)}
+            drawing={<Drawing name={sectionDrawing(row.name)} width={drawingWidth.section} />}
+          />
         </Column>
       );
     case "sectionLead":
@@ -341,6 +358,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
         <Column>
           <Colophon
             paperName={row.paperName}
+            drawing={<Drawing name="cup" width={drawingWidth.end} />}
             line={words.line}
             nextLine={words.nextLine}
             nextAction={context.nextAction}

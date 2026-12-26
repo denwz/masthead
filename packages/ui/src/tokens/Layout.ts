@@ -19,6 +19,12 @@ export const columnGap = space.l;
 /** Side of the small square picture beside a story's text, in points. */
 export const smallPictureSize = 112;
 
+/** Width of a drawing in points, by where it stands (docs/specs/016-a-warmer-paper.md, item 9). */
+export const drawingWidth = { section: 78, opening: 62, dayInSmall: 44, end: 150 } as const;
+
+/** A drawing's height for its width: they all share one box. */
+export const drawingAspectRatio = 80 / 72;
+
 /** Window width from which the paper uses the tablet layout. */
 export const tabletBreakpoint = 700;
 
