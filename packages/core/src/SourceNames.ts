@@ -29,6 +29,7 @@ export const sourceNames: Readonly<Record<string, string>> = {
   "conversation-sports-us": "The Conversation (US, sports topic)",
   "global-voices-sport": "Global Voices (sport topic)",
   "govuk-dcms": "HM Government (DCMS)",
+  "epoch-ai": "Epoch AI",
   "conversation-arts": "The Conversation (UK, Arts + Culture)",
   "global-voices-arts": "Global Voices (arts and culture topic)",
   "loc-blog": "Library of Congress (main blog)",
