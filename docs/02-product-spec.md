@@ -86,7 +86,7 @@ Explicitly excluded signals: clicks, read time, scroll depth, shares, what other
 ## 6. Accounts, privacy, monetization
 
 - Anonymous by default; Sign in with Apple / email magic link to sync across devices.
-- Free tier: 1 Paper, Daily edition, up to ~15 sources. Paid tier [Q pricing]: multiple Papers, unlimited sources, Weekend/Week in Review, Back Issues beyond 7 days, iPad broadsheet layouts, custom mastheads.
+- Free tier: 1 Paper, Daily edition, up to ~15 sources. Paid tier [Q pricing]: multiple Papers, unlimited sources, Weekend/Week in Review, Back Issues beyond 7 days, custom mastheads. The iPad's wide page is for every reader (spec 019).
 - Analytics: privacy-respecting, aggregate, opt-out. Stored separately from anything the edition builder can read.
 
 ## 7. Non-functional requirements
@@ -113,10 +113,10 @@ Comments, social features, video, podcasts, paywalled-content bypassing, AI summ
 | **M1 Read** | Starter Papers, Daily Edition, Article view, End of edition, offline. Internal TestFlight. |
 | **M2 Edit** | Custom papers, sources, sections, rules, "Why is this here?" |
 | **M3 Grow** | Letters to the Editor, Clip & share, Share your paper, web reader. Public TestFlight beta. |
-| **M4 Beyond today** | Back Issues, Weekend edition, Follow a story, iPad broadsheet. App Store launch. |
+| **M4 Beyond today** | Back Issues, Weekend edition, Follow a story. App Store launch. |
 | **M5** | Paid tier, Android. |
 
-Changed 20 Dec 2026: the App Store launch comes after M2, with the launch essentials, and the M3 and M4 features follow as updates. See docs/06-launch-plan.md.
+Changed 20 Dec 2026: the App Store launch comes after M2, with the launch essentials, and the M3 and M4 features follow as updates. Changed 26 Dec 2026: the iPad's wide page (spec 019) left M4 and comes before that launch. See docs/06-launch-plan.md.
 
 ## 10. Open questions
 
