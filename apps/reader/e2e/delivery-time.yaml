@@ -6,7 +6,7 @@ name: The reader changes their delivery time from the end of the Edition, and it
 - scrollUntilVisible:
     element: "In this edition"
     direction: DOWN
-- tapOn: "Culture.*page 6"
+- tapOn: "Culture.*page 5"
 - scrollUntilVisible:
     element: "Change the time"
     direction: DOWN
@@ -24,7 +24,7 @@ name: The reader changes their delivery time from the end of the Edition, and it
 - scrollUntilVisible:
     element: "In this edition"
     direction: DOWN
-- tapOn: "Culture.*page 6"
+- tapOn: "Culture.*page 5"
 - scrollUntilVisible:
     element: "Change the time"
     direction: DOWN

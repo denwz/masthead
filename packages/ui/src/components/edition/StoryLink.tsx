@@ -17,16 +17,19 @@ export type StoryOpening = {
 
 export type StoryLinkProps = Omit<StoryOpening, "wrapZoomSource"> & {
   headline: string;
+  /** The story's Section, where the paper prints its name. */
+  section?: string;
   source: string;
   children: ReactNode;
 };
 
 /**
- * A whole story as one link, which VoiceOver reads as its headline and source in a single stop.
+ * A whole story as one link, which VoiceOver reads as its headline, its Section where it is printed, and its source in a single stop.
  * It has no pressed state: stories fill the page, so a finger that lands on one is usually about to scroll.
  */
 export function StoryLink({
   headline,
+  section,
   source,
   onPress,
   onPressIn,
@@ -36,7 +39,7 @@ export function StoryLink({
   const pressable = (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={`${headline}. ${source}`}
+      accessibilityLabel={[headline, section, source].filter((part) => part !== undefined).join(". ")}
       onPress={onPress}
       onPressIn={onPressIn === undefined ? undefined : (event) => onPressIn(event.nativeEvent.timestamp)}
     >

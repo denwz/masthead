@@ -26,6 +26,13 @@ describe("Colophon", () => {
     expect(screen.getByText("22 stories from 14 of your sources, in 6 pages.")).toBeOnTheScreen();
   });
 
+  it("prints a name the blackletter can't set whole in the headline face", async () => {
+    await render(<Colophon {...props} paperName="Işığın Şehri" />);
+    expect(StyleSheet.flatten(screen.getByText("Işığın Şehri").props.style)).toMatchObject({
+      fontFamily: resolveTypeRole("mastheadPlainSmall").style.fontFamily,
+    });
+  });
+
   it("leaves the detail out on a quiet day", async () => {
     await render(<Colophon {...props} />);
     expect(screen.queryByText(/stories from/)).toBeNull();

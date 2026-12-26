@@ -85,20 +85,21 @@ name: The reader makes The Morning Brief their own, and the phone prints it with
 - extendedWaitUntil:
     visible: "The Morning Brief, yours"
     timeout: 20000
-# The index on the front page names every Section, also one with no stories today.
+# The paper names each Section: in the index, on a story of the front page, or among those that got nothing today.
 - scrollUntilVisible:
-    element: "Space and science\\. .*, page \\d+"
+    element: ".*Space and science.*"
     direction: DOWN
     timeout: 60000
+# Back to the top, which only the nameplate's date tells from the end: the paper's name is printed there too.
 - scrollUntilVisible:
-    element: "Page 1 of \\d+"
+    element: "\\w+, \\d+ \\w+ \\d{4}"
     direction: UP
     timeout: 60000
 - waitForAnimationToEnd
 # The lead, whichever story that is: a story's label ends in its source.
 - tapOn:
     text: ".+\\. [^.]+"
-    below: "Page 1 of \\d+"
+    below: "The Morning Brief, yours"
 # Centred, or as high as a short story lets it go, so the warning banner cannot take the tap.
 - scrollUntilVisible:
     element: "Why is this here\\?"
