@@ -19,10 +19,10 @@ Reference points to study (for feel, not to copy): printed broadsheets and their
 
 ## 3. Colour
 
-- **Day edition**: warm off-white "newsprint" paper, ink near-black, one restrained accent (a deep red or ink blue) used for section labels and the active state only.
-- **Night edition** (dark mode): charcoal paper, soft ivory ink. Not pure black/white.
+- **Day edition**: cream paper, brown-black ink, and one green accent used for labels, links and the active state only (spec 016).
+- **Night edition** (dark mode): warm charcoal paper, ivory ink and a lighter green. Not pure black/white.
 - Images: subtle, optional "print" treatment (slight desaturation, no gimmicky halftone by default).
-- Contrast: WCAG 2.2 AA minimum for all text.
+- Contrast: WCAG 2.2 AA minimum for all text, tested for every text tone in both editions.
 
 ## 4. Layout
 

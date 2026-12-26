@@ -8,6 +8,7 @@ Status: **Draft, 20 Dec 2026.** Decisions 1 to 4 were made on 20 Dec 2026. Dates
 2. **Free at launch.** The paid tier stays in M5. Only the Free Apps agreement is needed in App Store Connect.
 3. **Worldwide, in English.** Every reader's paper must arrive in their own morning, wherever they are. Today every Edition prints at 06:30 London time, so this needs a new spec (010).
 4. **A morning notification, opt-in and local.** At most one a day (tenet 3), scheduled by the phone itself, so nothing about the reader goes to a server (tenet 9).
+5. **The public beta waits for a fuller, warmer paper** (Deniz, 25 Dec 2026). After testing the app on an iPhone, Deniz found the paper too empty. So three things come before the beta: more news in the paper (spec 015), a warmer look (spec 016, its first step) and adding your own sources (spec 017). Mid January no longer holds.
 
 ## Where we are
 
@@ -72,13 +73,13 @@ In this order. Each item is a spec with a design round where readers see somethi
 |---|---|---|---|
 | 1. Ready to build | by 27 Dec | Merge the rename. Draft spec 010 and start its design round. The icon's design round. Close spec 002 when the week ends | Apple enrolment, Expo account, slowpaper.app and the support address |
 | 2. Internal TestFlight | early Jan | The first TestFlight build of what's merged. Build specs 010 and 011 | App Store Connect app, read the paper on your iPhone |
-| 3. Public beta | mid Jan | Specs 012 and 013, hardening, the listing drafts. External TestFlight needs Beta App Review, a privacy policy URL and a feedback address | Trademark search, Supabase Pro, invite readers |
-| 4. App Store 1.0 | late Jan | Fix what the beta finds. Final screenshots | Submit, answer App Review, release |
+| 3. Public beta | Once specs 015, 016 (first step) and 017 are in (decision 5); the date is set then | Specs 012, 013, 015, 016 and 017, hardening, the listing drafts. External TestFlight needs Beta App Review, a privacy policy URL and a feedback address | Trademark search, Supabase Pro, invite readers |
+| 4. App Store 1.0 | About two weeks after the beta starts | Fix what the beta finds. Final screenshots | Submit, answer App Review, release |
 
 ## Risks
 
 - **App Review on content rights** (App Store Review Guideline 5.2). Slowpaper shows headlines, excerpts and pictures from publishers' feeds and links to their pages. Every source has licence evidence in the catalogue (spec 002), and the review notes will point to it.
 - **The age rating.** Publishers' pages open in Safari inside the app, which the questionnaire may count as web access and rate higher. Answer it honestly once the questions are in front of us.
 - **Delivery around the world** changes how Editions are built and stored, and every timezone adds runs. Spec 010 has to keep the hosted costs and the on-time target.
-- **Thin papers.** Some Sections are thin at weekends (PR #27), and there is no Sports Pages until a permitted source of sport news is found (spec 007, decision 2).
+- **Thin papers.** Spec 015 fills most Sections, from a small number of publishers. Its counts come from Christmas week and are checked again in January. Sport stays thin, and there is no Sports Pages until a permitted source of sport news is found (spec 007, decision 2).
 - **One maintainer.** The late alarm, the expiring token and the Supabase plan all need someone to watch them. The README's "Delivery" section is the runbook.
