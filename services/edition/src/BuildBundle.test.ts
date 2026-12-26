@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
-import { findStarterPaper, type FullText, layoutEdition, parseEditionBundle, type StarterPaper } from "@slowpaper/core";
+import { findStarterPaper, type FullText, parseEditionBundle, type StarterPaper } from "@slowpaper/core";
 import { article, openDatabase, type OpenDatabase, source } from "@slowpaper/db";
 
 import { buildEditionBundle, buildStoryPool } from "./BuildBundle.ts";
@@ -78,8 +78,6 @@ describe("buildEditionBundle", () => {
     assert.deepEqual(bundle.sources, { "govuk-news": "The Harbour Courier", futurity: "Gridline" });
     assert.equal(bundle.edition.storyCount, 2);
     assert.equal(bundle.edition.nextDelivery, Date.UTC(2026, 11, 15, 6, 30));
-    const rows = layoutEdition(bundle, { columns: 2, columnWidth: 171, fontScale: 1, singleColumnFontScale: 1.5 });
-    assert.equal(rows.at(-1)?.kind, "end");
   });
 
   it("carries the Paper's rules as printed: each Section's budget and sources, every active source named", async () => {

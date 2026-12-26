@@ -28,6 +28,7 @@ export const specimenSamples: SpecimenSample[] = [
     name: "Headline",
     text: "First trains in four years run on the reopened Halden line",
   },
+  { role: "headlineColumn", name: "Column headline", text: "Night buses return to the Kellam valley" },
   { role: "headlineBrief", name: "Brief headline", text: "Library keeps its winter evening hours" },
   {
     role: "standfirst",
@@ -38,6 +39,11 @@ export const specimenSamples: SpecimenSample[] = [
     role: "summary",
     name: "Summary",
     text: "Commuters who spent the closure on replacement buses filled the first service, which left a little late.",
+  },
+  {
+    role: "summaryColumn",
+    name: "Column summary",
+    text: "Three routes cut in the spring are back from Friday.",
   },
   {
     role: "body",

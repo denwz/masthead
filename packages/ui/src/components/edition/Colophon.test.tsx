@@ -1,6 +1,6 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { StyleSheet, Text } from "react-native";
 
 import { printNightEdition } from "../../testing/NightEdition";
 import { dayEdition, nightEdition } from "../../tokens/Palette";
@@ -9,6 +9,7 @@ import { Colophon } from "./Colophon";
 
 const props = {
   paperName: "The Masthead Daily",
+  drawing: null,
   line: "That's the paper for Monday, 14 December.",
   nextLine: "Next edition 06:30.",
 };
@@ -17,7 +18,7 @@ describe("Colophon", () => {
   it("ends the Edition with the Paper's name small, its closing line and the next edition", async () => {
     await render(<Colophon {...props} detail="22 stories from 14 of your sources, in 6 pages." />);
 
-    expect(screen.getByText(props.paperName).parent?.parent?.props.accessibilityRole).toBe("summary");
+    expect(screen.getByText(props.line).parent?.parent?.props.accessibilityRole).toBe("summary");
     expect(StyleSheet.flatten(screen.getByText(props.paperName).props.style)).toMatchObject(
       resolveTypeRole("mastheadSmall").style,
     );
@@ -31,6 +32,12 @@ describe("Colophon", () => {
     expect(StyleSheet.flatten(screen.getByText("Işığın Şehri").props.style)).toMatchObject({
       fontFamily: resolveTypeRole("mastheadPlainSmall").style.fontFamily,
     });
+  });
+
+  it("keeps its drawing away from VoiceOver", async () => {
+    await render(<Colophon {...props} drawing={<Text>a cup</Text>} />);
+    expect(screen.queryByText("a cup")).toBeNull();
+    expect(screen.getByText("a cup", { includeHiddenElements: true })).toBeOnTheScreen();
   });
 
   it("leaves the detail out on a quiet day", async () => {
