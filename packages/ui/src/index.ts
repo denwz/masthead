@@ -11,10 +11,12 @@ export {
 export { WordSwitch, type WordSwitchProps } from "./components/delivery/WordSwitch";
 export { Colophon, type ColophonAction, type ColophonProps } from "./components/edition/Colophon";
 export { ColumnStory, type ColumnStoryProps } from "./components/edition/ColumnStory";
+export { DailyCorner, type DailyCornerProps } from "./components/edition/DailyCorner";
 export { ImageWell, type ImageWellProps } from "./components/edition/ImageWell";
 export { InBrief, type InBriefProps } from "./components/edition/InBrief";
 export { LeadStory, type LeadStoryProps } from "./components/edition/LeadStory";
 export { Masthead, type MastheadProps } from "./components/edition/Masthead";
+export { OpeningLine, type OpeningLineProps } from "./components/edition/OpeningLine";
 export { PaperScreen, type PaperScreenProps } from "./components/edition/PaperScreen";
 export { PictureStory, type PictureStoryProps } from "./components/edition/PictureStory";
 export { QuietLine, type QuietLineProps } from "./components/edition/QuietLine";

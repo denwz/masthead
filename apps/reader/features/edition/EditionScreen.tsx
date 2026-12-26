@@ -17,9 +17,11 @@ import {
   type ColophonProps,
   columnGap,
   ColumnStory,
+  DailyCorner,
   InBrief,
   LeadStory,
   Masthead,
+  OpeningLine,
   paperMeasure,
   PaperScreen,
   PictureStory,
@@ -66,17 +68,21 @@ import type { EditionDependencies, EditionNotice } from "./OpenEdition";
 import { useEdition } from "./useEdition";
 import {
   colophon,
+  dailyCornerLabel,
   indexDetail,
   inBriefLabel,
   indexLabel,
   longDate,
+  moonLine,
   notArrived,
   lateLine,
   nothingTodayLine,
   offlineLine,
+  openingLine,
   pageLine,
   pressesJammed,
   quietEdition,
+  yearDayLine,
 } from "./Words";
 
 function storyHref(story: PrintedStory): Href {
@@ -184,6 +190,8 @@ type EndLinks = Pick<ColophonProps, "actions" | "invitation">;
 
 type RowContext = {
   notice: EditionNotice;
+  /** Whether this is the paper of the phone's own date, and not of the day before. */
+  isTodays: boolean;
   /** The quiet links after the colophon, and "Make it yours" before them on the reader's first day. */
   endLinks: EndLinks;
   /** "Change the time", under "Next edition" (spec 010, decision 5). */
@@ -218,6 +226,15 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
           )}
         </Column>
       );
+    case "opening":
+      // It speaks of today: until the next delivery, the paper on the phone can be yesterday's.
+      return !context.isTodays ? (
+        <></>
+      ) : (
+        <Column>
+          <OpeningLine text={openingLine(row)} />
+        </Column>
+      );
     case "lead":
       return (
         <Column>
@@ -245,6 +262,12 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
             )}
             columnWidth={row.columnWidth}
           />
+        </Column>
+      );
+    case "dailyCorner":
+      return (
+        <Column>
+          <DailyCorner label={dailyCornerLabel} lines={[moonLine(row.moon), yearDayLine(row.yearDay)]} />
         </Column>
       );
     case "sectionIndex":
@@ -333,12 +356,14 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
 function PrintedEdition({
   bundle: printed,
   notice,
+  isTodays,
   own,
   delivery,
   first,
 }: {
   bundle: EditionBundle;
   notice: EditionNotice;
+  isTodays: boolean;
   own: OwnPaperStore;
   delivery: DeliveryTime;
   first: FirstEdition;
@@ -368,6 +393,7 @@ function PrintedEdition({
   const ownPaper = useOwnPaper(own);
   const context: RowContext = {
     notice,
+    isTodays,
     endLinks: endLinks(bundle.paper.id, ownPaper !== null, first.isFirst(bundle.date)),
     nextAction: { label: changeTheTime, onPress: openDeliveryTime },
     keptAside: own.keptAside()?.from === bundle.paper.id ? ownPaperKeptAside(bundle.paper.name) : null,
@@ -489,7 +515,7 @@ export function EditionScreen({
   first?: FirstEdition;
 }): React.JSX.Element {
   const live = useCallback(() => liveDependencies(paper.id), [paper.id]);
-  const { state, retry } = useEdition(dependencies ?? live);
+  const { state, today, retry } = useEdition(dependencies ?? live);
   useEffect(() => {
     if (state.kind !== "loading") {
       morningNotification?.editionSettled();
@@ -506,6 +532,7 @@ export function EditionScreen({
           key={state.bundle.date}
           bundle={state.bundle}
           notice={state.notice}
+          isTodays={state.bundle.date === today}
           own={own}
           delivery={delivery}
           first={first}
