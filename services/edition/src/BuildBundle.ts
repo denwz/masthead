@@ -75,14 +75,15 @@ async function articlesSeen(db: Database, sourceIds: string[], earliest: number,
 /**
  * Builds one Edition of a Paper from the catalogue in the database, and packs it for the app. Its window
  * starts at the previous Edition's cutoff, so nothing printed then is printed again; with no previous
- * Edition it covers the day before. Articles first seen up to a clustering window before that are read
- * too, so a Story keeps the key of its first article.
+ * Edition it covers the day before. Older articles that can fill a place are read as well (spec 015), and those
+ * first seen up to a clustering window before that, so a Story keeps the key of its first article.
  */
 export async function buildEditionBundle(
   db: Database,
   definition: StarterPaper,
   cutoff: number,
   previousEdition: Edition | null = null,
+  earlierEditions: readonly Edition[] = [],
 ): Promise<EditionBundle> {
   const catalogue = await db
     .select({ id: source.id, publisher: source.publisher })
@@ -91,17 +92,17 @@ export async function buildEditionBundle(
   const paper = paperOf(definition, new Set(catalogue.map((entry) => entry.id)));
   const sourceIds = paper.sources.map((entry) => entry.sourceId);
   const windowStart = previousEdition?.cutoff ?? cutoff - constants.firstEditionLookbackMs;
-  const earliest = windowStart - constants.clusterWindowMs;
+  const earliest = Math.min(windowStart, cutoff - constants.fillLookbackMs) - constants.clusterWindowMs;
   const articles = await articlesSeen(db, sourceIds, earliest, cutoff);
   const stories = storiesForPaper(indexStoriesBySource(clusterArticles(articles, [])), paper);
-  const edition = assembleEdition(paper, stories, previousEdition, cutoff);
+  const edition = assembleEdition(paper, stories, previousEdition, cutoff, earlierEditions);
   const names = Object.fromEntries(catalogue.map((entry) => [entry.id, entry.publisher]));
   return toEditionBundle(paper, edition, names);
 }
 
 /**
  * The day's story pool (spec 009, item 4): every Story clustered from the active catalogue's articles, back
- * far enough for a reader's first Edition and its Stories' keys, with every active source's name. The phone
+ * far enough for the older Stories that can fill a place and for its Stories' keys, with every active source's name. The phone
  * prints the reader's own Paper from it.
  */
 export async function buildStoryPool(db: Database, cutoff: number, timezone: string): Promise<StoryPool> {
@@ -109,7 +110,7 @@ export async function buildStoryPool(db: Database, cutoff: number, timezone: str
     .select({ id: source.id, publisher: source.publisher })
     .from(source)
     .where(eq(source.status, "active"));
-  const earliest = cutoff - constants.firstEditionLookbackMs - constants.clusterWindowMs;
+  const earliest = cutoff - constants.fillLookbackMs - constants.clusterWindowMs;
   const articles = await articlesSeen(
     db,
     catalogue.map((entry) => entry.id),

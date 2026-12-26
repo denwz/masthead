@@ -39,7 +39,7 @@ describe("ownPaperFrom", () => {
 
 describe("starterPapersPrinting", () => {
   it("names the Starter Papers that print a source, in shelf order", () => {
-    assert.deepEqual(starterPapersPrinting("nasa"), ["The Morning Brief", "The Technology Ledger"]);
+    assert.deepEqual(starterPapersPrinting("futurity"), ["The Morning Brief", "The Technology Ledger"]);
     assert.deepEqual(starterPapersPrinting("no-such-source"), []);
   });
 });
@@ -116,8 +116,8 @@ describe("editPaper", () => {
   });
 
   it("adds a source to a Section as normal, and refuses one already in the Paper", () => {
-    const added = editPaper(base, { kind: "addSource", sectionId: "quiet", sourceId: "nasa" });
-    assert.deepEqual(added.sources.at(-1), { sourceId: "nasa", trust: "normal", sectionId: "quiet" });
+    const added = editPaper(base, { kind: "addSource", sectionId: "quiet", sourceId: "futurity" });
+    assert.deepEqual(added.sources.at(-1), { sourceId: "futurity", trust: "normal", sectionId: "quiet" });
     assert.throws(
       () => editPaper(base, { kind: "addSource", sectionId: "quiet", sourceId: "normal-world" }),
       /normal-world is already in the paper/,
@@ -189,7 +189,7 @@ describe("parseOwnPaper", () => {
   it("reads the stored Paper back as it was written", () => {
     const edited = editPaper(
       editPaper(stored.paper, { kind: "addSectionWord", sectionId: "technology", word: "solar" }),
-      { kind: "leaveOutSource", sourceId: "nasa" },
+      { kind: "leaveOutSource", sourceId: "futurity" },
     );
     const written = JSON.parse(JSON.stringify({ ...stored, paper: edited })) as unknown;
     assert.deepEqual(parseOwnPaper(written), { ok: true, own: { from: "morning-brief", paper: edited } });
