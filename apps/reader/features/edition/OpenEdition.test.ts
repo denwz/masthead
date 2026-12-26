@@ -100,13 +100,13 @@ describe("openEdition", () => {
 
   it("jams the presses when the server fails and nothing is saved, and logs why", async () => {
     const { deps, logged } = dependencies(null, failed);
-    expect((await openEdition(deps)).state).toEqual({ kind: "error" });
+    expect((await openEdition(deps)).state).toEqual({ kind: "error", delivery: Date.UTC(2026, 11, 14, 6, 30) });
     expect(logged).toEqual(["Today's Edition could not be fetched: http://localhost:8090/edition.json answered 503"]);
   });
 
   it("jams the presses on a bundle it cannot read, and logs the reason", async () => {
     const { deps, logged } = dependencies(null, { kind: "fetched", json: { version: 9 } });
-    expect((await openEdition(deps)).state).toEqual({ kind: "error" });
+    expect((await openEdition(deps)).state).toEqual({ kind: "error", delivery: Date.UTC(2026, 11, 14, 6, 30) });
     expect(logged).toEqual(["Today's Edition is unusable: bundle.version 9 is not a version this app reads"]);
   });
 
@@ -316,7 +316,7 @@ describe("a missed hour (spec 010, item 4)", () => {
       bundle: yesterday,
       notice: "late",
     });
-    expect((await openEdition(phone(files, now, null))).state).toEqual({ kind: "error" });
+    expect((await openEdition(phone(files, now, null))).state).toMatchObject({ kind: "error" });
   });
 
   it("keeps the earlier paper for the day when the missing file is published after all", async () => {

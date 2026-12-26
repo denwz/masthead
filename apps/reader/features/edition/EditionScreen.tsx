@@ -452,6 +452,7 @@ export function EditionScreen({
       morningNotification?.editionSettled();
     }
   }, [state]);
+  // The messages are keyed by the delivery asked for: past the next delivery time they carry the next paper's date.
   switch (state.kind) {
     case "loading": {
       const ownPaper = paper.id === ownPaperId ? own.current()?.paper : undefined;
@@ -473,6 +474,7 @@ export function EditionScreen({
     case "error":
       return (
         <Notice
+          key={state.delivery}
           paperName={paper.name}
           delivery={delivery}
           title={pressesJammed.title}
@@ -482,7 +484,6 @@ export function EditionScreen({
         />
       );
     case "notArrived":
-      // A paper waited for past the next delivery time gives way to the next one, with its date.
       return (
         <Notice
           key={state.delivery}

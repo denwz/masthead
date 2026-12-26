@@ -255,6 +255,20 @@ describe("EditionScreen", () => {
     expect(await screen.findByText("Page 1 of 6")).toBeOnTheScreen();
   });
 
+  it("takes the next paper's date when the reader tries again after the delivery time", async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(2026, 11, 26, 6, 29));
+    const failing = source({ kind: "failed", reason: "answered 503" })();
+    const clock = { deliveryTime: "06:30", timezone: phoneTimezone() };
+    await print(() => ({ ...failing, clock, now: Date.now() }));
+    expect(await screen.findByText("The presses jammed.")).toBeOnTheScreen();
+    expect(screen.getByText("Friday, 25 December 2026")).toBeOnTheScreen();
+    jest.setSystemTime(new Date(2026, 11, 26, 6, 31));
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("The presses jammed.")).toBeOnTheScreen();
+    expect(screen.getByText("Saturday, 26 December 2026")).toBeOnTheScreen();
+  });
+
   it("shows a saved paper offline, with a line saying so", async () => {
     const yesterday = JSON.stringify({
       ...fixture,
