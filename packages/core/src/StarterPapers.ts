@@ -35,7 +35,7 @@ export const starterPapers: readonly StarterPaper[] = [
       {
         id: "news",
         name: "News",
-        budget: 6,
+        budget: 8,
         sourceIds: ["govuk-news", "commons-library", "lords-library", "conversation-uk", "conversation-us"],
       },
       {
@@ -44,7 +44,12 @@ export const starterPapers: readonly StarterPaper[] = [
         budget: 6,
         sourceIds: ["global-voices", "the-conversation"],
       },
-      { id: "technology", name: "Technology", budget: 5, sourceIds: ["nasa", "eso", "nsf", "futurity", "ncsc"] },
+      {
+        id: "technology",
+        name: "Science and technology",
+        budget: 6,
+        sourceIds: ["eff", "conversation-tech", "post-parliament", "ncsc", "futurity", "epoch-ai"],
+      },
       {
         id: "sport",
         name: "Sport",

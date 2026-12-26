@@ -43,6 +43,7 @@ function dependencies(saved: EditionBundle | string | null, fetched: FetchedJson
     note: (message) => {
       noted.push(message);
     },
+    earlierStore: { read: async () => null, write: async () => undefined },
     textsStore: { read: async () => null, write: async () => undefined },
     fetchTexts: async () => ({ kind: "failed", reason: "no texts in this test" }),
     prefetch: async () => true,
@@ -355,6 +356,26 @@ describe("refreshSaved", () => {
   it("reports offline, so the screen can say so", async () => {
     const { deps } = dependencies(today, offline);
     expect(await refreshSaved(deps, today)).toEqual({ network: "offline", saved: null });
+  });
+});
+
+describe("keeping the Edition that a new one replaces (spec 015)", () => {
+  it.each([
+    ["opening the app", async (deps: EditionDependencies) => openEdition(deps)],
+    ["the refresh behind a saved Edition", async (deps: EditionDependencies) => refreshSaved(deps, yesterday)],
+    ["the background download", async (deps: EditionDependencies) => downloadEdition(deps)],
+  ])("does so for %s", async (_, arrive) => {
+    const { deps } = dependencies(yesterday, fetchedToday);
+    const kept: string[] = [];
+    const earlierStore = {
+      read: async () => null,
+      write: async (json: string) => {
+        kept.push(json);
+      },
+    };
+    await arrive({ ...deps, earlierStore });
+    const dates = kept.map((json) => (JSON.parse(json) as EditionBundle[]).map((bundle) => bundle.date));
+    expect(dates).toEqual([["2026-12-13"]]);
   });
 });
 

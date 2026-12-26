@@ -12,6 +12,7 @@ const everyReason: Reason[] = [
   { kind: "coverage", sources: 2 },
   { kind: "recency", newestPublishedAt: start },
   { kind: "source_cap", sourceId: "normal-world" },
+  { kind: "filled" },
   { kind: "front_page", rank: 1 },
 ];
 
