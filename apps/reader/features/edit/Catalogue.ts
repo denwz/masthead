@@ -1,4 +1,4 @@
-import { lastDelivery, ownPaperId, type Paper, parseStoryPool } from "@slowpaper/core";
+import { lastDelivery, ownPaperId, type Paper, parseStoryPool, sourceNames } from "@slowpaper/core";
 import { useCallback, useEffect, useState } from "react";
 
 import { readerClock } from "../delivery/DeliveryTime";
@@ -7,6 +7,7 @@ import type { FetchedJson } from "../edition/EditionSource";
 import { feedMemoryStore } from "../edition/SavedEdition";
 import { readFeedMemory } from "../own/FeedMemory";
 import { poolSource } from "../own/OwnEdition";
+import { unnamedSource } from "./EditWords";
 
 /** The sources a reader can add: every source the day's pool names (spec 009, decision 6). */
 export type CatalogueState =
@@ -16,13 +17,14 @@ let fetchedNames: Record<string, string> | null = null;
 let fetchedDeclinedSites: readonly string[] | null = null;
 
 /**
- * Every source name this run knows: from the Edition on screen, the catalogue once it has been fetched, and the
- * reader's own names for the sites they added.
+ * Every source name the app knows: its own, those of the Edition on screen, the catalogue once it has been fetched,
+ * and the reader's own names for the sites they added.
  */
 export function knownNames(paper: Paper | null = null): Record<string, string> {
   const shown = lastPrintedEdition();
   const ruled = shown?.paper.rules?.sources ?? [];
   return {
+    ...sourceNames,
     ...shown?.sources,
     ...Object.fromEntries(ruled.map((source) => [source.sourceId, source.name])),
     ...fetchedNames,
@@ -33,7 +35,7 @@ export function knownNames(paper: Paper | null = null): Record<string, string> {
 }
 
 export function nameOf(sourceId: string, names: Record<string, string> = knownNames()): string {
-  return names[sourceId] ?? sourceId;
+  return names[sourceId] ?? unnamedSource;
 }
 
 export async function loadCatalogue(
