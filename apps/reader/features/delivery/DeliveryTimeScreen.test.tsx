@@ -34,7 +34,7 @@ describe("the Delivery time sheet", () => {
   it("names itself, says what the time does, and shows the reader's time", async () => {
     await open();
     expect(screen.getByRole("header", { name: "Delivery time" })).toBeOnTheScreen();
-    expect(screen.getByText("Your paper arrives at this time every day, wherever your phone is.")).toBeOnTheScreen();
+    expect(screen.getByText("Your paper arrives at this time every day, wherever your device is.")).toBeOnTheScreen();
     expect(screen.getByRole("adjustable", { name: "Delivery time" }).props.accessibilityValue).toEqual({
       text: "06:30",
     });

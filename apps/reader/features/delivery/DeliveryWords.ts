@@ -5,7 +5,7 @@ export const changeTheTime = "Change the time";
 
 export const deliveryTimeTitle = "Delivery time";
 
-export const deliveryTimeNote = "Your paper arrives at this time every day, wherever your phone is.";
+export const deliveryTimeNote = "Your paper arrives at this time every day, wherever your device is.";
 
 /** What VoiceOver calls the adjustable control (decision 6). */
 export const deliveryTimeLabel = "Delivery time";

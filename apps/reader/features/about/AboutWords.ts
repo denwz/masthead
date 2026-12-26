@@ -10,7 +10,7 @@ export const writeToTheEditor = {
   heading: "Write to the editor",
   line: "Tell us what’s wrong, or what you’d change.",
   note: "The email opens with the app and iOS versions filled in. You can delete them.\nPress and hold the address to copy it.",
-  noMailApp: "This phone has no mail app set up. Press and hold the address to copy it.",
+  noMailApp: "This device has no mail app set up. Press and hold the address to copy it.",
 };
 
 /** The email, empty but for the versions at its end, where the reader can see and delete them. */

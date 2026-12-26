@@ -1,7 +1,8 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { ScrollView, Text } from "react-native";
 
-import { setLargestText, testWindowWidth } from "../../testing/LargeText";
+import { setLargestText, setWindow, testWindowWidth } from "../../testing/LargeText";
 import { space } from "../../tokens/Layout";
 import { PaperShelf, paperShelfTestId, type ShelfPageEntry } from "./PaperShelf";
 
@@ -93,6 +94,61 @@ describe("PaperShelf", () => {
 
     expect(screen.getByTestId(paperShelfTestId).props.snapToInterval).toBe(testWindowWidth - 2 * space.l + space.m);
     expect(screen.queryByText("About The Morning Brief.", hidden)).toBeOnTheScreen();
+  });
+
+  it.each([
+    ["11-inch iPad upright", 834, 1210, 667],
+    ["11-inch iPad on its side", 1210, 834, 449],
+    ["13-inch iPad on its side", 1376, 1032, 602],
+    ["phone on its side", 874, 402, 240],
+  ])("fits a whole page in the height of the window: %s", async (_window, width, height, expected) => {
+    setWindow(width, height);
+    await render(<PaperShelf pages={pages} currentLine="" />);
+    expect(screen.getByTestId(paperShelfTestId).props.snapToInterval).toBe(expected + space.m);
+  });
+
+  it("leaves the pictures out only where the window is too low for a page with one", async () => {
+    const front = (pages[0] as ShelfPageEntry).frontPage;
+    const illustrated = [
+      entry("morning-brief", "The Morning Brief", {
+        frontPage: front === null ? null : { ...front, picture: <Text>A harbour</Text> },
+      }),
+      entry("world-desk", "The World Desk", { frontPage: null }),
+    ];
+    setWindow(1210, 834);
+    await render(<PaperShelf pages={illustrated} currentLine="" />);
+    expect(screen.getByText("A harbour", hidden)).toBeOnTheScreen();
+
+    setWindow(874, 402);
+    await screen.rerender(<PaperShelf pages={illustrated} currentLine="" />);
+    expect(screen.queryByText("A harbour", hidden)).toBeNull();
+    expect(screen.getByText("The Morning Brief leads", hidden)).toBeOnTheScreen();
+    expect(screen.getAllByText("About The World Desk.", hidden)).toHaveLength(1);
+  });
+
+  it("stays on the shown page when the device is turned", async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
+    setWindow(834, 1210);
+    await render(<PaperShelf pages={pages} currentLine="" />);
+    await fireEvent(screen.getByTestId(paperShelfTestId), "momentumScrollEnd", {
+      nativeEvent: { contentOffset: { x: 2 * (667 + space.m), y: 0 } },
+    });
+
+    setWindow(1210, 834);
+    await screen.rerender(<PaperShelf pages={pages} currentLine="" />);
+    expect(scrollTo).toHaveBeenLastCalledWith({ x: 2 * (449 + space.m), animated: false });
+  });
+
+  it("puts each page's own caption under it where two pages fit side by side", async () => {
+    const reading = [pages[0] as ShelfPageEntry, { ...(pages[1] as ShelfPageEntry), current: true }];
+    setWindow(1210, 834);
+    await render(<PaperShelf pages={reading} currentLine="You’re reading this one" />);
+
+    expect(screen.getByText("About The Morning Brief.", hidden)).toBeOnTheScreen();
+    expect(screen.getByText("About The World Desk.", hidden)).toBeOnTheScreen();
+    expect(screen.queryByText("About The World Desk.")).toBeNull();
+    expect(screen.getAllByText("You’re reading this one", hidden)).toHaveLength(1);
+    expect(screen.queryByText("2 of 2", hidden)).toBeNull();
   });
 
   it("shows nothing under the pages when there are none", async () => {
