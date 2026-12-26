@@ -1,3 +1,4 @@
+import { withdrawnSources } from "@slowpaper/core";
 import { openConfiguredDatabase } from "@slowpaper/db";
 
 import { seedSources } from "../seed/Sources.ts";
@@ -13,6 +14,7 @@ try {
   const summary = await runPass({
     db: database.db,
     catalogue: seedSources,
+    withdrawnSources,
     queue,
     robots: createRobotsCheck(queue),
     clock: systemClock,

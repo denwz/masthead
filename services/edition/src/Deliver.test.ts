@@ -66,6 +66,7 @@ describe("deliver", () => {
       db: database.db,
       storage,
       papers: [harbourGazette],
+      withdrawnSources: [],
       clock: () => now,
       log: (message) => logged.push(message),
       note: () => undefined,
@@ -140,7 +141,7 @@ describe("deliver", () => {
     const parsed = parseEditionBundle(JSON.parse(await readLatest()));
     assert.equal(parsed.ok, true);
     assert.equal(await storage.get(hourly), await readLatest());
-    assert.equal(await storage.cacheControl(hourly), "public, max-age=31536000, immutable");
+    assert.equal(await storage.cacheControl(hourly), "public, max-age=86400");
     assert.equal(await storage.cacheControl(latest), "public, max-age=60");
     const [row] = await database.db.select().from(edition).where(eq(edition.paperId, "harbour-gazette"));
     assert.deepEqual(
@@ -183,7 +184,7 @@ describe("deliver", () => {
     await deliver(dependencies(buildTime));
     const first = await storage.get(dated);
     assert.equal(first, await storage.get(hourly));
-    assert.equal(await storage.cacheControl(dated), "public, max-age=31536000, immutable");
+    assert.equal(await storage.cacheControl(dated), "public, max-age=86400");
 
     await deliver(dependencies(buildTime + hour));
     assert.equal(await storage.get(dated), first);
@@ -213,6 +214,7 @@ describe("deliver", () => {
       shelf: "unchanged",
       pool: "unchanged",
       textsFailed: [],
+      withdrawal: "unchanged",
       removed: 0,
       missed: [],
     });
@@ -527,6 +529,95 @@ describe("deliver", () => {
     assert.equal(report.shelf, "written");
     assert.equal(report.pool, "failed");
     assert.match(logged.join("\n"), /Publishing the story pool failed/);
+  });
+
+  describe("when a publisher asks us to stop (spec 015)", () => {
+    const gone = { withdrawnSources: ["harbour"] };
+    const published = async (): Promise<string[]> => {
+      const folders = ["harbour-gazette", poolId].flatMap((id) => [`papers/${id}`, `papers/${id}/hours`]);
+      const paths = [shelfPath];
+      for (const folder of [...folders, "papers/harbour-gazette/editions"]) {
+        paths.push(...(await storage.list(folder)).map((name) => `${folder}/${name}`));
+      }
+      return Promise.all(paths.map(async (path) => `${path} ${await storage.get(path)}`));
+    };
+
+    it("takes its stories out of every published file and the shelf, once, and leaves the files in place", async () => {
+      await deliver(dependencies(buildTime));
+      const before = await published();
+      assert.equal(before.filter((file) => /Coastal towns/.test(file)).length, 6);
+
+      await database.db.delete(source).where(eq(source.id, "harbour"));
+      const report = await deliver(dependencies(buildTime + 10 * minute, gone));
+
+      assert.equal(report.withdrawal, "done");
+      const after = await published();
+      assert.equal(after.length, before.length);
+      assert.doesNotMatch(after.join("\n"), /Coastal towns|Harbour Courier/);
+      const parsed = parseEditionBundle(JSON.parse(await readLatest()));
+      assert.equal(parsed.ok && parsed.bundle.edition.storyCount, 0);
+      assert.equal(await storage.cacheControl(latest), "public, max-age=60");
+      assert.equal((await deliver(dependencies(buildTime + 20 * minute, gone))).withdrawal, "unchanged");
+    });
+
+    it("deletes a file it can't read that names the source, and leaves one that doesn't", async () => {
+      await deliver(dependencies(buildTime));
+      await database.db.delete(source).where(eq(source.id, "harbour"));
+      const options = { cacheControl: "x", overwrite: true };
+      await storage.put(datedPath("harbour-gazette", "2026-12-01"), '{"sourceId":"harbour"}', options);
+      await storage.put(datedPath("harbour-gazette", "2026-12-02"), '{"sourceId":"valley"}', options);
+      await storage.put(datedPath("harbour-gazette", "2026-12-03"), 'cut off "harbour"', options);
+      await deliver(dependencies(buildTime + 10 * minute, gone));
+      assert.equal(await storage.get(datedPath("harbour-gazette", "2026-12-01")), null);
+      assert.equal(await storage.get(datedPath("harbour-gazette", "2026-12-03")), null);
+      assert.equal(await storage.get(datedPath("harbour-gazette", "2026-12-02")), '{"sourceId":"valley"}');
+    });
+
+    it("takes the story off a quiet Paper's shelf in the next run when writing the shelf failed", async () => {
+      await deliver(dependencies(buildTime));
+      await database.db.delete(source).where(eq(source.id, "harbour"));
+      const refused = { ...gone, storage: refusing(/shelf/) };
+      assert.equal((await deliver(dependencies(buildTime + 10 * minute, refused))).shelf, "failed");
+      assert.match((await storage.get(shelfPath)) ?? "", /Coastal towns/);
+
+      assert.equal((await deliver(dependencies(buildTime + 20 * minute, gone))).withdrawal, "done");
+      assert.doesNotMatch((await storage.get(shelfPath)) ?? "", /Coastal towns/);
+      assert.equal((await deliver(dependencies(buildTime + 30 * minute, gone))).withdrawal, "unchanged");
+    });
+
+    it("takes a source out once more after it was allowed again", async () => {
+      await deliver(dependencies(buildTime));
+      const [kept] = await database.db.delete(source).where(eq(source.id, "harbour")).returning();
+      assert.ok(kept);
+      const before = await storage.get(latest);
+      await deliver(dependencies(buildTime + 10 * minute, gone));
+      await deliver(dependencies(buildTime + 20 * minute));
+      await storage.put(latest, before ?? "", { cacheControl: "x", overwrite: true });
+
+      const noted: string[] = [];
+      const note = (message: string): void => {
+        noted.push(message);
+      };
+      assert.equal((await deliver(dependencies(buildTime + 30 * minute, { ...gone, note }))).withdrawal, "done");
+      assert.doesNotMatch(await readLatest(), /Coastal towns/);
+      assert.ok(noted.includes("Took the stories of withdrawn sources out of 1 published files."));
+    });
+
+    it("tries again in the next run when recording what it did failed", async () => {
+      await deliver(dependencies(buildTime));
+      await database.db.delete(source).where(eq(source.id, "harbour"));
+      const refused = { ...gone, storage: refusing(/withdrawn-sources/) };
+      assert.equal((await deliver(dependencies(buildTime + 10 * minute, refused))).withdrawal, "failed");
+      assert.equal((await deliver(dependencies(buildTime + 20 * minute, gone))).withdrawal, "done");
+    });
+
+    it("fails the run and tries again in the next, while the ingest pass hasn't deleted the source", async () => {
+      await deliver(dependencies(buildTime));
+      assert.equal((await deliver(dependencies(buildTime + 10 * minute, gone))).withdrawal, "failed");
+      assert.match(logged.join("\n"), /Withdrawing sources failed/);
+      await database.db.delete(source).where(eq(source.id, "harbour"));
+      assert.equal((await deliver(dependencies(buildTime + 20 * minute, gone))).withdrawal, "done");
+    });
   });
 
   it("deletes hourly pools after 2 days and hourly Editions after 7, keeping dated Editions", async () => {
