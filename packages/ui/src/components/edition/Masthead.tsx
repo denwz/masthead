@@ -13,7 +13,8 @@ import { Type } from "../Type";
  * size doesn't change it, so a name that is whole at the default size is whole at every size. Past it the name is
  * cut short with an ellipsis, so the masthead stays on one line (spec 004, decision 7). React Native ignores
  * `minimumFontScale` on iOS and shrinks to fit without a floor, so the masthead measures the name and sets it at
- * this size itself when shrinking would go further. Until both widths are measured, the name shrinks to fit, so it is never cut short by mistake.
+ * this size itself when shrinking would go further. Until both widths are measured, the name shrinks to fit, so it
+ * is never cut short by mistake.
  */
 const smallestName = 0.65;
 
