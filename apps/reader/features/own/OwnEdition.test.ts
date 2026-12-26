@@ -1,5 +1,6 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import {
+  type DeliveryClock,
   findStarterPaper,
   itemsOf,
   ownPaperFrom,
@@ -22,6 +23,7 @@ jest.mock("./OwnPaperFile", () => ({
 const morningBrief = findStarterPaper("morning-brief") as StarterPaper;
 /** 06:30 in London on 14 December 2026, served by the pool of 05Z. */
 const delivery = Date.UTC(2026, 11, 14, 6, 30);
+const london: DeliveryClock = { deliveryTime: "06:30", timezone: "Europe/London" };
 const fixtureCopy = {
   ...ownPaperFrom(morningBrief),
   sections: [
@@ -63,6 +65,7 @@ function dependencies(
         store: { read: async () => (paperId === "yours" ? saved : null), write: async () => undefined },
         earlierStore: nothingKept,
       }),
+      readerClock: () => london,
       clock: () => (time += 4),
       note: (message: string) => notes.push(message),
     },
@@ -199,6 +202,14 @@ describe("printing the reader's own Paper", () => {
               })),
             };
 
+    /** When and where the reader opens a Paper, and the cutoff of the hour the server gives them. */
+    type Opening = { now: number; clock: DeliveryClock; cutoff: number };
+    const morningOf = (day: number): Opening => ({
+      now: delivery + day * dayMs,
+      clock: london,
+      cutoff: pool.cutoff + day * dayMs,
+    });
+
     type Printed = { stories: string[]; filled: string[] };
 
     /** A phone with its files, on which the reader opens a Paper on the morning of a day. */
@@ -215,12 +226,16 @@ describe("printing the reader's own Paper", () => {
         },
       });
       const storesOf = (paperId: string) => ({ store: file(paperId), earlierStore: file(`${paperId}-earlier`) });
-      const open = async (paperId: string, day: number, fetchEdition: EditionDependencies["fetchEdition"]) => {
+      const open = async (
+        paperId: string,
+        { now, clock }: Opening,
+        fetchEdition: EditionDependencies["fetchEdition"],
+      ) => {
         const { state } = await openEdition({
           ...storesOf(paperId),
           fetchEdition,
-          now: delivery + day * dayMs,
-          clock: { deliveryTime: "06:30", timezone: "Europe/London" },
+          now,
+          clock,
           log: (message) => notes.push(message),
           note: (message) => notes.push(message),
           textsStore: nothingKept,
@@ -237,23 +252,25 @@ describe("printing the reader's own Paper", () => {
           filled: items.filter(isFilled).map((item) => item.storyKey),
         };
       };
-      const poolOf = (day: number, stories = pool.stories) => ({ ...pool, cutoff: pool.cutoff + day * dayMs, stories });
       return {
         files,
         notes,
         refuseToWrite: (name: string) => {
           refuses = name;
         },
-        openOwn: (day: number, stories = pool.stories): Promise<Printed> => {
-          const { deps } = dependencies({ kind: "fetched", json: poolOf(day, stories) });
+        openOwn: (when: number | Opening, stories = pool.stories): Promise<Printed> => {
+          const opening = typeof when === "number" ? morningOf(when) : when;
+          const { deps } = dependencies({ kind: "fetched", json: { ...pool, cutoff: opening.cutoff, stories } });
           const note = (message: string) => notes.push(message);
-          return open("yours", day, ownEditionSource({ ...deps, storesOf, note }));
+          const readerClock = () => opening.clock;
+          return open("yours", opening, ownEditionSource({ ...deps, storesOf, readerClock, note }));
         },
         /** The Starter Paper as the server prints it, here from the same feeds with fewer places. */
-        openStarter: (day: number, stories = pool.stories): Promise<Printed> => {
+        openStarter: (when: number | Opening, stories = pool.stories): Promise<Printed> => {
+          const opening = typeof when === "number" ? morningOf(when) : when;
           const paper = { ...fixtureCopy, id: "morning-brief", sections: fixtureCopy.sections.map(onePlace) };
-          const json = printOwnEdition(paper, poolOf(day, stories), null);
-          return open("morning-brief", day, async () => ({ kind: "fetched", json }));
+          const json = printOwnEdition(paper, { ...pool, cutoff: opening.cutoff, stories }, null);
+          return open("morning-brief", opening, async () => ({ kind: "fetched", json }));
         },
       };
     }
@@ -299,6 +316,54 @@ describe("printing the reader's own Paper", () => {
       const { stories } = await openOwn(1);
       expect(stories.length).toBeGreaterThan(0);
       expect(stories.filter((story) => yesterday.includes(story))).toEqual([]);
+    });
+
+    /** Opened a minute after a delivery, with the pool cut off 22 minutes before it. */
+    const openingAt = (deliveredAt: string, clock: DeliveryClock): Opening => ({
+      now: Date.parse(deliveredAt) + 60_000,
+      clock,
+      cutoff: Date.parse(deliveredAt) - 22 * 60_000,
+    });
+    const inZone = (deliveryTime: string, timezone: string): DeliveryClock => ({ deliveryTime, timezone });
+
+    it.each([
+      [
+        "the reader landed in Tokyo",
+        openingAt("2026-12-14T06:30:00Z", london),
+        openingAt("2026-12-14T21:30:00Z", inZone("06:30", "Asia/Tokyo")),
+      ],
+      [
+        "the reader went from London to Amsterdam, with delivery just after midnight",
+        openingAt("2026-12-14T00:30:00Z", inZone("00:30", "Europe/London")),
+        openingAt("2026-12-14T23:30:00Z", inZone("00:30", "Europe/Amsterdam")),
+      ],
+    ])("doesn't repeat the last Starter Paper in the first own one when %s", async (_, starter, own) => {
+      const { openStarter, openOwn } = phone();
+      const read = (await openStarter(starter)).stories;
+      expect(read.length).toBeGreaterThan(0);
+      expect((await openOwn(own)).stories.filter((story) => read.includes(story))).toEqual([]);
+    });
+
+    it.each([
+      [
+        "an evening reader is now in New York",
+        openingAt("2026-12-14T21:00:00Z", inZone("22:00", "Europe/Amsterdam")),
+        openingAt("2026-12-15T03:00:00Z", inZone("22:00", "America/New_York")),
+      ],
+      ["the server printed nothing for a day", morningOf(0), { ...morningOf(1), cutoff: pool.cutoff }],
+    ])("keeps the stories of the Starter Paper on screen in the first own one when %s", async (_, starter, own) => {
+      const { openStarter, openOwn } = phone();
+      const onScreen = (await openStarter(starter)).stories;
+      expect(onScreen.length).toBeGreaterThan(0);
+      expect((await openOwn(own)).stories).toEqual(expect.arrayContaining(onScreen));
+    });
+
+    it("doesn't repeat an earlier Starter Paper after the reader moved their delivery time to the evening", async () => {
+      const { openStarter, openOwn } = phone();
+      const read = (await openStarter(0)).stories;
+      await openStarter(1, pool.stories.map(seenOn(1, read)));
+      const evening = { ...openingAt("2026-12-14T20:00:00Z", inZone("20:00", "Europe/London")), now: morningOf(1).now };
+      expect((await openOwn(evening)).stories.filter((story) => read.includes(story))).toEqual([]);
     });
 
     it("fills the second own paper with nothing the reader read in the Starter Paper before the first", async () => {
