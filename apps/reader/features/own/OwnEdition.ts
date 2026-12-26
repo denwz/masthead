@@ -1,11 +1,15 @@
 import {
   constants,
+  type DeliveryClock,
+  type Edition,
   type EditionBundle,
+  type EditionItem,
   type OwnPaper,
   parseEditionBundle,
   parseStoryPool,
   poolPaperId,
   printOwnEdition,
+  readerDate,
 } from "@slowpaper/core";
 
 import { earlierEditions } from "../edition/EarlierEditions";
@@ -46,54 +50,66 @@ export type OwnEditionDependencies = {
   own: OwnPaperStore;
   /** Where a Paper's last Edition is saved, and the ones it replaced. */
   storesOf: (paperId: string) => PaperStores;
+  /** The reader's delivery time and the phone's timezone now, which date the paper being printed. */
+  readerClock: () => DeliveryClock;
   clock: () => number;
   note: (message: string, cause?: unknown) => void;
 };
 
+type Note = OwnEditionDependencies["note"];
+
 /**
- * A Paper's last Edition, saved on the phone; for the reader's own, today's window starts there. One that cannot be read counts as none: the Edition
- * screen reads the same file and logs why.
+ * A Paper's last Edition, saved on the phone; for the reader's own, today's window starts there. One that cannot be
+ * read counts as none: at worst a story is printed again.
  */
-async function lastPrinted(store: SavedEditionStore): Promise<EditionBundle | null> {
-  const text = await store.read();
-  if (text === null) {
-    return null;
-  }
-  let json: unknown;
+async function lastPrinted(store: SavedEditionStore, note: Note): Promise<EditionBundle | null> {
   try {
-    json = JSON.parse(text);
-  } catch {
+    const text = await store.read();
+    if (text === null) {
+      return null;
+    }
+    const parsed = parseEditionBundle(JSON.parse(text));
+    if (!parsed.ok) {
+      throw new Error(parsed.reason);
+    }
+    return parsed.bundle;
+  } catch (cause) {
+    note("A saved paper could not be read, and doesn't count", cause);
     return null;
   }
-  const parsed = parseEditionBundle(json);
-  return parsed.ok ? parsed.bundle : null;
+}
+
+/** An Edition without the articles first seen after a cutoff. */
+function seenBy(cutoff: number, edition: Edition): Edition {
+  const wasSeen = ({ article }: EditionItem): boolean => article.firstSeenAt <= cutoff;
+  return {
+    ...edition,
+    frontPage: edition.frontPage.filter(wasSeen),
+    sections: edition.sections.map((section) => ({ ...section, items: section.items.filter(wasSeen) })),
+  };
 }
 
 /**
- * The Editions before the last printed one whose stories don't fill a place (spec 015, item 1). Until the reader's own
- * Paper has printed three, those of the Starter Paper it was copied from count too: the reader read them. Today's
- * doesn't count for the first own Edition, which replaces it.
+ * The Editions before the last printed one whose stories don't fill a place (spec 015, item 1). Those
+ * the Starter Paper it was copied from brought on earlier mornings count too: the reader read them. What that Paper brought new since the last own Edition is still new in the next one, so it is left out.
  */
 async function editionsBefore(
   previous: EditionBundle | null,
   { paper, from }: OwnPaper,
-  { storesOf, note }: OwnEditionDependencies,
-): Promise<EditionBundle[]> {
-  const wanted = constants.editionsNotRepeated - 1;
-  const own = (await earlierEditions(storesOf(paper.id).earlierStore, note)).filter(
-    (kept) => previous === null || kept.edition.cutoff < previous.edition.cutoff,
-  );
-  if (own.length >= wanted) {
-    return own.slice(0, wanted);
-  }
+  poolCutoff: number,
+  { storesOf, readerClock, note }: OwnEditionDependencies,
+): Promise<Edition[]> {
+  const own = (await earlierEditions(storesOf(paper.id).earlierStore, note))
+    .map((kept) => kept.edition)
+    .filter((kept) => previous === null || kept.cutoff < previous.edition.cutoff)
+    .slice(0, constants.editionsNotRepeated - 1);
   const starter = storesOf(from);
-  const replaced = await earlierEditions(starter.earlierStore, note);
-  if (previous === null) {
-    return [...own, ...replaced];
-  }
-  const last = await lastPrinted(starter.store);
-  const read = [...(last === null ? [] : [last]), ...replaced];
-  return [...own, ...read.filter((edition) => edition.edition.cutoff <= previous.edition.cutoff)];
+  const last = await lastPrinted(starter.store, note);
+  const isOfAnEarlierMorning = last !== null && last.date < readerDate(readerClock(), poolCutoff);
+  const read = [...(isOfAnEarlierMorning ? [last] : []), ...(await earlierEditions(starter.earlierStore, note))].map(
+    (kept) => kept.edition,
+  );
+  return [...own, ...(previous === null ? read : read.map((edition) => seenBy(previous.edition.cutoff, edition)))];
 }
 
 /**
@@ -115,19 +131,14 @@ export function ownEditionSource(dependencies: OwnEditionDependencies): (deliver
     if (own === null) {
       return { kind: "failed", reason: "There is no paper of your own to print" };
     }
-    const previous = await lastPrinted(dependencies.storesOf(own.paper.id).store);
+    const previous = await lastPrinted(dependencies.storesOf(own.paper.id).store, dependencies.note);
     // A pool already printed gives the same Edition again: printed afresh, its window would be empty.
     if (previous !== null && previous.paper.id === own.paper.id && previous.edition.cutoff >= parsed.pool.cutoff) {
       return { kind: "fetched", json: previous };
     }
-    const earlier = await editionsBefore(previous, own, dependencies);
+    const earlier = await editionsBefore(previous, own, parsed.pool.cutoff, dependencies);
     const started = dependencies.clock();
-    const bundle = printOwnEdition(
-      own.paper,
-      parsed.pool,
-      previous?.edition ?? null,
-      earlier.map((bundle) => bundle.edition),
-    );
+    const bundle = printOwnEdition(own.paper, parsed.pool, previous?.edition ?? null, earlier);
     dependencies.note(
       `Printed your paper for ${parsed.pool.date} in ${Math.round(dependencies.clock() - started)} ms: ${bundle.edition.storyCount} stories from ${parsed.pool.stories.length}.`,
     );

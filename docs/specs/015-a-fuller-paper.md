@@ -21,7 +21,7 @@ There is too little to read in the paper (J2). With today's sources and rules, T
 
 **Part A: use what we have**
 
-1. **Fill the gaps.** Places left after the new stories go to stories first seen in the last three days that this Paper didn't print in its last three Editions. New stories always go first, also on the Front Page. For a reader's own Paper, the phone keeps the list of what it printed. Until that Paper has three Editions of its own, what the reader got on earlier mornings in the Starter Paper it was copied from doesn't fill a place either.
+1. **Fill the gaps.** Places left after the new stories go to stories first seen in the last three days that this Paper didn't print in its last three Editions. New stories always go first, also on the Front Page. For a reader's own Paper, the phone keeps the list of what it printed. What the reader got on earlier mornings in the Starter Paper it was copied from, in the Editions the phone keeps of it, doesn't fill a place either.
 2. **The closest match decides the Section:** first a word the reader chose for it, then a feed about one subject (The Conversation's technology desk), then a general feed (its UK edition).
 3. **The Morning Brief:** News goes from 6 to 8 places. Technology becomes **Science and technology**, with 6 places instead of 5, for EFF, The Conversation's technology desk, Parliament's science office, NCSC and Futurity. NASA, ESO and NSF stay in The Technology Ledger only. With NASA in both, about two thirds of the Ledger would be in The Morning Brief too.
 4. **"Why is this here?"** says it: "There was room, and this paper hadn't printed it yet." The Paper's rules say it too: "New stories come first. Places they leave go to stories from the last 3 days that the paper hadn't printed." The front page's line says there that it takes new stories before older ones.
@@ -97,6 +97,13 @@ Unchanged. The web reader keeps nothing between visits (spec 004), so a reader's
    - **The UK science ministry is not added.** [GOV.UK says](https://www.gov.uk/government/organisations/department-for-science-innovation-and-technology) it existed until 2026, and its feed only lists documents. The table above counted two of those. A successor's feed would be a new source.
    - **The AI Section starts together with The Conversation's AI topic.** With Epoch AI alone it would have had no story on 75 of the 112 mornings since 5 September.
    - **French stories in the Africa feed** are recognised by everyday French words and the space before a colon or question mark. On 25 Dec 2026 that found all 9 French stories in the feed and none of its 41 English ones.
+
+Chosen while building, and not yet put to Deniz:
+
+- What the reader got in the Starter Paper counts as printed for the Paper copied from it (item 1), so the phone keeps the last three Editions of every Paper. Other Starter Papers don't count: a reader who also reads one of those can see an older story of it again.
+- Of two reports with the same trust, the one from a feed of the story's Section is shown, even when the other has a picture or a summary (spec 003, item 7). Otherwise a story placed by a subject feed would name the general feed as its source.
+- On a phone that hasn't kept earlier Editions, such as a new one, the first own Paper keeps the day's new stories, but its older ones can differ from the Starter Paper's: the phone can't know what that paper printed on the days before. In the simulator check 8 of 14 stories stayed and 6 were replaced.
+- On the web, which keeps no Editions, a reader's own Paper can fill a place with the same story twice.
 
 ## Open questions
 
