@@ -47,9 +47,33 @@ describe("StoryColumns", () => {
         columnWidth={170}
       />,
     );
-    expect(StyleSheet.flatten(screen.getByText("Wide").parent?.props.style).width).toBe(356);
-    expect(screen.getByText("Wide").parent?.props.collapsable).toBe(false);
+    const wide = screen.getByText("Wide").parent;
+    expect(StyleSheet.flatten(wide?.parent?.props.style).width).toBe(356);
+    expect(wide?.props.collapsable).toBe(false);
     expect(StyleSheet.flatten(columnOf("Next")?.props.style).marginLeft).toBe(columnGap / 2);
+  });
+
+  it("puts more stories under a wide one, read after those beside it", async () => {
+    await render(
+      <StoryColumns
+        across={{
+          story: <Text>Wide</Text>,
+          width: 362,
+          under: { columns: [[<Text key="1">Left</Text>], [<Text key="2">Right</Text>]], columnWidth: 170 },
+        }}
+        columns={[[<Text key="1">Beside</Text>]]}
+        columnWidth={170}
+        gap={22}
+      />,
+    );
+    const besideWide = columnOf("Left")?.parent?.parent;
+    expect(StyleSheet.flatten(besideWide?.props.style)).toEqual({ width: 362 });
+    // A native view here would be one group, and VoiceOver would read what is under the wide story first.
+    expect(besideWide?.props.collapsable).toBeUndefined();
+    expect(["Left", "Right", "Beside"].map((text) => columnOf(text)?.props.collapsable)).toEqual([false, false, false]);
+    expect(columnOf("Left")?.props.style).toBeNull();
+    expect(StyleSheet.flatten(columnOf("Right")?.props.style).marginLeft).toBe(11);
+    expect(StyleSheet.flatten(columnOf("Beside")?.props.style).marginLeft).toBe(11);
   });
 
   it("draws its hairline for the night edition", async () => {

@@ -6,6 +6,7 @@ import { printNightEdition } from "../../testing/NightEdition";
 import { smallPictureSize } from "../../tokens/Layout";
 import { dayEdition, nightEdition } from "../../tokens/Palette";
 import { resolveTypeRole, type TypeRoleName } from "../../tokens/TypeRoles";
+import { AcrossStory, type AcrossStorySize } from "./AcrossStory";
 import { Brief } from "./Brief";
 import { ColumnStory } from "./ColumnStory";
 import { LeadStory } from "./LeadStory";
@@ -364,5 +365,46 @@ describe("the zoom source", () => {
     const wrapped = screen.getByTestId("zoom-source", { includeHiddenElements: true });
     expect(within(wrapped).queryByTestId("picture", { includeHiddenElements: true })).not.toBeNull();
     expect(within(wrapped).queryByText(headline)).toBeNull();
+  });
+});
+
+describe("AcrossStory", () => {
+  it.each([
+    ["lead", "headlineLead", "standfirst"],
+    ["sectionLead", "headlineSection", "summary"],
+    ["later", "headline", "summary"],
+  ] as [AcrossStorySize, TypeRoleName, TypeRoleName][])(
+    "sets a %s story in its own type, as one link",
+    async (size, headlineRole, summaryRole) => {
+      const onPress = jest.fn();
+      await render(
+        <AcrossStory {...{ size, headline, standfirst, source, onPress }} section="News" textWidth={400} gap={22} />,
+      );
+      expect(roleOf(headline)).toBe(headlineRole);
+      expect(roleOf(standfirst)).toBe(summaryRole);
+      expect(hasPicture()).toBe(false);
+      await fireEvent.press(screen.getByRole("link", { name: `${headline}. News. ${source}` }));
+      expect(onPress).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each([
+    [true, "row"],
+    [false, undefined],
+  ])("keeps its words to their width, beside its picture or under it (%s)", async (wordsBeside, direction) => {
+    await render(
+      <AcrossStory
+        {...{ size: "later", headline, source }}
+        textWidth={300}
+        picture={{ width: 240, height: 160, wordsBeside, render: picture }}
+        gap={22}
+        onPress={jest.fn()}
+      />,
+    );
+    const words = screen.getByText(headline).parent;
+    expect(hasPicture()).toBe(true);
+    expect(StyleSheet.flatten(words?.props.style).width).toBe(300);
+    expect(StyleSheet.flatten(words?.parent?.props.style).flexDirection).toBe(direction);
+    expect(screen.queryByText(standfirst)).toBeNull();
   });
 });

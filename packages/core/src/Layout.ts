@@ -7,10 +7,12 @@ import {
   type HeadlineSize,
   inColumns,
   type StoryBlock,
+  type StoryMeasures,
 } from "./Columns.ts";
 import type { EditionItem } from "./Domain.ts";
 import { isUsableStandfirst } from "./Text.ts";
 import { rememberingMeasure } from "./TextFit.ts";
+import { type AcrossStory, type MainBlock, wideBlocks, type WideSpace } from "./WidePage.ts";
 
 /** How a story is printed, from what it has: an image, a usable standfirst, or neither. */
 export type StoryTemplate = "picture" | "text" | "brief";
@@ -39,24 +41,37 @@ export type IndexedSection = {
   storyCount: number;
 };
 
+/** What the paper holds today, and what the sentence about it needs. */
+export type Opening = { cutoff: number; timezone: string; storyCount: number; minutes: number };
+
+type DailyCorner = { moon: MoonDay; yearDay: YearDay };
+
 /** Dates are the bundle's "YYYY-MM-DD" and times epoch milliseconds: the app writes the words. */
 export type LayoutRow =
-  | { kind: "masthead"; key: "masthead"; paperName: string; date: string; timezone: string; pageCount: number | null }
-  /** Says what the paper holds, right under the masthead. */
   | {
-      kind: "opening";
-      key: "opening";
-      cutoff: number;
+      kind: "masthead";
+      key: "masthead";
+      paperName: string;
+      date: string;
       timezone: string;
-      storyCount: number;
-      minutes: number;
+      pageCount: number | null;
+      /** On a wide page only: what the paper holds, in the row of the date. */
+      opening?: Opening;
     }
+  /** Says what the paper holds, right under the masthead. */
+  | ({ kind: "opening"; key: "opening" } & Opening)
   | { kind: "lead"; key: string; story: PrintedStory }
   /** Stories side by side, below the main one of the Front Page or of a Section. */
   | ({ kind: "columns"; key: string } & StoryBlock)
+  /** On a wide page, the main story of the Front Page or of a Section with the columns beside and under it. */
+  | ({ kind: "main"; key: string; page: "front" | "section" } & MainBlock)
+  /** On a wide page, a later story that no columns had room for. */
+  | ({ kind: "across"; key: string } & AcrossStory)
   /** The moon and the day of the year, at the foot of the Front Page. */
-  | { kind: "dailyCorner"; key: "corner"; moon: MoonDay; yearDay: YearDay }
+  | ({ kind: "dailyCorner"; key: "corner" } & DailyCorner)
   | { kind: "sectionIndex"; key: "index"; sections: IndexedSection[] }
+  /** On a wide page, those two side by side. */
+  | ({ kind: "foot"; key: "foot"; sections: IndexedSection[] } & DailyCorner)
   | { kind: "sectionHead"; key: string; sectionId: string; name: string; page: number; pageCount: number }
   | { kind: "sectionLead"; key: string; story: PrintedStory }
   /**
@@ -91,6 +106,13 @@ export type LayoutOptions = {
   smallPicture: { width: number; aboveFrom: number };
   /** A story across the page in one column is set like one across several. */
   measures: ColumnSpace["measures"] & { lead: HeadlineSize; sectionLead: HeadlineSize; brief: HeadlineSize };
+  /** Only for a window wide enough for the wide page (docs/specs/019-one-wide-page.md). */
+  wide?: {
+    /** The longest line of text, in points. */
+    longestLine: number;
+    /** The main story of the Front Page and of a Section, with the text under its headline. */
+    main: { front: StoryMeasures; section: StoryMeasures };
+  };
 };
 
 type PageOptions = LayoutOptions & Pick<ColumnSpace, "measureText">;
@@ -168,14 +190,57 @@ function columnRows(key: string, stories: PrintedStory[], space: ColumnSpace, op
   );
 }
 
+/** Whether the wide page is set, which takes two columns or more. */
+function isWide(space: ColumnSpace, { wide }: PageOptions): boolean {
+  return wide !== undefined && space.columns > 1;
+}
+
+/** A main story and those after it on a wide page, or null on any other. */
+function wideRows(
+  page: "front" | "section",
+  [main, ...later]: [PrintedStory, ...PrintedStory[]],
+  space: ColumnSpace,
+  { wide }: PageOptions,
+): LayoutRow[] | null {
+  if (wide === undefined || space.columns === 1) {
+    return null;
+  }
+  const wideSpace: WideSpace = { ...space, longestLine: wide.longestLine };
+  const blocks = wideBlocks(main, later, wide.main[page], wideSpace);
+  return [
+    { kind: "main", key: `${page === "front" ? "lead" : "story"}:${main.key}`, page, ...blocks.main },
+    ...blocks.later.map((block): LayoutRow => {
+      if (block.kind === "across") {
+        return { key: `story:${block.story.key}`, ...block };
+      }
+      return { key: `columns:${block.columns[0]?.[0]?.key}`, across: null, ...block };
+    }),
+  ];
+}
+
+/** The Front Page's stories in rank order: the main one, then the others in columns or, in one column, a list. */
+function frontRows(stories: [PrintedStory, ...PrintedStory[]], space: ColumnSpace, options: PageOptions): LayoutRow[] {
+  const [lead, ...secondaries] = stories;
+  return (
+    wideRows("front", stories, space, options) ?? [
+      { kind: "lead", key: `lead:${lead.key}`, story: acrossPage(lead, options.measures.lead, options) },
+      ...(space.columns > 1 ? columnRows("front", secondaries, space, options) : oneByOne(secondaries, options)),
+    ]
+  );
+}
+
 /** A Section's stories in rank order: the main one, then the others in columns or, in one column, a list. */
 function sectionRows(
   sectionId: string,
-  stories: PrintedStory[],
+  stories: [PrintedStory, ...PrintedStory[]],
   space: ColumnSpace,
   options: PageOptions,
 ): LayoutRow[] {
-  const [main, ...later] = stories as [PrintedStory, ...PrintedStory[]];
+  const [main, ...later] = stories;
+  const wide = wideRows("section", stories, space, options);
+  if (wide !== null) {
+    return wide;
+  }
   const lead: LayoutRow = {
     kind: "sectionLead",
     key: `story:${main.key}`,
@@ -205,7 +270,15 @@ export function storiesIn(row: LayoutRow): PrintedStory[] {
     case "lead":
     case "sectionLead":
     case "story":
+    case "across":
       return [row.story];
+    case "main":
+      return [
+        row.story,
+        ...row.beside.flat(),
+        ...(row.acrossUnder === null ? [] : [row.acrossUnder.story]),
+        ...row.under.flat(),
+      ];
     case "columns":
       return [...(row.across === null ? [] : [row.across.story]), ...row.columns.flat()];
     case "briefs":
@@ -242,7 +315,7 @@ export function layoutEdition(bundle: EditionBundle, layout: LayoutOptions): Lay
   const pageCount = paged.length + 1;
   const allItems = [...edition.frontPage, ...edition.sections.flatMap((section) => section.items)];
   const sourceCount = new Set(allItems.map((item) => item.article.sourceId)).size;
-  const masthead: LayoutRow = {
+  const masthead: Extract<LayoutRow, { kind: "masthead" }> = {
     kind: "masthead",
     key: "masthead",
     paperName: paper.name,
@@ -283,27 +356,22 @@ export function layoutEdition(bundle: EditionBundle, layout: LayoutOptions): Lay
 
   const rows: LayoutRow[] = [masthead];
   if (lead !== undefined) {
-    rows.push({ kind: "lead", key: `lead:${lead.key}`, story: acrossPage(lead, options.measures.lead, options) });
+    rows.push(...frontRows([lead, ...secondaries], space, options));
   }
-  rows.push(...(columns > 1 ? columnRows("front", secondaries, space, options) : oneByOne(secondaries, options)));
 
-  rows.push({
-    kind: "dailyCorner",
-    key: "corner",
-    moon: moonOn(bundle.date, paper.timezone),
-    yearDay: dayOfYear(bundle.date),
-  });
-
+  const corner: DailyCorner = { moon: moonOn(bundle.date, paper.timezone), yearDay: dayOfYear(bundle.date) };
   const sections = paged.map(({ id, name, items }, position) => ({ sectionId: id, name, page: position + 2, items }));
-  if (sections.length > 0) {
-    rows.push({
-      kind: "sectionIndex",
-      key: "index",
-      sections: sections.map(({ items, ...section }) => ({ ...section, storyCount: items.length })),
-    });
+  const indexed = sections.map(({ items, ...section }) => ({ ...section, storyCount: items.length }));
+  if (indexed.length > 0 && isWide(space, options)) {
+    rows.push({ kind: "foot", key: "foot", sections: indexed, ...corner });
+  } else {
+    rows.push({ kind: "dailyCorner", key: "corner", ...corner });
+    if (indexed.length > 0) {
+      rows.push({ kind: "sectionIndex", key: "index", sections: indexed });
+    }
   }
   for (const { items, ...section } of sections) {
-    const stories = items.map((item) => printed(item, sources));
+    const stories = items.map((item) => printed(item, sources)) as [PrintedStory, ...PrintedStory[]];
     rows.push({ kind: "sectionHead", key: `head:${section.sectionId}`, ...section, pageCount });
     rows.push(...sectionRows(section.sectionId, stories, space, options));
   }
@@ -315,13 +383,13 @@ export function layoutEdition(bundle: EditionBundle, layout: LayoutOptions): Lay
     rows.push({ kind: "nothingToday", key: "nothing", sections: gotNothing.map((section) => section.name) });
   }
   rows.push(end);
-  const opening: LayoutRow = {
-    kind: "opening",
-    key: "opening",
+  const opening: Opening = {
     cutoff: edition.cutoff,
     timezone: paper.timezone,
     storyCount: edition.storyCount,
     minutes: minutesToLookThrough(rows.flatMap(storiesIn)),
   };
-  return rows.toSpliced(1, 0, opening);
+  return isWide(space, options)
+    ? rows.toSpliced(0, 1, { ...masthead, opening })
+    : rows.toSpliced(1, 0, { kind: "opening", key: "opening", ...opening });
 }

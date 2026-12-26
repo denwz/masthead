@@ -28,8 +28,8 @@ Reference points to study (for feel, not to copy): printed broadsheets and their
 ## 4. Layout
 
 - **iPhone**: composed like a paper: the Front Page and each Section open with a main story as wide as the page, and the others run below it in two columns that end together, with rules between them. A story with a very long word, or one that would leave a hole, goes across. Very narrow phones and large text get one column, with a small picture beside the text and a long Section's last stories "In brief". A Section without stories has no page. The Front Page opens with one line that says what the paper holds, and ends with "The day in small" in a double frame (spec 016).
-- **iPad**: true multi-column broadsheet grid (3–6 columns), the showcase layout.
-- **Web**: same grid as iPad at desktop widths; the shared-paper and clipping pages must look stunning since they are our acquisition surface.
+- **Wide windows**: from 600 points, on an iPad, an unfolded iPhone, an iPhone on its side or in a browser, the paper is one broadsheet page of up to 1,440 points in three to five columns, or two where it is narrow. The main story spans two columns, with the next best beside it and others under it, and no line is longer than a reading line. The nameplate stands between the sun and the moon, the opening line in the row of the date, and "In this edition" beside "The day in small" (spec 019).
+- **Web**: the same page as on an iPad at desktop widths; the shared-paper and clipping pages must look stunning since they are our acquisition surface.
 - A **layout engine** picks story templates (lead, secondary, brief, picture story) based on what each story has (image? long standfirst?). Deterministic, so the same edition always looks the same.
 
 ## 5. Motion and haptics

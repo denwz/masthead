@@ -31,6 +31,9 @@ export type ColumnSpace = {
   measureText: MeasureText;
 };
 
+/** What a height is estimated with, besides the sizes of the text. */
+export type TextSpace = Pick<ColumnSpace, "fontScale" | "measureText">;
+
 /** A story in a column, with a picture as tall as makes its column end with the others. */
 export type ColumnStory = PrintedStory & { pictureHeight: number | null };
 
@@ -45,10 +48,10 @@ export type StoryBlock = {
 const narrowestColumn = { phone: 144, wide: 185, wideFrom: 500 };
 const mostColumns = 5;
 /** Stories in one column of one row: a row is drawn at once, so it stays short enough to scroll smoothly. */
-const storiesPerColumn = 3;
+export const storiesPerColumn = 3;
 /** Lines of summary a story in a column starts with, the most it gets to fill its column, and those of one across. */
 const summaryLines = { atFirst: 3, atMost: 8, across: 5 };
-const pictureProportion = 3 / 2;
+export const pictureProportion = 3 / 2;
 /** How much taller a picture may get to fill its column. */
 const tallestPicture = 1.3;
 /** Columns may end this many summary lines apart. */
@@ -63,6 +66,15 @@ export function columnsThatFit(width: number, columnGap: number, fontScale: numb
   const narrowest = width > narrowestColumn.wideFrom ? narrowestColumn.wide : narrowestColumn.phone;
   const fitting = Math.floor((width + columnGap) / (narrowest * Math.max(fontScale, 1) + columnGap));
   return Math.min(Math.max(fitting, 1), mostColumns);
+}
+
+/**
+ * How wide the paper is between its margins, in a window with so much room. With large text there are few columns, and
+ * the paper stays so narrow that none is wider than the longest line of text (docs/specs/019-one-wide-page.md, item 5).
+ */
+export function paperWidth(room: number, columnGap: number, fontScale: number, longestLine: number): number {
+  const columns = columnsThatFit(room, columnGap, fontScale);
+  return Math.min(room, columns * longestLine + (columns - 1) * columnGap);
 }
 
 function sizeAt(fontScale: number, { size, maxScale }: { size: number; maxScale: number }): number {
@@ -80,12 +92,12 @@ export function headlineScale(text: MeasuredText, headline: HeadlineSize, fontSc
   return widest <= width ? 1 : Math.max(Math.floor((width / widest) * 100) / 100, smallest);
 }
 
-function widthOf(span: number, space: ColumnSpace): number {
+export function widthOf(span: number, space: ColumnSpace): number {
   return span * space.columnWidth + (span - 1) * space.columnGap;
 }
 
 /** How many columns a story needs for its longest word to stay whole at full size, or all of them. */
-function spanOf(story: PrintedStory, space: ColumnSpace): number {
+export function spanOf(story: PrintedStory, space: ColumnSpace): number {
   const { column, across } = space.measures;
   const text = space.measureText(story.headline);
   if (headlineScale(text, column.headline, space.fontScale, space.columnWidth) === 1) {
@@ -99,27 +111,29 @@ function spanOf(story: PrintedStory, space: ColumnSpace): number {
 }
 
 /** About how tall a story is, from what it prints. */
-function heightOf(
+export function heightOf(
   story: PrintedStory,
   picture: number,
   width: number,
   { headline, summary, credit, gap, padding }: StoryMeasures,
-  { fontScale, measureText }: ColumnSpace,
+  { fontScale, measureText }: TextSpace,
 ): number {
-  const scale = Math.min(fontScale, headline.maxScale);
-  const linesOf = (text: string, type: TypeSize, share = 1): number =>
-    lineCount(measureText(text), type.size * scale * share, width);
+  const scale = Math.min(fontScale, headline.above.maxScale);
+  const headlineSize = sizeAt(fontScale, headline) * story.headlineScale;
+  const linesOf = (text: string, type: TypeSize): number => lineCount(measureText(text), type.size * scale, width);
   const parts = [
     picture,
     story.section === null ? 0 : credit.lineHeight * scale,
-    linesOf(story.headline, headline, story.headlineScale) * headline.lineHeight * scale * story.headlineScale,
-    Math.min(linesOf(story.standfirst ?? "", summary), story.summaryLines ?? 0) * summary.lineHeight * scale,
+    lineCount(measureText(story.headline), headlineSize, width) * headlineSize * (headline.lineHeight / headline.size),
+    story.standfirst === null
+      ? 0
+      : Math.min(linesOf(story.standfirst, summary), story.summaryLines ?? Infinity) * summary.lineHeight * scale,
     linesOf(story.source, credit) * credit.lineHeight * scale,
   ].filter((part) => part > 0);
   return parts.reduce((sum, part) => sum + part, 0) + (parts.length - 1) * gap + 2 * padding;
 }
 
-function columnStory(story: PrintedStory, space: ColumnSpace): ColumnStory {
+export function columnStory(story: PrintedStory, space: ColumnSpace): ColumnStory {
   return {
     ...story,
     summaryLines: story.standfirst === null ? null : summaryLines.atFirst,
@@ -127,24 +141,27 @@ function columnStory(story: PrintedStory, space: ColumnSpace): ColumnStory {
   };
 }
 
-function columnHeight(stories: ColumnStory[], space: ColumnSpace): number {
+export function columnHeight(
+  stories: ColumnStory[],
+  space: TextSpace & Pick<ColumnSpace, "columnWidth" | "measures">,
+): number {
   return stories.reduce(
     (sum, story) => sum + heightOf(story, story.pictureHeight ?? 0, space.columnWidth, space.measures.column, space),
     0,
   );
 }
 
-function summaryLineHeight({ measures: { column }, fontScale }: ColumnSpace): number {
+export function summaryLineHeight({ measures: { column }, fontScale }: ColumnSpace): number {
   return column.summary.lineHeight * Math.min(fontScale, column.headline.maxScale);
 }
 
 /** How far apart columns may end, in points. */
-function largestHole(space: ColumnSpace): number {
+export function largestHole(space: ColumnSpace): number {
   return largestHoleLines * summaryLineHeight(space);
 }
 
 /** Makes a column end near the others: more of its summaries first, from its last story up, then taller pictures. */
-function filledTo(target: number, column: ColumnStory[], space: ColumnSpace): ColumnStory[] {
+export function filledTo(target: number, column: ColumnStory[], space: ColumnSpace): ColumnStory[] {
   const { summary, headline } = space.measures.column;
   const lineHeight = summaryLineHeight(space);
   const size = summary.size * Math.min(space.fontScale, headline.maxScale);

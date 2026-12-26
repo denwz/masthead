@@ -63,9 +63,11 @@ export {
   toEditionBundle,
 } from "./Bundle.ts";
 export type { MoonDay, MoonPhase, YearDay } from "./Almanac.ts";
+export { paperWidth } from "./Columns.ts";
 export type { ColumnStory, HeadlineSize, StoryBlock, StoryMeasures } from "./Columns.ts";
-export type { IndexedSection, LayoutOptions, LayoutRow, PrintedStory, StoryTemplate } from "./Layout.ts";
+export type { IndexedSection, LayoutOptions, LayoutRow, Opening, PrintedStory, StoryTemplate } from "./Layout.ts";
 export { layoutEdition } from "./Layout.ts";
+export type { AcrossStory, MainBlock } from "./WidePage.ts";
 export type { StarterPaper, StarterSection } from "./StarterPapers.ts";
 export { findStarterPaper, paperOf, starterPapers } from "./StarterPapers.ts";
 export type { ParsedShelf, Shelf, ShelfEntry, ShelfFrontPage } from "./Shelf.ts";
