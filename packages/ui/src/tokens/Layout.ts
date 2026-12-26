@@ -13,13 +13,22 @@ export const articleMeasure = 620;
 /** Widest the paper itself gets, in points, padding included: the Front Page and the Sections. */
 export const paperMeasure = 620;
 
+/** Room between two columns of the paper, in points, with a hairline in its middle. */
+export const columnGap = space.l;
+
 /** Side of the small square picture beside a story's text, in points. */
 export const smallPictureSize = 112;
+
+/** Width of a drawing in points, by where it stands (docs/specs/016-a-warmer-paper.md, item 9). */
+export const drawingWidth = { section: 78, opening: 62, dayInSmall: 44, end: 150 } as const;
+
+/** A drawing's height for its width: they all share one box. */
+export const drawingAspectRatio = 80 / 72;
 
 /** Window width from which the paper uses the tablet layout. */
 export const tabletBreakpoint = 700;
 
-/** Text scale from which multi-column rows collapse to a single column. */
+/** Text scale from which what stands side by side goes under each other: a small picture, a label and its value. */
 export const singleColumnFontScale = 1.5;
 
 /** Smallest height of anything the reader taps, in points (Apple's minimum hit target). */

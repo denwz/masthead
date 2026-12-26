@@ -13,7 +13,7 @@ const displayRoles = [
   "headlineLead",
   "headlineSection",
 ] as const;
-const storyRoles = ["headline", "headlineBrief", "standfirst", "summary"] as const;
+const storyRoles = ["headline", "headlineColumn", "headlineBrief", "standfirst", "summary", "summaryColumn"] as const;
 const labelRoles = ["dateline", "sectionLabel", "byline", "credit", "storyCredit"] as const;
 const articleRoles = ["body", "bodyEmphasis", "bodyStrong", "caption"] as const;
 

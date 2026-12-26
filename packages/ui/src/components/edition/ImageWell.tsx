@@ -11,11 +11,14 @@ export type ImageWellProps = {
   children?: ReactNode;
   /** A small square beside a story's text, instead of a 3:2 picture as wide as its column. */
   small?: boolean;
+  /** Its height in points, instead of the 3:2 of a picture as wide as its column. */
+  height?: number;
 };
 
-export function ImageWell({ accessibilityLabel, children, small = false }: ImageWellProps): React.JSX.Element {
+export function ImageWell({ accessibilityLabel, children, small = false, height }: ImageWellProps): React.JSX.Element {
   const palette = usePalette();
-  const style = [styles.well, small ? styles.small : styles.wide, { backgroundColor: palette.imageWash }];
+  const wide = height === undefined ? styles.wide : { width: "100%" as const, height };
+  const style = [styles.well, small ? styles.small : wide, { backgroundColor: palette.imageWash }];
   if (accessibilityLabel) {
     return (
       <View accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel} style={style}>

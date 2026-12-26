@@ -1,4 +1,5 @@
 import {
+  type ColumnStory as PlacedStory,
   type DeliveryClock,
   type EditionBundle,
   editionDate,
@@ -14,9 +15,14 @@ import {
   Colophon,
   type ColophonAction,
   type ColophonProps,
+  columnGap,
+  ColumnStory,
+  DailyCorner,
+  drawingWidth,
   InBrief,
   LeadStory,
   Masthead,
+  OpeningLine,
   paperMeasure,
   PaperScreen,
   PictureStory,
@@ -27,9 +33,11 @@ import {
   SectionLead,
   SectionStory,
   singleColumnFontScale,
+  smallPictureSize,
   space,
   StateMessage,
-  StoryRow,
+  StoryColumns,
+  storyMeasures,
   TextLink,
   TextStory,
   Type,
@@ -55,23 +63,30 @@ import { type OwnPaperStore, ownPaperStore, useOwnPaper } from "../own/OwnPaperS
 import type { ReadPaper } from "../shelf/ChosenPaper";
 import { ownPaperKeptAside, readAnotherPaper } from "../shelf/ShelfWords";
 import { rememberEdition } from "./CurrentEdition";
+import { Drawing } from "./Drawing";
+import { sectionDrawing } from "./Drawings";
 import { firstEdition, type FirstEdition } from "./FirstEdition";
 import { liveDependencies } from "./LiveDependencies";
 import type { EditionDependencies, EditionNotice } from "./OpenEdition";
 import { useEdition } from "./useEdition";
 import {
   colophon,
+  dailyCornerLabel,
   indexDetail,
   inBriefLabel,
   indexLabel,
   longDate,
+  moonLine,
   notArrived,
   lateLine,
   nothingTodayLine,
   offlineLine,
+  openingLine,
   pageLine,
+  partOfDay,
   pressesJammed,
   quietEdition,
+  yearDayLine,
 } from "./Words";
 
 function storyHref(story: PrintedStory): Href {
@@ -83,7 +98,23 @@ function Picture({ uri }: { uri: string }): React.JSX.Element {
 }
 
 /** Where a story stands on the page, which decides how large it is and where its picture goes. */
-type StoryPlace = "lead" | "frontPage" | "sectionLead" | "section" | "sectionLargeText" | "inBrief";
+type StoryPlace = "lead" | "sectionLead" | "across" | "pictureBeside" | "inBrief";
+
+/** What every story hands to its component: its words, and how a tap opens its Article view. */
+function openingStory(story: PrintedStory, reduceMotion: boolean) {
+  return {
+    headline: story.headline,
+    headlineScale: story.headlineScale,
+    source: story.source,
+    onPressIn: startTapTiming,
+    wrapLink: (pressable: ReactElement) => (
+      <Link href={storyHref(story)} asChild>
+        {pressable}
+      </Link>
+    ),
+    wrapZoomSource: reduceMotion ? undefined : (source: ReactElement) => <Link.AppleZoom>{source}</Link.AppleZoom>,
+  };
+}
 
 /**
  * A story in the template its place and content earned. A tap opens its Article view, which grows out of its
@@ -98,20 +129,13 @@ function Story({
   reduceMotion: boolean;
   place: StoryPlace;
 }): React.JSX.Element {
-  const image = place === "inBrief" ? null : story.imageUrl;
+  const opening = openingStory(story, reduceMotion);
+  if (place === "inBrief") {
+    return <Brief {...opening} />;
+  }
+  const image = story.imageUrl;
   const renderImage = image === null ? undefined : (): ReactNode => <Picture uri={image} />;
-  const linked = {
-    headline: story.headline,
-    source: story.source,
-    onPressIn: startTapTiming,
-    wrapLink: (pressable: ReactElement) => (
-      <Link href={storyHref(story)} asChild>
-        {pressable}
-      </Link>
-    ),
-    wrapZoomSource: reduceMotion ? undefined : (source: ReactElement) => <Link.AppleZoom>{source}</Link.AppleZoom>,
-  };
-  const common = { ...linked, standfirst: story.standfirst ?? undefined };
+  const common = { ...opening, standfirst: story.standfirst ?? undefined };
   const section = story.section ?? undefined;
   const summaryLines = story.summaryLines ?? undefined;
   if (place === "lead") {
@@ -120,17 +144,31 @@ function Story({
   if (place === "sectionLead") {
     return <SectionLead {...common} renderImage={renderImage} />;
   }
-  if (renderImage !== undefined) {
-    return place === "section" ? (
-      <SectionStory {...common} summaryLines={summaryLines} renderImage={renderImage} />
-    ) : (
-      <PictureStory {...common} section={section} summaryLines={summaryLines} renderImage={renderImage} />
-    );
+  if (renderImage === undefined) {
+    return <TextStory {...common} section={section} summaryLines={summaryLines} />;
   }
-  if (place === "inBrief") {
-    return <Brief {...linked} />;
-  }
-  return <TextStory {...common} section={section} summaryLines={summaryLines} />;
+  return place === "pictureBeside" ? (
+    <SectionStory {...common} section={section} summaryLines={summaryLines} renderImage={renderImage} />
+  ) : (
+    <PictureStory {...common} section={section} summaryLines={summaryLines} renderImage={renderImage} />
+  );
+}
+
+function StoryInColumn({ story, reduceMotion }: { story: PlacedStory; reduceMotion: boolean }): React.JSX.Element {
+  const { imageUrl, pictureHeight } = story;
+  return (
+    <ColumnStory
+      {...openingStory(story, reduceMotion)}
+      section={story.section ?? undefined}
+      standfirst={story.standfirst ?? undefined}
+      summaryLines={story.summaryLines ?? undefined}
+      picture={
+        imageUrl === null || pictureHeight === null
+          ? undefined
+          : { height: pictureHeight, render: () => <Picture uri={imageUrl} /> }
+      }
+    />
+  );
 }
 
 function Column({ children }: { children: ReactNode }): React.JSX.Element {
@@ -156,6 +194,8 @@ type EndLinks = Pick<ColophonProps, "actions" | "invitation">;
 
 type RowContext = {
   notice: EditionNotice;
+  /** Whether this is the paper of the phone's own date, and not of the day before. */
+  isTodays: boolean;
   /** The quiet links after the colophon, and "Make it yours" before them on the reader's first day. */
   endLinks: EndLinks;
   /** "Change the time", under "Next edition" (spec 010, decision 5). */
@@ -163,7 +203,6 @@ type RowContext = {
   /** Says the reader's own Paper was put aside and this one opened instead (spec 009, "Error"). */
   keptAside: string | null;
   reduceMotion: boolean;
-  columns: 1 | 2;
   onOpenSection: (sectionId: string) => void;
 };
 
@@ -191,6 +230,18 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
           )}
         </Column>
       );
+    case "opening":
+      // It speaks of today: until the next delivery, the paper on the phone can be yesterday's.
+      return !context.isTodays ? (
+        <></>
+      ) : (
+        <Column>
+          <OpeningLine
+            text={openingLine(row)}
+            drawing={<Drawing name={partOfDay(row) === "evening" ? "moon" : "sun"} width={drawingWidth.opening} />}
+          />
+        </Column>
+      );
     case "lead":
       return (
         <Column>
@@ -199,15 +250,37 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
           </View>
         </Column>
       );
-    case "storyRow":
+    case "columns":
       return (
         <Column>
-          {row.key === "front:0" ? null : <Rule />}
-          <StoryRow columns={context.columns === 1 || row.stories.length === 1 ? 1 : 2}>
-            {row.stories.map((story) => (
-              <Story key={story.key} story={story} reduceMotion={context.reduceMotion} place="frontPage" />
-            ))}
-          </StoryRow>
+          <StoryColumns
+            across={
+              row.across === null
+                ? undefined
+                : {
+                    width: row.across.width,
+                    story: <Story story={row.across.story} reduceMotion={context.reduceMotion} place="across" />,
+                  }
+            }
+            columns={row.columns.map((stories) =>
+              stories.map((story) => (
+                <StoryInColumn key={story.key} story={story} reduceMotion={context.reduceMotion} />
+              )),
+            )}
+            columnWidth={row.columnWidth}
+          />
+        </Column>
+      );
+    case "dailyCorner":
+      return (
+        <Column>
+          <DailyCorner
+            label={dailyCornerLabel}
+            facts={[
+              { text: moonLine(row.moon), drawing: <Drawing name="moon" width={drawingWidth.dayInSmall} /> },
+              { text: yearDayLine(row.yearDay), drawing: <Drawing name="calendar" width={drawingWidth.dayInSmall} /> },
+            ]}
+          />
         </Column>
       );
     case "sectionIndex":
@@ -227,7 +300,11 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
     case "sectionHead":
       return (
         <Column>
-          <SectionHead name={row.name} pageLine={pageLine(row.page, row.pageCount)} />
+          <SectionHead
+            name={row.name}
+            pageLine={pageLine(row.page, row.pageCount)}
+            drawing={<Drawing name={sectionDrawing(row.name)} width={drawingWidth.section} />}
+          />
         </Column>
       );
     case "sectionLead":
@@ -241,12 +318,12 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
     case "story":
       return (
         <Column>
-          <Rule />
+          {row.afterColumns ? <Rule weight="thin" tone="ink" /> : <Rule />}
           <View style={styles.sectionStory}>
             <Story
               story={row.story}
               reduceMotion={context.reduceMotion}
-              place={row.beside ? "section" : "sectionLargeText"}
+              place={row.beside ? "pictureBeside" : "across"}
             />
           </View>
         </Column>
@@ -254,14 +331,11 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
     case "briefs":
       return (
         <Column>
-          <InBrief
-            label={inBriefLabel}
-            columns={row.columns.map((stories) =>
-              stories.map((story) => (
-                <Story key={story.key} story={story} reduceMotion={context.reduceMotion} place="inBrief" />
-              )),
-            )}
-          />
+          <InBrief label={inBriefLabel}>
+            {row.stories.map((story) => (
+              <Story key={story.key} story={story} reduceMotion={context.reduceMotion} place="inBrief" />
+            ))}
+          </InBrief>
         </Column>
       );
     case "nothingToday":
@@ -284,6 +358,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
         <Column>
           <Colophon
             paperName={row.paperName}
+            drawing={<Drawing name="cup" width={drawingWidth.end} />}
             line={words.line}
             nextLine={words.nextLine}
             nextAction={context.nextAction}
@@ -299,12 +374,14 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
 function PrintedEdition({
   bundle: printed,
   notice,
+  isTodays,
   own,
   delivery,
   first,
 }: {
   bundle: EditionBundle;
   notice: EditionNotice;
+  isTodays: boolean;
   own: OwnPaperStore;
   delivery: DeliveryTime;
   first: FirstEdition;
@@ -316,10 +393,13 @@ function PrintedEdition({
   const insets = useSafeAreaInsets();
   const list = useRef<FlashListRef<LayoutRow>>(null);
   const reduceMotion = useReduceMotion();
-  const columns = 2;
-  const paperWidth = Math.min(width, paperMeasure) - 2 * space.l;
-  const columnWidth = (paperWidth - (columns - 1) * space.l) / columns;
-  const rows = layoutEdition(bundle, { columns, columnWidth, fontScale, singleColumnFontScale });
+  const rows = layoutEdition(bundle, {
+    width: Math.min(width, paperMeasure) - 2 * space.l,
+    columnGap,
+    fontScale,
+    smallPicture: { width: smallPictureSize + space.l, aboveFrom: singleColumnFontScale },
+    measures: storyMeasures,
+  });
 
   const onOpenSection = (sectionId: string): void => {
     const index = rows.findIndex((row) => row.kind === "sectionHead" && row.sectionId === sectionId);
@@ -331,11 +411,11 @@ function PrintedEdition({
   const ownPaper = useOwnPaper(own);
   const context: RowContext = {
     notice,
+    isTodays,
     endLinks: endLinks(bundle.paper.id, ownPaper !== null, first.isFirst(bundle.date)),
     nextAction: { label: changeTheTime, onPress: openDeliveryTime },
     keptAside: own.keptAside()?.from === bundle.paper.id ? ownPaperKeptAside(bundle.paper.name) : null,
     reduceMotion,
-    columns,
     onOpenSection,
   };
 
@@ -453,7 +533,7 @@ export function EditionScreen({
   first?: FirstEdition;
 }): React.JSX.Element {
   const live = useCallback(() => liveDependencies(paper.id), [paper.id]);
-  const { state, retry } = useEdition(dependencies ?? live);
+  const { state, today, retry } = useEdition(dependencies ?? live);
   useEffect(() => {
     if (state.kind !== "loading") {
       morningNotification?.editionSettled();
@@ -470,6 +550,7 @@ export function EditionScreen({
           key={state.bundle.date}
           bundle={state.bundle}
           notice={state.notice}
+          isTodays={state.bundle.date === today}
           own={own}
           delivery={delivery}
           first={first}
