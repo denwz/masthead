@@ -1,8 +1,8 @@
 # 015 — A fuller paper
 
-Status: Draft. Merging this brief is Deniz's OK to build it, but not yet a yes to any new source (part B).
+Status: Building. Deniz merged this brief on 25 Dec 2026 (#101), which is the OK to build it. Part A comes first, then taking a source out, then part B. Deniz said yes to the five new sources on 25 Dec 2026 (decision 2).
 Milestone: before the first public beta
-Design: none. No screen changes, except one line in "Why is this here?". The look is spec 016.
+Design: none. No screen changes, except one line in "Why is this here?" and one in the Paper's rules. The look is spec 016.
 
 ## Why
 
@@ -21,12 +21,12 @@ There is too little to read in the paper (J2). With today's sources and rules, T
 
 **Part A: use what we have**
 
-1. **Fill the gaps.** Places left after the new stories go to stories first seen in the last three days that this Paper didn't print in its last three Editions. New stories always go first, also on the Front Page. For a reader's own Paper, the phone keeps the list of what it printed.
+1. **Fill the gaps.** Places left after the new stories go to stories first seen in the last three days that this Paper didn't print in its last three Editions. New stories always go first, also on the Front Page. For a reader's own Paper, the phone keeps the list of what it printed. What the reader got on earlier mornings in the Starter Paper it was copied from, in the Editions the phone keeps of it, doesn't fill a place either.
 2. **The closest match decides the Section:** first a word the reader chose for it, then a feed about one subject (The Conversation's technology desk), then a general feed (its UK edition).
 3. **The Morning Brief:** News goes from 6 to 8 places. Technology becomes **Science and technology**, with 6 places instead of 5, for EFF, The Conversation's technology desk, Parliament's science office, NCSC and Futurity. NASA, ESO and NSF stay in The Technology Ledger only. With NASA in both, about two thirds of the Ledger would be in The Morning Brief too.
-4. **"Why is this here?"** says it: "There was room, and this paper hadn't printed it yet."
+4. **"Why is this here?"** says it: "There was room, and this paper hadn't printed it yet." The Paper's rules say it too: "New stories come first. Places they leave go to stories from the last 3 days that the paper hadn't printed." The front page's line says there that it takes new stories before older ones.
 
-**Part B: new sources, and an AI Section** with 5 places in The Morning Brief. A new source reaches the live database, so **Deniz says yes or no to each** before the pull request that adds it. We read the terms on 25 Dec 2026; this is not legal advice.
+**Part B: new sources, and an AI Section** with 5 places in The Morning Brief. These five and no others (decision 2): a new source reaches the live database, so each needs Deniz's yes. We read the terms on 25 Dec 2026; this is not legal advice.
 
 | Source | For | Terms | Adds, 22 to 25 Dec |
 |---|---|---|---|
@@ -51,7 +51,7 @@ There is too little to read in the paper (J2). With today's sources and rules, T
 
 ## What speaks against it
 
-- **The Conversation's terms are an open question.** It allows the first lines of a story with a link, which is what we show. But "You can't systematically republish all of our articles", and "Commercial, non-journalism usage: license fees may apply". Seven of its feeds are in the app already. Part B makes ten, and its share of The Morning Brief goes from 2 in 10 stories to almost 4 in 10. We want to ask it before the App Store release. If it says no, all its feeds go.
+- **The Conversation's terms are an open question.** It allows the first lines of a story with a link, which is what we show. But "You can't systematically republish all of our articles". Its US page says of commercial, non-journalism use that "license fees may apply", and [its UK page](https://theconversation.com/uk/republishing-guidelines) that commercial use needs a paid licence and that pictures are licensed separately. Slowpaper is free and has no ads, but plans a paid version later. Seven of its feeds are in the app already. Part B makes ten, and its share of The Morning Brief goes from 2 in 10 stories to almost 4 in 10. Deniz asks it by email, also about the pictures, and we need its answer before the App Store release. If it says no, all its feeds go.
 - **AI stays small:** 1 to 3 stories on ten of the eleven mornings of 15 to 25 Dec, and more analysis than news. The day's headlines need permission from publishers, or the reader's own sources (spec 017).
 - **Full isn't the same as worth reading.** Some of what fills a gap is a dry government paper.
 
@@ -73,7 +73,7 @@ There is too little to read in the paper (J2). With today's sources and rules, T
 
 ## States
 
-Unchanged. The new line wraps at the largest text, and VoiceOver reads it after the publishing time.
+Unchanged. The web reader keeps nothing between visits (spec 004), so a reader's own Paper can fill a place there with the same story twice. The new line wraps at the largest text, and VoiceOver reads it after the publishing time.
 
 ## Out of scope
 
@@ -92,8 +92,15 @@ Unchanged. The new line wraps at the largest text, and VoiceOver reads it after 
 ## Decisions
 
 1. 25 Dec 2026, Deniz: fill the paper first, with better use of our sources, then with open-licence sources and an AI Section. The public beta waits for this, the warmer look and adding your own sources.
+2. 25 Dec 2026, Deniz, by decision card: all five new sources in part B may be added, and Deniz asks The Conversation by email. The card showed only its US terms. We read the stricter UK page afterwards, so its three new feeds go into a pull request of their own, which waits for Deniz.
+
+Chosen while building, and not yet put to Deniz:
+
+- What the reader got in the Starter Paper counts as printed for the Paper copied from it (item 1), so the phone keeps the last three Editions of every Paper. Other Starter Papers don't count: a reader who also reads one of those can see an older story of it again.
+- Of two reports with the same trust, the one from a feed of the story's Section is shown, even when the other has a picture or a summary (spec 003, item 7). Otherwise a story placed by a subject feed would name the general feed as its source.
+- On a phone that hasn't kept earlier Editions, such as a new one, the first own Paper keeps the day's new stories, but its older ones can differ from the Starter Paper's: the phone can't know what that paper printed on the days before. In the simulator check 8 of 14 stories stayed and 6 were replaced.
+- On the web, which keeps no Editions, a reader's own Paper can fill a place with the same story twice.
 
 ## Open questions
 
-1. **Which of the five new sources?** Recommended: all five. Without The Conversation's three, the four mornings have 20, 19, 18 and 13 stories.
-2. **Ask The Conversation now, by an email that Deniz sends?** Recommended: yes, and build without waiting for the answer.
+What The Conversation answers.

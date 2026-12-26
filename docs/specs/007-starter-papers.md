@@ -23,11 +23,11 @@ This spec defines the Starter Papers on the reviewed catalogue, delivers each on
    - its Sections, each with a budget and the ids of the sources that feed it. A source may feed more than one Starter Paper, but only one Section in each;
    - a delivery time and timezone: 06:30 in Europe/London for all of them in M1 (decision 5).
 
-   Four Starter Papers, from the seed catalogue's groupings (decisions 2, 3 and 13):
+   Four Starter Papers, from the seed catalogue's groupings (decisions 2, 3, 13 and 14):
 
    | Paper | Sections and their sources |
    |---|---|
-   | **The Morning Brief** | News (GOV.UK, the Commons and Lords Libraries, The Conversation UK and US), World (Global Voices, The Conversation Global), Technology (NASA, ESO, NSF, Futurity, NCSC), Culture (Library of Congress, The Public Domain Review, Wellcome Collection, the US National Archives' Today's Document), Sport (The Conversation Global and US sport, DCMS) |
+   | **The Morning Brief** | News (GOV.UK, the Commons and Lords Libraries, The Conversation UK and US), World (Global Voices, The Conversation Global), Science and technology (EFF, The Conversation Science + Technology, UK Parliament POST, NCSC, Futurity), Culture (Library of Congress, The Public Domain Review, Wellcome Collection, the US National Archives' Today's Document), Sport (The Conversation Global and US sport, DCMS) |
    | **The World Desk** | Governments (FCDO, Council of the EU, the Commons and Lords Libraries), Around the world (Global Voices, Mongabay, The Conversation Global) |
    | **The Technology Ledger** | Space (NASA, ESO, NSF NOIRLab), Science (NSF, Futurity, The Conversation Science + Technology, UK Parliament POST), Digital rights and security (EFF, Wikimedia, NIST, NCSC) |
    | **The Culture Review** | Arts (The Conversation Arts + Culture, Global Voices arts and culture, DCMS), Archives (Library of Congress main blog and Folklife Today, The Public Domain Review, Wellcome Collection, the US National Archives' Today's Document) |
@@ -111,3 +111,4 @@ None.
 13. **The Morning Brief and The World Desk get more sources of their own.** Every source of The World Desk also fed The Morning Brief, and all sources have equal trust, so the newest shared story usually led both. In the hourly Editions from 22 Dec, 16:00 UTC, to 25 Dec, 12:00 UTC, the two had the same main story in 65 of 69 hours. The Morning Brief drops FCDO, the Council of the EU and Mongabay, and The World Desk drops GOV.UK's general news. They still share the Commons and Lords Libraries, Global Voices and The Conversation Global.
 
     Rebuilt from the 49 hourly pools of 23 to 25 Dec, the main story is the same in 4 hours instead of 49. Those 4 are Foreign Office statements that GOV.UK also puts in its general news. Half of The World Desk's stories are also in The Morning Brief, instead of 89%. An average Morning Brief has 11.0 stories instead of 14.8, and a World Desk 10.1 instead of 10.6. Those were quiet days before Christmas, so this is measured again on ordinary days in January. The lists in the seed catalogue (`papers`), which only the feed-quality report reads, are unchanged.
+14. **The Morning Brief's News holds 8 stories, and Technology becomes Science and technology** with 6 places and other sources ([spec 015](015-a-fuller-paper.md), item 3). NASA, ESO and NSF are only in The Technology Ledger, so the two papers don't print the same stories. The Section keeps its id, `technology`.

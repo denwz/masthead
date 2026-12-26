@@ -12,6 +12,7 @@ import { published } from "../article/ArticleWords";
 
 const hour = 60 * 60 * 1000;
 const halfLifeHours = constants.recencyHalfLifeMs / hour;
+const fillDays = constants.fillLookbackMs / (24 * hour);
 const { storiesPerSourcePerSection } = constants;
 const { size: frontPageSize, perSection: frontPerSection, perSource: frontPerSource } = constants.frontPage;
 
@@ -95,7 +96,7 @@ function placeLine(bundle: EditionBundle, item: EditionItem): string | null {
   if (front !== undefined) {
     return (
       `On the front page, ${ordinal(front.rank)} of ${bundle.edition.frontPage.length}. ` +
-      `The front page takes the paper’s highest-scoring stories, at most ${frontPerSection} from one section ` +
+      `The front page takes new stories before older ones, then the highest-scoring, at most ${frontPerSection} from one section ` +
       `and ${frontPerSource} from one source.`
     );
   }
@@ -142,6 +143,10 @@ export function explanation(bundle: EditionBundle, item: EditionItem): LedgerLin
   if (recency !== undefined) {
     const time = published(recency.newestPublishedAt, { date: bundle.date, timezone: bundle.paper.timezone });
     add("Published", `${time}. Newer stories count for more: a story’s weight halves every ${halfLifeHours} hours.`);
+  }
+
+  if (reasonOf(item, "filled") !== undefined) {
+    add("Older story", "There was room, and this paper hadn’t printed it yet.");
   }
 
   const trust = reasonOf(item, "trust");
@@ -224,7 +229,8 @@ export function rulesWords(bundle: EditionBundle): PaperRulesViewProps | null {
     sharedHeading: "Every section",
     shared: [
       `At most ${storiesPerSourcePerSection} stories from one source in a section.`,
-      `The front page takes the ${frontPageSize} highest-scoring stories, at most ${frontPerSection} from one section and ${frontPerSource} from one source.`,
+      `New stories come first. Places they leave go to stories from the last ${fillDays} days that the paper hadn’t printed.`,
+      `The front page takes ${frontPageSize} stories: new before older, then the highest-scoring, at most ${frontPerSection} from one section and ${frontPerSource} from one source.`,
       `A story counts for more the more of the paper’s sources report it, and the newer it is: its weight halves every ${halfLifeHours} hours.`,
       sameTiers
         ? `Every source in ${bundle.paper.name} counts the same.`

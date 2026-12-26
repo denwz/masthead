@@ -53,7 +53,7 @@ describe("buildEditionBundle", () => {
       .insert(source)
       .values([
         catalogueSource("govuk-news", "The Harbour Courier", ["morning-brief"]),
-        catalogueSource("nasa", "Gridline", ["technology-ledger"]),
+        catalogueSource("futurity", "Gridline", ["technology-ledger"]),
       ]);
     await database.db
       .insert(article)
@@ -64,7 +64,7 @@ describe("buildEditionBundle", () => {
           "Coastal towns agree a shared plan to hold back winter storms",
           cutoff - 2 * hour,
         ),
-        piece("nasa", "solar", "Solar canopies over car parks come through their first winter", cutoff - 3 * hour),
+        piece("futurity", "solar", "Solar canopies over car parks come through their first winter", cutoff - 3 * hour),
       ]);
 
     const bundle = await buildEditionBundle(database.db, morningBrief, cutoff);
@@ -73,9 +73,9 @@ describe("buildEditionBundle", () => {
     assert.equal(bundle.date, "2026-12-14");
     assert.deepEqual(
       bundle.paper.sections.map((section) => section.name),
-      ["News", "World", "Technology", "Sport", "Culture"],
+      ["News", "World", "Science and technology", "Sport", "Culture"],
     );
-    assert.deepEqual(bundle.sources, { "govuk-news": "The Harbour Courier", nasa: "Gridline" });
+    assert.deepEqual(bundle.sources, { "govuk-news": "The Harbour Courier", futurity: "Gridline" });
     assert.equal(bundle.edition.storyCount, 2);
     assert.equal(bundle.edition.nextDelivery, Date.UTC(2026, 11, 15, 6, 30));
     const rows = layoutEdition(bundle, { columns: 2, fontScale: 1, singleColumnFontScale: 1.5 });
@@ -87,7 +87,7 @@ describe("buildEditionBundle", () => {
       .insert(source)
       .values([
         catalogueSource("govuk-news", "The Harbour Courier", ["morning-brief"]),
-        catalogueSource("nasa", "Gridline", ["morning-brief"]),
+        catalogueSource("futurity", "Gridline", ["morning-brief"]),
         { ...catalogueSource("conversation-uk", "Paused Post", ["morning-brief"]), status: "paused" },
       ]);
 
@@ -96,16 +96,16 @@ describe("buildEditionBundle", () => {
     assert.deepEqual(
       rules?.sections.map(({ sectionId, budget, sourceIds }) => [sectionId, budget, sourceIds]),
       [
-        ["news", 6, ["govuk-news"]],
+        ["news", 8, ["govuk-news"]],
         ["world", 6, []],
-        ["technology", 5, ["nasa"]],
+        ["technology", 6, ["futurity"]],
         ["sport", 5, []],
         ["culture", 4, []],
       ],
     );
     assert.deepEqual(rules?.sources, [
       { sourceId: "govuk-news", name: "The Harbour Courier", trust: "normal" },
-      { sourceId: "nasa", name: "Gridline", trust: "normal" },
+      { sourceId: "futurity", name: "Gridline", trust: "normal" },
     ]);
   });
 
@@ -119,7 +119,7 @@ describe("buildEditionBundle", () => {
     await database.db
       .insert(article)
       .values([
-        piece("govuk-news", "old", "Harbour wall repairs begin before the first storms", cutoff - 30 * hour),
+        piece("govuk-news", "old", "Harbour wall repairs begin before the first storms", cutoff - 73 * hour),
         piece("govuk-news", "late", "Ferry timetable changes for the holidays are announced", cutoff + hour),
         piece("conversation-uk", "news", "Night buses return to the Kellam valley routes", cutoff - hour),
       ]);
@@ -134,13 +134,13 @@ describe("buildEditionBundle", () => {
     await database.db
       .insert(source)
       .values([
-        catalogueSource("eff", "Liberty Lines", ["technology-ledger"]),
+        catalogueSource("nasa", "Gridline", ["technology-ledger"]),
         catalogueSource("loc-blog", "The Archive", ["culture-review"]),
       ]);
     await database.db
       .insert(article)
       .values([
-        piece("eff", "rights", "Digital rights group wins a ruling on repair", cutoff - hour),
+        piece("nasa", "solar", "Solar canopies over car parks come through their first winter", cutoff - hour),
         piece("loc-blog", "maps", "A collection of harbour maps goes online", cutoff - 2 * hour),
       ]);
 
@@ -151,6 +151,22 @@ describe("buildEditionBundle", () => {
     assert.deepEqual(
       bundle.edition.frontPage[0]?.reasons.find((reason) => reason.kind === "section"),
       { kind: "section", sectionId: "culture", via: "source", sourceId: "loc-blog" },
+    );
+  });
+
+  it("reads the stories of the last 72 hours that can fill a place, for the Edition and the pool (spec 015)", async () => {
+    await database.db.insert(source).values([catalogueSource("eff", "Liberty Lines", ["technology-ledger"])]);
+    const seen = cutoff - 71 * hour;
+    const rights = piece("eff", "rights", "Digital rights group wins a ruling on repair", seen);
+    await database.db.insert(article).values([rights]);
+
+    const bundle = await buildEditionBundle(database.db, morningBrief, cutoff);
+    const pool = await buildStoryPool(database.db, cutoff, "UTC");
+
+    assert.ok(bundle.edition.frontPage[0]?.reasons.some((reason) => reason.kind === "filled"));
+    assert.deepEqual(
+      pool.stories.map((story) => story.articles.map((entry) => entry.title)),
+      [["Digital rights group wins a ruling on repair"]],
     );
   });
 

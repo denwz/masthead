@@ -1,18 +1,21 @@
+import { itemsOf } from "./Bundle.ts";
 import { constants } from "./Constants.ts";
 import { nextDelivery } from "./Delivery.ts";
 import type { Article, Edition, EditionItem, Paper, PaperSource, Reason, Section, Story } from "./Domain.ts";
 import { trustTiers } from "./Domain.ts";
-import { articleText, distinctArticles } from "./Duplicates.ts";
+import { articleText, copiesOf, distinctArticles } from "./Duplicates.ts";
+import { generalFeeds } from "./GeneralFeeds.ts";
 import { compareText } from "./Order.ts";
 import { type StoryFactors, scoreStory } from "./Scoring.ts";
 import { containsPhrase, isUsableStandfirst } from "./Text.ts";
 
 type SectionReason = Extract<Reason, { kind: "section" }>;
-type SectionMatch = { section: Section; via: StoryFactors["via"]; reason: SectionReason };
 
 /** A Story that can go in this Edition, seen through the Paper's own sources. */
 type Candidate = {
   key: string;
+  /** False for an older Story, which only fills a place no new one takes. */
+  isNew: boolean;
   /** One copy of each of the Paper's articles about the Story, in the order they would be shown. */
   shownOrder: Article[];
   section: Section;
@@ -23,21 +26,28 @@ type Candidate = {
 
 type Placed = { candidate: Candidate; article: Article; extra: Reason[] };
 
-/** Highest score first, then the newest article, then the Story key, so the order is total. */
+/** New before older, then the highest score, the newest article and the Story key, so the order is total. */
 function ranked(a: Candidate, b: Candidate): number {
-  return b.score - a.score || b.newestPublishedAt - a.newestPublishedAt || compareText(a.key, b.key);
+  return (
+    Number(b.isNew) - Number(a.isNew) ||
+    b.score - a.score ||
+    b.newestPublishedAt - a.newestPublishedAt ||
+    compareText(a.key, b.key)
+  );
 }
 
 /**
  * Builds one Edition of a Paper from the catalogue's Stories (docs/specs/003-edition-assembly.md). Only
  * the Paper's settings, the articles and the cutoff are read, and the same inputs give a deep-equal Edition
- * whatever order the Stories and their articles come in.
+ * whatever order the Stories and their articles come in. Places that Stories new since the previous Edition
+ * leave go to older ones that neither it nor `earlierEditions` printed (spec 015).
  */
 export function assembleEdition(
   paper: Paper,
   stories: readonly Story[],
   previousEdition: Edition | null,
   cutoff: number,
+  earlierEditions: readonly Edition[] = [],
 ): Edition {
   const muted = new Set(paper.rules.flatMap((rule) => (rule.kind === "mute_source" ? [rule.sourceId] : [])));
   const excluded = paper.rules.flatMap((rule) => (rule.kind === "exclude_keyword" ? [rule.keyword] : []));
@@ -48,49 +58,53 @@ export function assembleEdition(
   const sourceOf = (article: Article): PaperSource => sources.get(article.sourceId) as PaperSource;
   const trustOf = (sourceId: string): PaperSource["trust"] => (sources.get(sourceId) as PaperSource).trust;
   const windowStart = previousEdition?.cutoff ?? cutoff - constants.firstEditionLookbackMs;
+  const fillStart = cutoff - constants.fillLookbackMs;
+  const printed = [...(previousEdition === null ? [] : [previousEdition]), ...earlierEditions].flatMap(itemsOf);
+  const printedKeys = new Set(printed.map((item) => item.storyKey));
+  const wasPrinted = copiesOf(printed.map((item) => item.article));
 
-  /** The article shown: highest trust, then a usable standfirst, then an image, then the earliest. */
-  const shownFirst = (a: Article, b: Article): number =>
-    trustTiers.indexOf(trustOf(a.sourceId)) - trustTiers.indexOf(trustOf(b.sourceId)) ||
-    Number(isUsableStandfirst(b)) - Number(isUsableStandfirst(a)) ||
-    Number(b.imageUrl !== null) - Number(a.imageUrl !== null) ||
-    a.publishedAt - b.publishedAt ||
-    compareText(a.id, b.id);
+  const feeds =
+    (section: Section) =>
+    (article: Article): boolean =>
+      sourceOf(article).sectionId === section.id;
+  /**
+   * The article shown: highest trust, then from a feed of the Story's Section, then a usable standfirst, then an
+   * image, then the earliest.
+   */
+  const shownFirst =
+    (section: Section) =>
+    (a: Article, b: Article): number =>
+      trustTiers.indexOf(trustOf(a.sourceId)) - trustTiers.indexOf(trustOf(b.sourceId)) ||
+      Number(feeds(section)(b)) - Number(feeds(section)(a)) ||
+      Number(isUsableStandfirst(b)) - Number(isUsableStandfirst(a)) ||
+      Number(b.imageUrl !== null) - Number(a.imageUrl !== null) ||
+      a.publishedAt - b.publishedAt ||
+      compareText(a.id, b.id);
   /** A feed's own date, but never later than when the article was first seen, so a future date earns nothing. */
   const datedAt = (article: Article): number => Math.min(article.publishedAt, article.firstSeenAt);
 
-  const matchIn = (section: Section, articles: Article[]): SectionMatch | null => {
-    const bySource = articles.find((article) => sourceOf(article).sectionId === section.id);
-    if (bySource !== undefined) {
-      return {
-        section,
-        via: "source",
-        reason: { kind: "section", sectionId: section.id, via: "source", sourceId: bySource.sourceId },
-      };
-    }
-    const byKeyword = sectionKeywords.find(
+  const wordFor = (section: Section, articles: readonly Article[]) =>
+    sectionKeywords.find(
       (rule) =>
         rule.sectionId === section.id && articles.some((article) => containsPhrase(articleText(article), rule.keyword)),
     );
-    return byKeyword === undefined
-      ? null
-      : {
-          section,
+  const fedBy = (articles: readonly Article[]): Section | undefined =>
+    paper.sections.find((section) => articles.some(feeds(section)));
+  /** The closest match (spec 015): a word the reader chose, then a feed about one subject, then a general feed. */
+  const sectionFor = (articles: readonly Article[]): Section | undefined =>
+    paper.sections.find((section) => wordFor(section, articles) !== undefined) ??
+    fedBy(articles.filter((article) => !generalFeeds.has(article.sourceId))) ??
+    fedBy(articles);
+  const sectionReason = (section: Section, articles: readonly Article[]): SectionReason => {
+    const feeding = articles.find(feeds(section));
+    return feeding === undefined
+      ? {
+          kind: "section",
+          sectionId: section.id,
           via: "keyword",
-          reason: { kind: "section", sectionId: section.id, via: "keyword", keyword: byKeyword.keyword },
-        };
-  };
-
-  /** The Section where the Story scores highest: the best match, then the earlier Section. */
-  const bestSection = (articles: Article[]): SectionMatch | null => {
-    let best: SectionMatch | null = null;
-    for (const section of paper.sections) {
-      const match = matchIn(section, articles);
-      if (match !== null && (best === null || constants.sectionMatch[match.via] > constants.sectionMatch[best.via])) {
-        best = match;
-      }
-    }
-    return best;
+          keyword: (wordFor(section, articles) as { keyword: string }).keyword,
+        }
+      : { kind: "section", sectionId: section.id, via: "source", sourceId: feeding.sourceId };
   };
 
   const candidates = stories.flatMap((story): Candidate[] => {
@@ -100,17 +114,21 @@ export function assembleEdition(
         article.firstSeenAt <= cutoff &&
         !excluded.some((keyword) => containsPhrase(articleText(article), keyword)),
     );
-    if (!own.some((article) => article.firstSeenAt > windowStart)) {
+    const isNew = own.some((article) => article.firstSeenAt > windowStart && !wasPrinted(article));
+    const canFill = (): boolean =>
+      own.some((article) => article.firstSeenAt > fillStart) && !printedKeys.has(story.key) && !own.some(wasPrinted);
+    if (!isNew && !canFill()) {
       return [];
     }
-    const articles = distinctArticles(own, trustOf).sort(shownFirst);
-    const match = bestSection(articles);
-    if (match === null) {
+    const section = sectionFor(own);
+    if (section === undefined) {
       return [];
     }
+    const articles = distinctArticles(own, trustOf, feeds(section)).sort(shownFirst(section));
+    const reason = sectionReason(section, [...articles, ...own]);
     const best = articles[0] as Article;
     const factors: StoryFactors = {
-      via: match.via,
+      via: reason.via,
       trust: sourceOf(best).trust,
       newestPublishedAt: Math.max(...articles.map(datedAt)),
       sources: new Set(articles.map((article) => article.sourceId)).size,
@@ -118,15 +136,17 @@ export function assembleEdition(
     return [
       {
         key: story.key,
+        isNew,
         shownOrder: articles,
-        section: match.section,
+        section,
         score: scoreStory(factors, cutoff),
         newestPublishedAt: factors.newestPublishedAt,
         reasons: [
-          match.reason,
+          reason,
           { kind: "trust", sourceId: best.sourceId, tier: factors.trust },
           { kind: "coverage", sources: factors.sources },
           { kind: "recency", newestPublishedAt: factors.newestPublishedAt },
+          ...(isNew ? [] : [{ kind: "filled" } as const]),
         ],
       },
     ];

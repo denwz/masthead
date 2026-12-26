@@ -26,6 +26,10 @@ function keys(items: EditionItem[]): string[] {
   return items.map((item) => item.storyKey);
 }
 
+function newKeys(edition: Edition): string[] {
+  return keys(allItems(edition).filter((item) => !item.reasons.some((reason) => reason.kind === "filled")));
+}
+
 function sectionOf(item: EditionItem): string | undefined {
   const reason = item.reasons.find((candidate) => candidate.kind === "section");
   return reason?.sectionId;
@@ -125,21 +129,23 @@ describe("assembleEdition", () => {
   });
 
   describe("the window", () => {
-    it("takes Stories with an article first seen after the previous Edition's cutoff", () => {
+    it("counts as new the Stories with an article first seen after the previous Edition's cutoff", () => {
       const previous = assembleEdition(paper(), [], null, cutoff - 6 * hour);
       const before = fresh("before", "trusted-world", { firstSeenAt: cutoff - 7 * hour });
       const after = fresh("after", "trusted-world", { firstSeenAt: cutoff - 5 * hour });
       const edition = assembleEdition(paper(), [story("a", [before]), story("b", [after])], previous, cutoff);
       assert.equal(edition.windowStart, cutoff - 6 * hour);
-      assert.deepEqual(keys(allItems(edition)), ["b"]);
+      assert.deepEqual(newKeys(edition), ["b"]);
     });
 
-    it("takes the last 24 hours for a first Edition, and nothing after the cutoff", () => {
+    it("counts the last 24 hours as new for a first Edition, and takes nothing after the cutoff", () => {
       const tooOld = fresh("old", "trusted-world", { firstSeenAt: cutoff - 25 * hour });
       const recent = fresh("recent", "trusted-world", { firstSeenAt: cutoff - 23 * hour });
       const tooNew = fresh("new", "trusted-world", { firstSeenAt: cutoff + hour });
       const stories = [story("a", [tooOld]), story("b", [recent]), story("c", [tooNew])];
-      assert.deepEqual(keys(allItems(assembleEdition(paper(), stories, null, cutoff))), ["b"]);
+      const edition = assembleEdition(paper(), stories, null, cutoff);
+      assert.deepEqual(newKeys(edition), ["b"]);
+      assert.deepEqual(keys(allItems(edition)), ["b", "a"]);
     });
   });
 
@@ -198,27 +204,28 @@ describe("assembleEdition", () => {
   });
 
   describe("Sections", () => {
-    it("places a Story matching two Sections once, where it scores highest", () => {
+    it("goes to the Section the reader chose a word for, before the Section its source feeds", () => {
       const rules: Paper["rules"] = [{ kind: "section_keyword", sectionId: "tech", keyword: "tram" }];
       const both = story("s", [fresh("1", "trusted-world", { title: "New tram line opens" })]);
       const edition = assembleEdition(paper({ rules }), [both], null, cutoff);
       assert.deepEqual(keys(allItems(edition)), ["s"]);
       assert.deepEqual(edition.frontPage[0]?.reasons[0], {
         kind: "section",
-        sectionId: "world",
-        via: "source",
-        sourceId: "trusted-world",
+        sectionId: "tech",
+        via: "keyword",
+        keyword: "tram",
       });
     });
 
-    it("prefers a later Section matched by source over an earlier one matched by keyword", () => {
+    it("names the source, and keeps the full score, when the word's Section takes stories from it anyway", () => {
       const rules: Paper["rules"] = [{ kind: "section_keyword", sectionId: "world", keyword: "tram" }];
-      const both = story("s", [fresh("1", "occasional-tech", { title: "New tram line opens" })]);
-      const edition = assembleEdition(paper({ rules }), [both], null, cutoff);
-      assert.equal(sectionOf(edition.frontPage[0] as EditionItem), "tech");
+      const both = story("s", [fresh("1", "trusted-world", { title: "New tram line opens" })]);
+      const [withWord] = allItems(assembleEdition(paper({ rules }), [both], null, cutoff));
+      const [without] = allItems(assembleEdition(paper(), [both], null, cutoff));
+      assert.deepEqual(withWord, without);
     });
 
-    it("breaks a tie between Sections on the earlier one, and names the keyword", () => {
+    it("breaks a tie between two Sections' words on the earlier Section, and names the word", () => {
       const rules: Paper["rules"] = [
         { kind: "section_keyword", sectionId: "quiet", keyword: "tram" },
         { kind: "section_keyword", sectionId: "tech", keyword: "tram line" },
@@ -230,6 +237,53 @@ describe("assembleEdition", () => {
         sectionId: "tech",
         via: "keyword",
         keyword: "tram line",
+      });
+    });
+
+    describe("with a general and a subject feed of one publisher", () => {
+      const sources: PaperSource[] = [
+        { sourceId: "conversation-uk", trust: "normal", sectionId: "world" },
+        { sourceId: "conversation-tech", trust: "normal", sectionId: "tech" },
+        { sourceId: "conversation-arts", trust: "normal", sectionId: "quiet" },
+      ];
+      const address = { canonicalUrl: "https://conversation.example/chips" };
+      const general = fresh("1", "conversation-uk", { ...address, publishedAt: cutoff - 5 * hour });
+      const subject = fresh("2", "conversation-tech", address);
+
+      it("prints the story once, in the subject feed's Section, as that feed's copy", () => {
+        const edition = assembleEdition(paper({ sources }), [story("s", [general, subject])], null, cutoff);
+        const items = allItems(edition);
+        assert.deepEqual(
+          items.map((item) => [item.storyKey, item.article.id]),
+          [["s", "2"]],
+        );
+        assert.deepEqual(items[0]?.reasons[0], {
+          kind: "section",
+          sectionId: "tech",
+          via: "source",
+          sourceId: "conversation-tech",
+        });
+      });
+
+      it("takes the earlier Section of two subject feeds, and the general feed's Section when it is alone", () => {
+        const arts = fresh("3", "conversation-arts", address);
+        const sectionFor = (articles: Article[]): string | undefined =>
+          sectionOf(
+            assembleEdition(paper({ sources }), [story("s", articles)], null, cutoff).frontPage[0] as EditionItem,
+          );
+        assert.equal(sectionFor([general, arts, subject]), "tech");
+        assert.equal(sectionFor([general]), "world");
+      });
+
+      it("still shows the copy the reader trusts more", () => {
+        const trusting = sources.map((source) =>
+          source.sourceId === "conversation-uk" ? { ...source, trust: "trusted" as const } : source,
+        );
+        const [item] = allItems(
+          assembleEdition(paper({ sources: trusting }), [story("s", [general, subject])], null, cutoff),
+        );
+        assert.equal(item?.article.id, "1");
+        assert.equal(sectionOf(item as EditionItem), "tech");
       });
     });
 
@@ -293,6 +347,99 @@ describe("assembleEdition", () => {
           undefined,
         );
       }
+    });
+  });
+
+  describe("filling the places new stories leave (spec 015)", () => {
+    const day = 24 * hour;
+    const yesterday = cutoff - day;
+    const seen = (id: string, sourceId: string, ago: number, overrides: Partial<Article> = {}): Article =>
+      fresh(id, sourceId, { publishedAt: cutoff - ago, firstSeenAt: cutoff - ago, ...overrides });
+    const older = (id: string, sourceId: string, ago = 30 * hour): Story => story(id, [seen(id, sourceId, ago)]);
+    const printed = (stories: Story[], at: number): Edition => assembleEdition(paper(), stories, null, at);
+    const nothingYesterday = printed([], yesterday);
+
+    it("adds stories first seen in the last 72 hours, and says so", () => {
+      const stories = [
+        story("new", [fresh("new", "normal-world")]),
+        older("two-days", "trusted-world", 48 * hour),
+        older("too-old", "trusted-world", 73 * hour),
+      ];
+      const items = allItems(assembleEdition(paper(), stories, nothingYesterday, cutoff));
+      assert.deepEqual(keys(items), ["new", "two-days"]);
+      assert.deepEqual(
+        items.map((item) => item.reasons.some((reason) => reason.kind === "filled")),
+        [false, true],
+      );
+    });
+
+    it("prints no older story while new ones fill the places, however it scores", () => {
+      const one = paper({ sections: [{ id: "world", name: "World", budget: 1 }] });
+      const stories = [older("older", "trusted-world", 25 * hour), story("new", [fresh("new", "normal-world")])];
+      assert.deepEqual(keys(allItems(assembleEdition(one, stories, nothingYesterday, cutoff))), ["new"]);
+    });
+
+    it("never leads with an older story while there is a new one", () => {
+      const stories = [
+        older("older", "trusted-world", 25 * hour),
+        story("new", [seen("new", "occasional-tech", 23 * hour)]),
+      ];
+      const edition = assembleEdition(paper(), stories, nothingYesterday, cutoff);
+      assert.ok((edition.frontPage[1]?.score ?? 0) > (edition.frontPage[0]?.score ?? 0));
+      assert.deepEqual(keys(edition.frontPage), ["new", "older"]);
+    });
+
+    it("counts new and older stories together towards 2 from one source in a Section", () => {
+      const stories = [
+        story("new", [fresh("new", "normal-world")]),
+        older("older-1", "normal-world", 26 * hour),
+        older("older-2", "normal-world", 27 * hour),
+      ];
+      assert.deepEqual(keys(allItems(assembleEdition(paper(), stories, nothingYesterday, cutoff))).sort(), [
+        "new",
+        "older-1",
+      ]);
+    });
+
+    it("leaves out what any of the Paper's last three Editions printed", () => {
+      const stories = [older("a", "trusted-world", 71 * hour), older("b", "normal-world", 47 * hour)];
+      const first = printed([stories[0] as Story], cutoff - 3 * day + 2 * hour);
+      const second = printed([stories[1] as Story], cutoff - 2 * day + 2 * hour);
+      assert.equal(first.storyCount + second.storyCount, 2);
+      assert.equal(assembleEdition(paper(), stories, nothingYesterday, cutoff, [second, first]).storyCount, 0);
+      assert.deepEqual(keys(allItems(assembleEdition(paper(), stories, nothingYesterday, cutoff, [second]))), ["a"]);
+    });
+
+    it("recognises a printed story from a sister feed, at the same address or at another", () => {
+      const text = { title: "Harbour reopens after storm repairs", standfirst: usableStandfirst };
+      const before = printed([story("a", [seen("1", "trusted-world", 26 * hour, text)])], yesterday);
+      assert.equal(before.storyCount, 1);
+      const sameAddress = seen("2", "normal-world", 26 * hour, { canonicalUrl: "https://news.example/1" });
+      const otherAddress = seen("3", "normal-world", 26 * hour, text);
+      for (const copy of [sameAddress, otherAddress]) {
+        assert.equal(assembleEdition(paper(), [story("b", [copy])], before, cutoff).storyCount, 0);
+      }
+    });
+
+    it("knows a printed story when the copy it printed is gone and only another report is left", () => {
+      const shown = seen("1", "trusted-world", 26 * hour, { title: "Harbour reopens after storm repairs" });
+      const report = seen("2", "normal-world", 26 * hour, { title: "Second day of the harbour inquiry" });
+      const before = printed([story("a", [shown, report])], yesterday);
+      assert.deepEqual(keys(allItems(before)), ["a"]);
+      assert.equal(assembleEdition(paper(), [story("a", [report])], before, cutoff).storyCount, 0);
+    });
+
+    it("doesn't call a printed story new because another feed lists it a day later, but does when there is a new report", () => {
+      const before = printed([story("a", [seen("1", "trusted-world", 26 * hour)])], yesterday);
+      const first = seen("1", "trusted-world", 26 * hour);
+      const lateCopy = fresh("2", "normal-world", { canonicalUrl: first.canonicalUrl });
+      const report = fresh("3", "normal-world", { title: "Second day of the harbour inquiry" });
+      assert.equal(assembleEdition(paper(), [story("a", [first, lateCopy])], before, cutoff).storyCount, 0);
+      const [item] = allItems(assembleEdition(paper(), [story("a", [first, report])], before, cutoff));
+      assert.equal(
+        item?.reasons.some((reason) => reason.kind === "filled"),
+        false,
+      );
     });
   });
 
@@ -441,6 +588,8 @@ describe("assembleEdition", () => {
             case "front_page":
               assert.ok(edition.frontPage.includes(item));
               break;
+            case "filled":
+              assert.fail("a full first Edition holds only new stories");
           }
         }
       }
