@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import {
   containsPhrase,
   editPaper,
+  feedSourceId,
   findStarterPaper,
   ownPaperFrom,
   type PaperEdit,
@@ -370,6 +371,23 @@ describe("the names the editor knows", () => {
     expect(knownNames().nasa).toBe("NASA, renamed");
     expect(knownNames().eff).toBe("Electronic Frontier Foundation");
     expect(knownNames()["meridian-weekly"]).toBe("Meridian Weekly");
+  });
+
+  it("hold the reader's own name for a site they added, also when the paper or our list has another", () => {
+    forgetCatalogue();
+    const url = "https://nos.nl/feed";
+    const withSite = editPaper(paper, {
+      kind: "addFeed",
+      sectionId: "technology",
+      feed: { url, name: "Het nieuws", language: "nl" },
+    });
+    const sourceId = feedSourceId(url);
+    const parsed = parseEditionBundle({ ...fixture, sources: { ...fixture.sources, [sourceId]: "NOS" } });
+    if (!parsed.ok) {
+      throw new Error(parsed.reason);
+    }
+    rememberEdition(parsed.bundle);
+    expect(knownNames(withSite)[sourceId]).toBe("Het nieuws");
   });
 
   it("cover every source of every Starter Paper, before any paper or pool brought them", () => {
