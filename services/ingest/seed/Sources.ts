@@ -280,6 +280,16 @@ export const seedSources: CatalogueSource[] = [
     licenceEvidence: "https://www.gov.uk/help/terms-conditions",
   },
   {
+    id: "epoch-ai",
+    publisher: "Epoch AI",
+    homepage: "https://epoch.ai",
+    feedUrl: "https://epoch.ai/atom.xml",
+    papers: ["morning-brief"],
+    language: "en",
+    licenceMode: "link_only",
+    licenceEvidence: "https://epoch.ai/about",
+  },
+  {
     id: "conversation-arts",
     publisher: "The Conversation (UK, Arts + Culture)",
     homepage: "https://theconversation.com/uk/arts",

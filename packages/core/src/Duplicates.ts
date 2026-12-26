@@ -11,29 +11,55 @@ export function articleText(article: Pick<Article, "title" | "standfirst">): str
   return `${article.title} ${article.standfirst ?? ""}`;
 }
 
-/** Higher trust first, then the earliest published, then id. */
-export function preferredFirst(trustOf: TrustOf): (a: Article, b: Article) => number {
-  return (a, b) =>
+type Fingerprinted = { article: Article; fingerprint: Fingerprint };
+
+function fingerprinted(article: Article): Fingerprinted {
+  return { article, fingerprint: simhash(articleText(article)) };
+}
+
+function isCopy(a: Fingerprinted, b: Fingerprinted): boolean {
+  return (
+    a.article.canonicalUrl === b.article.canonicalUrl ||
+    hamming(a.fingerprint, b.fingerprint) <= constants.duplicateMaxHamming
+  );
+}
+
+/** Tells whether an article is one of these, or a copy of one at another address. */
+export function copiesOf(articles: readonly Article[]): (article: Article) => boolean {
+  const known = articles.map(fingerprinted);
+  return (article) => {
+    if (known.length === 0) {
+      return false;
+    }
+    const candidate = fingerprinted(article);
+    return known.some((entry) => isCopy(entry, candidate));
+  };
+}
+
+/** Higher trust first, then a feed of the Section being filled, then the earliest published, then id. */
+function preferredFirst(trustOf: TrustOf, isOfSection: (article: Article) => boolean) {
+  return (a: Article, b: Article): number =>
     trustTiers.indexOf(trustOf(a.sourceId)) - trustTiers.indexOf(trustOf(b.sourceId)) ||
+    Number(isOfSection(b)) - Number(isOfSection(a)) ||
     a.publishedAt - b.publishedAt ||
     compareText(a.id, b.id);
 }
 
 /**
  * One copy of each article: the same canonical URL or near-identical text is one article, and the copy
- * from the higher-trust source, then the earliest, is kept. Returned in that order of preference.
+ * from the higher-trust source, then from a feed of the Story's Section, then the earliest, is kept.
+ * Returned in that order of preference.
  */
-export function distinctArticles(articles: readonly Article[], trustOf: TrustOf): Article[] {
-  const kept: { article: Article; fingerprint: Fingerprint }[] = [];
-  for (const article of [...articles].sort(preferredFirst(trustOf))) {
-    const fingerprint = simhash(articleText(article));
-    const duplicate = kept.some(
-      (other) =>
-        other.article.canonicalUrl === article.canonicalUrl ||
-        hamming(other.fingerprint, fingerprint) <= constants.duplicateMaxHamming,
-    );
-    if (!duplicate) {
-      kept.push({ article, fingerprint });
+export function distinctArticles(
+  articles: readonly Article[],
+  trustOf: TrustOf,
+  isOfSection: (article: Article) => boolean,
+): Article[] {
+  const kept: Fingerprinted[] = [];
+  for (const article of [...articles].sort(preferredFirst(trustOf, isOfSection))) {
+    const candidate = fingerprinted(article);
+    if (!kept.some((other) => isCopy(other, candidate))) {
+      kept.push(candidate);
     }
   }
   return kept.map((entry) => entry.article);
