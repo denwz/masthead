@@ -199,6 +199,18 @@ describe("EditionScreen", () => {
     });
   });
 
+  it("carries the date of the paper on its way: yesterday's until the reader's delivery time", async () => {
+    jest.useFakeTimers();
+    const onItsWay = source(() => new Promise<FetchedJson>(() => undefined));
+    jest.setSystemTime(new Date(2026, 11, 26, 6, 29));
+    await print(onItsWay);
+    expect(screen.getByText("Friday, 25 December 2026")).toBeOnTheScreen();
+    await screen.unmount();
+    jest.setSystemTime(new Date(2026, 11, 26, 6, 30));
+    await print(onItsWay);
+    expect(screen.getByText("Saturday, 26 December 2026")).toBeOnTheScreen();
+  });
+
   it("says the presses jammed when nothing can be shown, and tries again", async () => {
     const fetchEdition = jest.fn(async (): Promise<FetchedJson> => ({ kind: "failed", reason: "answered 503" }));
     await print(source(fetchEdition));

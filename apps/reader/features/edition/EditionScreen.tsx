@@ -1,5 +1,8 @@
 import {
+  type DeliveryClock,
   type EditionBundle,
+  editionDate,
+  lastDelivery,
   layoutEdition,
   type LayoutRow,
   ownPaperId,
@@ -64,7 +67,6 @@ import {
   longDate,
   notArrived,
   lateLine,
-  localDate,
   offlineLine,
   pageLine,
   pressesJammed,
@@ -328,8 +330,14 @@ function PrintedEdition({
   );
 }
 
+/** The date of the paper the reader is waiting for: until their delivery time that is still yesterday's. */
+function dateOfThePaper(clock: DeliveryClock, now: number): string {
+  return editionDate(lastDelivery(clock, now), clock.timezone);
+}
+
 function Notice({
   paperName,
+  delivery,
   title,
   body,
   action,
@@ -337,18 +345,19 @@ function Notice({
 }: {
   /** For the masthead before an Edition has arrived (spec 004, item 3). */
   paperName: string;
+  delivery: DeliveryTime;
   title: string;
   body: string;
   action?: { label: string; onPress: () => void };
   /** A quiet link under the message. */
   after?: { label: string; onPress: () => void };
 }): React.JSX.Element {
-  const [today] = useState(() => localDate(Date.now()));
+  const [date] = useState(() => dateOfThePaper(readerClock(delivery.current()), Date.now()));
   return (
     <PaperScreen>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
         <Column>
-          <Masthead paperName={paperName} dateLine={longDate(today)} />
+          <Masthead paperName={paperName} dateLine={longDate(date)} />
           {title.length === 0 ? null : <StateMessage title={title} body={body} action={action} />}
           {after === undefined ? null : (
             <View style={styles.after}>
@@ -365,14 +374,22 @@ function Notice({
 export const beingPrintedAfterMs = 500;
 
 /** The page of a paper that is on its way. One with sites the reader added takes seconds, so it says what it waits for. */
-function OnItsWay({ paperName, asksSites }: { paperName: string; asksSites: boolean }): React.JSX.Element {
+function OnItsWay({
+  paperName,
+  delivery,
+  asksSites,
+}: {
+  paperName: string;
+  delivery: DeliveryTime;
+  asksSites: boolean;
+}): React.JSX.Element {
   const [isSlow, setIsSlow] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setIsSlow(true), beingPrintedAfterMs);
     return () => clearTimeout(timer);
   }, []);
   const words = isSlow && asksSites ? beingPrinted : { title: "", body: "" };
-  return <Notice paperName={paperName} {...words} />;
+  return <Notice paperName={paperName} delivery={delivery} {...words} />;
 }
 
 /**
@@ -439,7 +456,7 @@ export function EditionScreen({
     case "loading": {
       const ownPaper = paper.id === ownPaperId ? own.current()?.paper : undefined;
       const asksSites = ownPaper !== undefined && sourcesToAsk(ownPaper).length > 0;
-      return <OnItsWay paperName={paper.name} asksSites={asksSites} />;
+      return <OnItsWay paperName={paper.name} delivery={delivery} asksSites={asksSites} />;
     }
     case "ready":
       // Another day's Edition starts at its masthead, not where the reader left the last one.
@@ -457,6 +474,7 @@ export function EditionScreen({
       return (
         <Notice
           paperName={paper.name}
+          delivery={delivery}
           title={pressesJammed.title}
           body={pressesJammed.body}
           action={{ label: pressesJammed.action, onPress: retry }}
@@ -464,7 +482,7 @@ export function EditionScreen({
         />
       );
     case "notArrived":
-      return <Notice paperName={paper.name} title={notArrived.title} body={notArrived.body} />;
+      return <Notice paperName={paper.name} delivery={delivery} title={notArrived.title} body={notArrived.body} />;
   }
 }
 
