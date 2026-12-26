@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { pressedOpacity, space, touchTarget } from "../../tokens/Layout";
-import { nameplateRole } from "../../tokens/Nameplate";
+import { Nameplate } from "../Nameplate";
 import { Rule } from "../Rule";
 import { Type } from "../Type";
 
@@ -55,9 +55,7 @@ export function Colophon({
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {drawing}
         </View>
-        <Type role={nameplateRole(paperName, "small")} style={styles.centred}>
-          {paperName}
-        </Type>
+        <Nameplate paperName={paperName} size="small" />
         <Type role="headline" style={[styles.centred, styles.spaced]}>
           {line}
         </Type>
