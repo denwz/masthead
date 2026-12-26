@@ -190,6 +190,27 @@ describe("PaperShelf", () => {
     expect(screen.getByText(`${index + 1} of 4`, hidden)).toBeOnTheScreen();
   });
 
+  it.each([
+    ["narrower", 1210, 600],
+    ["a little wider", 600, 800],
+    ["wider", 600, 1210],
+  ])("stays on the last Paper when only the window gets %s", async (_change, before, after) => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => undefined);
+    const reading = four.map((page, position) => ({ ...page, current: position === 3 }));
+    setWindow(before, 834);
+    await render(<PaperShelf pages={reading} currentLine="" />);
+    await scrollLikeIOS(before, four.length);
+    scrollTo.mockClear();
+
+    setWindow(after, 834);
+    await screen.rerender(<PaperShelf pages={reading} currentLine="" />);
+    expect(scrollTo).toHaveBeenLastCalledWith({ x: 3 * (449 + space.m), animated: false });
+    await scrollLikeIOS(after, four.length);
+    setWindow(834, 1210);
+    await screen.rerender(<PaperShelf pages={reading} currentLine="" />);
+    expect(screen.getByText("4 of 4", hidden)).toBeOnTheScreen();
+  });
+
   it("counts the last Paper as shown when the reader swipes to the end on its side", async () => {
     setWindow(1210, 834);
     await render(<PaperShelf pages={four} currentLine="" />);

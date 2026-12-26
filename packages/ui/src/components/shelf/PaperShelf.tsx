@@ -94,7 +94,7 @@ export function PaperShelf({ pages, currentLine }: PaperShelfProps): React.JSX.E
   const keepPlace = useEffectEvent(() => scroll.current?.scrollTo({ x: index * step, animated: false }));
   useEffect(() => {
     keepPlace();
-  }, [step]);
+  }, [step, width]);
   const shown = pages[index];
   const settle = (event: NativeSyntheticEvent<NativeScrollEvent>): void => {
     const { x } = event.nativeEvent.contentOffset;
