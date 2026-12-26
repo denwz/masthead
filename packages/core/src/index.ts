@@ -62,6 +62,7 @@ export {
   parseEditionBundle,
   toEditionBundle,
 } from "./Bundle.ts";
+export type { ColumnStory, HeadlineSize, StoryBlock, StoryMeasures } from "./Columns.ts";
 export type { IndexedSection, LayoutOptions, LayoutRow, PrintedStory, StoryTemplate } from "./Layout.ts";
 export { layoutEdition } from "./Layout.ts";
 export type { StarterPaper, StarterSection } from "./StarterPapers.ts";

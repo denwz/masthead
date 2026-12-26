@@ -1,4 +1,5 @@
 import {
+  type ColumnStory as PlacedStory,
   type DeliveryClock,
   type EditionBundle,
   editionDate,
@@ -14,6 +15,8 @@ import {
   Colophon,
   type ColophonAction,
   type ColophonProps,
+  columnGap,
+  ColumnStory,
   InBrief,
   LeadStory,
   Masthead,
@@ -27,9 +30,11 @@ import {
   SectionLead,
   SectionStory,
   singleColumnFontScale,
+  smallPictureSize,
   space,
   StateMessage,
-  StoryRow,
+  StoryColumns,
+  storyMeasures,
   TextLink,
   TextStory,
   Type,
@@ -83,7 +88,23 @@ function Picture({ uri }: { uri: string }): React.JSX.Element {
 }
 
 /** Where a story stands on the page, which decides how large it is and where its picture goes. */
-type StoryPlace = "lead" | "frontPage" | "sectionLead" | "section" | "sectionLargeText" | "inBrief";
+type StoryPlace = "lead" | "sectionLead" | "across" | "pictureBeside" | "inBrief";
+
+/** What every story hands to its component: its words, and how a tap opens its Article view. */
+function openingStory(story: PrintedStory, reduceMotion: boolean) {
+  return {
+    headline: story.headline,
+    headlineScale: story.headlineScale,
+    source: story.source,
+    onPressIn: startTapTiming,
+    wrapLink: (pressable: ReactElement) => (
+      <Link href={storyHref(story)} asChild>
+        {pressable}
+      </Link>
+    ),
+    wrapZoomSource: reduceMotion ? undefined : (source: ReactElement) => <Link.AppleZoom>{source}</Link.AppleZoom>,
+  };
+}
 
 /**
  * A story in the template its place and content earned. A tap opens its Article view, which grows out of its
@@ -98,20 +119,13 @@ function Story({
   reduceMotion: boolean;
   place: StoryPlace;
 }): React.JSX.Element {
-  const image = place === "inBrief" ? null : story.imageUrl;
+  const opening = openingStory(story, reduceMotion);
+  if (place === "inBrief") {
+    return <Brief {...opening} />;
+  }
+  const image = story.imageUrl;
   const renderImage = image === null ? undefined : (): ReactNode => <Picture uri={image} />;
-  const linked = {
-    headline: story.headline,
-    source: story.source,
-    onPressIn: startTapTiming,
-    wrapLink: (pressable: ReactElement) => (
-      <Link href={storyHref(story)} asChild>
-        {pressable}
-      </Link>
-    ),
-    wrapZoomSource: reduceMotion ? undefined : (source: ReactElement) => <Link.AppleZoom>{source}</Link.AppleZoom>,
-  };
-  const common = { ...linked, standfirst: story.standfirst ?? undefined };
+  const common = { ...opening, standfirst: story.standfirst ?? undefined };
   const section = story.section ?? undefined;
   const summaryLines = story.summaryLines ?? undefined;
   if (place === "lead") {
@@ -120,17 +134,31 @@ function Story({
   if (place === "sectionLead") {
     return <SectionLead {...common} renderImage={renderImage} />;
   }
-  if (renderImage !== undefined) {
-    return place === "section" ? (
-      <SectionStory {...common} summaryLines={summaryLines} renderImage={renderImage} />
-    ) : (
-      <PictureStory {...common} section={section} summaryLines={summaryLines} renderImage={renderImage} />
-    );
+  if (renderImage === undefined) {
+    return <TextStory {...common} section={section} summaryLines={summaryLines} />;
   }
-  if (place === "inBrief") {
-    return <Brief {...linked} />;
-  }
-  return <TextStory {...common} section={section} summaryLines={summaryLines} />;
+  return place === "pictureBeside" ? (
+    <SectionStory {...common} section={section} summaryLines={summaryLines} renderImage={renderImage} />
+  ) : (
+    <PictureStory {...common} section={section} summaryLines={summaryLines} renderImage={renderImage} />
+  );
+}
+
+function StoryInColumn({ story, reduceMotion }: { story: PlacedStory; reduceMotion: boolean }): React.JSX.Element {
+  const { imageUrl, pictureHeight } = story;
+  return (
+    <ColumnStory
+      {...openingStory(story, reduceMotion)}
+      section={story.section ?? undefined}
+      standfirst={story.standfirst ?? undefined}
+      summaryLines={story.summaryLines ?? undefined}
+      picture={
+        imageUrl === null || pictureHeight === null
+          ? undefined
+          : { height: pictureHeight, render: () => <Picture uri={imageUrl} /> }
+      }
+    />
+  );
 }
 
 function Column({ children }: { children: ReactNode }): React.JSX.Element {
@@ -163,7 +191,6 @@ type RowContext = {
   /** Says the reader's own Paper was put aside and this one opened instead (spec 009, "Error"). */
   keptAside: string | null;
   reduceMotion: boolean;
-  columns: 1 | 2;
   onOpenSection: (sectionId: string) => void;
 };
 
@@ -199,15 +226,25 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
           </View>
         </Column>
       );
-    case "storyRow":
+    case "columns":
       return (
         <Column>
-          {row.key === "front:0" ? null : <Rule />}
-          <StoryRow columns={context.columns === 1 || row.stories.length === 1 ? 1 : 2}>
-            {row.stories.map((story) => (
-              <Story key={story.key} story={story} reduceMotion={context.reduceMotion} place="frontPage" />
-            ))}
-          </StoryRow>
+          <StoryColumns
+            across={
+              row.across === null
+                ? undefined
+                : {
+                    width: row.across.width,
+                    story: <Story story={row.across.story} reduceMotion={context.reduceMotion} place="across" />,
+                  }
+            }
+            columns={row.columns.map((stories) =>
+              stories.map((story) => (
+                <StoryInColumn key={story.key} story={story} reduceMotion={context.reduceMotion} />
+              )),
+            )}
+            columnWidth={row.columnWidth}
+          />
         </Column>
       );
     case "sectionIndex":
@@ -241,12 +278,12 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
     case "story":
       return (
         <Column>
-          <Rule />
+          {row.afterColumns ? <Rule weight="thin" tone="ink" /> : <Rule />}
           <View style={styles.sectionStory}>
             <Story
               story={row.story}
               reduceMotion={context.reduceMotion}
-              place={row.beside ? "section" : "sectionLargeText"}
+              place={row.beside ? "pictureBeside" : "across"}
             />
           </View>
         </Column>
@@ -254,14 +291,11 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
     case "briefs":
       return (
         <Column>
-          <InBrief
-            label={inBriefLabel}
-            columns={row.columns.map((stories) =>
-              stories.map((story) => (
-                <Story key={story.key} story={story} reduceMotion={context.reduceMotion} place="inBrief" />
-              )),
-            )}
-          />
+          <InBrief label={inBriefLabel}>
+            {row.stories.map((story) => (
+              <Story key={story.key} story={story} reduceMotion={context.reduceMotion} place="inBrief" />
+            ))}
+          </InBrief>
         </Column>
       );
     case "nothingToday":
@@ -316,10 +350,13 @@ function PrintedEdition({
   const insets = useSafeAreaInsets();
   const list = useRef<FlashListRef<LayoutRow>>(null);
   const reduceMotion = useReduceMotion();
-  const columns = 2;
-  const paperWidth = Math.min(width, paperMeasure) - 2 * space.l;
-  const columnWidth = (paperWidth - (columns - 1) * space.l) / columns;
-  const rows = layoutEdition(bundle, { columns, columnWidth, fontScale, singleColumnFontScale });
+  const rows = layoutEdition(bundle, {
+    width: Math.min(width, paperMeasure) - 2 * space.l,
+    columnGap,
+    fontScale,
+    smallPicture: { width: smallPictureSize + space.l, aboveFrom: singleColumnFontScale },
+    measures: storyMeasures,
+  });
 
   const onOpenSection = (sectionId: string): void => {
     const index = rows.findIndex((row) => row.kind === "sectionHead" && row.sectionId === sectionId);
@@ -335,7 +372,6 @@ function PrintedEdition({
     nextAction: { label: changeTheTime, onPress: openDeliveryTime },
     keptAside: own.keptAside()?.from === bundle.paper.id ? ownPaperKeptAside(bundle.paper.name) : null,
     reduceMotion,
-    columns,
     onOpenSection,
   };
 

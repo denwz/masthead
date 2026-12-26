@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { AppState, type AppStateStatus, StyleSheet } from "react-native";
+import { AppState, type AppStateStatus, StyleSheet, useWindowDimensions } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { type EditionBundle, findStarterPaper } from "@slowpaper/core";
-import { resolveTypeRole } from "@slowpaper/ui";
+import { columnGap, paperMeasure, resolveTypeRole, space } from "@slowpaper/ui";
 
 import { router } from "../app-shell/Router";
 import { deliveryTimeFrom, phoneTimezone } from "../delivery/DeliveryTime";
@@ -22,6 +22,10 @@ import { imageUrlsOf } from "./PrefetchImages";
 import { openTodaysEdition } from "./TodaysEdition";
 import { notArrivedRetryMs } from "./useEdition";
 import fixtureTexts from "./FullTextsFixture.json";
+
+const largeTextWindow = { width: 402, height: 874, scale: 3, fontScale: 2 };
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({ __esModule: true, default: jest.fn() }));
+const windowDimensions = useWindowDimensions as jest.MockedFunction<typeof useWindowDimensions>;
 
 jest.mock("../delivery/DeliveryTimeFile", () => ({
   deliveryTimeFile: { readSync: () => null, write: async () => undefined },
@@ -98,6 +102,10 @@ function source(
 
 const today = source({ kind: "fetched", json: fixture });
 const offlineWithNothing = source({ kind: "offline", cause: new TypeError("Network request failed") });
+
+beforeEach(() => {
+  windowDimensions.mockReturnValue(largeTextWindow);
+});
 
 describe("EditionScreen", () => {
   afterEach(async () => {
@@ -309,6 +317,36 @@ describe("EditionScreen", () => {
     await print(source({ kind: "fetched", json: section }));
     const headline = await screen.findByText("Ferry timetable changes for the holidays");
     expect(StyleSheet.flatten(headline.props.style)).toMatchObject(resolveTypeRole("headline").style);
+  });
+
+  /** The width of the column a story stands in, and the type role of its headline. */
+  async function columnOf(headline: string): Promise<{ width: unknown; fontSize: unknown }> {
+    const text = await screen.findByText(headline);
+    let view = text.parent;
+    while (view !== null && StyleSheet.flatten(view.props.style)?.width === undefined) {
+      view = view.parent;
+    }
+    return {
+      width: StyleSheet.flatten(view?.props.style).width,
+      fontSize: StyleSheet.flatten(text.props.style).fontSize,
+    };
+  }
+
+  it("runs the stories under the main one in two columns on a phone", async () => {
+    windowDimensions.mockReturnValue({ ...largeTextWindow, fontScale: 1 });
+    await print(today);
+    expect(await columnOf("A town library now lends out soldering irons")).toEqual({
+      width: (402 - 2 * space.l - columnGap) / 2,
+      fontSize: resolveTypeRole("headlineColumn").style.fontSize,
+    });
+    expect(screen.queryByText("In brief")).toBeNull();
+  });
+
+  it("measures its columns from the paper, not from a wider window", async () => {
+    windowDimensions.mockReturnValue({ width: 1032, height: 1376, scale: 2, fontScale: 1 });
+    await print(today);
+    const { width } = await columnOf("Elections called early in Ludmere");
+    expect(width).toBeCloseTo((paperMeasure - 2 * space.l - 2 * columnGap) / 3);
   });
 
   it("prints a story in brief without its picture", async () => {
