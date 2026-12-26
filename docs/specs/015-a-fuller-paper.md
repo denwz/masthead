@@ -94,6 +94,12 @@ Unchanged. The web reader keeps nothing between visits (spec 004), so a reader's
 1. 25 Dec 2026, Deniz: fill the paper first, with better use of our sources, then with open-licence sources and an AI Section. The public beta waits for this, the warmer look and adding your own sources.
 2. 25 Dec 2026, Deniz, by decision card: all five new sources in part B may be added, and Deniz asks The Conversation by email. The card showed only its US terms. We read the stricter UK page afterwards, so its three new feeds go into a pull request of their own, which waits for Deniz.
 
+Chosen while building, and not yet put to Deniz:
+
+- What the reader got in the Starter Paper counts as printed for the Paper copied from it (item 1), so the phone keeps the last three Editions of every Paper.
+- Of two reports with the same trust, the one from a feed of the story's Section is shown, even when the other has a picture or a summary (spec 003, item 7). Otherwise a story placed by a subject feed would name the general feed as its source.
+- On the web, which keeps no Editions, a reader's own Paper can fill a place with the same story twice.
+
 ## Open questions
 
 What The Conversation answers.
