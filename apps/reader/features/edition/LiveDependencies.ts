@@ -41,8 +41,8 @@ export function liveDependencies(paperId: string, patience: FeedPatience = openi
               patience,
               memory: feedMemoryStore(paperId),
               now: Date.now,
-              timezone: clock.timezone,
             },
+            readerClock,
             clock: () => performance.now(),
             note,
           })
