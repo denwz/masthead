@@ -1,4 +1,4 @@
-import { type FullText, truncationMark } from "@slowpaper/core";
+import { canonicalUrl, type FullText, truncationMark } from "@slowpaper/core";
 import { decodeHTML } from "entities";
 
 import { withoutFilingLines } from "./ArchiveRecord.ts";
@@ -36,7 +36,6 @@ export type NormaliseContext = {
   withoutPictures?: boolean | undefined;
 };
 
-const trackingParameter = /^(utm_.+|fbclid|gclid|mc_.+)$/i;
 const emailOnly = /^\S+@\S+\.\S+$/;
 const paragraphBreak = /<\/p>|<br\s*\/?>\s*<br\s*\/?>|\n\s*\n/i;
 
@@ -44,25 +43,6 @@ const paragraphBreak = /<\/p>|<br\s*\/?>\s*<br\s*\/?>|\n\s*\n/i;
 const longestExcerptWords = 120;
 /** Feeds sometimes date items ahead of time; more than this in the future counts as a wrong date. */
 const futureToleranceMs = 60 * 60 * 1000;
-
-export function canonicalUrl(link: string, feedUrl: string): string | null {
-  let url: URL;
-  try {
-    url = new URL(link.trim(), feedUrl);
-  } catch {
-    return null;
-  }
-  if (url.protocol !== "https:" && url.protocol !== "http:") {
-    return null;
-  }
-  for (const name of [...url.searchParams.keys()]) {
-    if (trackingParameter.test(name)) {
-      url.searchParams.delete(name);
-    }
-  }
-  url.hash = "";
-  return url.toString();
-}
 
 /** Elements that format words without parting them, as a browser shows them. */
 const inlineElements = new Set(

@@ -1,3 +1,4 @@
+import { space } from "./Layout";
 import type { TypeRoleName } from "./TypeRoles";
 
 /**
@@ -14,3 +15,9 @@ export function nameplateRole(paperName: string, size: "large" | "small"): TypeR
   }
   return blackletter ? "mastheadSmall" : "mastheadPlainSmall";
 }
+
+/**
+ * Blackletter's last "f" reaches past its own width, by up to 3 points in the nameplate, and iOS cuts off what is
+ * drawn outside a text's box. This makes the box wider on both sides and leaves the room for the letters as it was.
+ */
+export const nameplateOverhang = { marginHorizontal: -space.xs, paddingHorizontal: space.xs } as const;
