@@ -11,6 +11,7 @@ export {
 export { WordSwitch, type WordSwitchProps } from "./components/delivery/WordSwitch";
 export { Colophon, type ColophonAction, type ColophonProps } from "./components/edition/Colophon";
 export { ImageWell, type ImageWellProps } from "./components/edition/ImageWell";
+export { InBrief, type InBriefProps } from "./components/edition/InBrief";
 export { LeadStory, type LeadStoryProps } from "./components/edition/LeadStory";
 export { Masthead, type MastheadProps } from "./components/edition/Masthead";
 export { PaperScreen, type PaperScreenProps } from "./components/edition/PaperScreen";
@@ -18,6 +19,8 @@ export { PictureStory, type PictureStoryProps } from "./components/edition/Pictu
 export { QuietLine, type QuietLineProps } from "./components/edition/QuietLine";
 export { SectionHead, type SectionHeadProps } from "./components/edition/SectionHead";
 export { SectionIndex, type SectionIndexEntry, type SectionIndexProps } from "./components/edition/SectionIndex";
+export { SectionLead, type SectionLeadProps } from "./components/edition/SectionLead";
+export { SectionStory, type SectionStoryProps } from "./components/edition/SectionStory";
 export { StateMessage, type StateMessageAction, type StateMessageProps } from "./components/edition/StateMessage";
 export { StoryLink, type StoryLinkProps, type StoryOpening } from "./components/edition/StoryLink";
 export { StoryRow, type StoryRowProps } from "./components/edition/StoryRow";
@@ -52,6 +55,7 @@ export {
   articleMeasure,
   buttonCornerRadius,
   ledgerLabelWidth,
+  paperMeasure,
   pressedOpacity,
   singleColumnFontScale,
   space,

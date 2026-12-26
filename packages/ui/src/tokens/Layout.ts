@@ -10,6 +10,12 @@ export const space = {
 /** Widest a column of reading text gets, in points, padding included (about 66 characters of body text). */
 export const articleMeasure = 620;
 
+/** Widest the paper itself gets, in points, padding included: the Front Page and the Sections. */
+export const paperMeasure = 620;
+
+/** Side of the small square picture beside a story's text, in points. */
+export const smallPictureSize = 112;
+
 /** Window width from which the paper uses the tablet layout. */
 export const tabletBreakpoint = 700;
 

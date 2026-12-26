@@ -6,9 +6,9 @@ import {
   indexDetail,
   longDate,
   lateLine,
+  nothingTodayLine,
   offlineLine,
   pageLine,
-  quietSectionLine,
   shortDate,
 } from "./Words";
 
@@ -45,23 +45,15 @@ describe("the Edition's words", () => {
   });
 
   it("describes each Section in the index", () => {
-    const section = { sectionId: "news", name: "News", page: 2, onFrontPage: 0 };
+    const section = { sectionId: "news", name: "News", page: 2 };
     expect(indexDetail({ ...section, storyCount: 5 })).toBe("5 stories, page 2");
     expect(indexDetail({ ...section, storyCount: 1 })).toBe("1 story, page 2");
-    expect(indexDetail({ ...section, storyCount: 0 })).toBe("Quiet today, page 2");
   });
 
-  it("says why a Section is quiet", () => {
-    const row = { kind: "quietSection" as const, key: "quiet:sport", sectionId: "sport", name: "Sport" };
-    expect(quietSectionLine({ ...row, why: "nothing_arrived", onFrontPage: 0 })).toBe(
-      "Quiet day in Sport. Nothing from your sources since yesterday.",
-    );
-    expect(quietSectionLine({ ...row, why: "on_front_page", onFrontPage: 1 })).toBe(
-      "Quiet day in Sport. Its one story today is on the front page.",
-    );
-    expect(quietSectionLine({ ...row, why: "on_front_page", onFrontPage: 2 })).toBe(
-      "Quiet day in Sport. Its 2 stories today are on the front page.",
-    );
+  it("names the Sections that got nothing in one sentence", () => {
+    expect(nothingTodayLine(["Sport"])).toBe("Nothing today for Sport.");
+    expect(nothingTodayLine(["Sport", "Culture"])).toBe("Nothing today for Sport or Culture.");
+    expect(nothingTodayLine(["World", "Sport", "Culture"])).toBe("Nothing today for World, Sport or Culture.");
   });
 
   it("ends the paper with its date, the next edition and what it held", () => {

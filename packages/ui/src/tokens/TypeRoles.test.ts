@@ -3,7 +3,16 @@ import { describe, expect, it } from "@jest/globals";
 import { editionFontFaces } from "../fonts/EditionFonts";
 import { resolveTypeRole, typeRoleNames, typeRoles } from "./TypeRoles";
 
-const displayRoles = ["masthead", "mastheadSmall", "sectionTitle", "headlineLead"] as const;
+const displayRoles = [
+  "masthead",
+  "mastheadSmall",
+  "mastheadPlain",
+  "mastheadPlainSmall",
+  "sectionName",
+  "sectionTitle",
+  "headlineLead",
+  "headlineSection",
+] as const;
 const storyRoles = ["headline", "headlineBrief", "standfirst", "summary"] as const;
 const labelRoles = ["dateline", "sectionLabel", "byline", "credit", "storyCredit"] as const;
 const articleRoles = ["body", "bodyEmphasis", "bodyStrong", "caption"] as const;

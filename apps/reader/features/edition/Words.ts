@@ -1,6 +1,5 @@
 import type { IndexedSection, LayoutRow } from "@slowpaper/core";
 
-type QuietSectionRow = Extract<LayoutRow, { kind: "quietSection" }>;
 type EndRow = Extract<LayoutRow, { kind: "end" }>;
 
 /** The bundle's "YYYY-MM-DD" as a calendar date. It is already the Paper's local date, so it is read in UTC. */
@@ -58,18 +57,16 @@ export function pageLine(page: number, pageCount: number): string {
 export const indexLabel = "In this edition";
 
 export function indexDetail(section: IndexedSection): string {
-  return section.storyCount === 0
-    ? `Quiet today, page ${section.page}`
-    : `${count(section.storyCount, "story", "stories")}, page ${section.page}`;
+  return `${count(section.storyCount, "story", "stories")}, page ${section.page}`;
 }
 
-export function quietSectionLine(row: QuietSectionRow): string {
-  if (row.why === "nothing_arrived") {
-    return `Quiet day in ${row.name}. Nothing from your sources since yesterday.`;
-  }
-  return row.onFrontPage === 1
-    ? `Quiet day in ${row.name}. Its one story today is on the front page.`
-    : `Quiet day in ${row.name}. Its ${row.onFrontPage} stories today are on the front page.`;
+/** Heads a Section's last stories (spec 016, item 3). */
+export const inBriefLabel = "In brief";
+
+/** "Nothing today for Sport or Culture.", above the end (spec 016, item 2). */
+export function nothingTodayLine(sections: string[]): string {
+  const last = sections.slice(-2).join(" or ");
+  return `Nothing today for ${[...sections.slice(0, -2), last].join(", ")}.`;
 }
 
 export function colophon(row: EndRow): { line: string; nextLine: string; detail: string } {

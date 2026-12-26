@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
+import { smallPictureSize } from "../../tokens/Layout";
 import { usePalette } from "../../tokens/Palette";
 
 export type ImageWellProps = {
@@ -8,11 +9,13 @@ export type ImageWellProps = {
   accessibilityLabel?: string;
   /** The picture, drawn by the app over the wash, which shows while it loads or when it fails. */
   children?: ReactNode;
+  /** A small square beside a story's text, instead of a 3:2 picture as wide as its column. */
+  small?: boolean;
 };
 
-export function ImageWell({ accessibilityLabel, children }: ImageWellProps): React.JSX.Element {
+export function ImageWell({ accessibilityLabel, children, small = false }: ImageWellProps): React.JSX.Element {
   const palette = usePalette();
-  const style = [styles.well, { backgroundColor: palette.imageWash }];
+  const style = [styles.well, small ? styles.small : styles.wide, { backgroundColor: palette.imageWash }];
   if (accessibilityLabel) {
     return (
       <View accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel} style={style}>
@@ -28,5 +31,7 @@ export function ImageWell({ accessibilityLabel, children }: ImageWellProps): Rea
 }
 
 const styles = StyleSheet.create({
-  well: { width: "100%", aspectRatio: 3 / 2, overflow: "hidden" },
+  well: { overflow: "hidden" },
+  wide: { width: "100%", aspectRatio: 3 / 2 },
+  small: { width: smallPictureSize, height: smallPictureSize },
 });

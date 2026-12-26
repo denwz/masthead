@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react-native";
 import { StyleSheet, View } from "react-native";
 
 import { printNightEdition } from "../../testing/NightEdition";
+import { smallPictureSize } from "../../tokens/Layout";
 import { dayEdition, nightEdition } from "../../tokens/Palette";
 import { ImageWell } from "./ImageWell";
 
@@ -13,6 +14,12 @@ describe("ImageWell", () => {
 
     expect(style.aspectRatio).toBeCloseTo(3 / 2);
     expect(style.backgroundColor).toBe(dayEdition.imageWash);
+  });
+
+  it("is a small square beside a story's text", async () => {
+    await render(<ImageWell small accessibilityLabel="Harbour wall" />);
+    const style = StyleSheet.flatten(screen.getByRole("image", { name: "Harbour wall" }).props.style);
+    expect(style).toMatchObject({ width: smallPictureSize, height: smallPictureSize });
   });
 
   it("uses the night wash in the night edition", async () => {

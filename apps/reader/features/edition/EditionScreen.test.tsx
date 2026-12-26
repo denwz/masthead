@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { AppState, type AppStateStatus } from "react-native";
+import { AppState, type AppStateStatus, StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { type EditionBundle, feedSourceId, findStarterPaper, ownPaperId, type PaperEdit } from "@slowpaper/core";
+import { resolveTypeRole } from "@slowpaper/ui";
 
 import { router } from "../app-shell/Router";
 import { deliveryTimeFrom, phoneTimezone } from "../delivery/DeliveryTime";
@@ -118,10 +119,10 @@ describe("EditionScreen", () => {
     await print(today);
     expect(await screen.findByRole("header", { name: "The Morning Brief" })).toBeOnTheScreen();
     expect(screen.getByText("Monday, 14 December 2026")).toBeOnTheScreen();
-    expect(screen.getByText("Page 1 of 6")).toBeOnTheScreen();
+    expect(screen.getByText("Page 1 of 5")).toBeOnTheScreen();
     expect(
       screen.getByRole("link", {
-        name: "Coastal towns agree a shared plan to hold back winter storms. The Harbour Courier",
+        name: "Coastal towns agree a shared plan to hold back winter storms. News. The Harbour Courier",
       }),
     ).toBeOnTheScreen();
   });
@@ -252,7 +253,7 @@ describe("EditionScreen", () => {
     await print(source(async () => answers.shift() ?? { kind: "fetched", json: fixture }));
     expect(await screen.findByText("Today’s paper hasn’t arrived.")).toBeOnTheScreen();
     await act(() => jest.advanceTimersByTimeAsync(notArrivedRetryMs));
-    expect(await screen.findByText("Page 1 of 6")).toBeOnTheScreen();
+    expect(await screen.findByText("Page 1 of 5")).toBeOnTheScreen();
   });
 
   it("takes the next paper's date when the reader tries again after the delivery time", async () => {
@@ -329,6 +330,67 @@ describe("EditionScreen", () => {
     await screen.unmount();
     await print(offlineWithNothing);
     await waitFor(() => expect(settled).toHaveBeenCalled());
+  });
+
+  it("prints a day with two stories on the Front Page alone, and names once the Sections that got nothing", async () => {
+    const [lead, second] = fixture.edition.frontPage;
+    const thin = {
+      ...fixture,
+      edition: {
+        ...fixture.edition,
+        frontPage: [lead, second],
+        sections: fixture.edition.sections.map((section) => ({ ...section, items: [] })),
+        storyCount: 2,
+      },
+    };
+    await print(source({ kind: "fetched", json: thin }));
+    expect(await screen.findByText("Nothing today for Technology, Sport or Culture.")).toBeOnTheScreen();
+    expect(screen.queryByText("In this edition")).toBeNull();
+    expect(screen.queryByText(/^Page /)).toBeNull();
+    expect(screen.queryByRole("header", { name: /^(News|World|Technology|Sport|Culture)$/ })).toBeNull();
+  });
+
+  it("prints a Section's second story as large without a picture and a summary as with them", async () => {
+    const [news] = fixture.edition.sections;
+    const [first, , , bare] = news?.items ?? [];
+    const section = {
+      ...fixture,
+      edition: {
+        ...fixture.edition,
+        frontPage: [],
+        sections: fixture.edition.sections.map((entry) => ({
+          ...entry,
+          items: entry.sectionId === "news" ? [first, bare] : [],
+        })),
+        storyCount: 2,
+      },
+    };
+    await print(source({ kind: "fetched", json: section }));
+    const headline = await screen.findByText("Ferry timetable changes for the holidays");
+    expect(StyleSheet.flatten(headline.props.style)).toMatchObject(resolveTypeRole("headline").style);
+  });
+
+  it("prints a story in brief without its picture", async () => {
+    const [news] = fixture.edition.sections;
+    const [pictured] = news?.items ?? [];
+    const items = Array.from({ length: 6 }, (_, index) => ({ ...pictured, storyKey: `news-${index + 1}` }));
+    const section = {
+      ...fixture,
+      edition: {
+        ...fixture.edition,
+        frontPage: [],
+        sections: fixture.edition.sections.map((entry) => ({
+          ...entry,
+          items: entry.sectionId === "news" ? items : [],
+        })),
+        storyCount: 6,
+      },
+    };
+    await print(source({ kind: "fetched", json: section }));
+    expect(await screen.findByText("In brief")).toBeOnTheScreen();
+    expect(screen.getAllByRole("link", { name: /^Night buses/ })).toHaveLength(6);
+    const pictures = JSON.stringify(screen.toJSON()).split(pictured?.article.imageUrl ?? "no picture").length - 1;
+    expect(pictures).toBe(4);
   });
 
   it("prints a quiet day as the masthead, a quiet line and the end", async () => {
