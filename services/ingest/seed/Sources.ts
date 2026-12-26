@@ -10,6 +10,10 @@ const nasaGuidelines: Licence = {
   url: "https://www.nasa.gov/nasa-brand-center/images-and-media/",
 };
 
+const mentionsAi = /\bAI\b|artificial intelligence|machine learning|chatbot|ChatGPT|language model|deepfake|algorithm/i;
+/** Everyday French words, and the space French puts before a colon or question mark. */
+const isFrench = /\b(les|des|une|dans|du|aux|est|sont|avec|cette|qui)\b|\s[:?]/;
+
 /**
  * The seed catalogue for the spec 002 measurement week, reviewed 13 Dec 2026 (decision 6), with
  * Today's Document added on 20 Dec 2026 (spec 007, decision 12): only
@@ -198,6 +202,38 @@ export const seedSources: CatalogueSource[] = [
     language: "en",
     licenceMode: "link_only",
     licenceEvidence: "https://theconversation.com/us/republishing-guidelines",
+  },
+  {
+    id: "conversation-ai",
+    publisher: "The Conversation (AI)",
+    homepage: "https://theconversation.com/topics/artificial-intelligence-ai-90",
+    feedUrl: "https://theconversation.com/topics/artificial-intelligence-ai-90/articles.atom",
+    papers: ["morning-brief"],
+    language: "en",
+    licenceMode: "link_only",
+    licenceEvidence: "https://theconversation.com/us/republishing-guidelines",
+    keepsOnly: mentionsAi,
+  },
+  {
+    id: "conversation-canada",
+    publisher: "The Conversation (Canada edition)",
+    homepage: "https://theconversation.com/ca",
+    feedUrl: "https://theconversation.com/ca/articles.atom",
+    papers: ["morning-brief"],
+    language: "en",
+    licenceMode: "link_only",
+    licenceEvidence: "https://theconversation.com/ca/republishing-guidelines",
+  },
+  {
+    id: "conversation-africa",
+    publisher: "The Conversation (Africa edition)",
+    homepage: "https://theconversation.com/africa",
+    feedUrl: "https://theconversation.com/africa/articles.atom",
+    papers: ["morning-brief"],
+    language: "en",
+    licenceMode: "link_only",
+    licenceEvidence: "https://theconversation.com/africa/republishing-guidelines",
+    leavesOut: isFrench,
   },
   {
     id: "global-voices",

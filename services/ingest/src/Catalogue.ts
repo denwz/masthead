@@ -31,8 +31,13 @@ export type CatalogueSource = {
   licenceMode: LicenceMode;
   /** Where the licence mode comes from: the publisher's feed terms, or the feed itself carrying full text. */
   licenceEvidence: string;
-  /** Items of the feed that the licence does not cover: one whose title or link matches is never stored. */
+  /**
+   * Items of the feed we can't print, such as those its licence doesn't cover or in another language: one whose title,
+   * link or standfirst matches is never stored.
+   */
   leavesOut?: RegExp;
+  /** What the feed is read for: an item is stored only if its title or standfirst matches. */
+  keepsOnly?: RegExp;
   /**
    * Its items are an archive's records: the excerpt is only the record's own words, without where it is filed or its
    * title once more.

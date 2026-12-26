@@ -42,13 +42,19 @@ export const starterPapers: readonly StarterPaper[] = [
         id: "world",
         name: "World",
         budget: 6,
-        sourceIds: ["global-voices", "the-conversation"],
+        sourceIds: ["global-voices", "the-conversation", "conversation-canada", "conversation-africa"],
+      },
+      {
+        id: "ai",
+        name: "AI",
+        budget: 5,
+        sourceIds: ["epoch-ai", "conversation-ai"],
       },
       {
         id: "technology",
         name: "Science and technology",
         budget: 6,
-        sourceIds: ["eff", "conversation-tech", "post-parliament", "ncsc", "futurity", "epoch-ai"],
+        sourceIds: ["eff", "conversation-tech", "post-parliament", "ncsc", "futurity"],
       },
       {
         id: "sport",
