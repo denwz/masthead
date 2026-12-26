@@ -1,5 +1,6 @@
-import type { IndexedSection, LayoutRow } from "@slowpaper/core";
+import type { IndexedSection, LayoutRow, MoonDay, MoonPhase, YearDay } from "@slowpaper/core";
 
+type OpeningRow = Extract<LayoutRow, { kind: "opening" }>;
 type EndRow = Extract<LayoutRow, { kind: "end" }>;
 
 /** The bundle's "YYYY-MM-DD" as a calendar date. It is already the Paper's local date, so it is read in UTC. */
@@ -53,6 +54,77 @@ function count(amount: number, one: string, many: string): string {
 export function pageLine(page: number, pageCount: number): string {
   return `Page ${page} of ${pageCount}`;
 }
+
+const smallNumbers = [
+  ...["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"],
+  ...["thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"],
+];
+const tens = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+
+/** "forty-two", or figures from 100 on. */
+function inWords(amount: number): string {
+  if (amount >= 100) {
+    return String(amount);
+  }
+  if (amount < 20) {
+    return smallNumbers[amount] as string;
+  }
+  const unit = amount % 10;
+  return `${tens[Math.floor(amount / 10) - 2]}${unit === 0 ? "" : `-${smallNumbers[unit]}`}`;
+}
+
+function capitalised(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+const hourMs = 60 * 60 * 1000;
+
+/**
+ * The greeting for the time an Edition arrived: one to two hours after its cutoff (spec 010, item 4). It follows the
+ * Edition and not the time set now, so choosing another time leaves today's paper as it is.
+ */
+function greeting({ cutoff, timezone }: Pick<OpeningRow, "cutoff" | "timezone">): string {
+  const hour = Number(clockTime(cutoff + hourMs, timezone).slice(0, 2));
+  if (hour < 12) {
+    return "Good morning";
+  }
+  return hour < 18 ? "Good afternoon" : "Good evening";
+}
+
+/** "Good morning. Forty stories today, about seven minutes to look through." (spec 016, item 10) */
+export function openingLine(row: OpeningRow): string {
+  const stories = `${capitalised(inWords(row.storyCount))} ${row.storyCount === 1 ? "story" : "stories"} today`;
+  const minutes = row.minutes === 1 ? "a minute" : `${inWords(row.minutes)} minutes`;
+  return `${greeting(row)}. ${stories}, about ${minutes} to look through.`;
+}
+
+const moonPhases: Record<MoonPhase, { on: string; after: string; before: string }> = {
+  new: { on: "is new", after: "past new", before: "short of new" },
+  firstQuarter: {
+    on: "is at its first quarter",
+    after: "past its first quarter",
+    before: "short of its first quarter",
+  },
+  full: { on: "is full", after: "past full", before: "short of full" },
+  lastQuarter: { on: "is at its last quarter", after: "past its last quarter", before: "short of its last quarter" },
+};
+
+/** "The moon is one day past full." (spec 016, item 11) */
+export function moonLine({ phase, days }: MoonDay): string {
+  const words = moonPhases[phase];
+  if (days === 0) {
+    return `The moon ${words.on}.`;
+  }
+  const apart = Math.abs(days);
+  return `The moon is ${inWords(apart)} ${apart === 1 ? "day" : "days"} ${days > 0 ? words.after : words.before}.`;
+}
+
+/** "Day 359 of the year. Six to go." */
+export function yearDayLine({ day, left }: YearDay): string {
+  return `Day ${day} of the year. ${left === 0 ? "The last one." : `${capitalised(inWords(left))} to go.`}`;
+}
+
+export const dailyCornerLabel = "The day in small";
 
 export const indexLabel = "In this edition";
 
