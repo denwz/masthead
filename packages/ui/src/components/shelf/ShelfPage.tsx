@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { pressedOpacity, space } from "../../tokens/Layout";
-import { nameplateOverhang, nameplateRole } from "../../tokens/Nameplate";
 import { usePalette } from "../../tokens/Palette";
 import { ImageWell } from "../edition/ImageWell";
+import { Nameplate } from "../Nameplate";
 import { Rule } from "../Rule";
 import { Type } from "../Type";
 
@@ -104,15 +104,7 @@ export function ShelfPage({
       ]}
     >
       <View style={styles.masthead}>
-        <Type
-          role={nameplateRole(name, "small")}
-          sizeScale={0.9}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          style={[nameplateOverhang, styles.centred]}
-        >
-          {name}
-        </Type>
+        <Nameplate paperName={name} size="small" sizeScale={0.9} numberOfLines={1} adjustsFontSizeToFit />
         {frontPage === null ? null : (
           <Type role="dateline" tone="muted" style={styles.centred}>
             {frontPage.dateLine}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 
-import { nameplateOverhang, nameplateRole } from "./Nameplate";
+import { nameplateRole, nameplateRoom } from "./Nameplate";
 import { typeRoles } from "./TypeRoles";
 
 describe("nameplateRole", () => {
@@ -34,11 +34,15 @@ describe("nameplateRole", () => {
   });
 });
 
-describe("nameplateOverhang", () => {
-  it("has room for the letter that reaches furthest past its width, and takes none from the name", () => {
-    const furthest = 0.0533; // of the text size: the long s of UnifrakturMaguntia; "f" reaches 0.045
-    const { size, maxScale } = typeRoles.masthead;
-    expect(nameplateOverhang.paddingHorizontal).toBeGreaterThan(furthest * size * (maxScale ?? 1));
-    expect(nameplateOverhang.marginHorizontal).toBe(-nameplateOverhang.paddingHorizontal);
+describe("nameplateRoom", () => {
+  // Measured in the font files, as a share of the text size: the letters that reach furthest past their own width
+  // ("ſ" and "ľ", just ahead of "f") and past the top of the line ("Ì" and "Å", just ahead of "İ").
+  it.each([
+    { role: "masthead", beside: 0.054, above: 0.147 },
+    { role: "mastheadPlain", beside: 0.13, above: 0.166 },
+  ] as const)("holds the letters of $role that reach outside their box, at the largest size", (face) => {
+    const { size, maxScale = 1, letterSpacing = 0 } = typeRoles[face.role];
+    expect(nameplateRoom.beside).toBeGreaterThan((face.beside * size - letterSpacing) * maxScale);
+    expect(nameplateRoom.above).toBeGreaterThan(face.above * size * maxScale);
   });
 });

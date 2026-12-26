@@ -19,7 +19,7 @@ type NameSetting = { fontSize: number | undefined; shrinksToFit: boolean; ellips
 async function setName(widths: { available?: number; name?: number }): Promise<NameSetting> {
   await render(<Masthead paperName={paperName} dateLine="Monday, 14 December 2026" />);
   const [measuring, name] = screen.getAllByText(paperName, { includeHiddenElements: true });
-  const nameBox = name?.parent;
+  const nameBox = name?.parent?.parent;
   if (measuring === undefined || !nameBox) {
     throw new Error("Masthead drew no measuring copy or no name");
   }
