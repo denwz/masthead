@@ -22,8 +22,8 @@ export type EditionState =
   | { kind: "ready"; bundle: EditionBundle; notice: EditionNotice }
   /** Nothing saved, and the server's answer was not an Edition. */
   | { kind: "error" }
-  /** Nothing saved, and no network. */
-  | { kind: "notArrived" };
+  /** Nothing saved, and no network for the paper of this delivery. */
+  | { kind: "notArrived"; delivery: number };
 
 export type EditionDependencies = {
   store: SavedEditionStore;
@@ -157,7 +157,13 @@ export async function openEdition(dependencies: EditionDependencies): Promise<Op
     };
   }
   if (saved === null) {
-    return { state: { kind: fetched.kind === "offline" ? "notArrived" : "error" }, refreshAfter: null };
+    return {
+      state:
+        fetched.kind === "offline"
+          ? { kind: "notArrived", delivery: lastDelivery(dependencies.clock, now) }
+          : { kind: "error" },
+      refreshAfter: null,
+    };
   }
   const notice = fetched.kind === "offline" ? "offlineOlder" : "late";
   return { state: { kind: "ready", bundle: saved, notice }, refreshAfter: null };

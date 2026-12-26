@@ -440,7 +440,16 @@ export function EditionScreen({
         />
       );
     case "notArrived":
-      return <Notice paperName={paper.name} delivery={delivery} title={notArrived.title} body={notArrived.body} />;
+      // A paper waited for past the next delivery time gives way to the next one, with its date.
+      return (
+        <Notice
+          key={state.delivery}
+          paperName={paper.name}
+          delivery={delivery}
+          title={notArrived.title}
+          body={notArrived.body}
+        />
+      );
   }
 }
 

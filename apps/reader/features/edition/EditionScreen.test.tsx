@@ -7,7 +7,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { type EditionBundle, findStarterPaper } from "@slowpaper/core";
 
 import { router } from "../app-shell/Router";
-import { deliveryTimeFrom } from "../delivery/DeliveryTime";
+import { deliveryTimeFrom, phoneTimezone } from "../delivery/DeliveryTime";
 import { editingFrom } from "../edit/EditSession";
 import { type OwnPaperStore, ownPaperStoreFrom } from "../own/OwnPaperStore";
 import { lastPrintedEdition } from "./CurrentEdition";
@@ -148,6 +148,18 @@ describe("EditionScreen", () => {
     await screen.unmount();
     jest.setSystemTime(new Date(2026, 11, 26, 6, 30));
     await print(onItsWay);
+    expect(screen.getByText("Saturday, 26 December 2026")).toBeOnTheScreen();
+  });
+
+  it("takes the next paper's date when the delivery time passes while the reader is offline", async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(2026, 11, 26, 6, 29, 45));
+    const offline = offlineWithNothing();
+    const clock = { deliveryTime: "06:30", timezone: phoneTimezone() };
+    await print(() => ({ ...offline, clock, now: Date.now() }));
+    expect(await screen.findByText("Today’s paper hasn’t arrived.")).toBeOnTheScreen();
+    expect(screen.getByText("Friday, 25 December 2026")).toBeOnTheScreen();
+    await act(() => jest.advanceTimersByTimeAsync(notArrivedRetryMs));
     expect(screen.getByText("Saturday, 26 December 2026")).toBeOnTheScreen();
   });
 
