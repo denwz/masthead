@@ -90,9 +90,8 @@ function seenBy(cutoff: number, edition: Edition): Edition {
 }
 
 /**
- * The Editions before the last printed one whose stories don't fill a place (spec 015, item 1). Until the reader's own
- * Paper has printed three, those the Starter Paper it was copied from brought on earlier mornings count too: the reader
- * read them. What that Paper brought new since the last own Edition is still new in the next one, so it is left out.
+ * The Editions before the last printed one whose stories don't fill a place (spec 015, item 1). Those
+ * the Starter Paper it was copied from brought on earlier mornings count too: the reader read them. What that Paper brought new since the last own Edition is still new in the next one, so it is left out.
  */
 async function editionsBefore(
   previous: EditionBundle | null,
@@ -100,13 +99,10 @@ async function editionsBefore(
   poolCutoff: number,
   { storesOf, readerClock, note }: OwnEditionDependencies,
 ): Promise<Edition[]> {
-  const wanted = constants.editionsNotRepeated - 1;
   const own = (await earlierEditions(storesOf(paper.id).earlierStore, note))
     .map((kept) => kept.edition)
-    .filter((kept) => previous === null || kept.cutoff < previous.edition.cutoff);
-  if (own.length >= wanted) {
-    return own.slice(0, wanted);
-  }
+    .filter((kept) => previous === null || kept.cutoff < previous.edition.cutoff)
+    .slice(0, constants.editionsNotRepeated - 1);
   const starter = storesOf(from);
   const last = await lastPrinted(starter.store, note);
   const isOfAnEarlierMorning = last !== null && last.date < readerDate(readerClock(), poolCutoff);
