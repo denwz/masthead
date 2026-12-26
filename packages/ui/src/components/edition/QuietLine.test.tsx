@@ -7,7 +7,7 @@ import { dayEdition, nightEdition } from "../../tokens/Palette";
 import { resolveTypeRole } from "../../tokens/TypeRoles";
 import { QuietLine } from "./QuietLine";
 
-const line = "Quiet day in Sport. Nothing from your sources since yesterday.";
+const line = "Nothing today for Sport or Culture.";
 
 describe("QuietLine", () => {
   it("sets its line as a muted standfirst", async () => {

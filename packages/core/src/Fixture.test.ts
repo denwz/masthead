@@ -19,7 +19,12 @@ describe("the fixture Edition", () => {
 
   it("prints as the signed-off designs show it", () => {
     assert.ok(parsed.ok);
-    const rows = layoutEdition(parsed.bundle, { columns: 2, fontScale: 1, singleColumnFontScale: 1.5 });
+    const rows = layoutEdition(parsed.bundle, {
+      columns: 2,
+      columnWidth: 171,
+      fontScale: 1,
+      singleColumnFontScale: 1.5,
+    });
     const find = <K extends LayoutRow["kind"]>(kind: K): Extract<LayoutRow, { kind: K }>[] =>
       rows.filter((row): row is Extract<LayoutRow, { kind: K }> => row.kind === kind);
 
@@ -34,19 +39,19 @@ describe("the fixture Edition", () => {
     assert.deepEqual(
       find("sectionIndex")[0]?.sections.map(({ name, storyCount, page }) => [name, storyCount, page]),
       [
-        ["News", 5, 2],
+        ["News", 6, 2],
         ["World", 5, 3],
         ["Technology", 4, 4],
-        ["Sport", 0, 5],
-        ["Culture", 3, 6],
+        ["Culture", 3, 5],
       ],
     );
     assert.deepEqual(
-      find("quietSection").map(({ name, why }) => [name, why]),
-      [["Sport", "on_front_page"]],
+      find("briefs").map((row) => row.columns.flat().length),
+      [2],
     );
+    assert.deepEqual(find("nothingToday"), []);
     const [end] = find("end");
-    assert.deepEqual([end?.storyCount, end?.sourceCount, end?.pageCount, end?.date], [22, 9, 6, "2026-12-14"]);
+    assert.deepEqual([end?.storyCount, end?.sourceCount, end?.pageCount, end?.date], [23, 9, 5, "2026-12-14"]);
   });
 
   it("links only to example addresses and images that never load", () => {

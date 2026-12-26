@@ -7,7 +7,7 @@ export type QuietLineProps = {
   text: string;
 };
 
-/** Why a Section has no stories today, in the paper's voice (spec 004, decision 6). */
+/** Which Sections got nothing today, in the paper's voice, above the end (docs/specs/016-a-warmer-paper.md, item 2). */
 export function QuietLine({ text }: QuietLineProps): React.JSX.Element {
   return (
     <Type role="standfirst" tone="muted" style={styles.line}>

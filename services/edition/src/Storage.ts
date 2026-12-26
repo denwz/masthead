@@ -21,8 +21,11 @@ export type EditionStorage = {
   remove: (paths: readonly string[]) => Promise<void>;
 };
 
-/** A dated Edition never changes, so caches may keep it for a year. */
-export const datedCacheControl = "public, max-age=31536000, immutable";
+/**
+ * A dated or hourly Edition only changes when a source is withdrawn from it (spec 015). Caches keep it for a day, so
+ * none still holds a withdrawn story after the week we promise publishers.
+ */
+export const datedCacheControl = "public, max-age=86400";
 
 /** The newest Edition is replaced each day, so it is cached for a minute. */
 export const latestCacheControl = "public, max-age=60";
@@ -30,13 +33,21 @@ export const latestCacheControl = "public, max-age=60";
 /** Full texts can be withdrawn, so caches keep them for an hour only. */
 export const textsCacheControl = "public, max-age=3600";
 
+export function editionsFolder(paperId: string): string {
+  return `papers/${paperId}/editions`;
+}
+
 export function datedPath(paperId: string, date: string): string {
-  return `papers/${paperId}/editions/${date}.json`;
+  return `${editionsFolder(paperId)}/${date}.json`;
+}
+
+export function hoursFolder(paperId: string): string {
+  return `papers/${paperId}/hours`;
 }
 
 /** An hourly Edition, or the hour's story pool: the UTC hour of the run (docs/specs/010-your-morning.md, item 1). */
 export function hourPath(paperId: string, hour: string): string {
-  return `papers/${paperId}/hours/${hour}Z.json`;
+  return `${hoursFolder(paperId)}/${hour}Z.json`;
 }
 
 /** Every file of full texts is in this one folder, so that a run can find them all, whatever became of its Edition. */
@@ -55,6 +66,9 @@ export function textsNamed(name: string): { hour: string; paperId: string } | nu
 
 /** The sources whose full texts are published, so that a run notices when one is withdrawn. */
 export const fullTextSourcesPath = "papers/full-text-sources.json";
+
+/** The withdrawn sources whose stories are out of every published file (spec 015, item 5). */
+export const withdrawnSourcesPath = "papers/withdrawn-sources.json";
 
 /** The shelf of Starter Papers the app opens on (spec 007, item 3). */
 export const shelfPath = "papers/shelf.json";

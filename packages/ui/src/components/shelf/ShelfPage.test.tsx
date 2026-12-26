@@ -46,6 +46,13 @@ describe("ShelfPage", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it("prints a name the blackletter can't set whole in the headline face", async () => {
+    await render(<ShelfPage {...props({ name: "Işığın Şehri" })} />);
+    expect(StyleSheet.flatten(screen.getByText("Işığın Şehri").props.style)).toMatchObject({
+      fontFamily: resolveTypeRole("mastheadPlainSmall").style.fontFamily,
+    });
+  });
+
   it("prints a mini front page: the name in the masthead face, the date, the picture, the lead and two headlines", async () => {
     await render(<ShelfPage {...props()} />);
 
