@@ -56,7 +56,7 @@ A reader can only choose from our list of sources, and few publishers let us pri
 
 ## States
 
-Loading: "Looking at nos.nl…", with a way to cancel, 15 seconds at most. Nothing found: what to look for on the site. Error: items 7 and 8. Offline: the saved paper has these stories; adding says it needs a connection. Largest text, dark and VoiceOver as in the editor today.
+Loading: "Looking at nos.nl…", with a way to cancel, 15 seconds at most. A paper with sites of the reader's own that isn't there after half a second says that it is being printed and what it waits for; spec 004 keeps that page empty for every other paper. Nothing found: what to look for on the site. Error: items 7 and 8. Offline: the saved paper has these stories; adding says it needs a connection. Largest text, dark and VoiceOver as in the editor today.
 
 ## Out of scope
 

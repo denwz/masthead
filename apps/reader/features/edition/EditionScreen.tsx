@@ -56,6 +56,7 @@ import { liveDependencies } from "./LiveDependencies";
 import type { EditionDependencies, EditionNotice } from "./OpenEdition";
 import { useEdition } from "./useEdition";
 import {
+  beingPrinted,
   colophon,
   indexDetail,
   indexLabel,
@@ -359,6 +360,20 @@ function Notice({
   );
 }
 
+/** How long a paper may take before the page says that it is being printed; a saved one is there well before. */
+export const beingPrintedAfterMs = 500;
+
+/** The page of a paper that is on its way. One with sites the reader added takes seconds, so it says what it waits for. */
+function OnItsWay({ paperName, hasReaderFeeds }: { paperName: string; hasReaderFeeds: boolean }): React.JSX.Element {
+  const [isSlow, setIsSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setIsSlow(true), beingPrintedAfterMs);
+    return () => clearTimeout(timer);
+  }, []);
+  const words = isSlow && hasReaderFeeds ? beingPrinted : { title: "", body: "" };
+  return <Notice paperName={paperName} {...words} />;
+}
+
 /**
  * The links at the end of the Edition: another paper (spec 007, item 6), the editor (spec 009, item 1), and About
  * Slowpaper (spec 012, item 2). A
@@ -421,7 +436,14 @@ export function EditionScreen({
   }, [state]);
   switch (state.kind) {
     case "loading":
-      return <Notice paperName={paper.name} title="" body="" />;
+      return (
+        <OnItsWay
+          paperName={paper.name}
+          hasReaderFeeds={
+            paper.id === ownPaperId && own.current()?.paper.sources.some((source) => source.feed !== undefined) === true
+          }
+        />
+      );
     case "ready":
       // Another day's Edition starts at its masthead, not where the reader left the last one.
       return (

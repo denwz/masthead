@@ -85,6 +85,12 @@ export const quietEdition = {
   body: "Nothing new from your sources since yesterday’s paper.",
 };
 
+/** While a paper with sites the reader added is on its way, which takes longer than another paper (spec 017). */
+export const beingPrinted = {
+  title: "Your paper is being printed.",
+  body: "The sites you added are sending their stories. It takes a few seconds.",
+};
+
 export const pressesJammed = {
   title: "The presses jammed.",
   body: "Today’s paper didn’t come through. It may take a moment to set right.",
