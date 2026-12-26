@@ -243,5 +243,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   stepperValue: { textAlign: "center" },
-  field: { borderBottomWidth: 2, paddingVertical: space.s, minHeight: touchTarget },
+  field: {
+    borderBottomWidth: 2,
+    paddingVertical: space.s,
+    minHeight: touchTarget,
+    // iOS sets a field's letters at the bottom of a taller line and cuts them off there, so one line takes the font's own height.
+    lineHeight: undefined,
+  },
 });
