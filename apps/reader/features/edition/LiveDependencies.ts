@@ -30,6 +30,7 @@ export function liveDependencies(paperId: string): EditionDependencies {
             fetchPool: poolSource(),
             own: ownPaperStore,
             storesOf,
+            readerClock,
             clock: () => performance.now(),
             note,
           })
