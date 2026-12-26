@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 
-import { nameplateRole } from "./Nameplate";
+import { nameplateOverhang, nameplateRole } from "./Nameplate";
 import { typeRoles } from "./TypeRoles";
 
 describe("nameplateRole", () => {
@@ -31,5 +31,14 @@ describe("nameplateRole", () => {
     const missing =
       "÷ĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŔŕŖŗŘřŚśŜŝŞşŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŹźŻż";
     expect([...missing].filter((letter) => nameplateRole(letter, "large") === "masthead")).toEqual([]);
+  });
+});
+
+describe("nameplateOverhang", () => {
+  it("has room for the letter that reaches furthest past its width, and takes none from the name", () => {
+    const furthest = 0.0533; // of the text size: the long s of UnifrakturMaguntia; "f" reaches 0.045
+    const { size, maxScale } = typeRoles.masthead;
+    expect(nameplateOverhang.paddingHorizontal).toBeGreaterThan(furthest * size * (maxScale ?? 1));
+    expect(nameplateOverhang.marginHorizontal).toBe(-nameplateOverhang.paddingHorizontal);
   });
 });

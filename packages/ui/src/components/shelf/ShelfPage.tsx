@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { pressedOpacity, space } from "../../tokens/Layout";
-import { nameplateRole } from "../../tokens/Nameplate";
+import { nameplateOverhang, nameplateRole } from "../../tokens/Nameplate";
 import { usePalette } from "../../tokens/Palette";
 import { ImageWell } from "../edition/ImageWell";
 import { Rule } from "../Rule";
@@ -109,7 +109,7 @@ export function ShelfPage({
           sizeScale={0.9}
           numberOfLines={1}
           adjustsFontSizeToFit
-          style={styles.centred}
+          style={[nameplateOverhang, styles.centred]}
         >
           {name}
         </Type>

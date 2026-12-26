@@ -2,7 +2,7 @@ import { useState } from "react";
 import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
 
 import { space } from "../../tokens/Layout";
-import { nameplateRole } from "../../tokens/Nameplate";
+import { nameplateOverhang, nameplateRole } from "../../tokens/Nameplate";
 import { Rule } from "../Rule";
 import { Type } from "../Type";
 
@@ -75,6 +75,6 @@ export function Masthead({ paperName, dateLine, pageLine }: MastheadProps): Reac
 const styles = StyleSheet.create({
   masthead: { paddingTop: space.xl, gap: space.s },
   measuring: { position: "absolute", top: 0, left: 0, width: measuringWidth, flexDirection: "row", opacity: 0 },
-  name: { textAlign: "center" },
+  name: { ...nameplateOverhang, textAlign: "center" },
   dateRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: space.l },
 });
