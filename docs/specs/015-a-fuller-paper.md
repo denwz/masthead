@@ -98,6 +98,7 @@ Chosen while building, and not yet put to Deniz:
 
 - What the reader got in the Starter Paper counts as printed for the Paper copied from it (item 1), so the phone keeps the last three Editions of every Paper.
 - Of two reports with the same trust, the one from a feed of the story's Section is shown, even when the other has a picture or a summary (spec 003, item 7). Otherwise a story placed by a subject feed would name the general feed as its source.
+- On a phone that hasn't kept earlier Editions, such as a new one, the first own Paper keeps the day's new stories, but its older ones can differ from the Starter Paper's: the phone can't know what that paper printed on the days before. In the simulator check 8 of 14 stories stayed and 6 were replaced.
 - On the web, which keeps no Editions, a reader's own Paper can fill a place with the same story twice.
 
 ## Open questions
