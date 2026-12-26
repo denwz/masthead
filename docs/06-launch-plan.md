@@ -4,11 +4,12 @@ Status: **Draft, 20 Dec 2026.** Decisions 1 to 4 were made on 20 Dec 2026. Dates
 
 ## Decisions
 
-1. **1.0 is what's built, plus the launch essentials.** M1 (Read) and M2 (Edit) are in. The M3 and M4 features (Letters in the app, Clip & share, Share your paper, the web reader, Back Issues, the Weekend edition, Follow a story, the iPad broadsheet) come as updates after launch. This moves the App Store launch from after M4 to after M2 (product spec §9).
+1. **1.0 is what's built, plus the launch essentials.** M1 (Read) and M2 (Edit) are in. The M3 and M4 features (Letters in the app, Clip & share, Share your paper, the web reader, Back Issues, the Weekend edition, Follow a story) come as updates after launch. This moves the App Store launch from after M4 to after M2 (product spec §9).
 2. **Free at launch.** The paid tier stays in M5. Only the Free Apps agreement is needed in App Store Connect.
 3. **Worldwide, in English.** Every reader's paper must arrive in their own morning, wherever they are. Today every Edition prints at 06:30 London time, so this needs a new spec (010).
 4. **A morning notification, opt-in and local.** At most one a day (tenet 3), scheduled by the phone itself, so nothing about the reader goes to a server (tenet 9).
 5. **The public beta waits for a fuller, warmer paper** (Deniz, 25 Dec 2026). After testing the app on an iPhone, Deniz found the paper too empty. So three things come before the beta: more news in the paper (spec 015), a warmer look (spec 016, its first step) and adding your own sources (spec 017). Mid January no longer holds.
+6. **The iPad's wide page comes before the App Store** (Deniz, 26 Dec 2026), for every reader and not as a paid extra: one page of three to five columns (spec 019). Only the shelf's repair on its side comes before the beta.
 
 ## Where we are
 
@@ -74,7 +75,7 @@ In this order. Each item is a spec with a design round where readers see somethi
 | 1. Ready to build | by 27 Dec | Merge the rename. Draft spec 010 and start its design round. The icon's design round. Close spec 002 when the week ends | Apple enrolment, Expo account, slowpaper.app and the support address |
 | 2. Internal TestFlight | early Jan | The first TestFlight build of what's merged. Build specs 010 and 011 | App Store Connect app, read the paper on your iPhone |
 | 3. Public beta | Once specs 015, 016 (first step) and 017 are in (decision 5); the date is set then | Specs 012, 013, 015, 016 and 017, hardening, the listing drafts. External TestFlight needs Beta App Review, a privacy policy URL and a feedback address | Trademark search, Supabase Pro, invite readers |
-| 4. App Store 1.0 | About two weeks after the beta starts | Fix what the beta finds. Final screenshots | Submit, answer App Review, release |
+| 4. App Store 1.0 | About two weeks after the beta starts, and not before the iPad's wide page is in (decision 6) | Fix what the beta finds. Spec 019. Final screenshots | Submit, answer App Review, release |
 
 ## Risks
 

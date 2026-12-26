@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 
 import { parseEditionBundle } from "./Bundle.ts";
 import { layoutEdition, type LayoutRow } from "./Layout.ts";
+import { phonePage } from "./testing/Page.ts";
 
 /** The made-up Edition the app's tests, the Maestro flow and development builds print (spec 004, item 4). */
 const fixture: unknown = JSON.parse(
@@ -19,21 +20,20 @@ describe("the fixture Edition", () => {
 
   it("prints as the signed-off designs show it", () => {
     assert.ok(parsed.ok);
-    const rows = layoutEdition(parsed.bundle, {
-      columns: 2,
-      columnWidth: 171,
-      fontScale: 1,
-      singleColumnFontScale: 1.5,
-    });
+    const rows = layoutEdition(parsed.bundle, phonePage);
     const find = <K extends LayoutRow["kind"]>(kind: K): Extract<LayoutRow, { kind: K }>[] =>
       rows.filter((row): row is Extract<LayoutRow, { kind: K }> => row.kind === kind);
 
     assert.equal(find("lead")[0]?.story.headline, "Coastal towns agree a shared plan to hold back winter storms");
     assert.deepEqual(
-      find("storyRow").map((row) => row.stories.map((story) => story.template)),
+      find("columns")
+        .slice(0, 1)
+        .map((row) => row.columns.map((stories) => stories.map((story) => story.template))),
       [
-        ["picture", "picture"],
-        ["text", "picture"],
+        [
+          ["picture", "picture"],
+          ["picture", "text"],
+        ],
       ],
     );
     assert.deepEqual(
@@ -44,10 +44,6 @@ describe("the fixture Edition", () => {
         ["Technology", 4, 4],
         ["Culture", 3, 5],
       ],
-    );
-    assert.deepEqual(
-      find("briefs").map((row) => row.columns.flat().length),
-      [2],
     );
     assert.deepEqual(find("nothingToday"), []);
     const [end] = find("end");

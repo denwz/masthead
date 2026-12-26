@@ -5,8 +5,10 @@ import { space } from "../../tokens/Layout";
 import { Type } from "../Type";
 import { ImageWell } from "./ImageWell";
 import { StoryLink, type StoryOpening, zoomSource } from "./StoryLink";
+import { StorySection } from "./StorySection";
 
 export type SectionStoryProps = StoryOpening & {
+  section?: string;
   headline: string;
   standfirst?: string;
   /** The most lines the standfirst takes. */
@@ -15,8 +17,9 @@ export type SectionStoryProps = StoryOpening & {
   renderImage: () => ReactNode;
 };
 
-/** One of a Section's later stories, with its small picture beside the text (docs/specs/016-a-warmer-paper.md, item 3). */
+/** A later story in a single column, with its small picture beside the text (docs/specs/016-a-warmer-paper.md, item 3). */
 export function SectionStory({
+  section,
   headline,
   standfirst,
   summaryLines,
@@ -26,9 +29,10 @@ export function SectionStory({
   ...opening
 }: SectionStoryProps): React.JSX.Element {
   return (
-    <StoryLink headline={headline} source={source} {...opening}>
+    <StoryLink section={section} headline={headline} source={source} {...opening}>
       <View style={styles.row}>
         <View style={styles.text}>
+          <StorySection name={section} />
           <Type role="headline">{headline}</Type>
           {standfirst ? (
             <Type role="summary" numberOfLines={summaryLines}>
