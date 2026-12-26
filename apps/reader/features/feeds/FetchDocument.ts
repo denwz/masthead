@@ -1,3 +1,5 @@
+import { isDeclined } from "@slowpaper/core";
+
 import type { Fetcher } from "../edition/EditionSource";
 import { askableUrl } from "./PublicAddress";
 
@@ -13,6 +15,8 @@ export type FetchedDocument =
   | { kind: "gone"; reason: string }
   /** The address, or one it leads to, is not one the phone may ask. */
   | { kind: "refused"; reason: string }
+  /** The publisher asked us to stop (item 10). */
+  | { kind: "declined"; reason: string }
   /** The site answered with something the phone can't use. */
   | { kind: "unusable"; reason: string }
   /** No answer in time, or none at all. */
@@ -67,14 +71,22 @@ async function bytesOf(response: Response, maxBytes: number): Promise<Uint8Array
   return bytes;
 }
 
+export type FetchOptions = {
+  limits: FetchLimits;
+  userAgent: string;
+  /** The sites that asked us to stop: never asked, also not after a redirect. */
+  declinedSites: readonly string[];
+  /** Gives up early, when the answer is no longer needed. */
+  signal?: AbortSignal | undefined;
+  fetchImpl?: Fetcher | undefined;
+};
+
 type Answer = FetchedDocument | { kind: "redirect"; to: string };
 
 /** Asks one address. Redirects are followed by hand, so that each address is checked before the phone asks it. */
 async function askOnce(
   url: string,
-  { maxBytes }: FetchLimits,
-  userAgent: string,
-  fetchImpl: Fetcher,
+  { limits: { maxBytes }, userAgent, fetchImpl = fetch }: FetchOptions,
   signal: AbortSignal,
 ): Promise<Answer> {
   // The site learns the app's name and version, and not the reader's language, which the phone adds by itself.
@@ -92,24 +104,26 @@ async function askOnce(
   return { kind: "fetched", url, body: decoded(bytes, response.headers.get("content-type")) };
 }
 
-async function request(
-  address: string,
-  limits: FetchLimits,
-  userAgent: string,
-  fetchImpl: Fetcher,
-  signal: AbortSignal,
-): Promise<FetchedDocument> {
+async function request(address: string, options: FetchOptions, signal: AbortSignal): Promise<FetchedDocument> {
+  const { limits, declinedSites } = options;
   let url = askableUrl(address);
   for (let redirects = 0; redirects <= limits.maxRedirects; redirects += 1) {
     if (url === null) {
       return { kind: "refused", reason: "leads to an address that is not https, or not on the open internet" };
+    }
+    if (isDeclined(url, declinedSites)) {
+      return { kind: "declined", reason: "belongs to a publisher who asked us to stop" };
+    }
+    // A redirect may arrive when the time is already over.
+    if (signal.aborted) {
+      return { kind: "unreachable", reason: "did not answer in time" };
     }
     const controller = new AbortController();
     const letGo = (): void => controller.abort();
     signal.addEventListener("abort", letGo);
     let answer: Answer;
     try {
-      answer = await askOnce(url, limits, userAgent, fetchImpl, controller.signal);
+      answer = await askOnce(url, options, controller.signal);
     } finally {
       // Whatever came of it: a body the app stops reading would otherwise go on arriving, whatever its size.
       letGo();
@@ -127,25 +141,30 @@ async function request(
  * A feed or page of a site the reader added, asked for straight from the phone: only https on the open internet,
  * no cookies, and never more time, size or redirects than the limits. It doesn't throw.
  */
-export async function fetchDocument(
-  address: string,
-  { limits, userAgent, fetchImpl = fetch }: { limits: FetchLimits; userAgent: string; fetchImpl?: Fetcher | undefined },
-): Promise<FetchedDocument> {
+export async function fetchDocument(address: string, options: FetchOptions): Promise<FetchedDocument> {
+  const { limits, signal } = options;
   const controller = new AbortController();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeUp = new Promise<FetchedDocument>((resolve) => {
-    timer = setTimeout(() => {
+  let giveUp: (reason: string) => void = () => undefined;
+  const givenUp = new Promise<FetchedDocument>((resolve) => {
+    giveUp = (reason) => {
       controller.abort();
-      resolve({ kind: "unreachable", reason: `did not answer within ${limits.timeoutMs} ms` });
-    }, limits.timeoutMs);
+      resolve({ kind: "unreachable", reason });
+    };
   });
+  const timer = setTimeout(() => giveUp(`did not answer within ${limits.timeoutMs} ms`), limits.timeoutMs);
+  const noLongerNeeded = (): void => giveUp("did not answer before the app stopped waiting");
+  signal?.addEventListener("abort", noLongerNeeded);
+  if (signal?.aborted) {
+    noLongerNeeded();
+  }
   try {
-    return await Promise.race([request(address, limits, userAgent, fetchImpl, controller.signal), timeUp]);
+    return await Promise.race([request(address, options, controller.signal), givenUp]);
   } catch (error) {
     return error instanceof Refusal
       ? error.outcome
       : { kind: "unreachable", reason: `could not be reached: ${String(error)}` };
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener("abort", noLongerNeeded);
   }
 }

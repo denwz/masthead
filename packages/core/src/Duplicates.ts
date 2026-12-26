@@ -1,26 +1,28 @@
+import { fingerprintOf } from "./ArticleText.ts";
 import { constants } from "./Constants.ts";
 import type { Article, TrustTier } from "./Domain.ts";
 import { trustTiers } from "./Domain.ts";
 import { compareText } from "./Order.ts";
-import { type Fingerprint, hamming, simhash } from "./Text.ts";
+import { isReaderFeed } from "./ReaderFeeds.ts";
+import { type Fingerprint, hamming } from "./Text.ts";
 
 export type TrustOf = (sourceId: string) => TrustTier;
-
-/** The text two copies of one article share: headline and standfirst. */
-export function articleText(article: Pick<Article, "title" | "standfirst">): string {
-  return `${article.title} ${article.standfirst ?? ""}`;
-}
 
 type Fingerprinted = { article: Article; fingerprint: Fingerprint };
 
 function fingerprinted(article: Article): Fingerprinted {
-  return { article, fingerprint: simhash(articleText(article)) };
+  return { article, fingerprint: fingerprintOf(article) };
+}
+
+/** Two issues of a feed the reader added that gives nothing but a headline, the same one each time. */
+function areIssues(a: Article, b: Article): boolean {
+  return a.sourceId === b.sourceId && isReaderFeed(a.sourceId) && a.standfirst === null && b.standfirst === null;
 }
 
 function isCopy(a: Fingerprinted, b: Fingerprinted): boolean {
   return (
     a.article.canonicalUrl === b.article.canonicalUrl ||
-    hamming(a.fingerprint, b.fingerprint) <= constants.duplicateMaxHamming
+    (hamming(a.fingerprint, b.fingerprint) <= constants.duplicateMaxHamming && !areIssues(a.article, b.article))
   );
 }
 

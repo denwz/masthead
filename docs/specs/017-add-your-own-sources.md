@@ -31,6 +31,17 @@ A reader can only choose from our list of sources, and few publishers let us pri
 
 **What it changes elsewhere.** The privacy policy, terms and support page say that we show stories under each publisher's licence, so they need new words, approved by Deniz before the app has this. No database change and no monthly cost. The server's feed library doesn't fit in the app (2.82 of 2.6 MiB), so the phone gets a small reader of its own (2.43 with its parser), tested on the same sample feeds.
 
+## Decided while building
+
+1. **Direction comes from the letters,** not from the language a feed claims: a headline whose letters are mostly Arabic or Hebrew reads from the right. Feeds often say "English" by mistake. The language only picks VoiceOver's voice.
+2. **A feed that is empty or has stopped can't be added.** The page says so, with the month of its newest story, and how to look for another address.
+3. **The name can be changed before adding,** together with the language, because feeds have names like "TLDR AI RSS Feed". Afterwards the Section's page changes the language; for another name, the reader removes the source and adds it again.
+4. **The language is picked from a list** of about ninety, by its English name or its own ("Turkish" or "Türkçe").
+5. **"Why is this here?" gives a story its own time,** also when the site published it after the paper's hour, which happens when the reader opens the paper late.
+6. **The same headline every day is not the same story.** Some feeds call each issue "The news of today" and give nothing else. For a reader's own source without summaries, only the address tells two stories apart.
+7. **A tap never waits for the whole paper.** The phone reads each story's words ahead of printing, story by story. When our own server is late, sites are asked again only once there is a paper to print.
+8. **Pictures follow a site's redirects by themselves** in the picture library. The builds for readers refuse plain `http` to bare numbers from iOS 17 (denwz/masthead#114). What is left is in `docs/SECURITY.md`.
+
 ## Acceptance criteria
 
 - [ ] **Three cases.** Given TechCrunch's AI feed, NOS, bianet and TLDR AI in one Paper, then the next Edition prints each in its Section, TLDR as one line per issue.
@@ -45,7 +56,7 @@ A reader can only choose from our list of sources, and few publishers let us pri
 
 ## States
 
-Loading: "Looking at nos.nl…", with a way to cancel, 15 seconds at most. Nothing found: what to look for on the site. Error: items 7 and 8. Offline: the saved paper has these stories; adding says it needs a connection. Largest text, dark and VoiceOver as in the editor today.
+Loading: "Looking at nos.nl…", with a way to cancel, 15 seconds at most. A paper with sites of the reader's own that isn't there after half a second says that it is being printed and what it waits for; spec 004 keeps that page empty for every other paper. Nothing found: what to look for on the site. Error: items 7 and 8. Offline: the saved paper has these stories; adding says it needs a connection. Largest text, dark and VoiceOver as in the editor today.
 
 ## Out of scope
 

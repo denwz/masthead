@@ -38,6 +38,7 @@ import {
   StateMessage,
   StoryColumns,
   storyMeasures,
+  StoryReading,
   TextLink,
   TextStory,
   Type,
@@ -58,6 +59,8 @@ import { diagnosticsEnabled } from "../diagnostics/Diagnostics";
 import { startTapTiming } from "../diagnostics/TapTimer";
 import { beginEditing } from "../edit/EditSession";
 import { editThisPaper, makeItYours } from "../edit/EditWords";
+import { missingLines } from "../edit/SiteWords";
+import { sourcesToAsk } from "../feeds/AskFeeds";
 import { morningNotification } from "../notification/MorningNotification";
 import { type OwnPaperStore, ownPaperStore, useOwnPaper } from "../own/OwnPaperStore";
 import type { ReadPaper } from "../shelf/ChosenPaper";
@@ -70,6 +73,7 @@ import { liveDependencies } from "./LiveDependencies";
 import type { EditionDependencies, EditionNotice } from "./OpenEdition";
 import { useEdition } from "./useEdition";
 import {
+  beingPrinted,
   colophon,
   dailyCornerLabel,
   indexDetail,
@@ -116,11 +120,20 @@ function openingStory(story: PrintedStory, reduceMotion: boolean) {
   };
 }
 
+/** A story across the page, in the direction and voice of its own language. */
+function Story(props: { story: PrintedStory; reduceMotion: boolean; place: StoryPlace }): React.JSX.Element {
+  return (
+    <StoryReading {...props.story.reading}>
+      <StoryInTemplate {...props} />
+    </StoryReading>
+  );
+}
+
 /**
  * A story in the template its place and content earned. A tap opens its Article view, which grows out of its
  * picture or headline unless the reader asked for less motion.
  */
-function Story({
+function StoryInTemplate({
   story,
   reduceMotion,
   place,
@@ -154,20 +167,23 @@ function Story({
   );
 }
 
+/** A story in one of several columns, in the direction and voice of its own language. */
 function StoryInColumn({ story, reduceMotion }: { story: PlacedStory; reduceMotion: boolean }): React.JSX.Element {
   const { imageUrl, pictureHeight } = story;
   return (
-    <ColumnStory
-      {...openingStory(story, reduceMotion)}
-      section={story.section ?? undefined}
-      standfirst={story.standfirst ?? undefined}
-      summaryLines={story.summaryLines ?? undefined}
-      picture={
-        imageUrl === null || pictureHeight === null
-          ? undefined
-          : { height: pictureHeight, render: () => <Picture uri={imageUrl} /> }
-      }
-    />
+    <StoryReading {...story.reading}>
+      <ColumnStory
+        {...openingStory(story, reduceMotion)}
+        section={story.section ?? undefined}
+        standfirst={story.standfirst ?? undefined}
+        summaryLines={story.summaryLines ?? undefined}
+        picture={
+          imageUrl === null || pictureHeight === null
+            ? undefined
+            : { height: pictureHeight, render: () => <Picture uri={imageUrl} /> }
+        }
+      />
+    </StoryReading>
   );
 }
 
@@ -202,6 +218,8 @@ type RowContext = {
   nextAction: ColophonAction;
   /** Says the reader's own Paper was put aside and this one opened instead (spec 009, "Error"). */
   keptAside: string | null;
+  /** The reader's own sources that this paper went without, and why (spec 017, item 7). */
+  missing: string[];
   reduceMotion: boolean;
   onOpenSection: (sectionId: string) => void;
 };
@@ -363,6 +381,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
             nextLine={words.nextLine}
             nextAction={context.nextAction}
             detail={row.storyCount === 0 ? undefined : words.detail}
+            notes={context.missing}
             {...context.endLinks}
           />
         </Column>
@@ -415,6 +434,7 @@ function PrintedEdition({
     endLinks: endLinks(bundle.paper.id, ownPaper !== null, first.isFirst(bundle.date)),
     nextAction: { label: changeTheTime, onPress: openDeliveryTime },
     keptAside: own.keptAside()?.from === bundle.paper.id ? ownPaperKeptAside(bundle.paper.name) : null,
+    missing: missingLines(bundle.paper.rules?.sources ?? []),
     reduceMotion,
     onOpenSection,
   };
@@ -479,6 +499,28 @@ function Notice({
   );
 }
 
+/** How long a paper may take before the page says that it is being printed; a saved one is there well before. */
+export const beingPrintedAfterMs = 500;
+
+/** The page of a paper that is on its way. One with sites the reader added takes seconds, so it says what it waits for. */
+function OnItsWay({
+  paperName,
+  delivery,
+  asksSites,
+}: {
+  paperName: string;
+  delivery: DeliveryTime;
+  asksSites: boolean;
+}): React.JSX.Element {
+  const [isSlow, setIsSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setIsSlow(true), beingPrintedAfterMs);
+    return () => clearTimeout(timer);
+  }, []);
+  const words = isSlow && asksSites ? beingPrinted : { title: "", body: "" };
+  return <Notice paperName={paperName} delivery={delivery} {...words} />;
+}
+
 /**
  * The links at the end of the Edition: another paper (spec 007, item 6), the editor (spec 009, item 1), and About
  * Slowpaper (spec 012, item 2). A
@@ -541,8 +583,11 @@ export function EditionScreen({
   }, [state]);
   // The messages are keyed by the delivery asked for: past the next delivery time they carry the next paper's date.
   switch (state.kind) {
-    case "loading":
-      return <Notice paperName={paper.name} delivery={delivery} title="" body="" />;
+    case "loading": {
+      const ownPaper = paper.id === ownPaperId ? own.current()?.paper : undefined;
+      const asksSites = ownPaper !== undefined && sourcesToAsk(ownPaper).length > 0;
+      return <OnItsWay paperName={paper.name} delivery={delivery} asksSites={asksSites} />;
+    }
     case "ready":
       // Another day's Edition starts at its masthead, not where the reader left the last one.
       return (

@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import {
+  containsPhrase,
   editPaper,
+  feedSourceId,
   findStarterPaper,
   ownPaperFrom,
   type PaperEdit,
@@ -18,9 +20,9 @@ import { ownPaperStoreFrom, PaperNotSaved } from "../own/OwnPaperStore";
 import { chosenPaperFrom } from "../shelf/ChosenPaper";
 import { AddSource } from "./AddSourceScreen";
 import { rememberEdition } from "../edition/CurrentEdition";
-import { forgetCatalogue, knownNames, loadCatalogue } from "./Catalogue";
+import { forgetCatalogue, knownNames, loadCatalogue, sitesThatDeclined } from "./Catalogue";
 import { applyEdit, beginEditing, editingFrom, finishEditing, makeEdit } from "./EditSession";
-import { budgetLabel, printedIn, removeSectionQuestion } from "./EditWords";
+import { budgetLabel, printedIn, removeSectionQuestion, wholeWordsLine } from "./EditWords";
 import { Field, fieldEdit, isFieldKind } from "./FieldScreen";
 import { PaperEditor } from "./PaperEditorScreen";
 import { SectionEditor } from "./SectionEditorScreen";
@@ -346,6 +348,16 @@ describe("the catalogue", () => {
     expect(await loadCatalogue(async () => ({ kind: "offline", cause: "x" }), log)).toEqual({ kind: "ready", names });
     forgetCatalogue();
   });
+
+  it("brings the sites that asked us to stop, before a site is looked at", async () => {
+    forgetCatalogue();
+    expect(await sitesThatDeclined()).toEqual([]);
+    const declinedSites = ["nos.example"];
+    const pool = { version: 1, date: "2026-12-20", cutoff: 1, sources: names, stories: [], declinedSites };
+    await loadCatalogue(async () => ({ kind: "fetched", json: pool }), jest.fn());
+    expect(await sitesThatDeclined()).toEqual(declinedSites);
+    forgetCatalogue();
+  });
 });
 
 describe("the names the editor knows", () => {
@@ -359,6 +371,23 @@ describe("the names the editor knows", () => {
     expect(knownNames().nasa).toBe("NASA, renamed");
     expect(knownNames().eff).toBe("Electronic Frontier Foundation");
     expect(knownNames()["meridian-weekly"]).toBe("Meridian Weekly");
+  });
+
+  it("hold the reader's own name for a site they added, also when the paper or our list has another", () => {
+    forgetCatalogue();
+    const url = "https://nos.nl/feed";
+    const withSite = editPaper(paper, {
+      kind: "addFeed",
+      sectionId: "technology",
+      feed: { url, name: "Het nieuws", language: "nl" },
+    });
+    const sourceId = feedSourceId(url);
+    const parsed = parseEditionBundle({ ...fixture, sources: { ...fixture.sources, [sourceId]: "NOS" } });
+    if (!parsed.ok) {
+      throw new Error(parsed.reason);
+    }
+    rememberEdition(parsed.bundle);
+    expect(knownNames(withSite)[sourceId]).toBe("Het nieuws");
   });
 
   it("cover every source of every Starter Paper, before any paper or pool brought them", () => {
@@ -377,6 +406,11 @@ describe("the names the editor knows", () => {
 });
 
 describe("the editor's words", () => {
+  it("say truly which endings a word finds", () => {
+    expect(wholeWordsLine).toContain("“study” doesn’t find “studies”");
+    expect(containsPhrase("New studies of the coast", "study")).toBe(false);
+  });
+
   it("count stories and sources, and list the papers that print a source", () => {
     expect(budgetLabel(1)).toBe("Up to 1 story");
     expect(budgetLabel(6)).toBe("Up to 6 stories");

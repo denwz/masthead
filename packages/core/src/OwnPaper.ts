@@ -1,5 +1,14 @@
-import { type Paper, type PaperSource, type Rule, type Section, type TrustTier, trustTiers } from "./Domain.ts";
-import { checked, type Fields, fail, listAt, number, objectAt, text, textAt } from "./Parse.ts";
+import {
+  type Paper,
+  type PaperSource,
+  type ReaderFeed,
+  type Rule,
+  type Section,
+  type TrustTier,
+  trustTiers,
+} from "./Domain.ts";
+import { checked, type Fields, fail, listAt, nullableText, number, objectAt, text, textAt } from "./Parse.ts";
+import { feedSourceId, mostReaderFeeds } from "./ReaderFeeds.ts";
 import { type StarterPaper, starterPapers } from "./StarterPapers.ts";
 
 /** The id of the reader's own Paper: there is one, kept on the phone (spec 009, items 1 and 3). */
@@ -23,6 +32,10 @@ export type PaperEdit =
   | { kind: "moveSection"; sectionId: string; by: -1 | 1 }
   | { kind: "setBudget"; sectionId: string; budget: number }
   | { kind: "addSource"; sectionId: string; sourceId: string }
+  /** A feed the reader found by its address (spec 017). */
+  | { kind: "addFeed"; sectionId: string; feed: ReaderFeed }
+  /** Feeds get their own language wrong, so the reader can correct it (spec 017, item 5). */
+  | { kind: "setLanguage"; sourceId: string; language: string | null }
   | { kind: "removeSource"; sourceId: string }
   | { kind: "setTrust"; sourceId: string; trust: TrustTier }
   | { kind: "addSectionWord"; sectionId: string; word: string }
@@ -124,6 +137,22 @@ function updateSection(paper: Paper, sectionId: string, change: (section: Sectio
   };
 }
 
+function updateSource(paper: Paper, sourceId: string, change: (source: PaperSource) => PaperSource): Paper {
+  sourceIn(paper, sourceId);
+  return {
+    ...paper,
+    sources: paper.sources.map((source) => (source.sourceId === sourceId ? change(source) : source)),
+  };
+}
+
+function withSource(paper: Paper, source: PaperSource & { sectionId: string }): Paper {
+  sectionIn(paper, source.sectionId);
+  if (paper.sources.some((existing) => existing.sourceId === source.sourceId)) {
+    throw new Error(`${source.sourceId} is already in the paper.`);
+  }
+  return { ...paper, sources: [...paper.sources, source] };
+}
+
 /** The Paper after one edit, as a new value: the Paper given is never changed. */
 export function editPaper(paper: Paper, edit: PaperEdit): Paper {
   switch (edit.kind) {
@@ -163,30 +192,29 @@ export function editPaper(paper: Paper, edit: PaperEdit): Paper {
       }
       return updateSection(paper, edit.sectionId, (section) => ({ ...section, budget: edit.budget }));
     }
-    case "addSource": {
-      sectionIn(paper, edit.sectionId);
-      if (paper.sources.some((source) => source.sourceId === edit.sourceId)) {
-        throw new Error(`${edit.sourceId} is already in the paper.`);
+    case "addSource":
+      return withSource(paper, { sourceId: edit.sourceId, trust: "normal", sectionId: edit.sectionId });
+    case "addFeed": {
+      if (paper.sources.filter((source) => source.feed !== undefined).length >= mostReaderFeeds) {
+        throw new Error(`A paper holds at most ${mostReaderFeeds} sources of the reader's own.`);
       }
-      return {
-        ...paper,
-        sources: [...paper.sources, { sourceId: edit.sourceId, trust: "normal", sectionId: edit.sectionId }],
-      };
+      const feed = { ...edit.feed, name: named(edit.feed.name, "name") };
+      return withSource(paper, { sourceId: feedSourceId(feed.url), trust: "normal", sectionId: edit.sectionId, feed });
     }
+    case "setLanguage":
+      return updateSource(paper, edit.sourceId, (source) => {
+        if (source.feed === undefined) {
+          throw new Error(`${edit.sourceId} is not a source the reader added.`);
+        }
+        return { ...source, feed: { ...source.feed, language: edit.language } };
+      });
     case "removeSource": {
       sourceIn(paper, edit.sourceId);
       const without = withoutRule(paper, { kind: "mute_source", sourceId: edit.sourceId });
       return { ...without, sources: paper.sources.filter((source) => source.sourceId !== edit.sourceId) };
     }
-    case "setTrust": {
-      sourceIn(paper, edit.sourceId);
-      return {
-        ...paper,
-        sources: paper.sources.map((source) =>
-          source.sourceId === edit.sourceId ? { ...source, trust: edit.trust } : source,
-        ),
-      };
-    }
+    case "setTrust":
+      return updateSource(paper, edit.sourceId, (source) => ({ ...source, trust: edit.trust }));
     case "addSectionWord":
       sectionIn(paper, edit.sectionId);
       return withRule(paper, { kind: "section_keyword", sectionId: edit.sectionId, keyword: named(edit.word, "word") });
@@ -218,6 +246,15 @@ function knownSection(sectionIds: ReadonlySet<string>, sectionId: string, path: 
   return sectionId;
 }
 
+function parseFeed(value: unknown, path: string): ReaderFeed {
+  const fields = objectAt(value, path);
+  return {
+    url: text(fields, "url", path),
+    name: text(fields, "name", path),
+    language: nullableText(fields, "language", path),
+  };
+}
+
 function parseSource(value: unknown, path: string, sectionIds: ReadonlySet<string>): PaperSource {
   const fields = objectAt(value, path);
   const trust = fields.trust;
@@ -226,7 +263,8 @@ function parseSource(value: unknown, path: string, sectionIds: ReadonlySet<strin
   }
   const sectionId =
     fields.sectionId === null ? null : knownSection(sectionIds, text(fields, "sectionId", path), `${path}.sectionId`);
-  return { sourceId: text(fields, "sourceId", path), trust: trust as TrustTier, sectionId };
+  const source: PaperSource = { sourceId: text(fields, "sourceId", path), trust: trust as TrustTier, sectionId };
+  return fields.feed === undefined ? source : { ...source, feed: parseFeed(fields.feed, `${path}.feed`) };
 }
 
 function parseRule(value: unknown, path: string, sectionIds: ReadonlySet<string>): Rule {

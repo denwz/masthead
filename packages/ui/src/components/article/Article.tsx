@@ -5,6 +5,7 @@ import { articleMeasure, buttonCornerRadius, pressedOpacity, space, touchTarget 
 import { usePalette } from "../../tokens/Palette";
 import { ImageWell } from "../edition/ImageWell";
 import { Rule } from "../Rule";
+import { OurWords } from "../StoryReading";
 import { Type } from "../Type";
 
 export type ArticleAction = {
@@ -76,9 +77,11 @@ export function Article({
               {byline}
             </Type>
           ) : null}
-          <Type role="dateline" tone="muted">
-            {published}
-          </Type>
+          <OurWords>
+            <Type role="dateline" tone="muted">
+              {published}
+            </Type>
+          </OurWords>
         </View>
         {standfirst ? (
           <Type role="body" style={styles.standfirst}>
@@ -86,23 +89,25 @@ export function Article({
           </Type>
         ) : null}
         {children}
-        {action ? (
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel={action.label}
-            onPress={action.onPress}
-            style={({ pressed }) => [styles.action, { backgroundColor: palette.accent }, pressed && styles.pressed]}
-          >
-            <Type role="sectionLabel" tone="paper" style={styles.centred}>
-              {action.label}
+        <OurWords>
+          {action ? (
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={action.label}
+              onPress={action.onPress}
+              style={({ pressed }) => [styles.action, { backgroundColor: palette.accent }, pressed && styles.pressed]}
+            >
+              <Type role="sectionLabel" tone="paper" style={styles.centred}>
+                {action.label}
+              </Type>
+            </Pressable>
+          ) : null}
+          {notice ? (
+            <Type role="summary" tone="muted" style={[styles.notice, styles.centred]}>
+              {notice}
             </Type>
-          </Pressable>
-        ) : null}
-        {notice ? (
-          <Type role="summary" tone="muted" style={[styles.notice, styles.centred]}>
-            {notice}
-          </Type>
-        ) : null}
+          ) : null}
+        </OurWords>
       </View>
     </View>
   );

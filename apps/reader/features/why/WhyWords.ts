@@ -50,6 +50,12 @@ function sourceName(bundle: EditionBundle, sourceId: string): string | null {
   );
 }
 
+function isAddedByReader(bundle: EditionBundle, sourceId: string): boolean {
+  return (
+    bundle.paper.rules?.sources.some((source) => source.sourceId === sourceId && source.feed !== undefined) ?? false
+  );
+}
+
 /**
  * Whether every source of the Paper has the same trust. Without the Paper's rules (an older bundle) only the
  * story's own tier is known, and only Starter Papers printed such bundles, every source of them "normal".
@@ -125,6 +131,9 @@ export function explanation(bundle: EditionBundle, item: EditionItem): LedgerLin
   const shown = sourceName(bundle, item.article.sourceId);
   const section = reasonOf(item, "section");
   add("Section", section === undefined ? null : sectionLine(bundle, section));
+  if (shown !== null && isAddedByReader(bundle, item.article.sourceId)) {
+    add("Added by you", `You added ${shown} by its address. Slowpaper hasn’t checked it.`);
+  }
   add("Place", placeLine(bundle, item));
 
   const coverage = reasonOf(item, "coverage");
@@ -141,7 +150,12 @@ export function explanation(bundle: EditionBundle, item: EditionItem): LedgerLin
 
   const recency = reasonOf(item, "recency");
   if (recency !== undefined) {
-    const time = published(recency.newestPublishedAt, { date: bundle.date, timezone: bundle.paper.timezone });
+    // A site the reader added is asked when the paper is printed, and may bring a story from after its hour. Such a
+    // story counts as no newer than the paper, but its own time is the one to print.
+    const at = isAddedByReader(bundle, item.article.sourceId)
+      ? Math.max(recency.newestPublishedAt, item.article.publishedAt)
+      : recency.newestPublishedAt;
+    const time = published(at, { date: bundle.date, timezone: bundle.paper.timezone });
     add("Published", `${time}. Newer stories count for more: a story’s weight halves every ${halfLifeHours} hours.`);
   }
 
@@ -229,6 +243,9 @@ export function rulesWords(bundle: EditionBundle): PaperRulesViewProps | null {
     sharedHeading: "Every section",
     shared: [
       `At most ${storiesPerSourcePerSection} stories from one source in a section.`,
+      ...(rules.sources.some((source) => source.feed !== undefined)
+        ? ["A site you added yourself can also fill places that would stay empty."]
+        : []),
       `New stories come first. Places they leave go to stories from the last ${fillDays} days that the paper hadn’t printed.`,
       `The front page takes a quarter of the stories, from ${frontMin} to ${frontMax}: new before older, each time the highest-scoring from as many sources as it can: at most ${frontMost.perSection} from one section and ${frontMost.perSource} from one source.`,
       `A story counts for more the more of the paper’s sources report it, and the newer it is: its weight halves every ${halfLifeHours} hours.`,

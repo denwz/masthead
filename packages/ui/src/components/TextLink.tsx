@@ -5,6 +5,8 @@ import { Type } from "./Type";
 
 export type TextLinkProps = {
   label: string;
+  /** When the label alone doesn't say what it acts on. */
+  accessibilityLabel?: string;
   onPress: () => void;
   /** Centred under the thing it follows, or at the start of the line. */
   align?: "start" | "centre";
@@ -22,6 +24,7 @@ function leaveToCopying(): void {}
 /** A quiet link in the accent colour: never the screen's primary action. */
 export function TextLink({
   label,
+  accessibilityLabel,
   onPress,
   align = "start",
   tone = "accent",
@@ -31,6 +34,7 @@ export function TextLink({
   return (
     <Pressable
       accessibilityRole={role}
+      accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       onLongPress={copyable ? leaveToCopying : undefined}
       hitSlop={space.s}

@@ -4,15 +4,16 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import { AppState, type AppStateStatus, StyleSheet, useWindowDimensions } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { type EditionBundle, findStarterPaper } from "@slowpaper/core";
+import { type EditionBundle, feedSourceId, findStarterPaper, ownPaperId, type PaperEdit } from "@slowpaper/core";
 import { columnGap, paperMeasure, resolveTypeRole, space } from "@slowpaper/ui";
 
 import { router } from "../app-shell/Router";
 import { deliveryTimeFrom, phoneTimezone } from "../delivery/DeliveryTime";
 import { editingFrom } from "../edit/EditSession";
+import type { ReadPaper } from "../shelf/ChosenPaper";
 import { type OwnPaperStore, ownPaperStoreFrom } from "../own/OwnPaperStore";
 import { lastPrintedEdition } from "./CurrentEdition";
-import { EditionScreen, endLinks } from "./EditionScreen";
+import { beingPrintedAfterMs, EditionScreen, endLinks } from "./EditionScreen";
 import { morningNotification } from "../notification/MorningNotification";
 import { fullTextOf } from "./FullTexts";
 import { firstEditionFrom } from "./FirstEdition";
@@ -70,10 +71,14 @@ function starterPaperMissing(): never {
   throw new Error("The Morning Brief is not a Starter Paper");
 }
 
-async function print(dependencies: () => EditionDependencies, own?: OwnPaperStore): Promise<void> {
+async function print(
+  dependencies: () => EditionDependencies,
+  own?: OwnPaperStore,
+  paper: ReadPaper = morningBrief,
+): Promise<void> {
   await render(
     <SafeAreaProvider initialMetrics={phoneMetrics}>
-      <EditionScreen paper={morningBrief} dependencies={dependencies} own={own} />
+      <EditionScreen paper={paper} dependencies={dependencies} own={own} />
     </SafeAreaProvider>,
   );
 }
@@ -147,6 +152,60 @@ describe("EditionScreen", () => {
     expect(screen.getByRole("header", { name: "The Morning Brief" })).toBeOnTheScreen();
     expect(screen.queryByRole("link")).toBeNull();
     expect(screen.queryByRole("progressbar")).toBeNull();
+  });
+
+  describe("while a paper of the reader's own is on its way", () => {
+    const own = { id: ownPaperId, name: "My Morning Brief" };
+    const onItsWay = source(() => new Promise<FetchedJson>(() => undefined));
+    const printing = "Your paper is being printed.";
+
+    async function ownPaper(...edits: PaperEdit[]): Promise<OwnPaperStore> {
+      const store = ownPaperStoreFrom(
+        { readSync: () => null, write: async () => undefined, keepAside: () => undefined },
+        () => undefined,
+      );
+      for (const edit of edits) {
+        await store.edit(edit, morningBrief.id);
+      }
+      return store;
+    }
+
+    const addSite = {
+      kind: "addFeed",
+      sectionId: "news",
+      feed: { url: "https://nos.nl/feed", name: "NOS", language: "nl" },
+    } satisfies PaperEdit;
+
+    it("says that it is being printed, once that takes a moment, when it has sites the reader added", async () => {
+      jest.useFakeTimers();
+      await print(onItsWay, await ownPaper(addSite), own);
+      await act(() => jest.advanceTimersByTimeAsync(beingPrintedAfterMs - 1));
+      expect(screen.queryByText(printing)).toBeNull();
+      await act(() => jest.advanceTimersByTimeAsync(1));
+      expect(screen.getByText(printing)).toBeOnTheScreen();
+      expect(
+        screen.getByText("The sites you added are sending their stories. It takes a few seconds."),
+      ).toBeOnTheScreen();
+    });
+
+    it("stays only the masthead when every such site is left out, so none is asked", async () => {
+      jest.useFakeTimers();
+      const leaveOut: PaperEdit = { kind: "leaveOutSource", sourceId: feedSourceId(addSite.feed.url) };
+      await print(onItsWay, await ownPaper(addSite, leaveOut), own);
+      await act(() => jest.advanceTimersByTimeAsync(beingPrintedAfterMs));
+      expect(screen.queryByText(printing)).toBeNull();
+    });
+
+    it("stays only the masthead without such sites, and for a Starter Paper", async () => {
+      jest.useFakeTimers();
+      await print(onItsWay, await ownPaper({ kind: "renamePaper", name: "Mine" }), own);
+      await act(() => jest.advanceTimersByTimeAsync(beingPrintedAfterMs));
+      expect(screen.queryByText(printing)).toBeNull();
+      await screen.unmount();
+      await print(onItsWay, await ownPaper(addSite));
+      await act(() => jest.advanceTimersByTimeAsync(beingPrintedAfterMs));
+      expect(screen.queryByText(printing)).toBeNull();
+    });
   });
 
   it("carries the date of the paper on its way: yesterday's until the reader's delivery time", async () => {
@@ -695,6 +754,39 @@ describe("an own Paper put aside", () => {
 });
 
 describe("the delivery time at the end of the Edition (spec 010)", () => {
+  it("names the reader's own sources that this paper went without, at its end", async () => {
+    const [first, ...others] = fixture.paper.rules.sources;
+    const missing = { ...first, name: "Liman Haber", feed: { language: "tr", missing: "noAnswer" } };
+    const rules = { ...fixture.paper.rules, sources: [missing, ...others] };
+    await print(source({ kind: "fetched", json: { ...fixture, paper: { ...fixture.paper, rules } } }));
+    expect(
+      await screen.findByText("This paper went without Liman Haber: it gave no stories we could read in time."),
+    ).toBeOnTheScreen();
+  });
+
+  it.each([
+    ["the main story", 0],
+    ["a story in a column", 1],
+  ])("prints %s in Arabic from the right, in its own language", async (_, place) => {
+    windowDimensions.mockReturnValue({ ...largeTextWindow, fontScale: 1 });
+    const title = "الميناء يفتح من جديد";
+    const [first, ...others] = fixture.paper.rules.sources;
+    const sources = [{ ...first, feed: { language: "ar", missing: null } }, ...others];
+    const frontPage = fixture.edition.frontPage.map((item, index) =>
+      index === place ? { ...item, article: { ...item.article, title, sourceId: first?.sourceId } } : item,
+    );
+    const json = {
+      ...fixture,
+      paper: { ...fixture.paper, rules: { ...fixture.paper.rules, sources } },
+      edition: { ...fixture.edition, frontPage },
+    };
+    await print(source({ kind: "fetched", json }));
+    const headline = await screen.findByText(title);
+    expect(headline).toHaveStyle({ writingDirection: "rtl", textAlign: "right" });
+    expect(headline.props.accessibilityLanguage).toBe("ar");
+    expect(screen.getByText("Change the time")).not.toHaveStyle({ textAlign: "right" });
+  });
+
   it("offers Change the time under Next edition, which opens the Delivery time sheet", async () => {
     await print(source({ kind: "fetched", json: fixture }));
     await fireEvent.press(await screen.findByRole("link", { name: "Change the time" }));

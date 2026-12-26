@@ -1,6 +1,6 @@
+import { articleText } from "./ArticleText.ts";
 import { constants } from "./Constants.ts";
 import type { Article, Story } from "./Domain.ts";
-import { articleText } from "./Duplicates.ts";
 import { byFirstSeen, compareText } from "./Order.ts";
 import { terms } from "./Text.ts";
 

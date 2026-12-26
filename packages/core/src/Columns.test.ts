@@ -31,6 +31,7 @@ function story(key: string, overrides: Partial<PrintedStory> = {}): PrintedStory
     source: "The Kellam Courier",
     imageUrl: null,
     url: `https://news.example/${key}`,
+    reading: { language: null, fromRight: false },
     ...overrides,
   };
 }
