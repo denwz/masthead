@@ -48,7 +48,10 @@ describe("an Edition without a withdrawn source", () => {
     });
     const empty = editionWithout(bundle, new Set(Object.keys(names)));
     assert.equal(empty.edition.storyCount, 0);
-    assert.equal(layoutEdition(empty, { columns: 1, fontScale: 1, singleColumnFontScale: 1.5 }).at(-1)?.kind, "end");
+    assert.equal(
+      layoutEdition(empty, { columns: 1, columnWidth: 350, fontScale: 1, singleColumnFontScale: 1.5 }).at(-1)?.kind,
+      "end",
+    );
   });
 
   it("keeps a bundle from before the rules travelled with it without them", () => {
@@ -68,6 +71,7 @@ describe("a story pool without a withdrawn source", () => {
       sources: names,
       stories,
       textsPath: null,
+      declinedSites: [],
     } as const;
     const without = poolWithout(pool, new Set(["trusted-world"]));
     assert.deepEqual(
