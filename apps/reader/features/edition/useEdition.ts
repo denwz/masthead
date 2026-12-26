@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { AppState } from "react-native";
 
-import { type EditionBundle, editionDate } from "@slowpaper/core";
+import { type EditionBundle, editionDate, lastDelivery } from "@slowpaper/core";
 
 import { useIsFocused } from "../app-shell/Router";
 import { keepFullTexts, showFullTexts } from "./FullTexts";
@@ -84,7 +84,7 @@ export function useEdition(dependencies: () => EditionDependencies): {
       } catch (cause) {
         deps.log("Opening the Edition failed", cause);
         if (isCurrent) {
-          setLatest({ kind: "error" });
+          setLatest({ kind: "error", delivery: lastDelivery(deps.clock, deps.now) });
         }
       }
     }

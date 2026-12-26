@@ -1,6 +1,6 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { useWindowDimensions } from "react-native";
+import { StyleSheet, useWindowDimensions } from "react-native";
 
 import { singleColumnFontScale } from "../../tokens/Layout";
 import { TextLink } from "../TextLink";
@@ -122,6 +122,13 @@ describe("EditorField", () => {
     await fireEvent(field, "submitEditing");
     expect(onChangeText).toHaveBeenCalledWith("Space");
     expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives its line the height of the font, so iOS shows whole letters at the largest text", async () => {
+    await render(<EditorField label="Section name" value="" onChangeText={jest.fn()} onSubmit={jest.fn()} />);
+    const style = StyleSheet.flatten(screen.getByLabelText("Section name").props.style);
+    expect(style.fontSize).toBe(17);
+    expect(style.lineHeight).toBeUndefined();
   });
 });
 
