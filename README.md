@@ -68,7 +68,7 @@ To set it up again, for example in a new project:
 TestFlight also needs a paid Apple Developer Program membership and an Expo account: `eas build --profile testflight`, then `eas submit --profile testflight`.
 
 ## Reading a stack trace from a release build
-Release builds, TestFlight's included, leave Hermes debug info out of the app, so a JavaScript stack trace gives positions such as `openStory@1:1155665` instead of files and lines. The build's source map turns them back.
+Release builds, TestFlight's included, leave Hermes debug info and function names out of the app, so a JavaScript stack trace gives positions such as `function-name-stripped@1:1155665` instead of names, files and lines. The build's source map turns them back.
 
 - **Where the map is.** Every Release build writes `apps/reader/ios/main.jsbundle.map` (`apps/reader/plugins/withReleaseSourceMap.js`), and a local build overwrites the last one. EAS keeps it with the build, under the build's artifacts on expo.dev. Expo doesn't say for how long, so when a build goes to testers or readers, attach its map to the GitHub release for its tag.
 - **Use the map of that exact build.** Another build's map gives a wrong file and line without a warning. If the map is lost, build the same commit again with the same profile: two local builds of one commit gave identical bundles and maps.
