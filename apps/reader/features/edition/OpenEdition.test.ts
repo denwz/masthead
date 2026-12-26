@@ -93,7 +93,7 @@ describe("openEdition", () => {
 
   it("says today's paper has not arrived when offline with nothing saved", async () => {
     const { deps, logged, noted } = dependencies(null, offline);
-    expect((await openEdition(deps)).state).toEqual({ kind: "notArrived" });
+    expect((await openEdition(deps)).state).toEqual({ kind: "notArrived", delivery: Date.UTC(2026, 11, 14, 6, 30) });
     expect(noted).toEqual(["Today's Edition could not be fetched: offline"]);
     expect(logged).toEqual([]);
   });
@@ -135,7 +135,7 @@ describe("openEdition", () => {
       ['{"version":9}', "The saved Edition is unusable: bundle.version 9 is not a version this app reads"],
     ] as const) {
       const { deps, logged } = dependencies(saved, offline);
-      expect((await openEdition(deps)).state).toEqual({ kind: "notArrived" });
+      expect((await openEdition(deps)).state).toEqual({ kind: "notArrived", delivery: Date.UTC(2026, 11, 14, 6, 30) });
       expect(logged[0]).toBe(message);
     }
   });
