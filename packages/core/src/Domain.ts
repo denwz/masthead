@@ -7,11 +7,24 @@
 export const trustTiers = ["trusted", "normal", "occasional"] as const;
 export type TrustTier = (typeof trustTiers)[number];
 
+/**
+ * A feed the reader added by its address (docs/specs/017-add-your-own-sources.md). Only the reader's phone fetches
+ * it: the address, name and language never leave the phone.
+ */
+export type ReaderFeed = {
+  url: string;
+  name: string;
+  /** A language tag, such as "tr"; null when neither the feed nor the reader said. */
+  language: string | null;
+};
+
 /** One of the reader's sources, with the trust they gave it and, optionally, the Section it feeds. */
 export type PaperSource = {
   sourceId: string;
   trust: TrustTier;
   sectionId: string | null;
+  /** Only on a source the reader added themselves. */
+  feed?: ReaderFeed;
 };
 
 /** A part of the Paper. Its position is its place in `Paper.sections`. */

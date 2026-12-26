@@ -11,6 +11,7 @@ import {
   parseOwnPaper,
   starterPapersPrinting,
 } from "./OwnPaper.ts";
+import { feedSourceId, mostReaderFeeds } from "./ReaderFeeds.ts";
 import { findStarterPaper, type StarterPaper } from "./StarterPapers.ts";
 import { paper } from "./testing/Builders.ts";
 
@@ -124,6 +125,36 @@ describe("editPaper", () => {
     );
   });
 
+  it("adds a feed the reader found, once, and at most 20 of them", () => {
+    const feed = { url: "https://feeds.nos.example/nieuws", name: " NOS ", language: "nl" };
+    const added = editPaper(base, { kind: "addFeed", sectionId: "quiet", feed });
+    assert.deepEqual(added.sources.at(-1), {
+      sourceId: feedSourceId(feed.url),
+      trust: "normal",
+      sectionId: "quiet",
+      feed: { ...feed, name: "NOS" },
+    });
+    assert.throws(() => editPaper(added, { kind: "addFeed", sectionId: "tech", feed }), /already in the paper/);
+    assert.throws(() => editPaper(base, { kind: "addFeed", sectionId: "none", feed }), /No Section none/);
+    const addAnother = (from: Paper, number: number): Paper =>
+      editPaper(from, { kind: "addFeed", sectionId: "quiet", feed: { ...feed, url: `${feed.url}/${number}` } });
+    const full = Array.from({ length: mostReaderFeeds }, (_, number) => number).reduce(addAnother, base);
+    assert.throws(() => addAnother(full, mostReaderFeeds), /at most 20/);
+  });
+
+  it("corrects the language of a feed, and of nothing else", () => {
+    const feed = { url: "https://err.example/rss", name: "ERR", language: "en" };
+    const sourceId = feedSourceId(feed.url);
+    const added = editPaper(base, { kind: "addFeed", sectionId: "quiet", feed });
+    const corrected = editPaper(added, { kind: "setLanguage", sourceId, language: "et" });
+    assert.deepEqual(corrected.sources.at(-1)?.feed, { ...feed, language: "et" });
+    assert.deepEqual(corrected.sources.slice(0, -1), base.sources);
+    assert.throws(
+      () => editPaper(base, { kind: "setLanguage", sourceId: "normal-world", language: "nl" }),
+      /not a source the reader added/,
+    );
+  });
+
   it("takes a source out of the Paper, and with it a rule that left it out", () => {
     const muted = editPaper(base, { kind: "leaveOutSource", sourceId: "normal-world" });
     const removed = editPaper(muted, { kind: "removeSource", sourceId: "normal-world" });
@@ -193,6 +224,16 @@ describe("parseOwnPaper", () => {
     );
     const written = JSON.parse(JSON.stringify({ ...stored, paper: edited })) as unknown;
     assert.deepEqual(parseOwnPaper(written), { ok: true, own: { from: "morning-brief", paper: edited } });
+  });
+
+  it("reads the feeds the reader added back, and refuses one without an address", () => {
+    const feed = { url: "https://letter.example/rss/ai", name: "Letter", language: null };
+    const added = editPaper(stored.paper, { kind: "addFeed", sectionId: "technology", feed });
+    const written = JSON.parse(JSON.stringify({ ...stored, paper: added })) as { paper: Paper };
+    assert.deepEqual(parseOwnPaper(written), { ok: true, own: { from: "morning-brief", paper: added } });
+    (written.paper.sources.at(-1) as { feed: unknown }).feed = { name: "Letter", language: null };
+    const parsed = parseOwnPaper(written);
+    assert.match(parsed.ok ? "" : parsed.reason, /feed\.url is not text/);
   });
 
   it("refuses a file of another version, or one that is not the reader's Paper", () => {

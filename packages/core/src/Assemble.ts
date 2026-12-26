@@ -1,13 +1,14 @@
+import { wordsOf } from "./ArticleText.ts";
 import { itemsOf } from "./Bundle.ts";
 import { constants } from "./Constants.ts";
 import { nextDelivery } from "./Delivery.ts";
 import type { Article, Edition, EditionItem, Paper, PaperSource, Reason, Section, Story } from "./Domain.ts";
 import { trustTiers } from "./Domain.ts";
-import { articleText, copiesOf, distinctArticles } from "./Duplicates.ts";
+import { copiesOf, distinctArticles } from "./Duplicates.ts";
 import { generalFeeds } from "./GeneralFeeds.ts";
 import { compareText } from "./Order.ts";
 import { type StoryFactors, scoreStory } from "./Scoring.ts";
-import { containsPhrase, isUsableStandfirst } from "./Text.ts";
+import { holdsPhrase, isUsableStandfirst, phraseWords } from "./Text.ts";
 
 type SectionReason = Extract<Reason, { kind: "section" }>;
 
@@ -50,8 +51,10 @@ export function assembleEdition(
   earlierEditions: readonly Edition[] = [],
 ): Edition {
   const muted = new Set(paper.rules.flatMap((rule) => (rule.kind === "mute_source" ? [rule.sourceId] : [])));
-  const excluded = paper.rules.flatMap((rule) => (rule.kind === "exclude_keyword" ? [rule.keyword] : []));
-  const sectionKeywords = paper.rules.flatMap((rule) => (rule.kind === "section_keyword" ? [rule] : []));
+  const excluded = paper.rules.flatMap((rule) => (rule.kind === "exclude_keyword" ? [phraseWords(rule.keyword)] : []));
+  const sectionKeywords = paper.rules.flatMap((rule) =>
+    rule.kind === "section_keyword" ? [{ ...rule, words: phraseWords(rule.keyword) }] : [],
+  );
   const sources = new Map(
     paper.sources.filter((source) => !muted.has(source.sourceId)).map((source) => [source.sourceId, source]),
   );
@@ -85,8 +88,7 @@ export function assembleEdition(
 
   const wordFor = (section: Section, articles: readonly Article[]) =>
     sectionKeywords.find(
-      (rule) =>
-        rule.sectionId === section.id && articles.some((article) => containsPhrase(articleText(article), rule.keyword)),
+      (rule) => rule.sectionId === section.id && articles.some((article) => holdsPhrase(wordsOf(article), rule.words)),
     );
   const fedBy = (articles: readonly Article[]): Section | undefined =>
     paper.sections.find((section) => articles.some(feeds(section)));
@@ -112,7 +114,7 @@ export function assembleEdition(
       (article) =>
         sources.has(article.sourceId) &&
         article.firstSeenAt <= cutoff &&
-        !excluded.some((keyword) => containsPhrase(articleText(article), keyword)),
+        !excluded.some((words) => holdsPhrase(wordsOf(article), words)),
     );
     const isNew = own.some((article) => article.firstSeenAt > windowStart && !wasPrinted(article));
     const canFill = (): boolean =>
@@ -153,20 +155,35 @@ export function assembleEdition(
   });
 
   const placed = new Map<string, Placed[]>(paper.sections.map((section) => [section.id, []]));
-  for (const candidate of candidates.sort(ranked)) {
+  /** Gives a Story one of its Section's places, shown from its first source that may have another. */
+  const place = (candidate: Candidate, mayHaveAnother: (sourceId: string, items: Placed[]) => boolean): boolean => {
     const items = placed.get(candidate.section.id) as Placed[];
-    if (items.length >= candidate.section.budget) {
-      continue;
+    const article =
+      items.length < candidate.section.budget
+        ? candidate.shownOrder.find((option) => mayHaveAnother(option.sourceId, items))
+        : undefined;
+    if (article === undefined) {
+      return false;
     }
-    const article = candidate.shownOrder.find(
-      (option) =>
-        items.filter((item) => item.article.sourceId === option.sourceId).length < constants.storiesPerSourcePerSection,
+    const first = candidate.shownOrder[0] as Article;
+    const extra: Reason[] = article === first ? [] : [{ kind: "source_cap", sourceId: first.sourceId }];
+    items.push({ candidate, article, extra });
+    return true;
+  };
+  const leftOver: Candidate[] = [];
+  for (const candidate of candidates.sort(ranked)) {
+    const isPlaced = place(
+      candidate,
+      (sourceId, items) =>
+        items.filter((item) => item.article.sourceId === sourceId).length < constants.storiesPerSourcePerSection,
     );
-    if (article !== undefined) {
-      const first = candidate.shownOrder[0] as Article;
-      const extra: Reason[] = article === first ? [] : [{ kind: "source_cap", sourceId: first.sourceId }];
-      items.push({ candidate, article, extra });
+    if (!isPlaced) {
+      leftOver.push(candidate);
     }
+  }
+  // Places still empty go to more stories from the feeds the reader added, and only those (spec 017, item 4).
+  for (const candidate of leftOver) {
+    place(candidate, (sourceId) => sources.get(sourceId)?.feed !== undefined);
   }
 
   const frontPage: Placed[] = [];
@@ -193,6 +210,7 @@ export function assembleEdition(
     sectionId: section.id,
     items: (placed.get(section.id) as Placed[])
       .filter((entry) => !onFrontPage.has(entry))
+      .sort((a, b) => ranked(a.candidate, b.candidate))
       .map((entry) => itemOf(entry, [])),
   }));
 

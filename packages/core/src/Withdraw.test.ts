@@ -69,6 +69,7 @@ describe("a story pool without a withdrawn source", () => {
       sources: names,
       stories,
       textsPath: null,
+      declinedSites: [],
     } as const;
     const without = poolWithout(pool, new Set(["trusted-world"]));
     assert.deepEqual(

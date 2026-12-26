@@ -13,6 +13,7 @@ import {
 import { fixturePool } from "../edition/EditionFixture";
 import { type FetchedJson, fetchForDelivery } from "../edition/EditionSource";
 import { type EditionDependencies, openEdition, refreshSaved } from "../edition/OpenEdition";
+import { openingPatience } from "../feeds/AskFeeds";
 import { ownEditionSource, poolCutoff, poolSource } from "./OwnEdition";
 import type { OwnPaperStore } from "./OwnPaperStore";
 
@@ -36,6 +37,15 @@ const fixtureCopy = {
   ],
 };
 
+/** For a Paper without feeds: asking for one fails the test. */
+const noFeeds = {
+  ask: async () => {
+    throw new Error("No feed in this Paper");
+  },
+  patience: openingPatience,
+  memory: { read: async () => null, write: async () => undefined },
+  now: () => delivery,
+};
 const nothingKept = { read: async () => null, write: async () => undefined };
 
 function storeHolding(paper: typeof fixtureCopy | null): OwnPaperStore {
@@ -65,6 +75,7 @@ function dependencies(
         store: { read: async () => (paperId === "yours" ? saved : null), write: async () => undefined },
         earlierStore: nothingKept,
       }),
+      feeds: noFeeds,
       readerClock: () => london,
       clock: () => (time += 4),
       note: (message: string) => notes.push(message),

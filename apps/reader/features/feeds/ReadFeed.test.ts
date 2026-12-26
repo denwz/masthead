@@ -130,6 +130,16 @@ describe("readFeed", () => {
     expect(between).toBeGreaterThan(1);
   });
 
+  it("reads a story with far more elements than any has, no further than one has reason to go", async () => {
+    const [item] = (
+      await readFeed(
+        rss(`<item><title>A</title>${"<author>Ida</author>".repeat(50_000)}<link>https://a.example/1</link></item>`),
+      )
+    ).items;
+    expect(item).toMatchObject({ title: "A", link: undefined });
+    expect(item?.authors.length).toBeLessThan(2_000);
+  });
+
   it.each([
     ["tags that never end", "<rss><channel>" + "<a ".repeat(700_000)],
     ["quotes that never end", "<rss><channel>" + `<a b="`.repeat(350_000)],
@@ -137,6 +147,7 @@ describe("readFeed", () => {
     ["scripts that never end", "<rss><channel>" + "<script>".repeat(250_000)],
     ["a tag full of spaces", `<rss><channel><a ${" ".repeat(2_000_000)}`],
     ["entities in a feed that never ends", `<rss><channel><item><title>${"&amp;".repeat(390_000)}`],
+    ["a tag full of quotes", `<rss><channel><a ${'"'.repeat(2_000_000)}`],
     ["declarations that never end", "<!DOCTYPE [".repeat(180_000)],
   ])("gives up on %s at once", async (_what, body) => {
     const start = performance.now();
