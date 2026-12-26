@@ -394,6 +394,18 @@ describe("EditionScreen", () => {
       expect(screen.queryByText(/stories today/)).toBeNull();
     });
 
+    it("gives long Section names the room to stay whole in the index", async () => {
+      openWindow(834, 1210);
+      const names = ["Entertainment", "Communications"];
+      const sections = fixture.paper.sections.map((section, index) => ({
+        ...section,
+        name: names[index] ?? section.name,
+      }));
+      await print(source({ kind: "fetched", json: { ...fixture, paper: { ...fixture.paper, sections } } }));
+      const entry = await screen.findByRole("link", { name: /^Communications\. / });
+      expect(StyleSheet.flatten(entry.props.style).width).toBeGreaterThan(130);
+    });
+
     it("sets one column at the largest text, as on a phone", async () => {
       openWindow(834, 1210, 3.1);
       await print(today);

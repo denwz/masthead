@@ -67,6 +67,7 @@ export { paperWidth } from "./Columns.ts";
 export type { ColumnStory, HeadlineSize, StoryBlock, StoryMeasures } from "./Columns.ts";
 export type { IndexedSection, LayoutOptions, LayoutRow, Opening, PrintedStory, StoryTemplate } from "./Layout.ts";
 export { layoutEdition } from "./Layout.ts";
+export { namesPerLine } from "./TextFit.ts";
 export type { AcrossStory, MainBlock } from "./WidePage.ts";
 export type { StarterPaper, StarterSection } from "./StarterPapers.ts";
 export { findStarterPaper, paperOf, starterPapers } from "./StarterPapers.ts";
