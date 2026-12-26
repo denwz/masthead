@@ -6,6 +6,7 @@ import {
   type PaperEdit,
   parseEditionBundle,
   type StarterPaper,
+  starterPapers,
 } from "@slowpaper/core";
 import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
@@ -357,6 +358,20 @@ describe("the names the editor knows", () => {
     rememberEdition(parsed.bundle);
     expect(knownNames().nasa).toBe("NASA");
     expect(knownNames()["meridian-weekly"]).toBe("Meridian Weekly");
+  });
+
+  it("cover every source of every Starter Paper, before any paper or pool brought them", () => {
+    forgetCatalogue();
+    const names = knownNames();
+    const sources = starterPapers.flatMap(({ sections }) => sections.flatMap(({ sourceIds }) => sourceIds));
+    expect(sources.filter((sourceId) => !(sourceId in names))).toEqual([]);
+  });
+
+  it("never let a source's id through", async () => {
+    const gone = { ...paper, sources: [{ sourceId: "post-parliament", trust: "normal" as const, sectionId: "news" }] };
+    await show(<PaperEditor paper={gone} names={{}} edit={jest.fn()} />);
+    expect(screen.getAllByText("A source without a name")).not.toHaveLength(0);
+    expect(screen.queryByText(/post-parliament/)).toBeNull();
   });
 });
 
