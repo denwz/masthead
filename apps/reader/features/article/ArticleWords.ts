@@ -46,7 +46,7 @@ export const offlineNotice = "The full story needs a connection. Try again when 
 /** For a link in or under a story that is already here whole. */
 export const linkOfflineNotice = "That page needs a connection. Try again when you’re online.";
 
-export const mailFailedNotice = "No app on this phone can write that email.";
+export const mailFailedNotice = "No app on this device can write that email.";
 
 export const pageFailedNotice = "The publisher’s page didn’t open. Try again in a moment.";
 

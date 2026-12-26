@@ -91,7 +91,7 @@ None left: see the decisions.
 2. **One delivery time for the reader** (item 6), whichever Paper they read.
 3. **Any quarter hour of the day**, 00:00 to 23:45, so an evening paper or a night-shift morning works too. The default is 06:30.
 4. **The repository becomes public**, so GitHub Actions minutes are free and 24 runs a day cost nothing (Cost criterion). A gitleaks scan of all 173 commits on 20 Dec 2026 found no secrets. Commits carry their authors' email addresses, which become public too.
-5. **Direction A, the Sheet.** "Change the time", a quiet link under "Next edition", opens a sheet titled "Delivery time", like the editor's sheets (spec 009). It says "Your paper arrives at this time every day, wherever your phone is."
+5. **Direction A, the Sheet.** "Change the time", a quiet link under "Next edition", opens a sheet titled "Delivery time", like the editor's sheets (spec 009). It says "Your paper arrives at this time every day, wherever your device is."
 6. **The time is set large, between − and +**, which step it by a quarter hour and keep stepping while held, wrapping past midnight. VoiceOver reads the three as one adjustable element, "Delivery time, 06:30", changed by a quarter hour with a swipe (Accessibility criterion).
 7. **Five common times to jump to**: 05:30, 06:30, 07:30, 08:30 and 18:00, under the stepper; the chosen one is in ink, the others muted. They are shortcuts, not a recommendation, and never reorder.
 8. **Every change saves at once**, as in the editor, and the line at the foot of the sheet says when it takes effect: "From tomorrow, your paper arrives at 07:15. Today’s stays as it is." "Done" closes the sheet. "Next edition" then names the new time.

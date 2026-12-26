@@ -1,6 +1,6 @@
 # 019 — One wide page
 
-Status: Draft. Deniz approves it by merging it. Nothing is built before that.
+Status: Approved (denwz/masthead#126, merged by Deniz 26 Dec 2026). The shelf's repair is built; the wide page is not yet.
 Milestone: before the App Store launch, after the columns of spec 016
 Design: drawings of 25 and 26 Dec 2026, with 40 stories and with 18. They show publishers' pictures, so they stay out of this public repository.
 
@@ -8,7 +8,7 @@ Design: drawings of 25 and 26 Dec 2026, with 40 stories and with 18. They show p
 
 On an iPad, Slowpaper is a phone page on a big sheet (J2). With the look of spec 016, the paper is still a strip 588 points wide, 49% of an 11-inch iPad on its side, and the first screen shows one headline. A phone shows the next story. A tablet can show the page: what matters most, what else there is, and where it ends.
 
-**Who has it, and how we know:** Deniz asked on 25 Dec 2026 that it work on a tablet as well as on the phone. How many readers use a tablet, and whether they want this page, is **a guess**. Cheapest check: ask the first beta readers what they read on, and let the ones with an iPad try the drawing.
+**Who has it, and how we know:** Deniz asked on 25 Dec 2026 that it work on a tablet as well as on the phone. How many readers use a tablet, and whether they want this page, is **a guess**. Cheapest check: ask the first beta readers what they read on.
 
 **Why before the App Store:** the app already runs on iPad. Other developers report that Apple doesn't let an app drop iPad support once it is published. We found that on forums, not in Apple's documentation.
 
@@ -42,7 +42,7 @@ A story opens as it does today: the full window, with the text in one column of 
 - [ ] **The phone's page is the same.** Given a window under 600 points, then the rows are the ones spec 016 gives.
 - [ ] **As fast.** Scrolling drops no frames and a story opens no slower than on the phone, on the iPad simulator first and then on a real iPad. `pnpm budget` passes, and no package is added.
 
-**How we'll know it worked:** Deniz reads the paper on an iPad for a week and doesn't go back to the phone at home. Then three beta readers with an iPad find the main story and the end of the paper without help. The app counts nothing.
+**How we'll know it worked:** Deniz reads the paper on an iPad for a week and doesn't go back to the phone at home. The app counts nothing.
 
 ## States
 
@@ -63,7 +63,7 @@ Loading, error, offline and "no stories at all" keep their words, centred in a c
 
 ## Out of scope
 
-The story opening beside the paper: planned as the first update after launch, with its own spec. Pages you turn: only if at least three of five people prefer them. Keyboard shortcuts, Android tablets, a wide editor, and a different choice of stories for a wide page: the Edition is the same on every device.
+The story opening beside the paper: planned as the first update after launch, with its own spec. Pages you turn: only if Deniz prefers them after reading the wide page for a while. Keyboard shortcuts, Android tablets, a wide editor, and a different choice of stories for a wide page: the Edition is the same on every device.
 
 ## Tenet check
 
@@ -77,6 +77,9 @@ The story opening beside the paper: planned as the first update after launch, wi
 1. 26 Dec 2026, Deniz: the tablet plan. The shelf is repaired for the beta, one wide page of three to five columns comes for every reader before the App Store, and stories open beside the paper after launch.
 2. 26 Dec 2026, Claude: the details of items 1 and 3 to 8. They come from the drawings and from trying the page with spec 016's code in Chrome. No iPad or simulator was used.
 
+3. 26 Dec 2026, Deniz: the real iPad is Deniz's own. Deniz and Claude do the testing themselves, without a group of five readers.
+4. 26 Dec 2026, Claude: that test uses a TestFlight build that has the page. The details of the shelf's repair are in [spec 007](007-starter-papers.md), decision 16.
+
 ## Open questions
 
-1. **Which real iPad?** The page can be built and tried without one, but it shouldn't go to the App Store before somebody has read on one. Proposal: Deniz's own if there is one, otherwise a beta reader's.
+None.

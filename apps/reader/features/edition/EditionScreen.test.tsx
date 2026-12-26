@@ -688,7 +688,7 @@ describe("an own Paper put aside", () => {
     await print(source({ kind: "fetched", json: fixture }), own);
     expect(
       await screen.findByText(
-        "Your own paper couldn’t be read, so it was put aside on this phone. The Morning Brief opened instead.",
+        "Your own paper couldn’t be read, so it was put aside on this device. The Morning Brief opened instead.",
       ),
     ).toBeOnTheScreen();
   });

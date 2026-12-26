@@ -12,7 +12,7 @@ import { Type } from "../Type";
 const currentFrameWidth = 2;
 
 /** A mini front page is this much taller than it is wide, like a folded newspaper. */
-const pageProportion = 1.3;
+export const pageProportion = 1.3;
 
 export type ShelfFrontPageView = {
   dateLine: string;
