@@ -77,8 +77,8 @@ The story opening beside the paper: planned as the first update after launch, wi
 1. 26 Dec 2026, Deniz: the tablet plan. The shelf is repaired for the beta, one wide page of three to five columns comes for every reader before the App Store, and stories open beside the paper after launch.
 2. 26 Dec 2026, Claude: the details of items 1 and 3 to 8. They come from the drawings and from trying the page with spec 016's code in Chrome. No iPad or simulator was used.
 
-3. 26 Dec 2026, Deniz: the real iPad is Deniz's own, on a TestFlight build that has the page. Deniz and Claude do the testing themselves, without a group of five readers.
-4. 26 Dec 2026, Claude: details of the shelf's repair. They are in [spec 007](007-starter-papers.md), decision 16.
+3. 26 Dec 2026, Deniz: the real iPad is Deniz's own. Deniz and Claude do the testing themselves, without a group of five readers.
+4. 26 Dec 2026, Claude: that test uses a TestFlight build that has the page. The details of the shelf's repair are in [spec 007](007-starter-papers.md), decision 16.
 
 ## Open questions
 

@@ -1,6 +1,6 @@
-import { describe, expect, it, jest } from "@jest/globals";
+import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { ScrollView, Text } from "react-native";
+import { ScrollView, StyleSheet, Text } from "react-native";
 
 import { setLargestText, setWindow, testWindowWidth } from "../../testing/LargeText";
 import { space } from "../../tokens/Layout";
@@ -45,6 +45,10 @@ function settleOn(index: number): Promise<void> {
 }
 
 describe("PaperShelf", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it("lays the pages side by side in the order given, the next one showing at the edge", async () => {
     await render(<PaperShelf pages={pages} currentLine="You’re reading this one" />);
 
@@ -97,6 +101,17 @@ describe("PaperShelf", () => {
   });
 
   it.each([
+    ["phone on its side", 874, 402, 360],
+    ["small phone upright", 375, 667, 343],
+    ["iPad on its side", 1210, 834, 449],
+  ])("keeps room for the words at the largest text sizes: %s", async (_window, width, height, expected) => {
+    setLargestText();
+    setWindow(width, height);
+    await render(<PaperShelf pages={pages} currentLine="" />);
+    expect(screen.getByTestId(paperShelfTestId).props.snapToInterval).toBe(expected + space.m);
+  });
+
+  it.each([
     ["11-inch iPad upright", 834, 1210, 667],
     ["11-inch iPad on its side", 1210, 834, 449],
     ["13-inch iPad on its side", 1376, 1032, 602],
@@ -139,6 +154,54 @@ describe("PaperShelf", () => {
     expect(scrollTo).toHaveBeenLastCalledWith({ x: 2 * (449 + space.m), animated: false });
   });
 
+  /** Answers the last scrollTo as iOS does: it stops at the end of the row, and reports that it finished scrolling. */
+  async function scrollLikeIOS(windowWidth: number, count: number): Promise<void> {
+    const scroll = screen.getByTestId(paperShelfTestId);
+    const { paddingHorizontal } = StyleSheet.flatten(scroll.props.contentContainerStyle) as {
+      paddingHorizontal: number;
+    };
+    const end = 2 * paddingHorizontal + count * scroll.props.snapToInterval - space.m - windowWidth;
+    const asked = jest.mocked(ScrollView.prototype.scrollTo).mock.lastCall?.[0] as { x: number };
+    await fireEvent(scroll, "momentumScrollEnd", {
+      nativeEvent: { contentOffset: { x: Math.min(asked.x, end), y: 0 } },
+    });
+  }
+
+  const four = [...pages, entry("culture-review", "The Culture Review")];
+
+  it.each([
+    ["11-inch", 834, 1210, 1],
+    ["11-inch", 834, 1210, 2],
+    ["11-inch", 834, 1210, 3],
+    ["13-inch", 1032, 1376, 3],
+  ])("still shows the same Paper on an %s iPad turned on its side and back", async (_size, short, long, index) => {
+    jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => undefined);
+    const reading = four.map((page, position) => ({ ...page, current: position === index }));
+    setWindow(short, long);
+    await render(<PaperShelf pages={reading} currentLine="" />);
+    for (const [width, height] of [
+      [long, short],
+      [short, long],
+    ] as const) {
+      setWindow(width, height);
+      await screen.rerender(<PaperShelf pages={reading} currentLine="" />);
+      await scrollLikeIOS(width, four.length);
+    }
+    expect(screen.getByText(`${index + 1} of 4`, hidden)).toBeOnTheScreen();
+  });
+
+  it("counts the last Paper as shown when the reader swipes to the end on its side", async () => {
+    setWindow(1210, 834);
+    await render(<PaperShelf pages={four} currentLine="" />);
+    const end = 2 * space.xl + 4 * (449 + space.m) - space.m - 1210;
+    await fireEvent(screen.getByTestId(paperShelfTestId), "momentumScrollEnd", {
+      nativeEvent: { contentOffset: { x: end, y: 0 } },
+    });
+    setWindow(834, 1210);
+    await screen.rerender(<PaperShelf pages={four} currentLine="" />);
+    expect(screen.getByText("4 of 4", hidden)).toBeOnTheScreen();
+  });
+
   it("puts each page's own caption under it where two pages fit side by side", async () => {
     const reading = [pages[0] as ShelfPageEntry, { ...(pages[1] as ShelfPageEntry), current: true }];
     setWindow(1210, 834);
@@ -149,6 +212,8 @@ describe("PaperShelf", () => {
     expect(screen.queryByText("About The World Desk.")).toBeNull();
     expect(screen.getAllByText("You’re reading this one", hidden)).toHaveLength(1);
     expect(screen.queryByText("2 of 2", hidden)).toBeNull();
+    const { contentContainerStyle } = screen.getByTestId(paperShelfTestId).props;
+    expect(StyleSheet.flatten(contentContainerStyle)).toMatchObject({ paddingHorizontal: space.xl });
   });
 
   it("shows nothing under the pages when there are none", async () => {

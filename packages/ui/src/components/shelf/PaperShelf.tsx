@@ -18,8 +18,8 @@ const pageShare = 0.8;
 /** Height of the window around the pages, in points: the shelf's heading above them and the caption below. */
 const roomAroundPages = 250;
 
-/** Narrowest a page gets, in points, however low the window is. */
-const narrowestPage = 240;
+/** Narrowest a page gets, in points, however low the window is: at the largest text sizes its words need more room. */
+const narrowestPage = { usual: 240, large: 360 };
 
 /** Finds the pager in tests. */
 export const paperShelfTestId = "paper-shelf";
@@ -73,12 +73,16 @@ export function PaperShelf({ pages, currentLine }: PaperShelfProps): React.JSX.E
   const large = fontScale >= singleColumnFontScale;
   const widestPage = large ? width - 2 * space.l : width * pageShare;
   const wholePage = (height - roomAroundPages) / pageProportion;
-  const pageWidth = Math.round(Math.min(widestPage, Math.max(wholePage, narrowestPage)));
+  const pageWidth = Math.round(
+    Math.min(widestPage, Math.max(wholePage, large ? narrowestPage.large : narrowestPage.usual)),
+  );
   // In a window that low, such as a phone's on its side, a picture would push the headline out of view.
-  const hasRoomForPictures = wholePage >= narrowestPage;
+  const hasRoomForPictures = wholePage >= narrowestPage.usual;
   const step = pageWidth + space.m;
   const severalInView = width >= 2 * step + 2 * space.xl;
   const margin = severalInView ? space.xl : (width - pageWidth) / 2;
+  /** How far the row scrolls. Side by side, it ends before the last pages can stand at the left edge. */
+  const end = Math.max(2 * margin + pages.length * step - space.m - width, 0);
   const [index, setIndex] = useState(() =>
     Math.max(
       0,
@@ -93,8 +97,12 @@ export function PaperShelf({ pages, currentLine }: PaperShelfProps): React.JSX.E
   }, [step]);
   const shown = pages[index];
   const settle = (event: NativeSyntheticEvent<NativeScrollEvent>): void => {
-    const settled = Math.round(event.nativeEvent.contentOffset.x / step);
-    setIndex(Math.min(Math.max(settled, 0), pages.length - 1));
+    const { x } = event.nativeEvent.contentOffset;
+    // iOS reports the app's own scrolling here too. Where the shown page already is, the reader chose nothing new.
+    if (Math.abs(x - Math.min(index * step, end)) < 1) {
+      return;
+    }
+    setIndex(x > end - 1 ? pages.length - 1 : Math.max(Math.round(x / step), 0));
   };
   return (
     <View>
