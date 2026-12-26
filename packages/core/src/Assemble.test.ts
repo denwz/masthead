@@ -400,9 +400,9 @@ describe("assembleEdition", () => {
     it("keeps the Section in order: its third new story still comes before an older one", () => {
       const older = from("ours", 2, { firstSeenAt: cutoff - 30 * hour, publishedAt: cutoff - 30 * hour });
       assert.deepEqual(printedKeys([...from("nos", 4), ...older]), [
-        // The Front Page takes one story of each source.
-        ...["nos-1", "ours-1"],
-        ...["nos-2", "nos-3", "nos-4", "ours-2"],
+        // The Front Page takes one story of each source, then a second new one for a place left over.
+        ...["nos-1", "nos-2", "ours-1"],
+        ...["nos-3", "nos-4", "ours-2"],
       ]);
     });
   });
