@@ -2,6 +2,7 @@ import { useState } from "react";
 import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
 
 import { space } from "../../tokens/Layout";
+import { nameplateRole } from "../../tokens/Nameplate";
 import { Rule } from "../Rule";
 import { Type } from "../Type";
 
@@ -29,6 +30,7 @@ function needsCutting(availableWidth: number, nameWidth: number): boolean {
 export function Masthead({ paperName, dateLine, pageLine }: MastheadProps): React.JSX.Element {
   const [availableWidth, setAvailableWidth] = useState(0);
   const [nameWidth, setNameWidth] = useState(0);
+  const role = nameplateRole(paperName, "large");
   const cut = needsCutting(availableWidth, nameWidth);
   return (
     <View style={styles.masthead}>
@@ -38,13 +40,13 @@ export function Masthead({ paperName, dateLine, pageLine }: MastheadProps): Reac
         pointerEvents="none"
         style={styles.measuring}
       >
-        <Type role="masthead" onLayout={(event: LayoutChangeEvent) => setNameWidth(event.nativeEvent.layout.width)}>
+        <Type role={role} onLayout={(event: LayoutChangeEvent) => setNameWidth(event.nativeEvent.layout.width)}>
           {paperName}
         </Type>
       </View>
       <View onLayout={(event: LayoutChangeEvent) => setAvailableWidth(event.nativeEvent.layout.width)}>
         <Type
-          role="masthead"
+          role={role}
           accessibilityRole="header"
           adjustsFontSizeToFit={!cut}
           minimumFontScale={minimumMastheadScale}

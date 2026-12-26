@@ -37,6 +37,9 @@ There is too little to read in the paper (J2). With today's sources and rules, T
 | [The Conversation, Africa](https://theconversation.com/africa/articles.atom), without its French stories (at least 9 of the last 50) | World | [CC BY-ND, with conditions](https://theconversation.com/africa/republishing-guidelines) | 4 |
 
 5. **Taking a source out.** When a publisher asks, the next hourly run leaves the source out of every new paper. Within a week, its stored stories and every published file that holds one are deleted. Today some of these stay for 30 days or for good. Each such deletion needs Deniz's yes.
+   - **How:** take the source out of the seed catalogue and the Starter Papers, and add its id to `packages/core/src/WithdrawnLicences.ts`. That file always waits for Deniz, whose merge is the yes. The next hourly run deletes the source, its stories and its fetch log from the database. It then takes its stories out of every published paper, story pool and shelf.
+   - **As built:** a published paper is rewritten without those stories instead of deleted, so that nobody's paper goes missing that day. A file that can't be read is deleted.
+   - **Copies in the delivery network** last at most a day, because published files are now cached for a day and not a year. Dated papers from before this change may be cached for longer. A paper already on a phone stays until it's replaced.
 
 **What it gives.** Stories in The Morning Brief at about 06:30, from the real paper builder with these rules:
 
@@ -92,18 +95,16 @@ Unchanged. The web reader keeps nothing between visits (spec 004), so a reader's
 ## Decisions
 
 1. 25 Dec 2026, Deniz: fill the paper first, with better use of our sources, then with open-licence sources and an AI Section. The public beta waits for this, the warmer look and adding your own sources.
-2. 25 Dec 2026, Deniz, by decision card: all five new sources in part B may be added, and Deniz asks The Conversation by email. The card showed only its US terms. We read the stricter UK page afterwards, so its three new feeds go into a pull request of their own, which waits for Deniz.
-3. 25 Dec 2026, while building, for Deniz to confirm or change:
+2. 25 Dec 2026, Deniz, by decision card: all five new sources in part B may be added, and Deniz asks The Conversation by email. The card showed only its US terms. We read the stricter UK page afterwards, so its three new feeds go into a pull request of their own, which waits for The Conversation's answer (Deniz, 26 Dec 2026).
+3. Chosen while building on 25 Dec 2026:
    - **The UK science ministry is not added.** [GOV.UK says](https://www.gov.uk/government/organisations/department-for-science-innovation-and-technology) it existed until 2026, and its feed only lists documents. The table above counted two of those. A successor's feed would be a new source.
-   - **The AI Section starts together with The Conversation's AI topic.** With Epoch AI alone it would have had no story on 75 of the 112 mornings since 5 September.
+   - **The AI Section starts together with The Conversation's AI topic.** With Epoch AI alone it would have had no story on 75 of the 112 mornings since 5 September, so Epoch AI stood in Science and technology until then.
    - **French stories in the Africa feed** are recognised by everyday French words and the space before a colon or question mark. On 25 Dec 2026 that found all 9 French stories in the feed and none of its 41 English ones.
-
-Chosen while building, and not yet put to Deniz:
-
-- What the reader got in the Starter Paper counts as printed for the Paper copied from it (item 1), so the phone keeps the last three Editions of every Paper. Other Starter Papers don't count: a reader who also reads one of those can see an older story of it again.
-- Of two reports with the same trust, the one from a feed of the story's Section is shown, even when the other has a picture or a summary (spec 003, item 7). Otherwise a story placed by a subject feed would name the general feed as its source.
-- On a phone that hasn't kept earlier Editions, such as a new one, the first own Paper keeps the day's new stories, but its older ones can differ from the Starter Paper's: the phone can't know what that paper printed on the days before. In the simulator check 8 of 14 stories stayed and 6 were replaced.
-- On the web, which keeps no Editions, a reader's own Paper can fill a place with the same story twice.
+4. 26 Dec 2026, Deniz said yes to four choices made while building:
+   - What the reader got in the Starter Paper counts as printed for the Paper copied from it (item 1), so the phone keeps the last three Editions of every Paper. Other Starter Papers don't count: a reader who also reads one of those can see an older story of it again.
+   - Of two reports with the same trust, the one from a feed of the story's Section is shown, even when the other has a picture or a summary (spec 003, item 7). Otherwise a story placed by a subject feed would name the general feed as its source.
+   - On a phone that hasn't kept earlier Editions, such as a new one, the first own Paper keeps the day's new stories, but its older ones can differ from the Starter Paper's: the phone can't know what that paper printed on the days before. In the simulator check 8 of 14 stories stayed and 6 were replaced.
+   - On the web, which keeps no Editions, a reader's own Paper can fill a place with the same story twice.
 
 ## Open questions
 

@@ -11,11 +11,12 @@ name: The Edition reads from the masthead to its end, and the index jumps to a S
 - scrollUntilVisible:
     element: "In this edition"
     direction: DOWN
+- assertNotVisible: "Sport.*page.*"
 - tapOn: "Technology.*page 4"
-- assertVisible: "Page 4 of 6"
+- assertVisible: "Page 4 of 5"
 - scrollUntilVisible:
     element: "That.s the paper for Monday, 14.December\\."
     direction: DOWN
     timeout: 30000
 - assertVisible: "Next edition 06:30\\."
-- assertVisible: "22 stories from 9 of your sources, in 6 pages\\."
+- assertVisible: "23 stories from 9 of your sources, in 5 pages\\."

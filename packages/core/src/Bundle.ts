@@ -207,7 +207,8 @@ function parseItems(value: unknown, path: string, unknown: UnknownKinds): Editio
 }
 
 function parseRules(value: unknown, sections: { id: string }[]): PrintedRules | null {
-  if (value === undefined) {
+  // Null when a bundle without rules was read and written again.
+  if (value === undefined || value === null) {
     return null;
   }
   const path = "bundle.paper.rules";

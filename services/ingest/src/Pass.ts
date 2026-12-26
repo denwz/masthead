@@ -17,6 +17,8 @@ export const retentionDays = 30;
 export type PassOptions = {
   db: Database;
   catalogue: CatalogueSource[];
+  /** The sources whose publisher asked us to stop: everything stored from them is deleted (spec 015, item 5). */
+  withdrawnSources: readonly string[];
   queue: HostQueue;
   robots: RobotsCheck;
   clock: Clock;
@@ -318,9 +320,11 @@ async function deleteUnlisted(db: Database, cutoff: Date): Promise<number> {
 
 /** One polite pass over every active source in the catalogue. */
 export async function runPass(options: PassOptions): Promise<PassSummary> {
-  const { db, catalogue, clock } = options;
+  const { db, catalogue, withdrawnSources, clock } = options;
   const passStartedAt = new Date(clock.now());
 
+  // Their articles and fetch log go with them.
+  await db.delete(source).where(inArray(source.id, [...withdrawnSources]));
   await syncCatalogue(db, catalogue);
   const active = await db.select().from(source).where(eq(source.status, "active"));
   const attempts = await Promise.all(active.map((row) => ingestSource(row, options)));

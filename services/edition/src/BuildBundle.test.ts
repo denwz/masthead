@@ -78,7 +78,7 @@ describe("buildEditionBundle", () => {
     assert.deepEqual(bundle.sources, { "govuk-news": "The Harbour Courier", futurity: "Gridline" });
     assert.equal(bundle.edition.storyCount, 2);
     assert.equal(bundle.edition.nextDelivery, Date.UTC(2026, 11, 15, 6, 30));
-    const rows = layoutEdition(bundle, { columns: 2, fontScale: 1, singleColumnFontScale: 1.5 });
+    const rows = layoutEdition(bundle, { columns: 2, columnWidth: 171, fontScale: 1, singleColumnFontScale: 1.5 });
     assert.equal(rows.at(-1)?.kind, "end");
   });
 

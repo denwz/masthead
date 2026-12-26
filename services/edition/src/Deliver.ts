@@ -23,6 +23,7 @@ import {
   withdrawFullTexts,
 } from "./FullTexts.ts";
 import { editionRetentionMs, hourCutoff, isDatedHour, minutesLate, poolRetentionMs } from "./Schedule.ts";
+import { recordWithdrawnSources, withdrawSources } from "./WithdrawnSources.ts";
 import {
   datedCacheControl,
   datedPath,
@@ -38,6 +39,8 @@ export type DeliveryDependencies = {
   db: Database;
   storage: EditionStorage;
   papers: readonly StarterPaper[];
+  /** The sources whose publisher asked us to stop (spec 015, item 5). */
+  withdrawnSources: readonly string[];
   clock: () => number;
   /** The hour to deliver; the hour of the clock when not given. */
   hour?: string;
@@ -64,6 +67,8 @@ export type DeliveryReport = {
    * texts of a source that no longer allows them could not be deleted: each fails the run.
    */
   textsFailed: string[];
+  /** Whether withdrawn sources were taken out of the published files: a failure fails the run, and the next tries again. */
+  withdrawal: "done" | "unchanged" | "failed";
   /** How many expired hourly files retention deleted, or "failed", which fails the run last of all. */
   removed: number | "failed";
   /**
@@ -280,9 +285,12 @@ async function currentShelf({ storage, log }: DeliveryDependencies): Promise<{ t
 /**
  * Writes `papers/shelf.json` from every Paper's latest Edition (spec 007, item 3), so the shelf shows the
  * lead each Edition opens with. A Paper with no stories keeps the front page the shelf already had
- * (decision 11). Written only when it changes, so a run with nothing new leaves the file alone.
+ * (decision 11), unless that may show a story of a source just withdrawn. Written only when it changes, so a run with nothing new leaves the file alone.
  */
-async function writeShelf(dependencies: DeliveryDependencies): Promise<"written" | "unchanged"> {
+async function writeShelf(
+  dependencies: DeliveryDependencies,
+  keepsFrontPages: boolean,
+): Promise<"written" | "unchanged"> {
   const latest = new Map<string, EditionBundle>();
   for (const paper of dependencies.papers) {
     const bundle = await latestEdition(dependencies, paper.id);
@@ -291,7 +299,7 @@ async function writeShelf(dependencies: DeliveryDependencies): Promise<"written"
     }
   }
   const previous = await currentShelf(dependencies);
-  const json = `${JSON.stringify(printShelf(dependencies.papers, latest, previous?.shelf ?? null))}\n`;
+  const json = `${JSON.stringify(printShelf(dependencies.papers, latest, keepsFrontPages && previous !== null ? previous.shelf : null))}\n`;
   if (json === previous?.text) {
     return "unchanged";
   }
@@ -391,6 +399,7 @@ export async function deliver(dependencies: DeliveryDependencies): Promise<Deliv
     shelf: "unchanged",
     pool: "unchanged",
     textsFailed: [],
+    withdrawal: "unchanged",
     removed: 0,
     missed: [],
   };
@@ -431,10 +440,28 @@ export async function deliver(dependencies: DeliveryDependencies): Promise<Deliv
     report.pool = "failed";
   }
   try {
-    report.shelf = await writeShelf(dependencies);
+    const changed = await withdrawSources(dependencies, dependencies.withdrawnSources);
+    if (changed !== null) {
+      report.withdrawal = "done";
+      dependencies.note(`Took the stories of withdrawn sources out of ${changed} published files.`);
+    }
+  } catch (cause) {
+    dependencies.log("Withdrawing sources failed", cause);
+    report.withdrawal = "failed";
+  }
+  try {
+    report.shelf = await writeShelf(dependencies, report.withdrawal === "unchanged");
   } catch (cause) {
     dependencies.log("Writing the shelf failed", cause);
     report.shelf = "failed";
+  }
+  if (report.withdrawal !== "failed" && report.shelf !== "failed") {
+    try {
+      await recordWithdrawnSources(dependencies.storage, dependencies.withdrawnSources);
+    } catch (cause) {
+      dependencies.log("Recording the withdrawn sources failed", cause);
+      report.withdrawal = "failed";
+    }
   }
   try {
     report.removed = await removeExpired(dependencies, dependencies.clock());
