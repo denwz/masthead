@@ -216,8 +216,14 @@ describe("printing the reader's own Paper", () => {
     function phone(files: Map<string, string> = new Map()) {
       const notes: string[] = [];
       let refuses = "";
+      let unreadable = "";
       const file = (name: string) => ({
-        read: async () => files.get(name) ?? null,
+        read: async () => {
+          if (name === unreadable) {
+            throw new Error("The file is damaged");
+          }
+          return files.get(name) ?? null;
+        },
         write: async (text: string) => {
           if (name === refuses) {
             throw new Error("The phone is full");
@@ -257,6 +263,9 @@ describe("printing the reader's own Paper", () => {
         notes,
         refuseToWrite: (name: string) => {
           refuses = name;
+        },
+        damage: (name: string) => {
+          unreadable = name;
         },
         openOwn: (when: number | Opening, stories = pool.stories): Promise<Printed> => {
           const opening = typeof when === "number" ? morningOf(when) : when;
@@ -382,6 +391,23 @@ describe("printing the reader's own Paper", () => {
       const read = (await openStarter(1, fresh)).stories;
       expect(read.length).toBeGreaterThan(0);
       expect((await openOwn(2, fresh)).stories).toEqual(expect.arrayContaining(read));
+    });
+
+    it("fills the next own paper with nothing older that the Starter Paper brought since the last one", async () => {
+      const { openStarter, openOwn } = phone();
+      await openOwn(0, []);
+      const read = (await openStarter(1)).stories;
+      expect(read.length).toBeGreaterThan(0);
+      const { stories } = await openOwn(2);
+      expect(stories.length).toBeGreaterThan(0);
+      expect(stories.filter((story) => read.includes(story))).toEqual([]);
+    });
+
+    it("prints all the same when the Starter Paper's saved Edition cannot be read, and says so", async () => {
+      const { notes, damage, openOwn } = phone();
+      damage("morning-brief");
+      expect((await openOwn(0)).stories.length).toBeGreaterThan(0);
+      expect(notes[0]).toBe("A saved paper could not be read, and doesn't count");
     });
 
     it.each([
