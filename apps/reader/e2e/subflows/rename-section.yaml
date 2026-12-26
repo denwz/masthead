@@ -20,7 +20,7 @@ name: The editor renames one Section, from the Paper's page and back to it
 - assertVisible: "Rename this section"
 - tapOn:
     id: "editor-field"
-- eraseText: 20
+- eraseText: 40
 - inputText: "${TO}"
 - pressKey: Enter
 - assertVisible: "Rename ${TO}"

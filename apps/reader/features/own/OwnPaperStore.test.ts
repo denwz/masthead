@@ -37,10 +37,10 @@ describe("the reader's own Paper", () => {
     const listener = jest.fn();
     store.subscribe(listener);
 
-    const own = await store.edit({ kind: "setTrust", sourceId: "nasa", trust: "trusted" }, "morning-brief");
+    const own = await store.edit({ kind: "setTrust", sourceId: "futurity", trust: "trusted" }, "morning-brief");
 
     expect(own.from).toBe("morning-brief");
-    expect(own.paper.sources.find((source) => source.sourceId === "nasa")?.trust).toBe("trusted");
+    expect(own.paper.sources.find((source) => source.sourceId === "futurity")?.trust).toBe("trusted");
     expect(store.current()).toBe(own);
     expect(listener).toHaveBeenCalledTimes(1);
     expect(JSON.parse(file.written[0] as string)).toEqual({ version: 1, ...own });

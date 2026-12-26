@@ -66,7 +66,8 @@ export function editionDate(cutoff: number, timezone: string): string {
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
-function itemsOf(edition: Edition): EditionItem[] {
+/** Every story of an Edition, the Front Page first. */
+export function itemsOf(edition: Edition): EditionItem[] {
   return [...edition.frontPage, ...edition.sections.flatMap((section) => section.items)];
 }
 
@@ -153,6 +154,8 @@ function parseReason(value: unknown, path: string): Reason | string {
       return { kind, newestPublishedAt: number(fields, "newestPublishedAt", path) };
     case "source_cap":
       return { kind, sourceId: text(fields, "sourceId", path) };
+    case "filled":
+      return { kind };
     case "front_page":
       return { kind, rank: number(fields, "rank", path) };
     default:

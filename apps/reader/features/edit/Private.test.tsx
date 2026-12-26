@@ -32,8 +32,8 @@ const everyEdit: PaperEdit[] = [
   { kind: "addSectionWord", sectionId: "space", word: "comet" },
   { kind: "removeSectionWord", sectionId: "space", word: "comet" },
   { kind: "leaveOutWord", word: "rumours" },
-  { kind: "leaveOutSource", sourceId: "nasa" },
-  { kind: "bringBack", rule: { kind: "mute_source", sourceId: "nasa" } },
+  { kind: "leaveOutSource", sourceId: "futurity" },
+  { kind: "bringBack", rule: { kind: "mute_source", sourceId: "futurity" } },
   { kind: "removeSource", sourceId: "noirlab" },
   { kind: "removeSection", sectionId: "space" },
 ];

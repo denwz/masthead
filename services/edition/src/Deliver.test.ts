@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 
 import {
   type FullText,
+  itemsOf,
   parseEditionBundle,
   parseFullTexts,
   parseShelf,
@@ -231,6 +232,39 @@ describe("deliver", () => {
     assert.ok(parsed.ok);
     assert.equal(parsed.bundle.edition.windowStart, buildTime);
     assert.equal(parsed.bundle.edition.storyCount, 0);
+  });
+
+  it("fills a place with a story its last three Editions didn't print, once (spec 015)", async () => {
+    // Three stories from one source on one day, which prints two of them: the oldest finds no place.
+    await database.db.insert(article).values(
+      [
+        { guid: "ferry", title: "The winter ferry timetable starts on Monday", ago: 2 * hour },
+        { guid: "library", title: "Kelmouth library reopens with a room for local history", ago: hour },
+      ].map(({ guid, title, ago }) => ({
+        sourceId: "harbour",
+        guid,
+        canonicalUrl: `https://harbour.example/${guid}`,
+        title,
+        publishedAt: new Date(buildTime - ago),
+        firstSeenAt: new Date(buildTime - ago),
+        fetchedAt: new Date(buildTime - ago),
+      })),
+    );
+    const printedOn = async (days: number): Promise<{ address: string; filled: boolean }[]> => {
+      await deliver(dependencies(buildTime + days * day));
+      const parsed = parseEditionBundle(JSON.parse(await readLatest()));
+      assert.ok(parsed.ok);
+      return itemsOf(parsed.bundle.edition).map((item) => ({
+        address: item.article.canonicalUrl.replace("https://harbour.example/", ""),
+        filled: item.reasons.some((reason) => reason.kind === "filled"),
+      }));
+    };
+    assert.deepEqual(await printedOn(0), [
+      { address: "library", filled: false },
+      { address: "ferry", filled: false },
+    ]);
+    assert.deepEqual(await printedOn(1), [{ address: "storms", filled: true }]);
+    assert.deepEqual(await printedOn(2), []);
   });
 
   it("reports Editions and the pool published after the on-time mark, in that run only", async () => {

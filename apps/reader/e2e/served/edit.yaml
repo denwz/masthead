@@ -17,18 +17,18 @@ name: The reader makes The Morning Brief their own, and the phone prints it with
 - tapOn: "Edit this paper"
 - assertVisible: "The Morning Brief, yours"
 - assertVisible: "Your paper prints when you.re done\\."
-- tapOn: "Technology\\. Up to 5 stories\\..*"
-- assertVisible: "Up to 5 stories"
+- tapOn: "Science and technology\\. Up to 6 stories\\..*"
+- assertVisible: "Up to 6 stories"
 # The stepper is one adjustable control for VoiceOver, so its + key is tapped where it is drawn.
 - tapOn:
     point: "48%,20%"
-- assertVisible: "Up to 6 stories"
+- assertVisible: "Up to 7 stories"
 - tapOn: "The Morning Brief, yours"
 # Every Section gets a new name, so the explanation of any story of the day must show one.
 - runFlow:
     file: ../subflows/rename-section.yaml
     env:
-      FROM: "Technology"
+      FROM: "Science and technology"
       TO: "Space and science"
 - runFlow:
     file: ../subflows/rename-section.yaml
@@ -51,7 +51,7 @@ name: The reader makes The Morning Brief their own, and the phone prints it with
       FROM: "Culture"
       TO: "The culture"
 - scrollUntilVisible:
-    element: "Space and science\\. Up to 6 stories\\..*"
+    element: "Space and science\\. Up to 7 stories\\..*"
     direction: UP
     timeout: 20000
 - scrollUntilVisible:
@@ -69,13 +69,13 @@ name: The reader makes The Morning Brief their own, and the phone prints it with
 - pressKey: Enter
 - waitForAnimationToEnd
 - scrollUntilVisible:
-    element: "Leave out NASA"
+    element: "Leave out Futurity"
     direction: DOWN
     centerElement: true
     timeout: 20000
 - waitForAnimationToEnd
-- tapOn: "Leave out NASA"
-- assertVisible: "Bring back NASA"
+- tapOn: "Leave out Futurity"
+- assertVisible: "Bring back Futurity"
 - scrollUntilVisible:
     element: "Done"
     direction: UP
@@ -117,10 +117,10 @@ name: The reader makes The Morning Brief their own, and the phone prints it with
 - tapOn: "The Morning Brief, yours"
 # The changes are still there after the paper printed.
 - scrollUntilVisible:
-    element: "Space and science\\. Up to 6 stories\\..*"
+    element: "Space and science\\. Up to 7 stories\\..*"
     direction: DOWN
     timeout: 20000
 - scrollUntilVisible:
-    element: "Bring back NASA"
+    element: "Bring back Futurity"
     direction: DOWN
     timeout: 20000

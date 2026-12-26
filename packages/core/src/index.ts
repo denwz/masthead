@@ -54,7 +54,14 @@ export type { StoryFactors } from "./Scoring.ts";
 export { scoreStory } from "./Scoring.ts";
 export { indexStoriesBySource, storiesForPaper } from "./StoryIndex.ts";
 export type { EditionBundle, ParsedEditionBundle, PrintedRules } from "./Bundle.ts";
-export { editionBundleVersion, editionDate, findEditionItem, parseEditionBundle, toEditionBundle } from "./Bundle.ts";
+export {
+  editionBundleVersion,
+  editionDate,
+  findEditionItem,
+  itemsOf,
+  parseEditionBundle,
+  toEditionBundle,
+} from "./Bundle.ts";
 export type { IndexedSection, LayoutOptions, LayoutRow, PrintedStory, StoryTemplate } from "./Layout.ts";
 export { layoutEdition } from "./Layout.ts";
 export type { StarterPaper, StarterSection } from "./StarterPapers.ts";

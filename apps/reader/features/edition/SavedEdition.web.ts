@@ -16,6 +16,10 @@ export function savedTextsStore(): SavedEditionStore {
   return nothingSaved;
 }
 
+export function earlierEditionsStore(): SavedEditionStore {
+  return nothingSaved;
+}
+
 /** The web reader never saved an Edition. */
 export function removeRetiredSavedEdition(): void {
   return undefined;

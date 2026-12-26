@@ -43,6 +43,7 @@ function dependencies(saved: EditionBundle | string | null, fetched: FetchedJson
     note: (message) => {
       noted.push(message);
     },
+    earlierStore: { read: async () => null, write: async () => undefined },
     textsStore: { read: async () => null, write: async () => undefined },
     fetchTexts: async () => ({ kind: "failed", reason: "no texts in this test" }),
     prefetch: async () => true,
@@ -92,20 +93,20 @@ describe("openEdition", () => {
 
   it("says today's paper has not arrived when offline with nothing saved", async () => {
     const { deps, logged, noted } = dependencies(null, offline);
-    expect((await openEdition(deps)).state).toEqual({ kind: "notArrived" });
+    expect((await openEdition(deps)).state).toEqual({ kind: "notArrived", delivery: Date.UTC(2026, 11, 14, 6, 30) });
     expect(noted).toEqual(["Today's Edition could not be fetched: offline"]);
     expect(logged).toEqual([]);
   });
 
   it("jams the presses when the server fails and nothing is saved, and logs why", async () => {
     const { deps, logged } = dependencies(null, failed);
-    expect((await openEdition(deps)).state).toEqual({ kind: "error" });
+    expect((await openEdition(deps)).state).toEqual({ kind: "error", delivery: Date.UTC(2026, 11, 14, 6, 30) });
     expect(logged).toEqual(["Today's Edition could not be fetched: http://localhost:8090/edition.json answered 503"]);
   });
 
   it("jams the presses on a bundle it cannot read, and logs the reason", async () => {
     const { deps, logged } = dependencies(null, { kind: "fetched", json: { version: 9 } });
-    expect((await openEdition(deps)).state).toEqual({ kind: "error" });
+    expect((await openEdition(deps)).state).toEqual({ kind: "error", delivery: Date.UTC(2026, 11, 14, 6, 30) });
     expect(logged).toEqual(["Today's Edition is unusable: bundle.version 9 is not a version this app reads"]);
   });
 
@@ -134,7 +135,7 @@ describe("openEdition", () => {
       ['{"version":9}', "The saved Edition is unusable: bundle.version 9 is not a version this app reads"],
     ] as const) {
       const { deps, logged } = dependencies(saved, offline);
-      expect((await openEdition(deps)).state).toEqual({ kind: "notArrived" });
+      expect((await openEdition(deps)).state).toEqual({ kind: "notArrived", delivery: Date.UTC(2026, 11, 14, 6, 30) });
       expect(logged[0]).toBe(message);
     }
   });
@@ -315,7 +316,7 @@ describe("a missed hour (spec 010, item 4)", () => {
       bundle: yesterday,
       notice: "late",
     });
-    expect((await openEdition(phone(files, now, null))).state).toEqual({ kind: "error" });
+    expect((await openEdition(phone(files, now, null))).state).toMatchObject({ kind: "error" });
   });
 
   it("keeps the earlier paper for the day when the missing file is published after all", async () => {
@@ -355,6 +356,26 @@ describe("refreshSaved", () => {
   it("reports offline, so the screen can say so", async () => {
     const { deps } = dependencies(today, offline);
     expect(await refreshSaved(deps, today)).toEqual({ network: "offline", saved: null });
+  });
+});
+
+describe("keeping the Edition that a new one replaces (spec 015)", () => {
+  it.each([
+    ["opening the app", async (deps: EditionDependencies) => openEdition(deps)],
+    ["the refresh behind a saved Edition", async (deps: EditionDependencies) => refreshSaved(deps, yesterday)],
+    ["the background download", async (deps: EditionDependencies) => downloadEdition(deps)],
+  ])("does so for %s", async (_, arrive) => {
+    const { deps } = dependencies(yesterday, fetchedToday);
+    const kept: string[] = [];
+    const earlierStore = {
+      read: async () => null,
+      write: async (json: string) => {
+        kept.push(json);
+      },
+    };
+    await arrive({ ...deps, earlierStore });
+    const dates = kept.map((json) => (JSON.parse(json) as EditionBundle[]).map((bundle) => bundle.date));
+    expect(dates).toEqual([["2026-12-13"]]);
   });
 });
 
