@@ -351,21 +351,13 @@ describe("the catalogue", () => {
 describe("the names the editor knows", () => {
   it("come from the last Edition printed, whichever Paper it was, until the catalogue arrives", () => {
     forgetCatalogue();
-<<<<<<< HEAD
-    const parsed = parseEditionBundle({ ...fixture, sources: { ...fixture.sources, futurity: "Futurity" } });
-=======
     const parsed = parseEditionBundle({ ...fixture, sources: { ...fixture.sources, nasa: "NASA, renamed" } });
->>>>>>> origin/main
     if (!parsed.ok) {
       throw new Error(parsed.reason);
     }
     rememberEdition(parsed.bundle);
-<<<<<<< HEAD
-    expect(knownNames().futurity).toBe("Futurity");
-=======
     expect(knownNames().nasa).toBe("NASA, renamed");
     expect(knownNames().eff).toBe("Electronic Frontier Foundation");
->>>>>>> origin/main
     expect(knownNames()["meridian-weekly"]).toBe("Meridian Weekly");
   });
 
