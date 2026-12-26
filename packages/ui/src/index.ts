@@ -10,10 +10,13 @@ export {
 } from "./components/delivery/DeliveryTimeView";
 export { WordSwitch, type WordSwitchProps } from "./components/delivery/WordSwitch";
 export { Colophon, type ColophonAction, type ColophonProps } from "./components/edition/Colophon";
+export { ColumnStory, type ColumnStoryProps } from "./components/edition/ColumnStory";
+export { DailyCorner, type DailyCornerProps } from "./components/edition/DailyCorner";
 export { ImageWell, type ImageWellProps } from "./components/edition/ImageWell";
 export { InBrief, type InBriefProps } from "./components/edition/InBrief";
 export { LeadStory, type LeadStoryProps } from "./components/edition/LeadStory";
 export { Masthead, type MastheadProps } from "./components/edition/Masthead";
+export { OpeningLine, type OpeningLineProps } from "./components/edition/OpeningLine";
 export { PaperScreen, type PaperScreenProps } from "./components/edition/PaperScreen";
 export { PictureStory, type PictureStoryProps } from "./components/edition/PictureStory";
 export { QuietLine, type QuietLineProps } from "./components/edition/QuietLine";
@@ -23,7 +26,7 @@ export { SectionLead, type SectionLeadProps } from "./components/edition/Section
 export { SectionStory, type SectionStoryProps } from "./components/edition/SectionStory";
 export { StateMessage, type StateMessageAction, type StateMessageProps } from "./components/edition/StateMessage";
 export { StoryLink, type StoryLinkProps, type StoryOpening } from "./components/edition/StoryLink";
-export { StoryRow, type StoryRowProps } from "./components/edition/StoryRow";
+export { StoryColumns, type StoryColumnsProps } from "./components/edition/StoryColumns";
 export { TextStory, type TextStoryProps } from "./components/edition/TextStory";
 export {
   type EditorAction,
@@ -54,15 +57,20 @@ export { editionFontFaces, type EditionFontName, type EditionFontsState, useEdit
 export {
   articleMeasure,
   buttonCornerRadius,
+  columnGap,
+  drawingAspectRatio,
+  drawingWidth,
   ledgerLabelWidth,
   paperMeasure,
   pressedOpacity,
   singleColumnFontScale,
+  smallPictureSize,
   space,
   tabletBreakpoint,
   touchTarget,
 } from "./tokens/Layout";
 export { dayEdition, nightEdition, type Palette, paletteFor, type PaletteTone, usePalette } from "./tokens/Palette";
+export { storyMeasures } from "./tokens/StoryMeasures";
 export {
   resolveTypeRole,
   type ResolvedTypeRole,

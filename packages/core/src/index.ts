@@ -65,6 +65,8 @@ export {
   parseEditionBundle,
   toEditionBundle,
 } from "./Bundle.ts";
+export type { MoonDay, MoonPhase, YearDay } from "./Almanac.ts";
+export type { ColumnStory, HeadlineSize, StoryBlock, StoryMeasures } from "./Columns.ts";
 export type { IndexedSection, LayoutOptions, LayoutRow, PrintedStory, Reading, StoryTemplate } from "./Layout.ts";
 export { layoutEdition, readingOf } from "./Layout.ts";
 export type { StarterPaper, StarterSection } from "./StarterPapers.ts";

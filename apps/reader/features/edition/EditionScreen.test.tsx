@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { AppState, type AppStateStatus, StyleSheet } from "react-native";
+import { AppState, type AppStateStatus, StyleSheet, useWindowDimensions } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { type EditionBundle, feedSourceId, findStarterPaper, ownPaperId, type PaperEdit } from "@slowpaper/core";
-import { resolveTypeRole } from "@slowpaper/ui";
+import { columnGap, paperMeasure, resolveTypeRole, space } from "@slowpaper/ui";
 
 import { router } from "../app-shell/Router";
 import { deliveryTimeFrom, phoneTimezone } from "../delivery/DeliveryTime";
@@ -23,6 +23,10 @@ import { imageUrlsOf } from "./PrefetchImages";
 import { openTodaysEdition } from "./TodaysEdition";
 import { notArrivedRetryMs } from "./useEdition";
 import fixtureTexts from "./FullTextsFixture.json";
+
+const largeTextWindow = { width: 402, height: 874, scale: 3, fontScale: 2 };
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({ __esModule: true, default: jest.fn() }));
+const windowDimensions = useWindowDimensions as jest.MockedFunction<typeof useWindowDimensions>;
 
 jest.mock("../delivery/DeliveryTimeFile", () => ({
   deliveryTimeFile: { readSync: () => null, write: async () => undefined },
@@ -103,6 +107,10 @@ function source(
 
 const today = source({ kind: "fetched", json: fixture });
 const offlineWithNothing = source({ kind: "offline", cause: new TypeError("Network request failed") });
+
+beforeEach(() => {
+  windowDimensions.mockReturnValue(largeTextWindow);
+});
 
 describe("EditionScreen", () => {
   afterEach(async () => {
@@ -280,6 +288,23 @@ describe("EditionScreen", () => {
     expect(await screen.findByText("You’re offline. This is the paper for Sunday, 13 December.")).toBeOnTheScreen();
   });
 
+  it("doesn't greet from a saved paper of the day before, also when no line above says which day it is", async () => {
+    const saved = JSON.stringify(fixture);
+    const nextMorning = { ...source({ kind: "fetched", json: fixture }, saved)(), now: Date.UTC(2026, 11, 15, 6, 0) };
+    await print(() => nextMorning);
+    expect(await screen.findByText("Monday, 14 December 2026")).toBeOnTheScreen();
+    expect(screen.queryByText(/running late|offline/)).toBeNull();
+    expect(screen.queryByText(/stories today/)).toBeNull();
+  });
+
+  it("opens with a greeting and what the paper holds, and ends the Front Page with the day in small", async () => {
+    await print(today);
+    expect(await screen.findByText(/^Good morning\. Twenty-three stories today, about \w+ minutes/)).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "The day in small" })).toBeOnTheScreen();
+    expect(screen.getByText("The moon is three days short of its first quarter.")).toBeOnTheScreen();
+    expect(screen.getByText("Day 348 of the year. Seventeen to go.")).toBeOnTheScreen();
+  });
+
   it("says today's paper is late above yesterday's, and brings today's in when it is published", async () => {
     jest.useFakeTimers();
     const yesterday = {
@@ -296,8 +321,10 @@ describe("EditionScreen", () => {
     expect(
       await screen.findByText("Today’s paper is running late. This is the paper for Sunday, 13 December."),
     ).toBeOnTheScreen();
+    expect(screen.queryByText(/stories today/)).toBeNull();
     await act(() => jest.advanceTimersByTimeAsync(notArrivedRetryMs));
     await waitFor(() => expect(screen.queryByText(/running late/)).toBeNull());
+    expect(screen.getByText(/stories today/)).toBeOnTheScreen();
     expect(screen.getByText("Monday, 14 December 2026")).toBeOnTheScreen();
   });
 
@@ -368,6 +395,36 @@ describe("EditionScreen", () => {
     await print(source({ kind: "fetched", json: section }));
     const headline = await screen.findByText("Ferry timetable changes for the holidays");
     expect(StyleSheet.flatten(headline.props.style)).toMatchObject(resolveTypeRole("headline").style);
+  });
+
+  /** The width of the column a story stands in, and the type role of its headline. */
+  async function columnOf(headline: string): Promise<{ width: unknown; fontSize: unknown }> {
+    const text = await screen.findByText(headline);
+    let view = text.parent;
+    while (view !== null && StyleSheet.flatten(view.props.style)?.width === undefined) {
+      view = view.parent;
+    }
+    return {
+      width: StyleSheet.flatten(view?.props.style).width,
+      fontSize: StyleSheet.flatten(text.props.style).fontSize,
+    };
+  }
+
+  it("runs the stories under the main one in two columns on a phone", async () => {
+    windowDimensions.mockReturnValue({ ...largeTextWindow, fontScale: 1 });
+    await print(today);
+    expect(await columnOf("A town library now lends out soldering irons")).toEqual({
+      width: (402 - 2 * space.l - columnGap) / 2,
+      fontSize: resolveTypeRole("headlineColumn").style.fontSize,
+    });
+    expect(screen.queryByText("In brief")).toBeNull();
+  });
+
+  it("measures its columns from the paper, not from a wider window", async () => {
+    windowDimensions.mockReturnValue({ width: 1032, height: 1376, scale: 2, fontScale: 1 });
+    await print(today);
+    const { width } = await columnOf("Elections called early in Ludmere");
+    expect(width).toBeCloseTo((paperMeasure - 2 * space.l - 2 * columnGap) / 3);
   });
 
   it("prints a story in brief without its picture", async () => {
@@ -483,6 +540,16 @@ describe("coming back to the app (spec 010, item 4)", () => {
     await comeBack();
     expect(await screen.findByText(tuesdays)).toBeOnTheScreen();
     expect(screen.queryByText(mondays)).toBeNull();
+  });
+
+  it("no longer greets once the same paper is yesterday's, before the next one is due", async () => {
+    const { deps } = phone();
+    await print(() => deps);
+    expect(await screen.findByText(/stories today/)).toBeOnTheScreen();
+    deps.now = Date.UTC(2026, 11, 15, 6, 0);
+    await comeBack();
+    expect(screen.getByText(mondays)).toBeOnTheScreen();
+    expect(screen.queryByText(/stories today/)).toBeNull();
   });
 
   it("asks again for full texts that could not be fetched, and not once it has them (spec 014)", async () => {
@@ -697,12 +764,26 @@ describe("the delivery time at the end of the Edition (spec 010)", () => {
     ).toBeOnTheScreen();
   });
 
-  it("prints a story in Arabic from the right, in its own language", async () => {
-    const [lead, ...others] = fixture.edition.frontPage;
+  it.each([
+    ["the main story", 0],
+    ["a story in a column", 1],
+  ])("prints %s in Arabic from the right, in its own language", async (_, place) => {
+    windowDimensions.mockReturnValue({ ...largeTextWindow, fontScale: 1 });
     const title = "الميناء يفتح من جديد";
-    const frontPage = [{ ...lead, article: { ...lead?.article, title } }, ...others];
-    await print(source({ kind: "fetched", json: { ...fixture, edition: { ...fixture.edition, frontPage } } }));
-    expect(await screen.findByText(title)).toHaveStyle({ writingDirection: "rtl", textAlign: "right" });
+    const [first, ...others] = fixture.paper.rules.sources;
+    const sources = [{ ...first, feed: { language: "ar", missing: null } }, ...others];
+    const frontPage = fixture.edition.frontPage.map((item, index) =>
+      index === place ? { ...item, article: { ...item.article, title, sourceId: first?.sourceId } } : item,
+    );
+    const json = {
+      ...fixture,
+      paper: { ...fixture.paper, rules: { ...fixture.paper.rules, sources } },
+      edition: { ...fixture.edition, frontPage },
+    };
+    await print(source({ kind: "fetched", json }));
+    const headline = await screen.findByText(title);
+    expect(headline).toHaveStyle({ writingDirection: "rtl", textAlign: "right" });
+    expect(headline.props.accessibilityLanguage).toBe("ar");
     expect(screen.getByText("Change the time")).not.toHaveStyle({ textAlign: "right" });
   });
 
