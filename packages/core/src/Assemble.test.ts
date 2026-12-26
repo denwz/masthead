@@ -35,6 +35,18 @@ function sectionOf(item: EditionItem): string | undefined {
   return reason?.sectionId;
 }
 
+/** A Paper with a Section, and a source of its own, for every Story. */
+function paperOfSections(storyCount: number): { paper: Paper; stories: Story[] } {
+  const ids = Array.from({ length: storyCount }, (_, index) => `s${index}`);
+  return {
+    paper: paper({
+      sections: ids.map((id) => ({ id, name: id, budget: 1 })),
+      sources: ids.map((id) => ({ sourceId: id, trust: "normal", sectionId: id })),
+    }),
+    stories: ids.map((id) => story(id, [fresh(id, id)])),
+  };
+}
+
 /** A Paper with many sources across its Sections, and three Stories from each source at different ages. */
 function busyPaper(): { paper: Paper; stories: Story[] } {
   const sources: PaperSource[] = [
@@ -88,10 +100,11 @@ describe("assembleEdition", () => {
       story("a", [fresh("a", "trusted-world")]),
       story("b", [fresh("b", "normal-world")]),
       story("c", [fresh("c", "normal-world", { publishedAt: cutoff - 2 * hour })]),
+      story("d", [fresh("d", "trusted-world", { publishedAt: cutoff - 2 * hour })]),
     ];
     const edition = assembleEdition(paper(), stories, null, cutoff);
-    assert.equal(edition.storyCount, 3);
-    assert.deepEqual(keys(edition.frontPage), ["a", "b"]);
+    assert.equal(edition.storyCount, 4);
+    assert.deepEqual(keys(edition.frontPage), ["a", "d", "b"]);
     assert.deepEqual(
       edition.sections.map((section) => [section.sectionId, keys(section.items)]),
       [
@@ -556,18 +569,73 @@ describe("assembleEdition", () => {
     const { paper: busy, stories } = busyPaper();
     const edition = assembleEdition(busy, stories, null, cutoff);
 
-    it("has a lead and 4 more on the Front Page, at most 2 per Section and 1 per source", () => {
-      assert.equal(edition.frontPage.length, constants.frontPage.size);
+    it("has a lead and 4 more on the Front Page, at most 3 per Section and 2 per source", () => {
+      assert.equal(edition.frontPage.length, 5);
       const sections = edition.frontPage.map(sectionOf);
       const sources = edition.frontPage.map((item) => item.article.sourceId);
       for (const section of new Set(sections)) {
-        assert.ok(sections.filter((candidate) => candidate === section).length <= constants.frontPage.perSection);
+        assert.ok(sections.filter((candidate) => candidate === section).length <= constants.frontPage.most.perSection);
       }
-      assert.equal(new Set(sources).size, sources.length);
+      for (const source of new Set(sources)) {
+        assert.ok(sources.filter((candidate) => candidate === source).length <= constants.frontPage.most.perSource);
+      }
       assert.deepEqual(
         edition.frontPage.map((item) => item.reasons.at(-1)),
         [1, 2, 3, 4, 5].map((rank) => ({ kind: "front_page", rank })),
       );
+    });
+
+    for (const [storyCount, onFrontPage] of [
+      [4, 4],
+      [20, 5],
+      [30, 8],
+      [44, 11],
+      [60, 11],
+    ] as const) {
+      it(`puts ${onFrontPage} of ${storyCount} Stories on the Front Page: a quarter, from 5 to 11`, () => {
+        const wide = paperOfSections(storyCount);
+        const printed = assembleEdition(wide.paper, wide.stories, null, cutoff);
+        assert.equal(printed.storyCount, storyCount);
+        assert.equal(printed.frontPage.length, onFrontPage);
+      });
+    }
+
+    describe("the Front Page's variety", () => {
+      const inWorld = ["a", "b", "c", "d"].map((sourceId) => ({
+        sourceId,
+        trust: "normal" as const,
+        sectionId: "world",
+      }));
+      const inTech = ["e", "f", "g"].map((sourceId) => ({ sourceId, trust: "occasional" as const, sectionId: "tech" }));
+      const inQuiet = { sourceId: "h", trust: "occasional" as const, sectionId: "quiet" };
+      const aged = (sourceId: string, age: number): Story =>
+        story(`${sourceId}${age}`, [
+          fresh(`${sourceId}${age}`, sourceId, { publishedAt: cutoff - age * hour, firstSeenAt: cutoff - age * hour }),
+        ]);
+      const frontOf = (...stories: Story[]): string[] =>
+        keys(assembleEdition(paper({ sources: [...inWorld, ...inTech, inQuiet] }), stories, null, cutoff).frontPage);
+
+      it("takes a third Story from a Section only when the other Sections leave a place", () => {
+        const stories = [aged("a", 1), aged("b", 2), aged("c", 3), aged("e", 4), aged("f", 5)];
+        assert.deepEqual(frontOf(...stories, aged("h", 6)), ["a1", "b2", "e4", "f5", "h6"]);
+        assert.deepEqual(frontOf(...stories), ["a1", "b2", "c3", "e4", "f5"]);
+      });
+
+      it("takes a second Story from a source only when no other source has one that fits", () => {
+        const stories = [aged("a", 1), aged("a", 2), aged("b", 3), aged("e", 4), aged("f", 5)];
+        assert.deepEqual(frontOf(...stories, aged("g", 6)), ["a1", "b3", "e4", "f5", "g6"]);
+        assert.deepEqual(frontOf(...stories), ["a1", "a2", "b3", "e4", "f5"]);
+      });
+
+      it("never takes more than 3 Stories from one Section or 2 from one source", () => {
+        assert.deepEqual(frontOf(aged("a", 1), aged("b", 2), aged("c", 3), aged("d", 4)), ["a1", "b2", "c3"]);
+        assert.deepEqual(frontOf(aged("e", 1), aged("e", 2), aged("a", 3)), ["a3", "e1", "e2"]);
+      });
+
+      it("takes a second new Story from one source before an older one from another", () => {
+        const stories = [aged("a", 1), aged("a", 2), aged("b", 3), aged("e", 4), aged("e", 5), aged("f", 30)];
+        assert.deepEqual(frontOf(...stories), ["a1", "a2", "b3", "e4", "e5"]);
+      });
     });
 
     it("leads with the highest score and never repeats a Front Page story in its Section", () => {

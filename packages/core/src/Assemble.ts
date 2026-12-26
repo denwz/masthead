@@ -37,6 +37,28 @@ function ranked(a: Candidate, b: Candidate): number {
   );
 }
 
+/** The Front Page's Stories in order: new before older, and from as many sources and Sections as there are. */
+function chooseFrontPage(placed: readonly Placed[]): Placed[] {
+  const { share, min, max, varied, most } = constants.frontPage;
+  const size = Math.min(max, Math.max(min, Math.round(placed.length * share)));
+  const byRank = (a: Placed, b: Placed): number => ranked(a.candidate, b.candidate);
+  const moreFromSections = { perSection: most.perSection, perSource: varied.perSource };
+  const chosen = new Set<Placed>();
+  for (const isNew of [true, false]) {
+    const inOrder = placed.filter((entry) => entry.candidate.isNew === isNew).sort(byRank);
+    for (const { perSection, perSource } of [varied, moreFromSections, most]) {
+      for (const entry of inOrder) {
+        const sameSection = [...chosen].filter((item) => item.candidate.section === entry.candidate.section).length;
+        const sameSource = [...chosen].filter((item) => item.article.sourceId === entry.article.sourceId).length;
+        if (chosen.size < size && !chosen.has(entry) && sameSection < perSection && sameSource < perSource) {
+          chosen.add(entry);
+        }
+      }
+    }
+  }
+  return [...chosen].sort(byRank);
+}
+
 /**
  * Builds one Edition of a Paper from the catalogue's Stories (docs/specs/003-edition-assembly.md). Only
  * the Paper's settings, the articles and the cutoff are read, and the same inputs give a deep-equal Edition
@@ -186,17 +208,7 @@ export function assembleEdition(
     place(candidate, (sourceId) => sources.get(sourceId)?.feed !== undefined);
   }
 
-  const frontPage: Placed[] = [];
-  for (const entry of [...placed.values()].flat().sort((a, b) => ranked(a.candidate, b.candidate))) {
-    if (frontPage.length === constants.frontPage.size) {
-      break;
-    }
-    const sameSection = frontPage.filter((item) => item.candidate.section === entry.candidate.section).length;
-    const sameSource = frontPage.filter((item) => item.article.sourceId === entry.article.sourceId).length;
-    if (sameSection < constants.frontPage.perSection && sameSource < constants.frontPage.perSource) {
-      frontPage.push(entry);
-    }
-  }
+  const frontPage = chooseFrontPage([...placed.values()].flat());
 
   const itemOf = (entry: Placed, extra: Reason[]): EditionItem => ({
     storyKey: entry.candidate.key,
