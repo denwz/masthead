@@ -1,5 +1,8 @@
 import {
+  type DeliveryClock,
   type EditionBundle,
+  editionDate,
+  lastDelivery,
   layoutEdition,
   type LayoutRow,
   ownPaperId,
@@ -60,7 +63,6 @@ import {
   longDate,
   notArrived,
   lateLine,
-  localDate,
   offlineLine,
   pageLine,
   pressesJammed,
@@ -311,8 +313,14 @@ function PrintedEdition({
   );
 }
 
+/** The date of the paper the reader is waiting for: until their delivery time that is still yesterday's. */
+function dateOfThePaper(clock: DeliveryClock, now: number): string {
+  return editionDate(lastDelivery(clock, now), clock.timezone);
+}
+
 function Notice({
   paperName,
+  delivery,
   title,
   body,
   action,
@@ -320,18 +328,19 @@ function Notice({
 }: {
   /** For the masthead before an Edition has arrived (spec 004, item 3). */
   paperName: string;
+  delivery: DeliveryTime;
   title: string;
   body: string;
   action?: { label: string; onPress: () => void };
   /** A quiet link under the message. */
   after?: { label: string; onPress: () => void };
 }): React.JSX.Element {
-  const [today] = useState(() => localDate(Date.now()));
+  const [date] = useState(() => dateOfThePaper(readerClock(delivery.current()), Date.now()));
   return (
     <PaperScreen>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
         <Column>
-          <Masthead paperName={paperName} dateLine={longDate(today)} />
+          <Masthead paperName={paperName} dateLine={longDate(date)} />
           {title.length === 0 ? null : <StateMessage title={title} body={body} action={action} />}
           {after === undefined ? null : (
             <View style={styles.after}>
@@ -406,7 +415,7 @@ export function EditionScreen({
   }, [state]);
   switch (state.kind) {
     case "loading":
-      return <Notice paperName={paper.name} title="" body="" />;
+      return <Notice paperName={paper.name} delivery={delivery} title="" body="" />;
     case "ready":
       // Another day's Edition starts at its masthead, not where the reader left the last one.
       return (
@@ -423,6 +432,7 @@ export function EditionScreen({
       return (
         <Notice
           paperName={paper.name}
+          delivery={delivery}
           title={pressesJammed.title}
           body={pressesJammed.body}
           action={{ label: pressesJammed.action, onPress: retry }}
@@ -430,7 +440,7 @@ export function EditionScreen({
         />
       );
     case "notArrived":
-      return <Notice paperName={paper.name} title={notArrived.title} body={notArrived.body} />;
+      return <Notice paperName={paper.name} delivery={delivery} title={notArrived.title} body={notArrived.body} />;
   }
 }
 
