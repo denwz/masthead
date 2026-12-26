@@ -8,7 +8,7 @@ import { type EditionBundle, findStarterPaper } from "@slowpaper/core";
 import { columnGap, paperMeasure, resolveTypeRole, space } from "@slowpaper/ui";
 
 import { router } from "../app-shell/Router";
-import { deliveryTimeFrom } from "../delivery/DeliveryTime";
+import { deliveryTimeFrom, phoneTimezone } from "../delivery/DeliveryTime";
 import { editingFrom } from "../edit/EditSession";
 import { type OwnPaperStore, ownPaperStoreFrom } from "../own/OwnPaperStore";
 import { lastPrintedEdition } from "./CurrentEdition";
@@ -148,6 +148,30 @@ describe("EditionScreen", () => {
     expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
+  it("carries the date of the paper on its way: yesterday's until the reader's delivery time", async () => {
+    jest.useFakeTimers();
+    const onItsWay = source(() => new Promise<FetchedJson>(() => undefined));
+    jest.setSystemTime(new Date(2026, 11, 26, 6, 29));
+    await print(onItsWay);
+    expect(screen.getByText("Friday, 25 December 2026")).toBeOnTheScreen();
+    await screen.unmount();
+    jest.setSystemTime(new Date(2026, 11, 26, 6, 30));
+    await print(onItsWay);
+    expect(screen.getByText("Saturday, 26 December 2026")).toBeOnTheScreen();
+  });
+
+  it("takes the next paper's date when the delivery time passes while the reader is offline", async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(2026, 11, 26, 6, 29, 45));
+    const offline = offlineWithNothing();
+    const clock = { deliveryTime: "06:30", timezone: phoneTimezone() };
+    await print(() => ({ ...offline, clock, now: Date.now() }));
+    expect(await screen.findByText("Today’s paper hasn’t arrived.")).toBeOnTheScreen();
+    expect(screen.getByText("Friday, 25 December 2026")).toBeOnTheScreen();
+    await act(() => jest.advanceTimersByTimeAsync(notArrivedRetryMs));
+    expect(screen.getByText("Saturday, 26 December 2026")).toBeOnTheScreen();
+  });
+
   it("says the presses jammed when nothing can be shown, and tries again", async () => {
     const fetchEdition = jest.fn(async (): Promise<FetchedJson> => ({ kind: "failed", reason: "answered 503" }));
     await print(source(fetchEdition));
@@ -178,6 +202,20 @@ describe("EditionScreen", () => {
     expect(await screen.findByText("Today’s paper hasn’t arrived.")).toBeOnTheScreen();
     await act(() => jest.advanceTimersByTimeAsync(notArrivedRetryMs));
     expect(await screen.findByText("Page 1 of 5")).toBeOnTheScreen();
+  });
+
+  it("takes the next paper's date when the reader tries again after the delivery time", async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(2026, 11, 26, 6, 29));
+    const failing = source({ kind: "failed", reason: "answered 503" })();
+    const clock = { deliveryTime: "06:30", timezone: phoneTimezone() };
+    await print(() => ({ ...failing, clock, now: Date.now() }));
+    expect(await screen.findByText("The presses jammed.")).toBeOnTheScreen();
+    expect(screen.getByText("Friday, 25 December 2026")).toBeOnTheScreen();
+    jest.setSystemTime(new Date(2026, 11, 26, 6, 31));
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("The presses jammed.")).toBeOnTheScreen();
+    expect(screen.getByText("Saturday, 26 December 2026")).toBeOnTheScreen();
   });
 
   it("shows a saved paper offline, with a line saying so", async () => {

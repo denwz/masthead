@@ -24,6 +24,8 @@ export const addLabel = "Add";
 export const fewerStories = "Fewer stories";
 export const moreStories = "More stories";
 export const wordsLine = "A story from any of your sources that mentions one of these comes here.";
+/** For a source that left our list before the phone learned its name. */
+export const unnamedSource = "A source without a name";
 export const closingLine =
   "Nothing else decides what’s in your paper: not what you or anyone else reads, taps or shares.";
 
