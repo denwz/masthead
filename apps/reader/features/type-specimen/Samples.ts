@@ -12,6 +12,9 @@ export const specimenSamples: SpecimenSample[] = [
   { role: "masthead", name: "Masthead", text: "The Morning Ledger" },
   { role: "mastheadSmall", name: "Masthead, small", text: "The Morning Brief" },
   { role: "dateline", name: "Dateline", text: "Sunday 6 December 2026", tone: "muted" },
+  { role: "mastheadPlain", name: "Masthead, plain", text: "Işığın Şehri" },
+  { role: "mastheadPlainSmall", name: "Masthead, plain and small", text: "Sabah Çayı" },
+  { role: "sectionName", name: "Section name", text: "Technology" },
   { role: "sectionTitle", name: "Section title", text: "World & Nation", tone: "accent" },
   { role: "sectionLabel", name: "Section label", text: "Transport", tone: "accent" },
   {
@@ -19,6 +22,7 @@ export const specimenSamples: SpecimenSample[] = [
     name: "Lead headline",
     text: "Coastal towns agree shared plan to hold back rising tides",
   },
+  { role: "headlineSection", name: "Section's main headline", text: "Two cities test night trains without a driver" },
   {
     role: "headline",
     name: "Headline",

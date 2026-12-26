@@ -8,7 +8,7 @@ import { SectionIndex } from "./SectionIndex";
 
 const sections = [
   { id: "news", name: "News", detail: "5 stories, page 2" },
-  { id: "sport", name: "Sport", detail: "Quiet today, page 5" },
+  { id: "sport", name: "Sport", detail: "1 story, page 5" },
 ];
 
 describe("SectionIndex", () => {
@@ -22,14 +22,14 @@ describe("SectionIndex", () => {
     await render(<SectionIndex label="In this edition" sections={sections} onOpen={jest.fn()} />);
 
     expect(screen.getByRole("link", { name: "News. 5 stories, page 2" })).toBeOnTheScreen();
-    expect(screen.getByRole("link", { name: "Sport. Quiet today, page 5" })).toBeOnTheScreen();
+    expect(screen.getByRole("link", { name: "Sport. 1 story, page 5" })).toBeOnTheScreen();
   });
 
   it("opens the Section that is tapped", async () => {
     const onOpen = jest.fn();
     await render(<SectionIndex label="In this edition" sections={sections} onOpen={onOpen} />);
 
-    await fireEvent.press(screen.getByRole("link", { name: "Sport. Quiet today, page 5" }));
+    await fireEvent.press(screen.getByRole("link", { name: "Sport. 1 story, page 5" }));
     expect(onOpen).toHaveBeenCalledWith("sport");
   });
 

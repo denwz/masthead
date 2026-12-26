@@ -87,3 +87,5 @@ export type { ParsedStoryPool, StoryPool } from "./Pool.ts";
 export { parseStoryPool, poolPaperId, printOwnEdition, storyPoolVersion } from "./Pool.ts";
 export type { FullText, FullTexts, Licence, ParsedFullTexts, TextBlock, TextBlockKind, TextRun } from "./FullText.ts";
 export { fullTextsVersion, parseFullTexts, printedStory } from "./FullText.ts";
+export { editionWithout, poolWithout } from "./Withdraw.ts";
+export { withdrawnSources } from "./WithdrawnLicences.ts";

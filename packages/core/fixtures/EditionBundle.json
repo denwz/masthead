@@ -32,42 +32,27 @@
         {
           "sectionId": "news",
           "budget": 6,
-          "sourceIds": [
-            "harbour-courier",
-            "valley-post"
-          ]
+          "sourceIds": ["harbour-courier", "valley-post"]
         },
         {
           "sectionId": "world",
           "budget": 6,
-          "sourceIds": [
-            "northgate-review",
-            "atlas-dispatch"
-          ]
+          "sourceIds": ["northgate-review", "atlas-dispatch"]
         },
         {
           "sectionId": "technology",
           "budget": 5,
-          "sourceIds": [
-            "meridian-weekly",
-            "gridline",
-            "open-streets-journal"
-          ]
+          "sourceIds": ["meridian-weekly", "gridline", "open-streets-journal"]
         },
         {
           "sectionId": "sport",
           "budget": 5,
-          "sourceIds": [
-            "field-and-stand",
-            "touchline-weekly"
-          ]
+          "sourceIds": ["field-and-stand", "touchline-weekly"]
         },
         {
           "sectionId": "culture",
           "budget": 4,
-          "sourceIds": [
-            "lantern-arts"
-          ]
+          "sourceIds": ["lantern-arts"]
         }
       ],
       "sources": [
@@ -542,6 +527,44 @@
               {
                 "kind": "recency",
                 "newestPublishedAt": 1797198000000
+              }
+            ]
+          },
+          {
+            "storyKey": "news-6",
+            "article": {
+              "id": "news-6",
+              "sourceId": "valley-post",
+              "canonicalUrl": "https://example.org/valley-post/news-6",
+              "title": "Kellam library stays open late in exam weeks",
+              "standfirst": null,
+              "excerptTruncated": false,
+              "byline": null,
+              "imageUrl": null,
+              "imageWidth": null,
+              "publishedAt": 1797196980000,
+              "firstSeenAt": 1797196980000
+            },
+            "score": 1.812,
+            "reasons": [
+              {
+                "kind": "section",
+                "sectionId": "news",
+                "via": "source",
+                "sourceId": "valley-post"
+              },
+              {
+                "kind": "trust",
+                "sourceId": "valley-post",
+                "tier": "normal"
+              },
+              {
+                "kind": "coverage",
+                "sources": 1
+              },
+              {
+                "kind": "recency",
+                "newestPublishedAt": 1797196980000
               }
             ]
           }
@@ -1023,7 +1046,7 @@
         ]
       }
     ],
-    "storyCount": 22,
+    "storyCount": 23,
     "nextDelivery": 1797316200000
   },
   "textsPath": "papers/full-texts/2026-12-14T06Z-morning-brief.json"
