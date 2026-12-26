@@ -2,6 +2,7 @@ export { Article, type ArticleAction, type ArticleProps } from "./components/art
 export { StoryEnd, type StoryEndProps } from "./components/article/StoryEnd";
 export { type StoryBlock, type StoryRun, StoryText, type StoryTextProps } from "./components/article/StoryText";
 export { BackToPaper, type BackToPaperProps } from "./components/article/BackToPaper";
+export { AcrossStory, type AcrossStoryProps, type AcrossStorySize } from "./components/edition/AcrossStory";
 export { Brief, type BriefProps } from "./components/edition/Brief";
 export {
   DeliveryTimeView,
@@ -22,6 +23,7 @@ export { PictureStory, type PictureStoryProps } from "./components/edition/Pictu
 export { QuietLine, type QuietLineProps } from "./components/edition/QuietLine";
 export { SectionHead, type SectionHeadProps } from "./components/edition/SectionHead";
 export { SectionIndex, type SectionIndexEntry, type SectionIndexProps } from "./components/edition/SectionIndex";
+export { sectionIndexEntry, SectionIndexRow, type SectionIndexRowProps } from "./components/edition/SectionIndexRow";
 export { SectionLead, type SectionLeadProps } from "./components/edition/SectionLead";
 export { SectionStory, type SectionStoryProps } from "./components/edition/SectionStory";
 export { StateMessage, type StateMessageAction, type StateMessageProps } from "./components/edition/StateMessage";
@@ -61,15 +63,16 @@ export {
   drawingWidth,
   ledgerLabelWidth,
   paperMeasure,
+  paperSpacing,
   pressedOpacity,
   singleColumnFontScale,
   smallPictureSize,
   space,
-  tabletBreakpoint,
   touchTarget,
+  widePageFrom,
 } from "./tokens/Layout";
 export { dayEdition, nightEdition, type Palette, paletteFor, type PaletteTone, usePalette } from "./tokens/Palette";
-export { storyMeasures } from "./tokens/StoryMeasures";
+export { storyMeasures, wideMeasures } from "./tokens/StoryMeasures";
 export {
   resolveTypeRole,
   type ResolvedTypeRole,

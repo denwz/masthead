@@ -5,7 +5,7 @@ import { type EditionBundle, toEditionBundle } from "./Bundle.ts";
 import type { Article, EditionItem, Reason } from "./Domain.ts";
 import { layoutEdition, type LayoutOptions, type LayoutRow, type PrintedStory, storiesIn } from "./Layout.ts";
 import { article, hour, paper, start } from "./testing/Builders.ts";
-import { phonePage as phone } from "./testing/Page.ts";
+import { pageIn, phonePage as phone } from "./testing/Page.ts";
 import { rememberingMeasure, widestWord } from "./TextFit.ts";
 
 const usable = "A standfirst long enough to print under the headline, at more than eighty characters long.";
@@ -236,6 +236,33 @@ describe("layoutEdition", () => {
     assert.deepEqual(rowsOf(layoutEdition(fullBundle(), phone), "dailyCorner"), [
       { kind: "dailyCorner", key: "corner", moon: { phase: "lastQuarter", days: -3 }, yearDay: { day: 86, left: 279 } },
     ]);
+  });
+
+  it("sets the wide page from a window of 600 points up, with what it holds beside the date and one row at the foot", () => {
+    const wide = layoutEdition(fullBundle(), pageIn(1210));
+    const opening = { cutoff: start, timezone: "Europe/London", storyCount: 7, minutes: 1 };
+    assert.deepEqual(kinds(wide), ["masthead", "main", "foot", "sectionHead", "main", "nothingToday", "end"]);
+    assert.deepEqual(rowsOf(wide, "masthead")[0]?.opening, opening);
+    assert.deepEqual(rowsOf(wide, "foot")[0], {
+      kind: "foot",
+      key: "foot",
+      sections: [{ sectionId: "world", name: "World", page: 2, storyCount: 2 }],
+      moon: { phase: "lastQuarter", days: -3 },
+      yearDay: { day: 86, left: 279 },
+    });
+    const narrower = layoutEdition(fullBundle(), pageIn(599));
+    assert.deepEqual(rowsOf(narrower, "opening")[0], { kind: "opening", key: "opening", ...opening });
+    assert.ok(!("opening" in (narrower[0] as LayoutRow)));
+  });
+
+  it("keeps the day in small by itself on a wide page without Sections", () => {
+    const rows = layoutEdition(bundle([item("lead", "world"), item("front-2", "tech")], {}), pageIn(1210));
+    assert.deepEqual(kinds(rows), ["masthead", "main", "dailyCorner", "nothingToday", "end"]);
+  });
+
+  it("sets one column at large text on a wide page as on a phone", () => {
+    const rows = layoutEdition(fullBundle(), pageIn(834, 3.1));
+    assert.deepEqual(kinds(rows).slice(0, 4), ["masthead", "opening", "lead", "story"]);
   });
 
   it("prints a quiet day as the masthead, a quiet line and the end, with no empty slots", () => {

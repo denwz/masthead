@@ -32,6 +32,7 @@ const roles = {
   headlineColumn: { font: "Newsreader_600SemiBold", size: 18, lineHeight: 21, letterSpacing: -0.1, maxScale: 2 },
   headlineBrief: { font: "Newsreader_600SemiBold", size: 17, lineHeight: 21, maxScale: 2 },
   standfirst: { font: "Newsreader_400Regular_Italic", size: 19, lineHeight: 27, maxScale: 2 },
+  openingLine: { font: "Newsreader_400Regular_Italic", size: 15, lineHeight: 20, maxScale: 2 },
   summary: { font: "SourceSerif4_400Regular", size: 15, lineHeight: 21, maxScale: 2 },
   summaryColumn: { font: "SourceSerif4_400Regular", size: 14, lineHeight: 19, maxScale: 2 },
   body: { font: "SourceSerif4_400Regular", size: 17, lineHeight: 28 },

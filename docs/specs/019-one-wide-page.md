@@ -1,6 +1,6 @@
 # 019 — One wide page
 
-Status: Approved (denwz/masthead#126, merged by Deniz 26 Dec 2026). The shelf's repair is built; the wide page is not yet.
+Status: Approved (denwz/masthead#126, merged by Deniz 26 Dec 2026). The shelf's repair and the wide page are built, except item 8.
 Milestone: before the App Store launch, after the columns of spec 016
 Design: drawings of 25 and 26 Dec 2026, with 40 stories and with 18. They show publishers' pictures, so they stay out of this public repository.
 
@@ -19,7 +19,7 @@ On an iPad, Slowpaper is a phone page on a big sheet (J2). With the look of spec
 ## What to build
 
 1. **The paper uses the window,** up to 1,440 points. In a window of 600 points or more, its margins are 28 points and the room between columns is 22. From 1,000 points the margins are 32. Narrower windows keep the phone's page.
-2. **Three to five columns,** by the rule of spec 016, item 6. At the default text size that is three on an iPad mini, an unfolded iPhone and an 11-inch iPad upright, four on a 13-inch upright, and five on every iPad on its side. Half an iPad's screen gets two. An iPhone on its side is wide enough too, so it gets this page.
+2. **Three to five columns,** by the rule of spec 016, item 6. At the default text size that is three on an iPad mini, an unfolded iPhone and an 11-inch iPad upright, four on a 13-inch upright, and five on every iPad on its side. Half an 11-inch iPad's screen gets two, half a 13-inch one three. An iPhone on its side is wide enough too, so it gets this page.
 3. **The main story spans two columns,** on the Front Page and in each Section, from three columns up. The next best stories stand beside it, the others under it. All columns end within three lines of summary of each other, as in spec 016.
 4. **Pictures stay in proportion.** The main story's picture is never wider than two columns, and any other picture never wider than one. A story that goes across more columns than that puts its words beside its picture.
 5. **Days with few stories.** When there are too few stories to fill the columns beside the main one, its words stand beside its picture. No line of text is ever wider than the longest reading line (`articleMeasure`).
@@ -79,6 +79,8 @@ The story opening beside the paper: planned as the first update after launch, wi
 
 3. 26 Dec 2026, Deniz: the real iPad is Deniz's own. Deniz and Claude do the testing themselves, without a group of five readers.
 4. 26 Dec 2026, Claude: that test uses a TestFlight build that has the page. The details of the shelf's repair are in [spec 007](007-starter-papers.md), decision 16.
+5. 26 Dec 2026, Claude: details found while building the page. With large text the paper is narrower, so that no column is wider than a reading line (item 5). To end with the columns beside it, the main picture may be 15% lower or 30% taller than 3:2, and one story may go across the two columns under the main story instead of columns there. An iPhone on its side loses the room beside its camera, so it can get a column fewer than an iPad mini. Where that closes a hole, stories change places with one near them in rank; the main story and the second one never move. In "In this edition" every Section gets the room of the longest word in their names, and two lines hold about as many Sections each.
+6. 26 Dec 2026, Claude: the test of "no holes" names 20 of its 144 cases. Most have two to six stories in three or five columns: too few to choose from, or too short to fill a column.
 
 ## Open questions
 

@@ -41,6 +41,11 @@ export const specimenSamples: SpecimenSample[] = [
     text: "Commuters who spent the closure on replacement buses filled the first service, which left a little late.",
   },
   {
+    role: "openingLine",
+    name: "Opening line",
+    text: "Good morning. Eighteen stories today, about four minutes to look through.",
+  },
+  {
     role: "summaryColumn",
     name: "Column summary",
     text: "Three routes cut in the spring are back from Friday.",
