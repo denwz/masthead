@@ -1,5 +1,11 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import { type EditionBundle, type EditionItem, findEditionItem, parseEditionBundle, type Reason } from "@slowpaper/core";
+import {
+  type EditionBundle,
+  type EditionItem,
+  findEditionItem,
+  parseEditionBundle,
+  type Reason,
+} from "@slowpaper/core";
 import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
 
 import { published } from "../article/ArticleWords";
@@ -38,7 +44,7 @@ describe("explanation", () => {
       },
       {
         label: "Place",
-        text: "On the front page, 1st of 5. The front page takes the paper’s highest-scoring stories, at most 2 from one section and 1 from one source.",
+        text: "On the front page, 1st of 5. The front page takes new stories before older ones, then the highest-scoring, at most 2 from one section and 1 from one source.",
       },
       { label: "Reported by", text: "3 of the paper’s sources reported it." },
       { label: "Published", text: `Published yesterday, 20:37. ${halving}` },
@@ -62,7 +68,7 @@ describe("explanation", () => {
   it("names the word a Section looks for, and a story's place in its Section", () => {
     const lines = explanation(bundle, story("news-3"));
     expect(text(lines, "Section")).toBe("In News, because it mentions “water bills”, a word News looks for.");
-    expect(text(lines, "Place")).toBe("3rd of 5 in News.");
+    expect(text(lines, "Place")).toBe("3rd of 6 in News.");
   });
 
   it("names the one source that reported a story", () => {
@@ -108,6 +114,20 @@ describe("explanation", () => {
       text(explanation(older, withReasons("news-2", [{ kind: "trust", sourceId: "valley-post", tier }])), "Trust");
     expect(line("normal")).toBe("Every source in The Morning Brief counts the same.");
     expect(line("trusted")).toBe("You count Valley Post as trusted, so its stories count for more.");
+  });
+
+  it("says an older story filled a place, after the time it was published (spec 015)", () => {
+    const filled = withReasons("news-2", [...story("news-2").reasons, { kind: "filled" }]);
+    const lines = explanation(bundle, filled);
+    expect(lines.map((line) => line.label)).toEqual([
+      "Section",
+      "Place",
+      "Reported by",
+      "Published",
+      "Older story",
+      "Trust",
+    ]);
+    expect(text(lines, "Older story")).toBe("There was room, and this paper hadn’t printed it yet.");
   });
 
   it("explains a report shown because the best source had its stories in the Section already", () => {
@@ -225,7 +245,8 @@ describe("rulesWords", () => {
     ]);
     expect(words?.shared).toEqual([
       "At most 2 stories from one source in a section.",
-      "The front page takes the 5 highest-scoring stories, at most 2 from one section and 1 from one source.",
+      "New stories come first. Places they leave go to stories from the last 3 days that the paper hadn’t printed.",
+      "The front page takes 5 stories: new before older, then the highest-scoring, at most 2 from one section and 1 from one source.",
       "A story counts for more the more of the paper’s sources report it, and the newer it is: its weight halves every 12 hours.",
       "Every source in The Morning Brief counts the same.",
     ]);

@@ -77,6 +77,7 @@ describe("ingest pass", () => {
     return runPass({
       db: database.db,
       catalogue,
+      withdrawnSources: [],
       queue,
       robots: createRobotsCheck(queue),
       clock,
@@ -88,6 +89,22 @@ describe("ingest pass", () => {
   function feedRequests(path: string): number {
     return requests.filter((request) => request.path === path).length;
   }
+
+  it("deletes everything stored from a withdrawn source, and nothing of another (spec 015)", async () => {
+    routes.set("/a.xml", serve(rssOf(rssItem("a"))));
+    routes.set("/b.xml", serve(rssOf(rssItem("b"))));
+    await pass([entry("a", "/a.xml"), entry("b", "/b.xml")]);
+    now += hour;
+    await pass([entry("b", "/b.xml")], { withdrawnSources: ["a"] });
+
+    assert.deepEqual(await database.db.select({ id: source.id }).from(source), [{ id: "b" }]);
+    assert.deepEqual(await database.db.selectDistinct({ sourceId: article.sourceId }).from(article), [
+      { sourceId: "b" },
+    ]);
+    assert.deepEqual(await database.db.selectDistinct({ sourceId: fetchLog.sourceId }).from(fetchLog), [
+      { sourceId: "b" },
+    ]);
+  });
 
   beforeEach(async () => {
     routes = new Map();
@@ -522,7 +539,7 @@ describe("ingest pass", () => {
   it("logs a feed whose article the database refuses, and still stores the healthy feed", async () => {
     // Too long for the index on guids, and random, so that compression cannot shorten it.
     const guid = randomBytes(8_000).toString("hex");
-    routes.set("/odd.xml", serve(rssOf(rssItem(guid))));
+    routes.set("/odd.xml", serve(rssOf(rssItem("odd").replace("<guid>odd", `<guid>${guid}`))));
     routes.set("/healthy.xml", serve(rss));
 
     const summary = await pass([entry("odd", "/odd.xml"), entry("healthy", "/healthy.xml")]);

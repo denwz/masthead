@@ -17,18 +17,18 @@ name: The reader makes The Morning Brief their own, and the phone prints it with
 - tapOn: "Edit this paper"
 - assertVisible: "The Morning Brief, yours"
 - assertVisible: "Your paper prints when you.re done\\."
-- tapOn: "Technology\\. Up to 5 stories\\..*"
-- assertVisible: "Up to 5 stories"
+- tapOn: "Science and technology\\. Up to 6 stories\\..*"
+- assertVisible: "Up to 6 stories"
 # The stepper is one adjustable control for VoiceOver, so its + key is tapped where it is drawn.
 - tapOn:
     point: "48%,20%"
-- assertVisible: "Up to 6 stories"
+- assertVisible: "Up to 7 stories"
 - tapOn: "The Morning Brief, yours"
 # Every Section gets a new name, so the explanation of any story of the day must show one.
 - runFlow:
     file: ../subflows/rename-section.yaml
     env:
-      FROM: "Technology"
+      FROM: "Science and technology"
       TO: "Space and science"
 - runFlow:
     file: ../subflows/rename-section.yaml
@@ -51,7 +51,7 @@ name: The reader makes The Morning Brief their own, and the phone prints it with
       FROM: "Culture"
       TO: "The culture"
 - scrollUntilVisible:
-    element: "Space and science\\. Up to 6 stories\\..*"
+    element: "Space and science\\. Up to 7 stories\\..*"
     direction: UP
     timeout: 20000
 - scrollUntilVisible:
@@ -69,13 +69,13 @@ name: The reader makes The Morning Brief their own, and the phone prints it with
 - pressKey: Enter
 - waitForAnimationToEnd
 - scrollUntilVisible:
-    element: "Leave out NASA"
+    element: "Leave out Futurity"
     direction: DOWN
     centerElement: true
     timeout: 20000
 - waitForAnimationToEnd
-- tapOn: "Leave out NASA"
-- assertVisible: "Bring back NASA"
+- tapOn: "Leave out Futurity"
+- assertVisible: "Bring back Futurity"
 - scrollUntilVisible:
     element: "Done"
     direction: UP
@@ -85,20 +85,21 @@ name: The reader makes The Morning Brief their own, and the phone prints it with
 - extendedWaitUntil:
     visible: "The Morning Brief, yours"
     timeout: 20000
-# The index on the front page names every Section, also one with no stories today.
+# The paper names each Section: in the index, on a story of the front page, or among those that got nothing today.
 - scrollUntilVisible:
-    element: "Space and science\\. .*, page \\d+"
+    element: ".*Space and science.*"
     direction: DOWN
     timeout: 60000
+# Back to the top, which only the nameplate's date tells from the end: the paper's name is printed there too.
 - scrollUntilVisible:
-    element: "Page 1 of \\d+"
+    element: "\\w+, \\d+ \\w+ \\d{4}"
     direction: UP
     timeout: 60000
 - waitForAnimationToEnd
 # The lead, whichever story that is: a story's label ends in its source.
 - tapOn:
     text: ".+\\. [^.]+"
-    below: "Page 1 of \\d+"
+    below: "The Morning Brief, yours"
 # Centred, or as high as a short story lets it go, so the warning banner cannot take the tap.
 - scrollUntilVisible:
     element: "Why is this here\\?"
@@ -117,10 +118,10 @@ name: The reader makes The Morning Brief their own, and the phone prints it with
 - tapOn: "The Morning Brief, yours"
 # The changes are still there after the paper printed.
 - scrollUntilVisible:
-    element: "Space and science\\. Up to 6 stories\\..*"
+    element: "Space and science\\. Up to 7 stories\\..*"
     direction: DOWN
     timeout: 20000
 - scrollUntilVisible:
-    element: "Bring back NASA"
+    element: "Bring back Futurity"
     direction: DOWN
     timeout: 20000

@@ -24,10 +24,12 @@ export {
   truncationMark,
   usableStandfirstMinCharacters,
 } from "./Text.ts";
+export { canonicalUrl, longestAddress } from "./CanonicalUrl.ts";
 export { clusterArticles } from "./Clustering.ts";
 export { constants } from "./Constants.ts";
 export type { TrustOf } from "./Duplicates.ts";
 export { distinctArticles } from "./Duplicates.ts";
+export { sourceNames } from "./SourceNames.ts";
 export { assembleEdition } from "./Assemble.ts";
 export type { DeliveryClock } from "./Delivery.ts";
 export {
@@ -52,7 +54,14 @@ export type { StoryFactors } from "./Scoring.ts";
 export { scoreStory } from "./Scoring.ts";
 export { indexStoriesBySource, storiesForPaper } from "./StoryIndex.ts";
 export type { EditionBundle, ParsedEditionBundle, PrintedRules } from "./Bundle.ts";
-export { editionBundleVersion, editionDate, findEditionItem, parseEditionBundle, toEditionBundle } from "./Bundle.ts";
+export {
+  editionBundleVersion,
+  editionDate,
+  findEditionItem,
+  itemsOf,
+  parseEditionBundle,
+  toEditionBundle,
+} from "./Bundle.ts";
 export type { IndexedSection, LayoutOptions, LayoutRow, PrintedStory, StoryTemplate } from "./Layout.ts";
 export { layoutEdition } from "./Layout.ts";
 export type { StarterPaper, StarterSection } from "./StarterPapers.ts";
@@ -73,3 +82,5 @@ export type { ParsedStoryPool, StoryPool } from "./Pool.ts";
 export { parseStoryPool, poolPaperId, printOwnEdition, storyPoolVersion } from "./Pool.ts";
 export type { FullText, FullTexts, Licence, ParsedFullTexts, TextBlock, TextBlockKind, TextRun } from "./FullText.ts";
 export { fullTextsVersion, parseFullTexts, printedStory } from "./FullText.ts";
+export { editionWithout, poolWithout } from "./Withdraw.ts";
+export { withdrawnSources } from "./WithdrawnLicences.ts";

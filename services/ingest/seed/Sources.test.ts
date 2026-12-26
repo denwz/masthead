@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { starterPapers as starterPaperDefinitions } from "@slowpaper/core";
+import { sourceNames, starterPapers as starterPaperDefinitions, withdrawnSources } from "@slowpaper/core";
 import { licenceModes } from "@slowpaper/db";
 
 import { starterPapers } from "../src/Catalogue.ts";
@@ -25,6 +25,12 @@ describe("seed catalogue", () => {
       assert.ok(entry.papers.length > 0, `${entry.id}: papers`);
       assert.equal(entry.language, "en", `${entry.id}: language`);
       assert.ok((licenceModes as readonly string[]).includes(entry.licenceMode), `${entry.id}: licence mode`);
+    }
+  });
+
+  it("gives every source the name that the app carries for it (packages/core/src/SourceNames.ts)", () => {
+    for (const { id, publisher } of seedSources) {
+      assert.equal(sourceNames[id], publisher, `${id}: name in the app`);
     }
   });
 
@@ -69,6 +75,14 @@ describe("seed catalogue", () => {
     const notBy = seedSources.find((entry) => entry.id === "eff")?.fullText?.notBy;
     assert.match("Guest Author", notBy ?? /$^/);
     assert.doesNotMatch("Cindy Cohn", notBy ?? /$^/);
+  });
+
+  it("lists no source whose publisher asked us to stop (spec 015)", () => {
+    const listed = seedSources.map((entry) => entry.id);
+    assert.deepEqual(
+      withdrawnSources.filter((id) => listed.includes(id)),
+      [],
+    );
   });
 
   it("has unique ids and feed URLs", () => {

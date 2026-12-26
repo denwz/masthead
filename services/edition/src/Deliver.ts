@@ -1,4 +1,5 @@
 import {
+  constants,
   type Edition,
   type EditionBundle,
   editionHour,
@@ -22,6 +23,7 @@ import {
   withdrawFullTexts,
 } from "./FullTexts.ts";
 import { editionRetentionMs, hourCutoff, isDatedHour, minutesLate, poolRetentionMs } from "./Schedule.ts";
+import { recordWithdrawnSources, withdrawSources } from "./WithdrawnSources.ts";
 import {
   datedCacheControl,
   datedPath,
@@ -37,6 +39,8 @@ export type DeliveryDependencies = {
   db: Database;
   storage: EditionStorage;
   papers: readonly StarterPaper[];
+  /** The sources whose publisher asked us to stop (spec 015, item 5). */
+  withdrawnSources: readonly string[];
   clock: () => number;
   /** The hour to deliver; the hour of the clock when not given. */
   hour?: string;
@@ -63,6 +67,8 @@ export type DeliveryReport = {
    * texts of a source that no longer allows them could not be deleted: each fails the run.
    */
   textsFailed: string[];
+  /** Whether withdrawn sources were taken out of the published files: a failure fails the run, and the next tries again. */
+  withdrawal: "done" | "unchanged" | "failed";
   /** How many expired hourly files retention deleted, or "failed", which fails the run last of all. */
   removed: number | "failed";
   /**
@@ -73,6 +79,7 @@ export type DeliveryReport = {
 };
 
 const hourMs = 60 * 60 * 1000;
+const dayMs = 24 * hourMs;
 
 /** Rows of hourly Editions from the day before this long before the hour are the previous Edition. */
 const previousBeforeMs = 23 * hourMs;
@@ -112,36 +119,59 @@ async function missedHours(db: Database, paperId: string, hour: string): Promise
   return hours;
 }
 
-/**
- * The Edition this hour's leaves out (spec 010, item 1): the latest cut off more than 23 hours before the
- * hour began, which is the same hour's Edition the day before, read back from storage.
- */
-async function previousEdition(
-  { db, storage, log }: DeliveryDependencies,
+/** An Edition as published, read back from storage; null, and a line in the log, when it is missing or unusable. */
+async function publishedEdition(
+  { storage, log }: DeliveryDependencies,
   paperId: string,
-  hour: string,
+  path: string,
 ): Promise<Edition | null> {
-  const [row] = await db
-    .select({ path: edition.path })
-    .from(edition)
-    .where(and(eq(edition.paperId, paperId), lt(edition.cutoff, new Date(hourStart(hour) - previousBeforeMs))))
-    .orderBy(desc(edition.cutoff))
-    .limit(1);
-  if (row === undefined) {
-    return null;
-  }
-  const text = await storage.get(row.path);
+  const text = await storage.get(path);
   if (text === null) {
-    log(`The previous Edition of ${paperId} is missing from ${storage.description} at ${row.path}`);
+    log(`The previous Edition of ${paperId} is missing from ${storage.description} at ${path}`);
     return null;
   }
   const parsed = parseEditionBundle(JSON.parse(text));
   if (!parsed.ok) {
-    log(`The previous Edition of ${paperId} at ${row.path} is unusable: ${parsed.reason}`);
+    log(`The previous Edition of ${paperId} at ${path} is unusable: ${parsed.reason}`);
     return null;
   }
-  logUnknownReasons(log, parsed.unknownReasons, row.path);
+  logUnknownReasons(log, parsed.unknownReasons, path);
   return parsed.bundle.edition;
+}
+
+/**
+ * What this hour's Edition doesn't repeat. The previous one, whose stories are no longer new, is the latest cut off
+ * more than 23 hours before the hour began: the same hour's Edition the day before (spec 010, item 1). The earlier
+ * ones are the same hour's on the days before that, whose stories don't fill a place (spec 015).
+ */
+async function lastEditions(
+  dependencies: DeliveryDependencies,
+  paperId: string,
+  hour: string,
+): Promise<{ previous: Edition | null; earlier: Edition[] }> {
+  const paths = new Set<string>();
+  for (let day = 0; day < constants.editionsNotRepeated; day += 1) {
+    const before = hourStart(hour) - previousBeforeMs - day * dayMs;
+    const [row] = await dependencies.db
+      .select({ path: edition.path })
+      .from(edition)
+      .where(and(eq(edition.paperId, paperId), lt(edition.cutoff, new Date(before))))
+      .orderBy(desc(edition.cutoff))
+      .limit(1);
+    if (row !== undefined) {
+      paths.add(row.path);
+    }
+  }
+  const [previousPath, ...earlierPaths] = paths;
+  const previous = previousPath === undefined ? null : await publishedEdition(dependencies, paperId, previousPath);
+  const earlier: Edition[] = [];
+  for (const path of earlierPaths) {
+    const found = await publishedEdition(dependencies, paperId, path);
+    if (found !== null) {
+      earlier.push(found);
+    }
+  }
+  return { previous, earlier };
 }
 
 /** A bundle written by a newer build can carry reasons this one does not read; they are left out (spec 008, item 6). */
@@ -192,7 +222,8 @@ async function publish(
 ): Promise<{ storyCount: number; publishedAt: number }> {
   const { db, storage, clock } = dependencies;
   const cutoff = hourCutoff(hour, clock());
-  const built = await buildEditionBundle(db, paper, cutoff, await previousEdition(dependencies, paper.id, hour));
+  const { previous, earlier } = await lastEditions(dependencies, paper.id, hour);
+  const built = await buildEditionBundle(db, paper, cutoff, previous, earlier);
   const textsPath = await textsPathFor(dependencies, report, paper.id, hour, printedArticleIds(built));
   const bundle: EditionBundle = { ...built, textsPath };
   const builtAt = clock();
@@ -254,9 +285,12 @@ async function currentShelf({ storage, log }: DeliveryDependencies): Promise<{ t
 /**
  * Writes `papers/shelf.json` from every Paper's latest Edition (spec 007, item 3), so the shelf shows the
  * lead each Edition opens with. A Paper with no stories keeps the front page the shelf already had
- * (decision 11). Written only when it changes, so a run with nothing new leaves the file alone.
+ * (decision 11), unless that may show a story of a source just withdrawn. Written only when it changes, so a run with nothing new leaves the file alone.
  */
-async function writeShelf(dependencies: DeliveryDependencies): Promise<"written" | "unchanged"> {
+async function writeShelf(
+  dependencies: DeliveryDependencies,
+  keepsFrontPages: boolean,
+): Promise<"written" | "unchanged"> {
   const latest = new Map<string, EditionBundle>();
   for (const paper of dependencies.papers) {
     const bundle = await latestEdition(dependencies, paper.id);
@@ -265,7 +299,7 @@ async function writeShelf(dependencies: DeliveryDependencies): Promise<"written"
     }
   }
   const previous = await currentShelf(dependencies);
-  const json = `${JSON.stringify(printShelf(dependencies.papers, latest, previous?.shelf ?? null))}\n`;
+  const json = `${JSON.stringify(printShelf(dependencies.papers, latest, keepsFrontPages && previous !== null ? previous.shelf : null))}\n`;
   if (json === previous?.text) {
     return "unchanged";
   }
@@ -365,6 +399,7 @@ export async function deliver(dependencies: DeliveryDependencies): Promise<Deliv
     shelf: "unchanged",
     pool: "unchanged",
     textsFailed: [],
+    withdrawal: "unchanged",
     removed: 0,
     missed: [],
   };
@@ -405,10 +440,28 @@ export async function deliver(dependencies: DeliveryDependencies): Promise<Deliv
     report.pool = "failed";
   }
   try {
-    report.shelf = await writeShelf(dependencies);
+    const changed = await withdrawSources(dependencies, dependencies.withdrawnSources);
+    if (changed !== null) {
+      report.withdrawal = "done";
+      dependencies.note(`Took the stories of withdrawn sources out of ${changed} published files.`);
+    }
+  } catch (cause) {
+    dependencies.log("Withdrawing sources failed", cause);
+    report.withdrawal = "failed";
+  }
+  try {
+    report.shelf = await writeShelf(dependencies, report.withdrawal === "unchanged");
   } catch (cause) {
     dependencies.log("Writing the shelf failed", cause);
     report.shelf = "failed";
+  }
+  if (report.withdrawal !== "failed" && report.shelf !== "failed") {
+    try {
+      await recordWithdrawnSources(dependencies.storage, dependencies.withdrawnSources);
+    } catch (cause) {
+      dependencies.log("Recording the withdrawn sources failed", cause);
+      report.withdrawal = "failed";
+    }
   }
   try {
     report.removed = await removeExpired(dependencies, dependencies.clock());

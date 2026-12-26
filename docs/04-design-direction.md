@@ -10,7 +10,7 @@ Reference points to study (for feel, not to copy): printed broadsheets and their
 
 ## 2. Typography
 
-- **Masthead**: a blackletter or high-contrast display serif, customizable per Paper (a small curated set, not a font picker).
+- **Masthead**: a blackletter or high-contrast display serif, customizable per Paper (a small curated set, not a font picker). A name with a letter the blackletter lacks, such as ğ or ş, is set whole in the headline serif (spec 016).
 - **Headlines**: a high-contrast serif with several optical sizes; tight leading; hierarchy by size and weight, not colour.
 - **Body / standfirst**: a text serif built for screens (e.g. Newsreader, Source Serif 4) at a comfortable 17–19 pt base, ~60–70 characters per line.
 - **Utility** (date lines, bylines, section labels, page numbers): small caps or a restrained grotesque, letterspaced.
@@ -19,14 +19,14 @@ Reference points to study (for feel, not to copy): printed broadsheets and their
 
 ## 3. Colour
 
-- **Day edition**: warm off-white "newsprint" paper, ink near-black, one restrained accent (a deep red or ink blue) used for section labels and the active state only.
-- **Night edition** (dark mode): charcoal paper, soft ivory ink. Not pure black/white.
+- **Day edition**: cream paper, brown-black ink, and one green accent used for labels, links and the active state only (spec 016).
+- **Night edition** (dark mode): warm charcoal paper, ivory ink and a lighter green. Not pure black/white.
 - Images: subtle, optional "print" treatment (slight desaturation, no gimmicky halftone by default).
-- Contrast: WCAG 2.2 AA minimum for all text.
+- Contrast: WCAG 2.2 AA minimum for all text, tested for every text tone in both editions.
 
 ## 4. Layout
 
-- **iPhone**: one column, but composed like a paper: front page with lead story, a 2-up row of secondaries, rules between stories, section fronts, page numbers.
+- **iPhone**: one column, but composed like a paper: front page with lead story, a 2-up row of secondaries that end together, rules between stories, page numbers. A Section opens with its main story, large; the next have a small picture beside the text, and a long Section ends "In brief". A Section without stories has no page (spec 016).
 - **iPad**: true multi-column broadsheet grid (3–6 columns), the showcase layout.
 - **Web**: same grid as iPad at desktop widths; the shared-paper and clipping pages must look stunning since they are our acquisition surface.
 - A **layout engine** picks story templates (lead, secondary, brief, picture story) based on what each story has (image? long standfirst?). Deterministic, so the same edition always looks the same.
@@ -49,7 +49,7 @@ Reference points to study (for feel, not to copy): printed broadsheets and their
 ## 7. Voice
 
 Plain, warm, a bit wry, like a good editor. Never chirpy, never guilt-tripping. Examples:
-- Empty section: "Quiet day in Science. Nothing from your sources since yesterday."
+- Empty sections: "Nothing today for Sport or Culture."
 - Offline: "You're offline. Today's paper is already here."
 - Error: "The presses jammed. Try again?"
 

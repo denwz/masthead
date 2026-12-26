@@ -1,5 +1,8 @@
 import {
+  type DeliveryClock,
   type EditionBundle,
+  editionDate,
+  lastDelivery,
   layoutEdition,
   type LayoutRow,
   ownPaperId,
@@ -7,19 +10,22 @@ import {
   retime,
 } from "@slowpaper/core";
 import {
-  articleMeasure,
   Brief,
   Colophon,
   type ColophonAction,
   type ColophonProps,
+  InBrief,
   LeadStory,
   Masthead,
+  paperMeasure,
   PaperScreen,
   PictureStory,
   QuietLine,
   Rule,
   SectionHead,
   SectionIndex,
+  SectionLead,
+  SectionStory,
   singleColumnFontScale,
   space,
   StateMessage,
@@ -56,16 +62,16 @@ import { useEdition } from "./useEdition";
 import {
   colophon,
   indexDetail,
+  inBriefLabel,
   indexLabel,
   longDate,
   notArrived,
   lateLine,
-  localDate,
+  nothingTodayLine,
   offlineLine,
   pageLine,
   pressesJammed,
   quietEdition,
-  quietSectionLine,
 } from "./Words";
 
 function storyHref(story: PrintedStory): Href {
@@ -76,22 +82,25 @@ function Picture({ uri }: { uri: string }): React.JSX.Element {
   return <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />;
 }
 
+/** Where a story stands on the page, which decides how large it is and where its picture goes. */
+type StoryPlace = "lead" | "frontPage" | "sectionLead" | "section" | "sectionLargeText" | "inBrief";
+
 /**
- * A story in the template its content earned. An image without a usable standfirst prints as a brief.
- * A tap opens its Article view, which grows out of its picture or headline unless the reader asked for less motion.
+ * A story in the template its place and content earned. A tap opens its Article view, which grows out of its
+ * picture or headline unless the reader asked for less motion.
  */
 function Story({
   story,
   reduceMotion,
-  lead = false,
+  place,
 }: {
   story: PrintedStory;
   reduceMotion: boolean;
-  lead?: boolean;
+  place: StoryPlace;
 }): React.JSX.Element {
-  const image = story.imageUrl;
+  const image = place === "inBrief" ? null : story.imageUrl;
   const renderImage = image === null ? undefined : (): ReactNode => <Picture uri={image} />;
-  const common = {
+  const linked = {
     headline: story.headline,
     source: story.source,
     onPressIn: startTapTiming,
@@ -102,16 +111,26 @@ function Story({
     ),
     wrapZoomSource: reduceMotion ? undefined : (source: ReactElement) => <Link.AppleZoom>{source}</Link.AppleZoom>,
   };
-  if (lead) {
-    return <LeadStory {...common} standfirst={story.standfirst ?? undefined} renderImage={renderImage} />;
+  const common = { ...linked, standfirst: story.standfirst ?? undefined };
+  const section = story.section ?? undefined;
+  const summaryLines = story.summaryLines ?? undefined;
+  if (place === "lead") {
+    return <LeadStory {...common} section={section} renderImage={renderImage} />;
   }
-  if (renderImage !== undefined && story.standfirst !== null) {
-    return <PictureStory {...common} standfirst={story.standfirst} renderImage={renderImage} />;
+  if (place === "sectionLead") {
+    return <SectionLead {...common} renderImage={renderImage} />;
   }
-  if (story.standfirst !== null) {
-    return <TextStory {...common} standfirst={story.standfirst} />;
+  if (renderImage !== undefined) {
+    return place === "section" ? (
+      <SectionStory {...common} summaryLines={summaryLines} renderImage={renderImage} />
+    ) : (
+      <PictureStory {...common} section={section} summaryLines={summaryLines} renderImage={renderImage} />
+    );
   }
-  return <Brief {...common} renderImage={renderImage} />;
+  if (place === "inBrief") {
+    return <Brief {...linked} />;
+  }
+  return <TextStory {...common} section={section} summaryLines={summaryLines} />;
 }
 
 function Column({ children }: { children: ReactNode }): React.JSX.Element {
@@ -176,7 +195,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
       return (
         <Column>
           <View style={styles.lead}>
-            <Story story={row.story} reduceMotion={context.reduceMotion} lead />
+            <Story story={row.story} reduceMotion={context.reduceMotion} place="lead" />
           </View>
         </Column>
       );
@@ -186,7 +205,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
           {row.key === "front:0" ? null : <Rule />}
           <StoryRow columns={context.columns === 1 || row.stories.length === 1 ? 1 : 2}>
             {row.stories.map((story) => (
-              <Story key={story.key} story={story} reduceMotion={context.reduceMotion} />
+              <Story key={story.key} story={story} reduceMotion={context.reduceMotion} place="frontPage" />
             ))}
           </StoryRow>
         </Column>
@@ -211,19 +230,46 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
           <SectionHead name={row.name} pageLine={pageLine(row.page, row.pageCount)} />
         </Column>
       );
-    case "story":
+    case "sectionLead":
       return (
         <Column>
-          {row.first ? null : <Rule />}
           <View style={styles.sectionStory}>
-            <Story story={row.story} reduceMotion={context.reduceMotion} />
+            <Story story={row.story} reduceMotion={context.reduceMotion} place="sectionLead" />
           </View>
         </Column>
       );
-    case "quietSection":
+    case "story":
       return (
         <Column>
-          <QuietLine text={quietSectionLine(row)} />
+          <Rule />
+          <View style={styles.sectionStory}>
+            <Story
+              story={row.story}
+              reduceMotion={context.reduceMotion}
+              place={row.beside ? "section" : "sectionLargeText"}
+            />
+          </View>
+        </Column>
+      );
+    case "briefs":
+      return (
+        <Column>
+          <InBrief
+            label={inBriefLabel}
+            columns={row.columns.map((stories) =>
+              stories.map((story) => (
+                <Story key={story.key} story={story} reduceMotion={context.reduceMotion} place="inBrief" />
+              )),
+            )}
+          />
+        </Column>
+      );
+    case "nothingToday":
+      return (
+        <Column>
+          <View style={styles.nothingToday}>
+            <QuietLine text={nothingTodayLine(row.sections)} />
+          </View>
         </Column>
       );
     case "quietEdition":
@@ -266,12 +312,14 @@ function PrintedEdition({
   // A new delivery time or timezone moves "Next edition" at once; the Edition itself stays (spec 010, item 6).
   const time = useDeliveryTime(delivery);
   const bundle = useMemo(() => retime(printed, readerClock(time)), [printed, time]);
-  const { fontScale } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const list = useRef<FlashListRef<LayoutRow>>(null);
   const reduceMotion = useReduceMotion();
   const columns = 2;
-  const rows = layoutEdition(bundle, { columns, fontScale, singleColumnFontScale });
+  const paperWidth = Math.min(width, paperMeasure) - 2 * space.l;
+  const columnWidth = (paperWidth - (columns - 1) * space.l) / columns;
+  const rows = layoutEdition(bundle, { columns, columnWidth, fontScale, singleColumnFontScale });
 
   const onOpenSection = (sectionId: string): void => {
     const index = rows.findIndex((row) => row.kind === "sectionHead" && row.sectionId === sectionId);
@@ -311,8 +359,14 @@ function PrintedEdition({
   );
 }
 
+/** The date of the paper the reader is waiting for: until their delivery time that is still yesterday's. */
+function dateOfThePaper(clock: DeliveryClock, now: number): string {
+  return editionDate(lastDelivery(clock, now), clock.timezone);
+}
+
 function Notice({
   paperName,
+  delivery,
   title,
   body,
   action,
@@ -320,18 +374,19 @@ function Notice({
 }: {
   /** For the masthead before an Edition has arrived (spec 004, item 3). */
   paperName: string;
+  delivery: DeliveryTime;
   title: string;
   body: string;
   action?: { label: string; onPress: () => void };
   /** A quiet link under the message. */
   after?: { label: string; onPress: () => void };
 }): React.JSX.Element {
-  const [today] = useState(() => localDate(Date.now()));
+  const [date] = useState(() => dateOfThePaper(readerClock(delivery.current()), Date.now()));
   return (
     <PaperScreen>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
         <Column>
-          <Masthead paperName={paperName} dateLine={longDate(today)} />
+          <Masthead paperName={paperName} dateLine={longDate(date)} />
           {title.length === 0 ? null : <StateMessage title={title} body={body} action={action} />}
           {after === undefined ? null : (
             <View style={styles.after}>
@@ -404,9 +459,10 @@ export function EditionScreen({
       morningNotification?.editionSettled();
     }
   }, [state]);
+  // The messages are keyed by the delivery asked for: past the next delivery time they carry the next paper's date.
   switch (state.kind) {
     case "loading":
-      return <Notice paperName={paper.name} title="" body="" />;
+      return <Notice paperName={paper.name} delivery={delivery} title="" body="" />;
     case "ready":
       // Another day's Edition starts at its masthead, not where the reader left the last one.
       return (
@@ -422,7 +478,9 @@ export function EditionScreen({
     case "error":
       return (
         <Notice
+          key={state.delivery}
           paperName={paper.name}
+          delivery={delivery}
           title={pressesJammed.title}
           body={pressesJammed.body}
           action={{ label: pressesJammed.action, onPress: retry }}
@@ -430,15 +488,24 @@ export function EditionScreen({
         />
       );
     case "notArrived":
-      return <Notice paperName={paper.name} title={notArrived.title} body={notArrived.body} />;
+      return (
+        <Notice
+          key={state.delivery}
+          paperName={paper.name}
+          delivery={delivery}
+          title={notArrived.title}
+          body={notArrived.body}
+        />
+      );
   }
 }
 
 const styles = StyleSheet.create({
   content: { paddingBottom: space.xxl },
-  column: { width: "100%", maxWidth: articleMeasure, alignSelf: "center", paddingHorizontal: space.l },
+  column: { width: "100%", maxWidth: paperMeasure, alignSelf: "center", paddingHorizontal: space.l },
   notice: { textAlign: "center", marginTop: space.m },
   lead: { paddingVertical: space.l },
   after: { marginTop: space.l },
+  nothingToday: { marginTop: space.xl },
   sectionStory: { paddingVertical: space.l },
 });
