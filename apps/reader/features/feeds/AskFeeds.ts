@@ -1,4 +1,4 @@
-import { type FeedStory, isDeclined, type MissingFeed, type PaperSource, silenceOf } from "@slowpaper/core";
+import { type FeedStory, isDeclined, type MissingFeed, type Paper, type PaperSource, silenceOf } from "@slowpaper/core";
 
 import type { FetchedDocument } from "./FetchDocument";
 import { askFeed, type FeedAnswer } from "./FindFeed";
@@ -51,6 +51,12 @@ function missingOf(answer: FeedAnswer, now: number): MissingFeed | null {
     case "unreachable":
       return "noAnswer";
   }
+}
+
+/** The sources of a Paper whose feeds the phone asks: those the reader added and hasn't left out. */
+export function sourcesToAsk(paper: Paper): PaperSource[] {
+  const muted = new Set(paper.rules.flatMap((rule) => (rule.kind === "mute_source" ? [rule.sourceId] : [])));
+  return paper.sources.filter((source) => source.feed !== undefined && !muted.has(source.sourceId));
 }
 
 /**

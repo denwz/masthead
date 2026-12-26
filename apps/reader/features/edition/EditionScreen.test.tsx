@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import { AppState, type AppStateStatus } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { type EditionBundle, findStarterPaper, ownPaperId, type PaperEdit } from "@slowpaper/core";
+import { type EditionBundle, feedSourceId, findStarterPaper, ownPaperId, type PaperEdit } from "@slowpaper/core";
 
 import { router } from "../app-shell/Router";
 import { deliveryTimeFrom } from "../delivery/DeliveryTime";
@@ -161,11 +161,11 @@ describe("EditionScreen", () => {
       return store;
     }
 
-    const addSite: PaperEdit = {
+    const addSite = {
       kind: "addFeed",
       sectionId: "news",
       feed: { url: "https://nos.nl/feed", name: "NOS", language: "nl" },
-    };
+    } satisfies PaperEdit;
 
     it("says that it is being printed, once that takes a moment, when it has sites the reader added", async () => {
       jest.useFakeTimers();
@@ -177,6 +177,14 @@ describe("EditionScreen", () => {
       expect(
         screen.getByText("The sites you added are sending their stories. It takes a few seconds."),
       ).toBeOnTheScreen();
+    });
+
+    it("stays only the masthead when every such site is left out, so none is asked", async () => {
+      jest.useFakeTimers();
+      const leaveOut: PaperEdit = { kind: "leaveOutSource", sourceId: feedSourceId(addSite.feed.url) };
+      await print(onItsWay, await ownPaper(addSite, leaveOut), own);
+      await act(() => jest.advanceTimersByTimeAsync(beingPrintedAfterMs));
+      expect(screen.queryByText(printing)).toBeNull();
     });
 
     it("stays only the masthead without such sites, and for a Starter Paper", async () => {

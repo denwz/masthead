@@ -46,6 +46,7 @@ import { startTapTiming } from "../diagnostics/TapTimer";
 import { beginEditing } from "../edit/EditSession";
 import { editThisPaper, makeItYours } from "../edit/EditWords";
 import { missingLines } from "../edit/SiteWords";
+import { sourcesToAsk } from "../feeds/AskFeeds";
 import { morningNotification } from "../notification/MorningNotification";
 import { type OwnPaperStore, ownPaperStore, useOwnPaper } from "../own/OwnPaperStore";
 import type { ReadPaper } from "../shelf/ChosenPaper";
@@ -364,13 +365,13 @@ function Notice({
 export const beingPrintedAfterMs = 500;
 
 /** The page of a paper that is on its way. One with sites the reader added takes seconds, so it says what it waits for. */
-function OnItsWay({ paperName, hasReaderFeeds }: { paperName: string; hasReaderFeeds: boolean }): React.JSX.Element {
+function OnItsWay({ paperName, asksSites }: { paperName: string; asksSites: boolean }): React.JSX.Element {
   const [isSlow, setIsSlow] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setIsSlow(true), beingPrintedAfterMs);
     return () => clearTimeout(timer);
   }, []);
-  const words = isSlow && hasReaderFeeds ? beingPrinted : { title: "", body: "" };
+  const words = isSlow && asksSites ? beingPrinted : { title: "", body: "" };
   return <Notice paperName={paperName} {...words} />;
 }
 
@@ -435,15 +436,11 @@ export function EditionScreen({
     }
   }, [state]);
   switch (state.kind) {
-    case "loading":
-      return (
-        <OnItsWay
-          paperName={paper.name}
-          hasReaderFeeds={
-            paper.id === ownPaperId && own.current()?.paper.sources.some((source) => source.feed !== undefined) === true
-          }
-        />
-      );
+    case "loading": {
+      const ownPaper = paper.id === ownPaperId ? own.current()?.paper : undefined;
+      const asksSites = ownPaper !== undefined && sourcesToAsk(ownPaper).length > 0;
+      return <OnItsWay paperName={paper.name} asksSites={asksSites} />;
+    }
     case "ready":
       // Another day's Edition starts at its masthead, not where the reader left the last one.
       return (

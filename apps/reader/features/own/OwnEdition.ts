@@ -18,7 +18,7 @@ import {
 
 import { earlierEditions } from "../edition/EarlierEditions";
 import { editionsBase, type FetchedJson, fetchForDelivery } from "../edition/EditionSource";
-import { type AskedFeeds, askFeeds, type AskSiteForPaper, type FeedPatience } from "../feeds/AskFeeds";
+import { type AskedFeeds, askFeeds, type AskSiteForPaper, type FeedPatience, sourcesToAsk } from "../feeds/AskFeeds";
 import { pauses } from "../feeds/Pauses";
 import type { SavedEditionStore } from "../edition/SavedEdition";
 import { type FeedMemory, keepFeedMemory, readFeedMemory } from "./FeedMemory";
@@ -137,20 +137,16 @@ async function askReaderFeeds(
     return null;
   }
   const memory = await readFeedMemory(feeds.memory, note);
-  const muted = new Set(paper.rules.flatMap((rule) => (rule.kind === "mute_source" ? [rule.sourceId] : [])));
   const ask = (): AskedFeeds => {
     const inAllMs = Math.max(0, feeds.patience.inAllMs - (clock() - startedAt));
-    return askFeeds(
-      paper.sources.filter((source) => !muted.has(source.sourceId)),
-      {
-        ask: feeds.ask,
-        patience: { ...feeds.patience, inAllMs },
-        declinedSites: memory.declinedSites,
-        now: feeds.now(),
-        clock,
-        note,
-      },
-    );
+    return askFeeds(sourcesToAsk(paper), {
+      ask: feeds.ask,
+      patience: { ...feeds.patience, inAllMs },
+      declinedSites: memory.declinedSites,
+      now: feeds.now(),
+      clock,
+      note,
+    });
   };
   if (memory.askedFor === delivery) {
     return { memory, asked: null, ask };
