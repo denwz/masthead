@@ -49,8 +49,9 @@ Paper, Edition, Section, Source, Story, Article, Rule, Starter Paper, Clipping, 
 - Read the feature spec in docs/specs/ before changing code. If code and spec disagree, stop and ask.
 - Plan mode for anything touching > 3 files. Tests first for logic in packages/core.
 - Finish with `/verify` and include evidence (test output, simulator screenshots light/dark, largest Dynamic Type).
-- Conventional Commits; branch per spec (feat/NNN-name). Never push to main, never force-push. Never merge a pull request yourself.
-- The Automatic merge workflow merges pull requests when it is on; only what is on `.github/always-wait.txt` waits for Deniz, who merges it by hand (docs/05 §5). Put always-wait changes in a pull request of their own.
+- Conventional Commits; branch per spec (feat/NNN-name). Never push to main, never force-push. Never merge a pull request without Deniz's yes to it.
+- The Automatic merge workflow merges pull requests when it is on; what is on `.github/always-wait.txt` waits for Deniz (docs/05 §5). Put always-wait changes in a pull request of their own.
+- For a pull request that waits, Deniz's clear yes to it by name, in the project, is enough: an agent then squash-merges it, after everything in docs/05 §5, "Merging on Deniz's yes", is true. If it changed in substance after the yes, ask again.
 - Add `needs-simulator` to a pull request with a visible change, a change to behaviour on a phone, or native code. Make the check yourself where there is a simulator; take the label off only when it passed, the evidence is in the pull request, and the newest commit still makes the change you checked.
 - Add `needs-human` only for what Deniz has to decide or do: a product decision, a new screen or look, legal text, a new source or licence mode, money, reaching people outside, deleting stored data or keeping it shorter, or a check that only a real iPhone can make. Name Deniz in a spec decision only for what Deniz decided in words: the review takes it as approval. Never remove `needs-human`, never close a `pause` issue or take its label off, never change the `AUTO_MERGE` variable, and never report a check result yourself.
 
