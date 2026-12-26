@@ -109,6 +109,7 @@ function phone({ now, clock = london, answer, saved = new Map(), shelf, hasNetwo
     clock,
     log,
     note,
+    earlierStore: { read: async () => null, write: async () => undefined },
     textsStore: { read: async () => null, write: async () => undefined },
     fetchTexts: async () => ({ kind: "failed", reason: "no texts in this test" }),
     prefetch: async () => true,
