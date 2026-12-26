@@ -95,14 +95,15 @@ Unchanged. The web reader keeps nothing between visits (spec 004), so a reader's
 ## Decisions
 
 1. 25 Dec 2026, Deniz: fill the paper first, with better use of our sources, then with open-licence sources and an AI Section. The public beta waits for this, the warmer look and adding your own sources.
-2. 25 Dec 2026, Deniz, by decision card: all five new sources in part B may be added, and Deniz asks The Conversation by email. The card showed only its US terms. We read the stricter UK page afterwards, so its three new feeds go into a pull request of their own, which waits for Deniz.
-
-Chosen while building, and not yet put to Deniz:
-
-- What the reader got in the Starter Paper counts as printed for the Paper copied from it (item 1), so the phone keeps the last three Editions of every Paper. Other Starter Papers don't count: a reader who also reads one of those can see an older story of it again.
-- Of two reports with the same trust, the one from a feed of the story's Section is shown, even when the other has a picture or a summary (spec 003, item 7). Otherwise a story placed by a subject feed would name the general feed as its source.
-- On a phone that hasn't kept earlier Editions, such as a new one, the first own Paper keeps the day's new stories, but its older ones can differ from the Starter Paper's: the phone can't know what that paper printed on the days before. In the simulator check 8 of 14 stories stayed and 6 were replaced.
-- On the web, which keeps no Editions, a reader's own Paper can fill a place with the same story twice.
+2. 25 Dec 2026, Deniz, by decision card: all five new sources in part B may be added, and Deniz asks The Conversation by email. The card showed only its US terms. We read the stricter UK page afterwards, so its three new feeds go into a pull request of their own, which waits for The Conversation's answer (Deniz, 26 Dec 2026).
+3. Chosen while building on 25 Dec 2026:
+   - **The UK science ministry is not added.** [GOV.UK says](https://www.gov.uk/government/organisations/department-for-science-innovation-and-technology) it existed until 2026, and its feed only lists documents. The table above counted two of those. A successor's feed would be a new source.
+   - **Epoch AI starts in Science and technology.** With Epoch AI alone, an AI Section would have had no story on 75 of the 112 mornings since 5 September. The Section starts together with The Conversation's AI topic, if that is added.
+4. 26 Dec 2026, Deniz said yes to four choices made while building:
+   - What the reader got in the Starter Paper counts as printed for the Paper copied from it (item 1), so the phone keeps the last three Editions of every Paper. Other Starter Papers don't count: a reader who also reads one of those can see an older story of it again.
+   - Of two reports with the same trust, the one from a feed of the story's Section is shown, even when the other has a picture or a summary (spec 003, item 7). Otherwise a story placed by a subject feed would name the general feed as its source.
+   - On a phone that hasn't kept earlier Editions, such as a new one, the first own Paper keeps the day's new stories, but its older ones can differ from the Starter Paper's: the phone can't know what that paper printed on the days before. In the simulator check 8 of 14 stories stayed and 6 were replaced.
+   - On the web, which keeps no Editions, a reader's own Paper can fill a place with the same story twice.
 
 ## Open questions
 
