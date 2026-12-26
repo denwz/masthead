@@ -2,6 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 
+import { setLargestText } from "../../testing/LargeText";
 import { printNightEdition } from "../../testing/NightEdition";
 import { nightEdition } from "../../tokens/Palette";
 import { resolveTypeRole, typeRoles } from "../../tokens/TypeRoles";
@@ -59,17 +60,26 @@ describe("Masthead", () => {
     expect(await setName({ available: 360 })).toMatchObject({ fontSize: mastheadSize, shrinksToFit: true });
   });
 
-  it("lets a name that fits at three quarters of its size or more shrink to fit", async () => {
+  it("lets a name that fits at 0.65 of its size or more shrink to fit", async () => {
     expect(await setName({ available: 360, name: 300 })).toMatchObject({ fontSize: mastheadSize, shrinksToFit: true });
-    expect(await setName({ available: 360, name: 480 })).toMatchObject({ fontSize: mastheadSize, shrinksToFit: true });
+    expect(await setName({ available: 360, name: 553 })).toMatchObject({ fontSize: mastheadSize, shrinksToFit: true });
   });
 
-  it("sets a longer name at three quarters of its size and cuts it short with an ellipsis", async () => {
+  it("sets a longer name at 0.65 of its size and cuts it short with an ellipsis", async () => {
     const setting = await setName({ available: 360, name: 900 });
 
-    expect(setting.fontSize).toBeCloseTo(mastheadSize * 0.75);
+    expect(setting.fontSize).toBeCloseTo(mastheadSize * 0.65);
     expect(setting.shrinksToFit).toBe(false);
     expect(setting.ellipsizeMode).toBe("tail");
+  });
+
+  it("lets a name shrink as far at the largest text as at the default size", async () => {
+    setLargestText();
+    // "The Technology Ledger" at the largest size of a nameplate, on the narrowest iPhone.
+    expect(await setName({ available: 288, name: 506 })).toMatchObject({ shrinksToFit: true });
+    const setting = await setName({ available: 288, name: 900 });
+    expect(setting.shrinksToFit).toBe(false);
+    expect((setting.fontSize ?? 0) * (typeRoles.masthead.maxScale ?? 1)).toBeCloseTo(mastheadSize * 0.65);
   });
 
   it("keeps the measuring copy of the name away from VoiceOver", async () => {
