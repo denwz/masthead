@@ -48,22 +48,21 @@ function anchorsIn(row: LayoutRow, layout: LayoutOptions): Anchor[] {
 /** An Edition's rows, and what they were laid out for. */
 export type LaidOut = { rows: readonly LayoutRow[]; layout: LayoutOptions };
 
-/**
- * What stands nearest the top of the screen when that is so many points down a row: a story, or the head of a Section.
- * Null where only the end of the paper follows.
- */
-export function placeAt({ rows, layout }: LaidOut, index: number, down: number): string | null {
-  for (const [offset, row] of rows.slice(index).entries()) {
-    const [first, ...others] = anchorsIn(row, layout);
-    if (first !== undefined) {
-      const top = offset === 0 ? down : 0;
-      return others.reduce(
-        (best, other) => (Math.abs(other.top - top) < Math.abs(best.top - top) ? other : best),
-        first,
-      ).key;
+/** A row on the screen, and how far down the screen it starts, in points: less than nothing when its top is out of view. */
+export type RowInView = { index: number; top: number };
+
+/** What starts nearest the top of the screen: a story, or the head of a Section. Null when these rows hold neither. */
+export function placeAt({ rows, layout }: LaidOut, inView: readonly RowInView[]): string | null {
+  let nearest: { key: string; away: number } | null = null;
+  for (const { index, top } of inView) {
+    for (const anchor of anchorsIn(rows[index] as LayoutRow, layout)) {
+      const away = Math.abs(top + anchor.top);
+      if (nearest === null || away < nearest.away) {
+        nearest = { key: anchor.key, away };
+      }
     }
   }
-  return null;
+  return nearest?.key ?? null;
 }
 
 /** Where a place stands when the same Edition is laid out for another width: the row, and how many points down it. */

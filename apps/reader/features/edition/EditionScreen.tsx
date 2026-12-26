@@ -9,6 +9,7 @@ import {
   type LayoutOptions,
   type LayoutRow,
   type MoonDay,
+  namesPerLine,
   ownPaperId,
   paperWidth,
   type PrintedStory,
@@ -39,6 +40,7 @@ import {
   Rule,
   SectionHead,
   SectionIndex,
+  sectionIndexEntry,
   SectionIndexRow,
   SectionLead,
   SectionStory,
@@ -374,13 +376,26 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
         </Column>
       );
     case "foot": {
-      const beside = context.page.width >= footBesideFrom * context.page.fontScale;
+      const { width, fontScale } = context.page;
+      const beside = width >= footBesideFrom * fontScale;
+      const daysWidth = beside ? Math.min(width * 0.36, 360) : width;
+      const indexWidth = beside ? width - daysWidth - space.xl : width;
+      const { size, maxScale } = storyMeasures.brief;
+      const perLine = namesPerLine(
+        row.sections.map(({ name }) => name),
+        {
+          width: indexWidth,
+          gap: sectionIndexEntry.gap,
+          narrowest: sectionIndexEntry.narrowest * Math.max(fontScale, 1),
+          size: size * Math.min(fontScale, maxScale),
+        },
+      );
       return (
         <Column>
           <View style={styles.foot}>
             <Rule weight="heavy" tone="ink" />
             <View style={[styles.footRow, beside && styles.footBeside]}>
-              <View style={beside && styles.footIndex}>
+              <View style={{ width: indexWidth }}>
                 <SectionIndexRow
                   label={indexLabel}
                   sections={row.sections.map((section) => ({
@@ -389,10 +404,12 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
                     detail: indexDetail(section),
                     drawing: <Drawing name={sectionDrawing(section.name)} width={drawingWidth.opening} />,
                   }))}
+                  width={indexWidth}
+                  perLine={perLine}
                   onOpen={context.onOpenSection}
                 />
               </View>
-              <View style={beside && { width: Math.min(context.page.width * 0.36, 360) }}>
+              <View style={{ width: daysWidth }}>
                 <DayInSmall moon={row.moon} yearDay={row.yearDay} />
               </View>
             </View>
@@ -746,7 +763,6 @@ const styles = StyleSheet.create({
   foot: { marginTop: space.xl, gap: space.m },
   footRow: { gap: space.xl },
   footBeside: { flexDirection: "row" },
-  footIndex: { flex: 1 },
   notice: { textAlign: "center", marginTop: space.m },
   lead: { paddingVertical: space.l },
   reading: { width: "100%", maxWidth: articleMeasure, alignSelf: "center" },

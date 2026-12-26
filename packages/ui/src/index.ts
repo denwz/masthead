@@ -23,7 +23,7 @@ export { PictureStory, type PictureStoryProps } from "./components/edition/Pictu
 export { QuietLine, type QuietLineProps } from "./components/edition/QuietLine";
 export { SectionHead, type SectionHeadProps } from "./components/edition/SectionHead";
 export { SectionIndex, type SectionIndexEntry, type SectionIndexProps } from "./components/edition/SectionIndex";
-export { SectionIndexRow, type SectionIndexRowProps } from "./components/edition/SectionIndexRow";
+export { sectionIndexEntry, SectionIndexRow, type SectionIndexRowProps } from "./components/edition/SectionIndexRow";
 export { SectionLead, type SectionLeadProps } from "./components/edition/SectionLead";
 export { SectionStory, type SectionStoryProps } from "./components/edition/SectionStory";
 export { StateMessage, type StateMessageAction, type StateMessageProps } from "./components/edition/StateMessage";

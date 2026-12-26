@@ -1,28 +1,28 @@
-import { findPlace, type LaidOut, type LayoutRow, placeAt } from "@slowpaper/core";
+import { findPlace, type LaidOut, type LayoutRow, placeAt, type RowInView } from "@slowpaper/core";
 import type { FlashListRef } from "@shopify/flash-list";
 import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
 import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 
-/** How far the reader has scrolled: which row stands at the top of the screen, and how much of it is past. */
-type Scrolled = { paper: LaidOut; index: number; down: number };
+/** The paper the reader is in, and the rows at the top of their screen, measured from under the status bar. */
+type Scrolled = { paper: LaidOut; inView: RowInView[] };
 
-/** Where the last turn took the reader back to. */
-type Returned = { place: string; index: number; down: number };
+/** How many rows are looked at: a Section can open under the last row of the one before, and some rows hold no story. */
+const rowsLookedAt = 4;
 
 /** The list lands this close to where it was sent, in points, once it has measured the rows on the way. */
 const landing = 40;
 
-/** What the reader is at. After a turn that is still the same story, until they scroll on. */
-function placeOf({ paper, index, down }: Scrolled, returned: Returned | null): string | null {
-  return returned !== null && returned.index === index && Math.abs(returned.down - down) < landing
-    ? returned.place
-    : placeAt(paper, index, down);
+/** Whether the reader is still where the last turn took them back to. */
+function isAt({ paper, inView }: Scrolled, place: string): boolean {
+  const found = findPlace(paper, place);
+  const row = inView.find(({ index }) => index === found?.index);
+  return found !== null && row !== undefined && Math.abs(row.top + found.down) < landing;
 }
 
 /**
  * Keeps the reader's place when the device is turned or the window gets another width: the rows change then, and the
- * story at the top of the screen goes back there (docs/specs/019-one-wide-page.md, item 8). Returns what the list calls
- * while it scrolls.
+ * story at the top of the screen goes back there (docs/specs/019-one-wide-page.md, item 8). After a turn the reader is
+ * still at the same story, until they scroll on. Returns what the list calls while it scrolls.
  */
 export function useKeptPlace(
   list: RefObject<FlashListRef<LayoutRow> | null>,
@@ -31,14 +31,16 @@ export function useKeptPlace(
   topInset: number,
 ): (event: NativeSyntheticEvent<NativeScrollEvent>) => void {
   const scrolled = useRef<Scrolled | null>(null);
+  const returnedTo = useRef<string | null>(null);
   const width = useRef(windowWidth);
 
-  const returned = useRef<Returned | null>(null);
   const goBack = useEffectEvent(() => {
-    const place = scrolled.current === null ? null : placeOf(scrolled.current, returned.current);
+    const at = scrolled.current;
+    const before = returnedTo.current;
+    const place = at === null ? null : before !== null && isAt(at, before) ? before : placeAt(at.paper, at.inView);
     const found = place === null ? null : findPlace(paper, place);
-    if (place !== null && found !== null) {
-      returned.current = { place, ...found };
+    if (found !== null) {
+      returnedTo.current = place;
       void list.current?.scrollToIndex({ index: found.index, animated: false, viewOffset: found.down - topInset });
     }
   });
@@ -50,14 +52,17 @@ export function useKeptPlace(
   }, [windowWidth]);
 
   return ({ nativeEvent: { contentOffset, layoutMeasurement } }) => {
+    const shown = list.current;
     // While the window changes, the list reports where the old rows ended up in the new width.
-    if (Math.abs(layoutMeasurement.width - windowWidth) > 1 || list.current === null) {
+    if (Math.abs(layoutMeasurement.width - windowWidth) > 1 || shown === null) {
       return;
     }
-    const index = list.current.getFirstVisibleIndex();
-    const row = list.current.getLayout(index);
+    const first = shown.getFirstVisibleIndex();
+    const inView = paper.rows.slice(first, first + rowsLookedAt).flatMap((_, offset): RowInView[] => {
+      const row = shown.getLayout(first + offset);
+      return row === undefined ? [] : [{ index: first + offset, top: row.y - contentOffset.y - topInset }];
+    });
     // At the top of the paper there is nothing to keep: its first page opens at its top in any width.
-    scrolled.current =
-      contentOffset.y <= 0 || row === undefined ? null : { paper, index, down: contentOffset.y + topInset - row.y };
+    scrolled.current = contentOffset.y <= 0 ? null : { paper, inView };
   };
 }

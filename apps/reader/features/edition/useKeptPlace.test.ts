@@ -2,7 +2,7 @@ import { describe, expect, it, jest } from "@jest/globals";
 import type { FlashListRef } from "@shopify/flash-list";
 import { layoutEdition, type LaidOut, type LayoutRow, parseEditionBundle } from "@slowpaper/core";
 import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
-import { paperSpacing, storyMeasures, wideMeasures } from "@slowpaper/ui";
+import { paperSpacing, space, storyMeasures, wideMeasures } from "@slowpaper/ui";
 import { renderHook } from "@testing-library/react-native";
 import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 
@@ -28,7 +28,7 @@ function paperIn(windowWidth: number): LaidOut {
   return { rows: layoutEdition(parsed.bundle, layout), layout };
 }
 
-/** A list of equally tall rows, at the place the reader scrolled to. */
+/** A list of equally tall rows, scrolled so far. Like the real one, it counts its first row from behind the status bar. */
 async function readingAt(windowWidth: number, scrollY: number) {
   let first = 0;
   const scrollToIndex = jest.fn(async (_: { index: number; animated: boolean; viewOffset: number }) => undefined);
@@ -44,7 +44,7 @@ async function readingAt(windowWidth: number, scrollY: number) {
     { initialProps: { width: windowWidth } },
   );
   const scroll = (y: number, width: number): void => {
-    first = Math.floor((y + topInset) / rowHeight);
+    first = Math.floor(y / rowHeight);
     result.current({
       nativeEvent: { contentOffset: { x: 0, y }, layoutMeasurement: { width, height: 1000 } },
     } as NativeSyntheticEvent<NativeScrollEvent>);
@@ -73,7 +73,7 @@ describe("useKeptPlace", () => {
 
   it("stays with the same story through several turns, until the reader scrolls on", async () => {
     const page = indexOf(834, (row) => row.kind === "main" && row.page === "section");
-    const { scrollToIndex, scroll, turnTo } = await readingAt(834, page * rowHeight + 400);
+    const { scrollToIndex, scroll, turnTo } = await readingAt(834, page * rowHeight + 200);
     await turnTo(402);
     const [narrow] = scrollToIndex.mock.calls[0] ?? [];
     scroll((narrow?.index ?? 0) * rowHeight + (narrow?.viewOffset ?? 0) + 10, 402);
@@ -83,6 +83,17 @@ describe("useKeptPlace", () => {
     scroll(indexOf(834, isNewsHead) * rowHeight - topInset, 834);
     await turnTo(402);
     expect(scrollToIndex.mock.calls[2]?.[0].index).toBe(indexOf(402, isNewsHead));
+  });
+
+  it("stays at a Section opened from the index, which leaves a little room above its head", async () => {
+    const opened = (width: number): number => indexOf(width, isNewsHead) * rowHeight - topInset - space.m;
+    const { scrollToIndex, scroll, turnTo } = await readingAt(834, opened(834));
+    const head = (width: number) => ({ index: indexOf(width, isNewsHead), animated: false, viewOffset: -topInset });
+    for (const [turn, width] of [1210, 834, 1210].entries()) {
+      await turnTo(width);
+      expect(scrollToIndex).toHaveBeenNthCalledWith(turn + 1, head(width));
+      scroll(indexOf(width, isNewsHead) * rowHeight - topInset, width);
+    }
   });
 
   it("leaves the paper at its top when the reader was there", async () => {

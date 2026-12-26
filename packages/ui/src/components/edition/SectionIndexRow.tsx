@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { pressedOpacity, space, touchTarget } from "../../tokens/Layout";
 import { Type } from "../Type";
@@ -8,15 +8,18 @@ import type { SectionIndexEntry } from "./SectionIndex";
 export type SectionIndexRowProps = {
   label: string;
   sections: (SectionIndexEntry & { drawing: ReactNode })[];
+  /** How wide the row is, in points, and how many Sections stand on one line of it. */
+  width: number;
+  perLine: number;
   onOpen: (sectionId: string) => void;
 };
 
-/** Room for a Section's name and what it holds, in points at the default text size. */
-const narrowestEntry = 100;
+/** What a Section takes on such a row: at least so wide, for the line under its name, with so much room between two. */
+export const sectionIndexEntry = { narrowest: 100, gap: space.s } as const;
 
 /** On a wide page, the Sections next to each other, each with its drawing (docs/specs/019-one-wide-page.md, item 7). */
-export function SectionIndexRow({ label, sections, onOpen }: SectionIndexRowProps): React.JSX.Element {
-  const entryWidth = narrowestEntry * Math.max(useWindowDimensions().fontScale, 1);
+export function SectionIndexRow({ label, sections, width, perLine, onOpen }: SectionIndexRowProps): React.JSX.Element {
+  const entryWidth = Math.floor((width - (perLine - 1) * sectionIndexEntry.gap) / perLine);
   return (
     <View style={styles.index}>
       <Type role="sectionLabel" tone="accent" accessibilityRole="header">
@@ -29,7 +32,7 @@ export function SectionIndexRow({ label, sections, onOpen }: SectionIndexRowProp
             accessibilityRole="link"
             accessibilityLabel={`${section.name}. ${section.detail}`}
             onPress={() => onOpen(section.id)}
-            style={({ pressed }) => [styles.entry, { flexBasis: entryWidth }, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.entry, { width: entryWidth }, pressed && styles.pressed]}
           >
             {section.drawing}
             <Type role="headlineBrief" style={styles.centred}>
@@ -47,8 +50,14 @@ export function SectionIndexRow({ label, sections, onOpen }: SectionIndexRowProp
 
 const styles = StyleSheet.create({
   index: { gap: space.m },
-  sections: { flexDirection: "row", flexWrap: "wrap", columnGap: space.s, rowGap: space.m },
-  entry: { flexGrow: 1, alignItems: "center", gap: space.xs, minHeight: touchTarget },
+  sections: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    columnGap: sectionIndexEntry.gap,
+    rowGap: space.m,
+  },
+  entry: { alignItems: "center", gap: space.xs, minHeight: touchTarget },
   pressed: { opacity: pressedOpacity },
   centred: { textAlign: "center" },
 });

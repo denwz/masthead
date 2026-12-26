@@ -65,7 +65,7 @@ describe("the reader's place", () => {
         const found = findPlace(page, place);
         assert.ok(found !== null, place);
         // Stories next to each other start equally far down, and then the best of them is the place.
-        const again = findPlace(page, placeAt(page, found.index, found.down) ?? "") as typeof found;
+        const again = findPlace(page, placeAt(page, [{ index: found.index, top: -found.down }]) ?? "") as typeof found;
         assert.deepEqual(again.index, found.index, place);
         assert.ok(Math.abs(again.down - found.down) < 1 || page.rows[found.index]?.kind === "briefs", place);
       }
@@ -75,23 +75,38 @@ describe("the reader's place", () => {
   it("is the story nearest the top of the screen", () => {
     const page = laidOut(834);
     const index = indexOf(page, "main");
-    assert.equal(placeAt(page, index, 0), "front-1");
+    assert.equal(placeAt(page, [{ index, top: 0 }]), "front-1");
     const main = page.rows[index] as Extract<LayoutRow, { kind: "main" }>;
     const second = main.beside[0]?.[1]?.key as string;
     const { down } = findPlace(page, second) as { down: number };
-    assert.equal(placeAt(page, index, down + 5), second);
-    assert.equal(placeAt(page, index, down - 5), second);
+    assert.equal(placeAt(page, [{ index, top: -down - 5 }]), second);
+    assert.equal(placeAt(page, [{ index, top: 5 - down }]), second);
   });
 
-  it("is the next Section where a row holds no story", () => {
+  it("is the head of a Section just below the top, and not the last story of the row above it", () => {
     const page = laidOut(834);
-    assert.equal(placeAt(page, indexOf(page, "foot"), 40), "head:world");
-    assert.equal(placeAt(page, indexOf(page, "sectionHead"), 40), "head:world");
+    const index = page.rows.findIndex((row) => row.key === "head:tech");
+    const inView = [
+      { index: index - 1, top: -600 },
+      { index, top: 12 },
+      { index: index + 1, top: 90 },
+    ];
+    assert.equal(placeAt(page, inView), "head:tech");
+  });
+
+  it("is in the next row where the first holds no story", () => {
+    const page = laidOut(834);
+    const index = indexOf(page, "foot");
+    const inView = [
+      { index, top: -40 },
+      { index: index + 1, top: 160 },
+    ];
+    assert.equal(placeAt(page, inView), "head:world");
   });
 
   it("is nowhere past the last story, and for a story that isn't in the paper", () => {
     const page = laidOut(834);
-    assert.equal(placeAt(page, page.rows.length - 1, 0), null);
+    assert.equal(placeAt(page, [{ index: page.rows.length - 1, top: 0 }]), null);
     assert.equal(findPlace(page, "another-day"), null);
   });
 });

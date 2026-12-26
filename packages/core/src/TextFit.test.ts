@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { lineCount, rememberingMeasure, textWidth, widestWord } from "./TextFit.ts";
+import { lineCount, namesPerLine, rememberingMeasure, textWidth, widestWord } from "./TextFit.ts";
 
 const measure = rememberingMeasure();
 
@@ -56,5 +56,28 @@ describe("lineCount", () => {
     assert.equal(lineCount(measure("Windmolenvergunning"), 18, word / 2.5), 3);
     assert.equal(lineCount(measure("The Windmolenvergunning in"), 18, word / 2.5), 4);
     assert.equal(lineCount(measure("The Windmolenvergunning"), 18, word), 2);
+  });
+});
+
+describe("namesPerLine", () => {
+  const row = { width: 474, gap: 8, narrowest: 100, size: 17 };
+
+  it("sets as many names on a line as fit", () => {
+    assert.equal(namesPerLine(["World", "News", "Science and technology", "Culture"], row), 4);
+    assert.equal(namesPerLine(["World"], row), 1);
+  });
+
+  it("gives every name the room of the longest word among them", () => {
+    assert.equal(namesPerLine(["Entertainment", "Communications", "Sport", "Culture"], row), 2);
+    assert.ok((row.width - row.gap) / 2 > textWidth("Communications", row.size));
+  });
+
+  it("fills its lines evenly", () => {
+    assert.equal(namesPerLine(["World", "News", "Science", "Sport", "Culture"], row), 3);
+    assert.equal(namesPerLine(["World", "News", "Science", "Sport", "Culture"], { ...row, width: 740 }), 5);
+  });
+
+  it("keeps one on a line when not even one fits", () => {
+    assert.equal(namesPerLine(["World", "News"], { ...row, width: 80 }), 1);
   });
 });
