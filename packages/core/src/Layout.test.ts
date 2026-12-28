@@ -268,9 +268,10 @@ describe("layoutEdition", () => {
     assert.deepEqual(kinds(rows), ["masthead", "main", "dailyCorner", "nothingToday", "end"]);
   });
 
-  it("sets one column at large text on a wide page as on a phone", () => {
+  it("sets one column at large text on a wide page as on a phone, with what it holds still in the masthead", () => {
     const rows = layoutEdition(fullBundle(), pageIn(834, 3.1));
-    assert.deepEqual(kinds(rows).slice(0, 4), ["masthead", "opening", "lead", "story"]);
+    assert.deepEqual(kinds(rows).slice(0, 3), ["masthead", "lead", "story"]);
+    assert.equal(rowsOf(rows, "masthead")[0]?.opening?.storyCount, 7);
   });
 
   it("prints a quiet day as the masthead, a quiet line and the end, with no empty slots", () => {
