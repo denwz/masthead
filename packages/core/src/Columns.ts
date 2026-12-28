@@ -127,12 +127,16 @@ export function heightOf(
   { fontScale, measureText }: TextSpace,
 ): number {
   const scale = Math.min(fontScale, headline.above.maxScale);
-  const headlineSize = sizeAt(fontScale, headline) * story.headlineScale;
-  const linesOf = (text: string, type: TypeSize): number => lineCount(measureText(text), type.size * scale, width);
+  const headlineScaled = Math.min(fontScale, headline.maxScale);
+  const linesOf = (text: string, type: TypeSize, typeScale = scale, share = 1): number =>
+    lineCount(measureText(text), type.size * typeScale * share, width);
   const parts = [
     picture,
     story.section === null ? 0 : credit.lineHeight * scale,
-    lineCount(measureText(story.headline), headlineSize, width) * headlineSize * (headline.lineHeight / headline.size),
+    linesOf(story.headline, headline, headlineScaled, story.headlineScale) *
+      headline.lineHeight *
+      headlineScaled *
+      story.headlineScale,
     story.standfirst === null ? 0 : linesOf(story.standfirst, summary) * summary.lineHeight * scale,
     linesOf(story.source, credit) * credit.lineHeight * scale,
   ].filter((part) => part > 0);
@@ -184,7 +188,7 @@ export function columnHeight(
   );
 }
 
-export function summaryLineHeight({ measures: { column }, fontScale }: ColumnSpace): number {
+function summaryLineHeight({ measures: { column }, fontScale }: ColumnSpace): number {
   return column.summary.lineHeight * Math.min(fontScale, column.headline.maxScale);
 }
 
