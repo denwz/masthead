@@ -21,6 +21,7 @@ This spec defines the Starter Papers on the reviewed catalogue, delivers each on
 1. **Starter Paper definitions** live in `packages/core`, as data with no I/O, so that the edition builder and the app read the same list. Each has:
    - an id, a name and a one-line description for the shelf;
    - its Sections, each with a budget and the ids of the sources that feed it. A source may feed more than one Starter Paper, but only one Section in each;
+   - the sources whose stories count for less, if any (decision 18). Every other source has normal trust;
    - a delivery time and timezone: 06:30 in Europe/London for all of them in M1 (decision 5).
 
    Four Starter Papers, from the seed catalogue's groupings (decisions 2, 3, 13 and 14):
@@ -115,3 +116,6 @@ None.
 15. **Epoch AI joins Science and technology** in The Morning Brief ([spec 015](015-a-fuller-paper.md), decision 3).
 16. **A whole front page fits the height of the window** (26 Dec 2026, [spec 019](019-one-wide-page.md)). On an iPad on its side a page took 80% of the width, so the first screen was one photo without a headline. Where two or more fit side by side, they start at the left edge. A window too low for even a narrow page, such as an iPhone on its side, leaves the pictures out. At the largest text a page never gets narrower than 360 points, or the screen, so that its words stay whole. When the device is turned, the shelf stays on the same Paper. A reader who swipes to the end of the row has chosen the last Paper, also when others stand beside it. On an iPhone held upright, 375 points wide or more, nothing changes.
 17. **The Morning Brief gets an AI Section** with 5 places, between World and Science and technology ([spec 015](015-a-fuller-paper.md), part B and decision 3). Its sources are Epoch AI, which moves there, and The Conversation's AI topic. The Conversation's Canada and Africa editions join World. The Section's drawing is a chip ([spec 016](016-a-warmer-paper.md), item 9).
+18. **Today's Document counts for less in The Morning Brief.** A paper leads with its newest story when all sources have equal trust, and the US National Archives' Today's Document is often the newest at a weekend. It led 27 of the 66 hourly Editions from 25 Dec, 15:00 UTC, to 28 Dec, 08:00 UTC, on Sunday 27 Dec at 06:30 too. Its trust in The Morning Brief becomes "occasional", which halves its weight (spec 003, item 6). It stays in the Culture Section, and The Culture Review, where archives are the subject, keeps it at normal trust.
+
+    Rebuilt for 47 of those hours, it leads none instead of 24, and the Editions have as many stories. In the same weekend, The Morning Brief and The World Desk had the same main headline in 13 of 66 hours, and in none of the three 06:30 Editions (decision 13). The World Desk had 5.5 stories on average. An ordinary week is counted from 4 January.

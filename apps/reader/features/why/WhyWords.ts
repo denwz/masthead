@@ -79,6 +79,11 @@ function whose(bundle: EditionBundle): string {
   return bundle.paper.id === ownPaperId ? "your" : `${bundle.paper.name}’s`;
 }
 
+/** Who set the trust: the reader in their own Paper, the Paper itself in a Starter Paper. */
+function whoCounts(bundle: EditionBundle): string {
+  return bundle.paper.id === ownPaperId ? "You count" : `${bundle.paper.name} counts`;
+}
+
 function paperNamed(bundle: EditionBundle): string {
   return bundle.paper.id === ownPaperId ? "your paper" : bundle.paper.name;
 }
@@ -172,7 +177,7 @@ export function explanation(bundle: EditionBundle, item: EditionItem): LedgerLin
         ? `Every source in ${paperNamed(bundle)} counts the same.`
         : trusted === null
           ? null
-          : `You count ${trusted} as ${trust.tier}${trustEffect[trust.tier]}.`,
+          : `${whoCounts(bundle)} ${trusted} as ${trust.tier}${trustEffect[trust.tier]}.`,
     );
   }
 
@@ -228,6 +233,13 @@ export function rulesWords(bundle: EditionBundle): PaperRulesViewProps | null {
     return null;
   }
   const names = new Map(rules.sources.map((source) => [source.sourceId, source.name]));
+  /** A Starter Paper names the sources it doesn't count like the others; the editor shows the reader their own. */
+  const countedLine = (tier: TrustTier, effect: "more" | "less"): string[] => {
+    const counted = rules.sources.filter((source) => source.trust === tier).map((source) => source.name);
+    return counted.length === 0
+      ? []
+      : [`Stories from ${counted.join(", ")} count for ${effect} in ${bundle.paper.name}.`];
+  };
   const sameTiers = new Set(rules.sources.map((source) => source.trust)).size <= 1;
   return {
     title: `${bundle.paper.name}’s rules`,
@@ -251,9 +263,11 @@ export function rulesWords(bundle: EditionBundle): PaperRulesViewProps | null {
       `New stories come first. Places they leave go to stories from the last ${fillDays} days that the paper hadn’t printed.`,
       `The front page takes a quarter of the stories, from ${frontMin} to ${frontMax}: new before older, each time the highest-scoring from as many sources as it can: at most ${frontMost.perSection} from one section and ${frontMost.perSource} from one source.`,
       `A story counts for more the more of the paper’s sources report it, and the newer it is: its weight halves every ${halfLifeHours} hours.`,
-      sameTiers
-        ? `Every source in ${bundle.paper.name} counts the same.`
-        : "A source you count as trusted counts for more, and one you count as occasional for less.",
+      ...(sameTiers
+        ? [`Every source in ${bundle.paper.name} counts the same.`]
+        : bundle.paper.id === ownPaperId
+          ? ["A source you count as trusted counts for more, and one you count as occasional for less."]
+          : [...countedLine("trusted", "more"), ...countedLine("occasional", "less")]),
     ],
     closing: closingLine,
   };
