@@ -245,7 +245,7 @@ export function rulesWords(bundle: EditionBundle): PaperRulesViewProps | null {
       `At most ${storiesPerSourcePerSection} stories from one source in a section.`,
       ...(rules.sources.some((source) => source.feed !== undefined)
         ? [
-            `A site you added yourself can also fill places that would stay empty. Some publishers stay at ${storiesPerSourcePerSection}.`,
+            `A site you added yourself can also fill places that would stay empty. Some sources stay at ${storiesPerSourcePerSection}.`,
           ]
         : []),
       `New stories come first. Places they leave go to stories from the last ${fillDays} days that the paper hadn’t printed.`,
