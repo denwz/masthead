@@ -46,7 +46,8 @@ In this order. Each item is a spec with a design round where readers see somethi
    - Offline, airplane mode and a full phone.
    - Crash reports through Apple (TestFlight and Xcode Organizer), with no third-party SDK, against the 99.8% crash-free target.
 7. **The store listing**, drafted for Deniz to submit:
-   - name "Slowpaper: Your Daily Paper", a subtitle, a description, keywords and promotional text;
+   - name "Slowpaper: Daily Newspaper" (Deniz, 28 Dec 2026), a subtitle (draft: "Calm news with a last page"), a description, keywords and promotional text;
+   - the same English text in every country, because the app is in English;
    - iPhone 6.9" and iPad 13" screenshots, taken from the simulator by Maestro;
    - answers for App Privacy (declare the IP addresses in the storage host's log: spec 013, decision 2), the age rating questionnaire and export compliance;
    - review notes that explain the licence evidence for every source.
