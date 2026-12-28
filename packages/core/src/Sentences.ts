@@ -1,13 +1,14 @@
 /**
- * Where a sentence may end, with the quotation mark or bracket that closes it. What follows starts with a capital, a
- * number or a letter of a script without capitals. Chinese and Japanese put no space between sentences.
+ * Where a sentence may end, with the quotation mark or bracket that closes it, and the first character of what follows.
+ * Chinese and Japanese put no space between sentences.
  */
-const possibleEnd =
-  /(?:[.!?…؟۔।॥]["'”’»)\]]*(?=\s+["'“”‘„«([¿¡]*[\p{Lu}\p{Lt}\p{Lo}\p{N}])|[。！？][”’」』）]*(?=.))/gu;
+const possibleEnd = /(?:[.!?…؟۔।॥]["'”’»)\]]*(?=\s+["'“”‘„«([¿¡]*([^\s"'“”‘„«([¿¡]))|[。！？][”’」』）]*(?=.))/gu;
 /** What comes right before a full stop. */
 const lastWord = /[^\s"'“”‘„«([]*$/u;
-/** An initial, a form such as "U.S." or "e.g.", or a number that a full stop turns into "3rd" in some languages. */
-const shortForm = /^(?:\p{L}|\p{L}{1,2}(?:\.\p{L}{1,2})+|\p{N}{1,2})$/u;
+/** An initial, a number that a full stop turns into "3rd" in some languages, or a form such as "U.S." or "e.g.". */
+const shortForm = /^(?:\D|\d{1,2}|[^.]{1,2}(?:\.[^.]{1,2})+)$/u;
+/** Letters of the scripts without capitals. They all come after the Latin, Greek and Cyrillic ones. */
+const withoutCapitals = /[^\u0000-\u058f\u2000-\u2bff]/u;
 /** Short forms that a name or a number often follows, in the languages readers' sources are likeliest to be in. */
 const shortened = new Set(
   (
@@ -19,11 +20,20 @@ const shortened = new Set(
 /** A text that stops here was cut short. */
 const brokenOff = /[,;:–—-]\s*$/;
 
+/**
+ * Whether a sentence can start with this character: a number, a capital or a letter that has none. Written out, because
+ * a pattern for all capitals (\p{Lu}) adds thousands of ranges to the app's code.
+ */
+function canStart(character: string): boolean {
+  return /\d/.test(character) || character !== character.toLowerCase() || withoutCapitals.test(character);
+}
+
 function sentenceEnds(text: string): number[] {
   const ends = [...text.matchAll(possibleEnd)]
-    .filter(({ 0: mark, index }) => {
+    .filter(({ 0: mark, 1: next, index }) => {
       const [word] = lastWord.exec(text.slice(0, index)) as RegExpExecArray;
-      return !mark.startsWith(".") || !(shortForm.test(word) || shortened.has(word));
+      const isShort = mark.startsWith(".") && (shortForm.test(word) || shortened.has(word));
+      return !isShort && (next === undefined || canStart(next));
     })
     .map(({ 0: mark, index }) => index + mark.length);
   return brokenOff.test(text) ? ends : [...ends, text.length];
