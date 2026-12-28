@@ -1,7 +1,8 @@
 // Fails when the reader's iOS JavaScript bundle (Hermes bytecode) is over budget: ADR 0002, condition 5.
 // Usage: node scripts/check-bundle-budget.mjs [--limit <MiB>]
 import { spawnSync } from "node:child_process";
-import { readdirSync, rmSync, statSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -19,10 +20,17 @@ if (!Number.isFinite(limitMiB) || limitMiB <= 0) {
   process.exit(2);
 }
 
+// The compiler of a release build (plugins/withoutFunctionNames.js), put where Expo looks for one other than its own.
+const hermesDir = mkdtempSync(path.join(tmpdir(), "budget-hermes-"));
+mkdirSync(path.join(hermesDir, "build", "bin"), { recursive: true });
+symlinkSync(path.join(appDir, "plugins", "hermescWithoutNames.sh"), path.join(hermesDir, "build", "bin", "hermesc"));
+
 rmSync(outputDir, { recursive: true, force: true });
 // Source maps on, as in a release build (plugins/withReleaseSourceMap.js): Hermes then leaves its debug info out.
 const exportArgs = ["exec", "expo", "export", "--platform", "ios", "--source-maps", "--output-dir", outputDir];
-const exportRun = spawnSync("pnpm", exportArgs, { cwd: appDir, stdio: "inherit" });
+const env = { ...process.env, REACT_NATIVE_OVERRIDE_HERMES_DIR: hermesDir };
+const exportRun = spawnSync("pnpm", exportArgs, { cwd: appDir, env, stdio: "inherit" });
+rmSync(hermesDir, { recursive: true });
 if (exportRun.status !== 0) {
   console.error("expo export failed, so the bundle could not be measured. See the output above.");
   process.exit(exportRun.status ?? 1);
