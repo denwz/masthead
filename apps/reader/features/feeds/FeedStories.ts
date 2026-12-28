@@ -1,19 +1,10 @@
-import { type Article, canonicalUrl, truncationMark } from "@slowpaper/core";
+import { canonicalUrl, type FeedStory, truncationMark } from "@slowpaper/core";
 
 import { feedDate } from "./FeedDate";
 import { inlineImages, paragraphs, plainText } from "./FeedText";
 import { pauses } from "./Pauses";
 import { fetchableUrl, isPublicPage } from "./PublicAddress";
 import type { FeedImage, FeedItem, ParsedFeed } from "./ReadFeed";
-
-/** A story from a feed the reader added: only what the feed gave, cleaned of markup, never reworded. */
-export type FeedStory = Pick<
-  Article,
-  "canonicalUrl" | "title" | "standfirst" | "excerptTruncated" | "byline" | "imageUrl" | "imageWidth"
-> & {
-  /** Null when the feed gives no date, or one that can't be right. */
-  publishedAt: number | null;
-};
 
 /** The most stories taken from one feed: its newest. */
 export const mostFeedStories = 100;

@@ -14,7 +14,7 @@ export type InBriefProps = {
 export function InBrief({ label, children }: InBriefProps): React.JSX.Element {
   return (
     <View style={styles.block}>
-      <Rule weight="thin" tone="ink" />
+      <Rule />
       <Type role="sectionLabel" tone="accent" accessibilityRole="header">
         {label}
       </Type>

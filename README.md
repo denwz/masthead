@@ -15,6 +15,11 @@ Start here:
 ## Decisions
 - [ADR 0001](docs/adr/0001-record-decisions.md) Record decisions as ADRs
 - [ADR 0002](docs/adr/0002-use-expo-react-native.md) Expo client (accepted after the [M0 spike](docs/specs/000-m0-performance-spike.md); older iPhones checked through TestFlight)
+- [ADR 0005](docs/adr/0005-edition-delivery.md) Deliver Editions from GitHub Actions to Supabase Storage (schedule amended by 0007 and 0008)
+- [ADR 0006](docs/adr/0006-the-best-read.md) "The best read" is a tenet, and "Respect the publisher" is narrower
+- [ADR 0007](docs/adr/0007-dispatch-workflows-from-supabase.md) Start the scheduled workflows from Supabase pg_cron (amended by 0008)
+- [ADR 0008](docs/adr/0008-hourly-editions.md) Hourly Editions from one hourly run
+- [ADR 0009](docs/adr/0009-warmth-and-making-your-own-paper.md) The paper may have character, and making your own may take longer
 
 ## Prerequisites
 - **Xcode** (latest, from the App Store), then `sudo xcode-select -s /Applications/Xcode.app` and open it once to install the iOS simulator. Needed for simulator, Instruments and builds.
@@ -29,7 +34,7 @@ pnpm install
 pnpm check        # typecheck, lint and test every package, and test the merge rules
 pnpm reader:ios   # build the reader and open it on the iOS simulator
 ```
-The reader opens on the type specimen, every type role from `packages/ui`, until M1's edition replaces it. `pnpm reader:web` runs it in a browser, `pnpm budget` checks the iOS bundle size, and `pnpm e2e` runs the Maestro flows against a simulator build.
+The reader opens on the shelf of Starter Papers, and once one is chosen, on its Edition. A development build shows every type role from `packages/ui` at `slowpaper://specimen`. `pnpm reader:web` runs it in a browser, `pnpm budget` checks the iOS bundle size, and `pnpm e2e` runs the Maestro flows against a simulator build.
 
 If `pod install` fails with `Unicode Normalization not appropriate for ASCII-8BIT`, the shell isn't using UTF-8: run `export LANG=en_US.UTF-8` first.
 
@@ -68,7 +73,7 @@ To set it up again, for example in a new project:
 TestFlight also needs a paid Apple Developer Program membership and an Expo account: `eas build --profile testflight`, then `eas submit --profile testflight`.
 
 ## Reading a stack trace from a release build
-Release builds, TestFlight's included, leave Hermes debug info out of the app, so a JavaScript stack trace gives positions such as `openStory@1:1155665` instead of files and lines. The build's source map turns them back.
+Release builds, TestFlight's included, leave Hermes debug info and function names out of the app, so a JavaScript stack trace gives positions such as `function-name-stripped@1:1155665` instead of names, files and lines. The build's source map turns them back.
 
 - **Where the map is.** Every Release build writes `apps/reader/ios/main.jsbundle.map` (`apps/reader/plugins/withReleaseSourceMap.js`), and a local build overwrites the last one. EAS keeps it with the build, under the build's artifacts on expo.dev. Expo doesn't say for how long, so when a build goes to testers or readers, attach its map to the GitHub release for its tag.
 - **Use the map of that exact build.** Another build's map gives a wrong file and line without a warning. If the map is lost, build the same commit again with the same profile: two local builds of one commit gave identical bundles and maps.
@@ -77,5 +82,10 @@ Release builds, TestFlight's included, leave Hermes debug info out of the app, s
   pnpm dlx metro-symbolicate@0.88.1 main.jsbundle.map < stack.txt
   ```
 
-iOS writes the JavaScript error and its stack to the device log (Console, with the iPhone connected). In a crash forced on the simulator, Apple's crash report held neither.
+**After an Expo or React Native update, and on each TestFlight build,** check that the names are still left out. `pnpm budget` can't notice, because it calls the compiler its own way. This gives 1 or more when they are, and 0 when they aren't:
+```bash
+unzip -p build.ipa 'Payload/*.app/main.jsbundle' | grep -c function-name-stripped
+```
+
+iOS writes the JavaScript error and its stack to the device log (Console, with the iPhone connected). On the simulator, the full stack was in the line "*** Terminating app due to uncaught exception", not in "Unhandled JS Exception". For an error thrown while a page is drawn, that line was cut at about 1,000 characters, so it led to the page but not to the line that threw. In a crash forced on the simulator, Apple's crash report held neither.
 

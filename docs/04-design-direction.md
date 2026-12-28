@@ -11,7 +11,7 @@ Reference points to study (for feel, not to copy): printed broadsheets and their
 ## 2. Typography
 
 - **Masthead**: a blackletter or high-contrast display serif, customizable per Paper (a small curated set, not a font picker). A name with a letter the blackletter lacks, such as ğ or ş, is set whole in the headline serif (spec 016).
-- **Headlines**: a high-contrast serif with several optical sizes; tight leading; hierarchy by size and weight, not colour.
+- **Headlines**: a high-contrast serif with several optical sizes; tight leading; hierarchy by size and weight, not colour. Only the Front Page's main story and the names of Sections are bold; every other headline is medium (spec 016).
 - **Body / standfirst**: a text serif built for screens (e.g. Newsreader, Source Serif 4) at a comfortable 17–19 pt base, ~60–70 characters per line.
 - **Utility** (date lines, bylines, section labels, page numbers): small caps or a restrained grotesque, letterspaced.
 - Dynamic Type supported fully; layouts reflow rather than truncate.
@@ -19,8 +19,9 @@ Reference points to study (for feel, not to copy): printed broadsheets and their
 
 ## 3. Colour
 
-- **Day edition**: cream paper, brown-black ink, and one green accent used for labels, links and the active state only (spec 016).
+- **Day edition**: paper between cream and grey, brown-black ink, and one green accent used for labels, links and the active state only (spec 016).
 - **Night edition** (dark mode): warm charcoal paper, ivory ink and a lighter green. Not pure black/white.
+- **Grain**: the paper has a very light, still grain, a tile of its own for day and night. The editor and the sheets have none (spec 016).
 - Images: subtle, optional "print" treatment (slight desaturation, no gimmicky halftone by default).
 - **Drawings**: small ink drawings with one amber tone, which no text uses: one for each Section, a sun or moon by the opening line, a moon and a calendar in "The day in small", and a cup at the end. They never stand beside a story (spec 016).
 - Contrast: WCAG 2.2 AA minimum for all text, tested for every text tone in both editions.

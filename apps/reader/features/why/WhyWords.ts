@@ -14,7 +14,7 @@ const hour = 60 * 60 * 1000;
 const halfLifeHours = constants.recencyHalfLifeMs / hour;
 const fillDays = constants.fillLookbackMs / (24 * hour);
 const { storiesPerSourcePerSection } = constants;
-const { size: frontPageSize, perSection: frontPerSection, perSource: frontPerSource } = constants.frontPage;
+const { min: frontMin, max: frontMax, most: frontMost } = constants.frontPage;
 
 export const whyLinkLabel = "Why is this here?";
 
@@ -47,6 +47,12 @@ function sectionName(bundle: EditionBundle, sectionId: string): string | null {
 function sourceName(bundle: EditionBundle, sourceId: string): string | null {
   return (
     bundle.sources[sourceId] ?? bundle.paper.rules?.sources.find((source) => source.sourceId === sourceId)?.name ?? null
+  );
+}
+
+function isAddedByReader(bundle: EditionBundle, sourceId: string): boolean {
+  return (
+    bundle.paper.rules?.sources.some((source) => source.sourceId === sourceId && source.feed !== undefined) ?? false
   );
 }
 
@@ -96,8 +102,8 @@ function placeLine(bundle: EditionBundle, item: EditionItem): string | null {
   if (front !== undefined) {
     return (
       `On the front page, ${ordinal(front.rank)} of ${bundle.edition.frontPage.length}. ` +
-      `The front page takes new stories before older ones, then the highest-scoring, at most ${frontPerSection} from one section ` +
-      `and ${frontPerSource} from one source.`
+      `The front page takes new stories before older ones, each time the highest-scoring from as many sources as it can: at most ${frontMost.perSection} from one section ` +
+      `and ${frontMost.perSource} from one source.`
     );
   }
   const home = bundle.edition.sections.find((section) =>
@@ -125,6 +131,9 @@ export function explanation(bundle: EditionBundle, item: EditionItem): LedgerLin
   const shown = sourceName(bundle, item.article.sourceId);
   const section = reasonOf(item, "section");
   add("Section", section === undefined ? null : sectionLine(bundle, section));
+  if (shown !== null && isAddedByReader(bundle, item.article.sourceId)) {
+    add("Added by you", `You added ${shown} by its address. Slowpaper hasn’t checked it.`);
+  }
   add("Place", placeLine(bundle, item));
 
   const coverage = reasonOf(item, "coverage");
@@ -141,7 +150,12 @@ export function explanation(bundle: EditionBundle, item: EditionItem): LedgerLin
 
   const recency = reasonOf(item, "recency");
   if (recency !== undefined) {
-    const time = published(recency.newestPublishedAt, { date: bundle.date, timezone: bundle.paper.timezone });
+    // A site the reader added is asked when the paper is printed, and may bring a story from after its hour. Such a
+    // story counts as no newer than the paper, but its own time is the one to print.
+    const at = isAddedByReader(bundle, item.article.sourceId)
+      ? Math.max(recency.newestPublishedAt, item.article.publishedAt)
+      : recency.newestPublishedAt;
+    const time = published(at, { date: bundle.date, timezone: bundle.paper.timezone });
     add("Published", `${time}. Newer stories count for more: a story’s weight halves every ${halfLifeHours} hours.`);
   }
 
@@ -229,8 +243,13 @@ export function rulesWords(bundle: EditionBundle): PaperRulesViewProps | null {
     sharedHeading: "Every section",
     shared: [
       `At most ${storiesPerSourcePerSection} stories from one source in a section.`,
+      ...(rules.sources.some((source) => source.feed !== undefined)
+        ? [
+            `A site you added yourself can also fill places that would stay empty. Some sources stay at ${storiesPerSourcePerSection}.`,
+          ]
+        : []),
       `New stories come first. Places they leave go to stories from the last ${fillDays} days that the paper hadn’t printed.`,
-      `The front page takes ${frontPageSize} stories: new before older, then the highest-scoring, at most ${frontPerSection} from one section and ${frontPerSource} from one source.`,
+      `The front page takes a quarter of the stories, from ${frontMin} to ${frontMax}: new before older, each time the highest-scoring from as many sources as it can: at most ${frontMost.perSection} from one section and ${frontMost.perSource} from one source.`,
       `A story counts for more the more of the paper’s sources report it, and the newer it is: its weight halves every ${halfLifeHours} hours.`,
       sameTiers
         ? `Every source in ${bundle.paper.name} counts the same.`

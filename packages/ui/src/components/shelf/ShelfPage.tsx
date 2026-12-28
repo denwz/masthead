@@ -5,6 +5,7 @@ import { pressedOpacity, space } from "../../tokens/Layout";
 import { usePalette } from "../../tokens/Palette";
 import { ImageWell } from "../edition/ImageWell";
 import { Nameplate } from "../Nameplate";
+import { PaperGrain } from "../PaperGrain";
 import { Rule } from "../Rule";
 import { Type } from "../Type";
 
@@ -103,6 +104,7 @@ export function ShelfPage({
         pressed && styles.pressed,
       ]}
     >
+      <PaperGrain />
       <View style={styles.masthead}>
         <Nameplate paperName={name} size="small" sizeScale={0.9} numberOfLines={1} adjustsFontSizeToFit />
         {frontPage === null ? null : (

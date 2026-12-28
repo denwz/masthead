@@ -24,8 +24,6 @@ export type AcrossStoryProps = StoryOpening & {
   /** Sets the headline smaller, as a share of its size, so that a very long word stays whole. */
   headlineScale?: number;
   standfirst?: string;
-  /** The most lines the standfirst takes. */
-  summaryLines?: number;
   source: string;
   /** How wide its words are set, in points. */
   textWidth: number;
@@ -41,7 +39,6 @@ export function AcrossStory({
   headline,
   headlineScale,
   standfirst,
-  summaryLines,
   source,
   textWidth,
   picture,
@@ -67,9 +64,7 @@ export function AcrossStory({
             picture ? undefined : wrapZoomSource,
           )}
           {standfirst ? (
-            <Type role={role.summary} numberOfLines={summaryLines}>
-              {standfirst}
-            </Type>
+            <Type role={role.summary}>{standfirst}</Type>
           ) : null}
           <Type role="credit" tone="muted">
             {source}

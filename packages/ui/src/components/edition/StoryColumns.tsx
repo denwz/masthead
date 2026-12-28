@@ -20,7 +20,7 @@ export function StoryColumns({ across, columns, columnWidth, gap = columnGap }: 
   const under = across?.under;
   return (
     <View>
-      <Rule weight="thin" tone="ink" />
+      <Rule />
       <View style={styles.block}>
         {across === undefined ? null : (
           // Not a native view of its own: VoiceOver then reads the columns beside the story before those under it.

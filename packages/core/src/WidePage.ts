@@ -4,13 +4,14 @@ import {
   type ColumnStory,
   columnStory,
   filledTo,
+  growthOf,
   headlineScale,
   heightOf,
   largestHole,
   pictureProportion,
+  sentencesIn,
   spanOf,
   type StoryMeasures,
-  summaryLineHeight,
   type TextSpace,
   widthOf,
 } from "./Columns.ts";
@@ -48,8 +49,6 @@ export type LaterBlock =
 const mainSpan = 2;
 /** How much lower and taller than 3:2 the main picture may be, to end with the columns beside it: from 16:9. */
 const mainPicture = { lowest: 0.85, tallest: 1.3 };
-/** Lines of summary of a later story across the page. */
-const linesAcross = 5;
 
 /** A story across so many columns. Its picture is never wider than `pictureSpan` of them. */
 function acrossColumns(
@@ -78,8 +77,10 @@ function acrossColumns(
 }
 
 function laterAcross(story: PrintedStory, span: number, space: WideSpace): AcrossStory {
-  const summaryLines = story.standfirst === null ? null : linesAcross;
-  return acrossColumns({ ...story, summaryLines }, span, 1, space.measures.across, space);
+  const { across: measures } = space.measures;
+  const across = acrossColumns(story, span, 1, measures, space);
+  const standfirst = sentencesIn(story.standfirst, across.textWidth, measures, space);
+  return { ...across, story: { ...across.story, standfirst } };
 }
 
 /** How tall a story across columns is, with a picture so many times its usual height. */
@@ -114,27 +115,23 @@ export function wideBlocks(
   const placed = later.map((story) => columnStory(story, space));
   const mainWays = Array.from({ length: space.columns - mainSpan + 1 }, (_, index) => {
     const across = acrossColumns(main, mainSpan + index, mainSpan, measures, space);
-    const height = {
-      least: heightAcross(across, mainPicture.lowest, measures, space),
-      most: heightAcross(across, mainPicture.tallest, measures, space),
-    };
+    const least = heightAcross(across, mainPicture.lowest, measures, space);
+    const picture = heightAcross(across, mainPicture.tallest, measures, space) - least;
+    const height = { least, summaries: [], picture };
     return { span: mainSpan + index, across, height };
   });
   const acrossTwo = later.map((story) => laterAcross(story, mainSpan, space));
   const rows = findRows({
     columns: space.columns,
     main: mainWays,
-    later: placed.map((story) => ({
-      least: columnHeight([story], space),
-      most: columnHeight(filledTo(Infinity, [story], space), space),
+    later: placed.map((story) => ({ least: columnHeight([story], space), ...growthOf(story, space) })),
+    acrossTwo: acrossTwo.map((story) => ({
+      least: heightAcross(story, 1, space.measures.across, space),
+      summaries: [],
+      picture: 0,
     })),
-    acrossTwo: acrossTwo.map((story) => {
-      const height = heightAcross(story, 1, space.measures.across, space);
-      return { least: height, most: height };
-    }),
     tooWide: later.map((story) => spanOf(story, space) > 1),
-    // A column grows by whole lines, so it may end a line higher than it could.
-    largestHole: largestHole(space) - summaryLineHeight(space),
+    largestHole: largestHole(space),
   });
   const storiesIn = (columns: number[][]): ColumnStory[][] =>
     columns.map((column) => column.map((index) => placed[index] as ColumnStory));

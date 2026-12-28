@@ -31,11 +31,12 @@
       "expo-status-bar",
       "./plugins/withPaperLaunchScreen",
       "./plugins/withReleaseSourceMap",
+      "./plugins/withoutFunctionNames",
       "./plugins/withoutHomeNetwork",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F5E8CF",
+          "backgroundColor": "#F1E9D9",
           "dark": {
             "backgroundColor": "#1B1A16"
           }

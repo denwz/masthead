@@ -44,7 +44,7 @@ describe("explanation", () => {
       },
       {
         label: "Place",
-        text: "On the front page, 1st of 5. The front page takes new stories before older ones, then the highest-scoring, at most 2 from one section and 1 from one source.",
+        text: "On the front page, 1st of 5. The front page takes new stories before older ones, each time the highest-scoring from as many sources as it can: at most 3 from one section and 2 from one source.",
       },
       { label: "Reported by", text: "3 of the paper’s sources reported it." },
       { label: "Published", text: `Published yesterday, 20:37. ${halving}` },
@@ -82,6 +82,42 @@ describe("explanation", () => {
     const asArticle = published(Date.UTC(2026, 11, 11, 9, 5), { date: bundle.date, timezone: bundle.paper.timezone });
     expect(asArticle).toMatch(/^Published Friday,\s11\sDecember, 09:05$/);
     expect(text(explanation(bundle, older), "Published")).toBe(`${asArticle}. ${halving}`);
+  });
+
+  it("says which source the reader added, and when its story was published, also after the paper's hour", () => {
+    const { rules } = bundle.paper;
+    if (rules === null) {
+      throw new Error("The fixture carries its rules");
+    }
+    const { sourceId } = story("news-2").article;
+    const added: EditionBundle = {
+      ...bundle,
+      paper: {
+        ...bundle.paper,
+        rules: {
+          ...rules,
+          sources: rules.sources.map((source) =>
+            source.sourceId === sourceId ? { ...source, feed: { language: "tr", missing: null } } : source,
+          ),
+        },
+      },
+    };
+    const paperHour = Date.UTC(2026, 11, 14, 6, 30);
+    const item = withReasons("news-2", [{ kind: "recency", newestPublishedAt: paperHour }]);
+    const later = { ...item, article: { ...item.article, publishedAt: Date.UTC(2026, 11, 14, 8, 5) } };
+    const name = bundle.sources[sourceId];
+    expect(explanation(added, later)).toEqual([
+      expect.objectContaining({
+        label: "Added by you",
+        text: `You added ${name} by its address. Slowpaper hasn’t checked it.`,
+      }),
+      expect.objectContaining({ label: "Place" }),
+      { label: "Published", text: `Published 08:05. ${halving}` },
+    ]);
+    expect(rulesWords(added)?.shared).toContain(
+      "A site you added yourself can also fill places that would stay empty. Some sources stay at 2.",
+    );
+    expect(rulesWords(bundle)?.shared.join(" ")).not.toContain("added yourself");
   });
 
   it("says how the reader's trust in a source counts when the Paper's sources differ", () => {
@@ -246,7 +282,7 @@ describe("rulesWords", () => {
     expect(words?.shared).toEqual([
       "At most 2 stories from one source in a section.",
       "New stories come first. Places they leave go to stories from the last 3 days that the paper hadn’t printed.",
-      "The front page takes 5 stories: new before older, then the highest-scoring, at most 2 from one section and 1 from one source.",
+      "The front page takes a quarter of the stories, from 5 to 11: new before older, each time the highest-scoring from as many sources as it can: at most 3 from one section and 2 from one source.",
       "A story counts for more the more of the paper’s sources report it, and the newer it is: its weight halves every 12 hours.",
       "Every source in The Morning Brief counts the same.",
     ]);
