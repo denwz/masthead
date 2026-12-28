@@ -1,35 +1,47 @@
 import {
+  type AcrossStory as PlacedAcross,
   type ColumnStory as PlacedStory,
   type DeliveryClock,
   type EditionBundle,
   editionDate,
   lastDelivery,
   layoutEdition,
+  type LayoutOptions,
   type LayoutRow,
+  type MoonDay,
+  namesPerLine,
   ownPaperId,
+  paperWidth,
   type PrintedStory,
   retime,
+  type YearDay,
 } from "@slowpaper/core";
 import {
+  AcrossStory,
+  articleMeasure,
+  type AcrossStorySize,
   Brief,
   Colophon,
   type ColophonAction,
   type ColophonProps,
-  columnGap,
   ColumnStory,
   DailyCorner,
   drawingWidth,
   InBrief,
   LeadStory,
   Masthead,
+  type MastheadProps,
   OpeningLine,
   paperMeasure,
   PaperScreen,
+  paperSpacing,
   PictureStory,
   QuietLine,
   Rule,
   SectionHead,
   SectionIndex,
+  sectionIndexEntry,
+  SectionIndexRow,
   SectionLead,
   SectionStory,
   singleColumnFontScale,
@@ -42,6 +54,8 @@ import {
   TextLink,
   TextStory,
   Type,
+  wideMeasures,
+  widePageFrom,
 } from "@slowpaper/ui";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { Image } from "expo-image";
@@ -72,6 +86,7 @@ import { firstEdition, type FirstEdition } from "./FirstEdition";
 import { liveDependencies } from "./LiveDependencies";
 import type { EditionDependencies, EditionNotice } from "./OpenEdition";
 import { useEdition } from "./useEdition";
+import { useKeptPlace } from "./useKeptPlace";
 import {
   beingPrinted,
   colophon,
@@ -185,8 +200,51 @@ function StoryInColumn({ story, reduceMotion }: { story: PlacedStory; reduceMoti
   );
 }
 
+/** On a wide page, a story across several columns, in the direction and voice of its own language. */
+function StoryAcross({
+  placed,
+  size,
+  context,
+}: {
+  placed: PlacedAcross;
+  size: AcrossStorySize;
+  context: RowContext;
+}): React.JSX.Element {
+  const { story, picture, textWidth } = placed;
+  const { imageUrl } = story;
+  return (
+    <StoryReading {...story.reading}>
+      <AcrossStory
+        {...openingStory(story, context.reduceMotion)}
+        size={size}
+        section={story.section ?? undefined}
+        standfirst={story.standfirst ?? undefined}
+        textWidth={textWidth}
+        picture={
+          imageUrl === null || picture === null ? undefined : { ...picture, render: () => <Picture uri={imageUrl} /> }
+        }
+        gap={context.page.columnGap}
+      />
+    </StoryReading>
+  );
+}
+
+/** The paper's width between its margins and the room between its columns, for this window and text size. */
+type Page = { width: number; columnGap: number; isWide: boolean; fontScale: number };
+
+function usePage(): Page {
+  const { width, fontScale } = useWindowDimensions();
+  const { left, right } = useSafeAreaInsets();
+  const { margin, columnGap } = paperSpacing(width);
+  const room = Math.min(width - left - right, paperMeasure) - 2 * margin;
+  return width < widePageFrom
+    ? { width: room, columnGap, isWide: false, fontScale }
+    : { width: paperWidth(room, columnGap, fontScale, wideMeasures.longestLine), columnGap, isWide: true, fontScale };
+}
+
+/** What stands across the paper, between its margins. */
 function Column({ children }: { children: ReactNode }): React.JSX.Element {
-  return <View style={styles.column}>{children}</View>;
+  return <View style={[styles.column, { width: usePage().width }]}>{children}</View>;
 }
 
 /**
@@ -207,6 +265,7 @@ function DiagnosticsDoor({ children }: { children: ReactNode }): React.JSX.Eleme
 type EndLinks = Pick<ColophonProps, "actions" | "invitation">;
 
 type RowContext = {
+  page: Page;
   notice: EditionNotice;
   /** Whether this is the paper of the phone's own date, and not of the day before. */
   isTodays: boolean;
@@ -222,6 +281,44 @@ type RowContext = {
   onOpenSection: (sectionId: string) => void;
 };
 
+function columnsOf(columns: PlacedStory[][], { reduceMotion }: RowContext): ReactNode[][] {
+  return columns.map((stories) =>
+    stories.map((story) => <StoryInColumn key={story.key} story={story} reduceMotion={reduceMotion} />),
+  );
+}
+
+function DayInSmall({ moon, yearDay }: { moon: MoonDay; yearDay: YearDay }): React.JSX.Element {
+  return (
+    <DailyCorner
+      label={dailyCornerLabel}
+      facts={[
+        { text: moonLine(moon), drawing: <Drawing name="moon" width={drawingWidth.dayInSmall} /> },
+        { text: yearDayLine(yearDay), drawing: <Drawing name="calendar" width={drawingWidth.dayInSmall} /> },
+      ]}
+    />
+  );
+}
+
+/** Paper widths, in points at the default text size, from which two things fit side by side at the top and the foot. */
+const openingBesideDateFrom = 760;
+const footBesideFrom = 600;
+
+/** The top of a wide page: the name as large as the paper allows, between the sun and the moon. */
+function wideMasthead(page: Page, opening?: string): MastheadProps["wide"] {
+  if (!page.isWide) {
+    return undefined;
+  }
+  const width = Math.min(drawingWidth.section, page.width / 9);
+  return {
+    nameScale: Math.min(Math.max(page.width / 610, 1), 1.8),
+    before: <Drawing name="sun" width={width} />,
+    after: <Drawing name="moon" width={width} />,
+    ...(opening !== undefined && {
+      opening: { text: opening, besideDate: page.width >= openingBesideDateFrom * page.fontScale },
+    }),
+  };
+}
+
 function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.JSX.Element {
   switch (row.kind) {
     case "masthead":
@@ -232,15 +329,20 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
               paperName={row.paperName}
               dateLine={longDate(row.date)}
               pageLine={row.pageCount === null ? undefined : pageLine(1, row.pageCount)}
+              wide={wideMasthead(
+                context.page,
+                // It speaks of today: until the next delivery, the paper on the device can be yesterday's.
+                row.opening !== undefined && context.isTodays ? openingLine(row.opening) : undefined,
+              )}
             />
           </DiagnosticsDoor>
           {context.notice === null ? null : (
-            <Type role="credit" tone="muted" style={styles.notice}>
+            <Type role="credit" tone="muted" style={[styles.notice, context.page.isWide && styles.aboveRule]}>
               {context.notice === "late" ? lateLine(row.date) : offlineLine(row.date, context.notice === "offline")}
             </Type>
           )}
           {context.keptAside === null ? null : (
-            <Type role="credit" tone="muted" style={styles.notice}>
+            <Type role="credit" tone="muted" style={[styles.notice, context.page.isWide && styles.aboveRule]}>
               {context.keptAside}
             </Type>
           )}
@@ -258,6 +360,80 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
           />
         </Column>
       );
+    case "main":
+      return (
+        <Column>
+          <StoryColumns
+            across={{
+              width: row.width,
+              story: (
+                <StoryAcross placed={row} size={row.page === "front" ? "lead" : "sectionLead"} context={context} />
+              ),
+              under:
+                row.acrossUnder === null
+                  ? { columns: columnsOf(row.under, context), columnWidth: row.columnWidth }
+                  : {
+                      columns: [[<StoryAcross key="only" placed={row.acrossUnder} size="later" context={context} />]],
+                      columnWidth: row.acrossUnder.width,
+                    },
+            }}
+            columns={columnsOf(row.beside, context)}
+            columnWidth={row.columnWidth}
+            gap={context.page.columnGap}
+          />
+        </Column>
+      );
+    case "across":
+      return (
+        <Column>
+          <Rule weight="thin" tone="ink" />
+          <View style={styles.sectionStory}>
+            <StoryAcross placed={row} size="later" context={context} />
+          </View>
+        </Column>
+      );
+    case "foot": {
+      const { width, fontScale } = context.page;
+      const beside = width >= footBesideFrom * fontScale;
+      const daysWidth = beside ? Math.min(Math.floor(width * 0.36), 360) : width;
+      const indexWidth = beside ? width - daysWidth - space.xl : width;
+      const { size, maxScale } = storyMeasures.brief;
+      const perLine = namesPerLine(
+        row.sections.map(({ name }) => name),
+        {
+          width: indexWidth,
+          gap: sectionIndexEntry.gap,
+          narrowest: sectionIndexEntry.narrowest * Math.max(fontScale, 1),
+          size: size * Math.min(fontScale, maxScale),
+        },
+      );
+      return (
+        <Column>
+          <View style={styles.foot}>
+            <Rule weight="heavy" tone="ink" />
+            <View style={[styles.footRow, beside && styles.footBeside]}>
+              <View style={{ width: indexWidth }}>
+                <SectionIndexRow
+                  label={indexLabel}
+                  sections={row.sections.map((section) => ({
+                    id: section.sectionId,
+                    name: section.name,
+                    detail: indexDetail(section),
+                    drawing: <Drawing name={sectionDrawing(section.name)} width={drawingWidth.opening} />,
+                  }))}
+                  width={indexWidth}
+                  perLine={perLine}
+                  onOpen={context.onOpenSection}
+                />
+              </View>
+              <View style={{ width: daysWidth }}>
+                <DayInSmall moon={row.moon} yearDay={row.yearDay} />
+              </View>
+            </View>
+          </View>
+        </Column>
+      );
+    }
     case "lead":
       return (
         <Column>
@@ -278,25 +454,16 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
                     story: <Story story={row.across.story} reduceMotion={context.reduceMotion} place="across" />,
                   }
             }
-            columns={row.columns.map((stories) =>
-              stories.map((story) => (
-                <StoryInColumn key={story.key} story={story} reduceMotion={context.reduceMotion} />
-              )),
-            )}
+            columns={columnsOf(row.columns, context)}
             columnWidth={row.columnWidth}
+            gap={context.page.columnGap}
           />
         </Column>
       );
     case "dailyCorner":
       return (
         <Column>
-          <DailyCorner
-            label={dailyCornerLabel}
-            facts={[
-              { text: moonLine(row.moon), drawing: <Drawing name="moon" width={drawingWidth.dayInSmall} /> },
-              { text: yearDayLine(row.yearDay), drawing: <Drawing name="calendar" width={drawingWidth.dayInSmall} /> },
-            ]}
-          />
+          <DayInSmall moon={row.moon} yearDay={row.yearDay} />
         </Column>
       );
     case "sectionIndex":
@@ -406,27 +573,34 @@ function PrintedEdition({
   // A new delivery time or timezone moves "Next edition" at once; the Edition itself stays (spec 010, item 6).
   const time = useDeliveryTime(delivery);
   const bundle = useMemo(() => retime(printed, readerClock(time)), [printed, time]);
-  const { width, fontScale } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const list = useRef<FlashListRef<LayoutRow>>(null);
   const reduceMotion = useReduceMotion();
-  const rows = layoutEdition(bundle, {
-    width: Math.min(width, paperMeasure) - 2 * space.l,
-    columnGap,
-    fontScale,
+  const page = usePage();
+  const layout: LayoutOptions = {
+    width: page.width,
+    columnGap: page.columnGap,
+    fontScale: page.fontScale,
     smallPicture: { width: smallPictureSize + space.l, aboveFrom: singleColumnFontScale },
     measures: storyMeasures,
-  });
+    ...(page.isWide && { wide: wideMeasures }),
+  };
+  const rows = layoutEdition(bundle, layout);
+
+  const { onScroll, letGo } = useKeptPlace(list, { rows, layout }, width, insets.top);
 
   const onOpenSection = (sectionId: string): void => {
     const index = rows.findIndex((row) => row.kind === "sectionHead" && row.sectionId === sectionId);
     if (index >= 0) {
+      letGo();
       // FlashList adds viewOffset to the target, so a negative offset leaves the head clear of the status bar.
       list.current?.scrollToIndex({ index, animated: true, viewOffset: -(insets.top + space.m) });
     }
   };
   const ownPaper = useOwnPaper(own);
   const context: RowContext = {
+    page,
     notice,
     isTodays,
     endLinks: endLinks(bundle.paper.id, ownPaper !== null, first.isFirst(bundle.date)),
@@ -450,6 +624,8 @@ function PrintedEdition({
         keyExtractor={(row) => row.key}
         getItemType={(row) => row.kind}
         renderItem={({ item }) => <Row row={item} context={context} />}
+        onScroll={onScroll}
+        onScrollBeginDrag={letGo}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
       />
@@ -480,17 +656,20 @@ function Notice({
   after?: { label: string; onPress: () => void };
 }): React.JSX.Element {
   const [date] = useState(() => dateOfThePaper(readerClock(delivery.current()), Date.now()));
+  const page = usePage();
   return (
     <PaperScreen>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
         <Column>
-          <Masthead paperName={paperName} dateLine={longDate(date)} />
-          {title.length === 0 ? null : <StateMessage title={title} body={body} action={action} />}
-          {after === undefined ? null : (
-            <View style={styles.after}>
-              <TextLink {...after} align="centre" />
-            </View>
-          )}
+          <Masthead paperName={paperName} dateLine={longDate(date)} wide={wideMasthead(page)} />
+          <View style={styles.reading}>
+            {title.length === 0 ? null : <StateMessage title={title} body={body} action={action} />}
+            {after === undefined ? null : (
+              <View style={styles.after}>
+                <TextLink {...after} align="centre" />
+              </View>
+            )}
+          </View>
         </Column>
       </ScrollView>
     </PaperScreen>
@@ -626,9 +805,14 @@ export function EditionScreen({
 
 const styles = StyleSheet.create({
   content: { paddingBottom: space.xxl },
-  column: { width: "100%", maxWidth: paperMeasure, alignSelf: "center", paddingHorizontal: space.l },
+  column: { alignSelf: "center" },
+  foot: { marginTop: space.xl, gap: space.m },
+  footRow: { gap: space.xl },
+  footBeside: { flexDirection: "row" },
   notice: { textAlign: "center", marginTop: space.m },
+  aboveRule: { marginBottom: space.m },
   lead: { paddingVertical: space.l },
+  reading: { width: "100%", maxWidth: articleMeasure, alignSelf: "center" },
   after: { marginTop: space.l },
   nothingToday: { marginTop: space.xl },
   sectionStory: { paddingVertical: space.l },

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { type LayoutChangeEvent, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { space } from "../../tokens/Layout";
@@ -25,15 +25,19 @@ export type MastheadProps = {
   paperName: string;
   dateLine: string;
   pageLine?: string;
+  /** On a wide page: how many times larger the name is, the drawings beside it, and what the paper holds today. */
+  wide?: { nameScale: number; before: ReactNode; after: ReactNode; opening?: { text: string; besideDate: boolean } };
 };
 
-export function Masthead({ paperName, dateLine, pageLine }: MastheadProps): React.JSX.Element {
+export function Masthead({ paperName, dateLine, pageLine, wide }: MastheadProps): React.JSX.Element {
   const [availableWidth, setAvailableWidth] = useState(0);
   const [nameWidth, setNameWidth] = useState(0);
   const role = nameplateRole(paperName, "large");
   const { fontScale } = useWindowDimensions();
   const minimumScale = smallestName / Math.min(fontScale, typeRoles[role].maxScale ?? fontScale);
-  const cut = availableWidth > 0 && nameWidth * minimumScale > availableWidth;
+  const nameScale = wide?.nameScale ?? 1;
+  const cut = availableWidth > 0 && nameWidth * nameScale * minimumScale > availableWidth;
+  const opening = wide?.opening;
   return (
     <View style={styles.masthead}>
       <View
@@ -46,21 +50,29 @@ export function Masthead({ paperName, dateLine, pageLine }: MastheadProps): Reac
           {paperName}
         </Type>
       </View>
-      <View onLayout={(event: LayoutChangeEvent) => setAvailableWidth(event.nativeEvent.layout.width)}>
-        <Nameplate
-          paperName={paperName}
-          size="large"
-          accessibilityRole="header"
-          adjustsFontSizeToFit={!cut}
-          minimumFontScale={minimumScale}
-          sizeScale={cut ? minimumScale : undefined}
-          numberOfLines={1}
-          ellipsizeMode="tail"
-        />
+      <View style={wide && styles.nameRow}>
+        <Ear>{wide?.before}</Ear>
+        <View
+          style={wide && styles.name}
+          onLayout={(event: LayoutChangeEvent) => setAvailableWidth(event.nativeEvent.layout.width)}
+        >
+          <Nameplate
+            paperName={paperName}
+            size="large"
+            accessibilityRole="header"
+            adjustsFontSizeToFit={!cut}
+            minimumFontScale={minimumScale}
+            sizeScale={cut ? nameScale * minimumScale : wide?.nameScale}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+          />
+        </View>
+        <Ear>{wide?.after}</Ear>
       </View>
       <Rule weight="thin" tone="ink" />
       <View style={styles.dateRow}>
         <Type role="dateline">{dateLine}</Type>
+        {opening?.besideDate === true ? <Type role="openingLine">{opening.text}</Type> : null}
         {pageLine ? (
           <Type role="dateline" tone="muted">
             {pageLine}
@@ -68,6 +80,23 @@ export function Masthead({ paperName, dateLine, pageLine }: MastheadProps): Reac
         ) : null}
       </View>
       <Rule />
+      {opening?.besideDate === false ? (
+        <>
+          <Type role="openingLine" style={styles.centred}>
+            {opening.text}
+          </Type>
+          <Rule />
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+/** A drawing beside the name, which VoiceOver skips. */
+function Ear({ children }: { children: ReactNode }): React.JSX.Element | null {
+  return children === undefined ? null : (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {children}
     </View>
   );
 }
@@ -75,5 +104,8 @@ export function Masthead({ paperName, dateLine, pageLine }: MastheadProps): Reac
 const styles = StyleSheet.create({
   masthead: { paddingTop: space.xl, gap: space.s },
   measuring: { position: "absolute", top: 0, left: 0, width: measuringWidth, flexDirection: "row", opacity: 0 },
+  nameRow: { flexDirection: "row", alignItems: "center", gap: space.l },
+  name: { flex: 1 },
+  centred: { textAlign: "center" },
   dateRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: space.l },
 });
