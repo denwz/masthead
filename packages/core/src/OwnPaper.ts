@@ -9,7 +9,7 @@ import {
 } from "./Domain.ts";
 import { checked, type Fields, fail, listAt, nullableText, number, objectAt, text, textAt } from "./Parse.ts";
 import { feedSourceId, mostReaderFeeds } from "./ReaderFeeds.ts";
-import { type StarterPaper, starterPapers } from "./StarterPapers.ts";
+import { type StarterPaper, starterPapers, starterSources } from "./StarterPapers.ts";
 
 /** The id of the reader's own Paper: there is one, kept on the phone (spec 009, items 1 and 3). */
 export const ownPaperId = "yours";
@@ -44,15 +44,13 @@ export type PaperEdit =
   | { kind: "leaveOutSource"; sourceId: string }
   | { kind: "bringBack"; rule: Rule };
 
-/** The reader's Paper, copied from the Starter Paper they read: its Sections, budgets and sources, all normal. */
+/** The reader's Paper, copied from the Starter Paper they read: its Sections, budgets, sources and trust. */
 export function ownPaperFrom(starter: StarterPaper): Paper {
   return {
     id: ownPaperId,
     name: `${starter.name}, yours`,
     sections: starter.sections.map(({ id, name, budget }) => ({ id, name, budget })),
-    sources: starter.sections.flatMap((section) =>
-      section.sourceIds.map((sourceId): PaperSource => ({ sourceId, trust: "normal", sectionId: section.id })),
-    ),
+    sources: starterSources(starter),
     rules: [],
     deliveryTime: starter.deliveryTime,
     timezone: starter.timezone,

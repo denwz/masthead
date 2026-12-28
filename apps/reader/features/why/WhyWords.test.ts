@@ -3,6 +3,7 @@ import {
   type EditionBundle,
   type EditionItem,
   findEditionItem,
+  ownPaperId,
   parseEditionBundle,
   type Reason,
 } from "@slowpaper/core";
@@ -120,7 +121,7 @@ describe("explanation", () => {
     expect(rulesWords(bundle)?.shared.join(" ")).not.toContain("added yourself");
   });
 
-  it("says how the reader's trust in a source counts when the Paper's sources differ", () => {
+  it("says who counts a source for more or less when the Paper's sources differ", () => {
     const rules = bundle.paper.rules;
     if (rules === null) {
       throw new Error("The fixture carries its rules");
@@ -137,11 +138,18 @@ describe("explanation", () => {
         },
       },
     };
-    const trust = (tier: "trusted" | "normal" | "occasional"): string | undefined =>
-      text(explanation(mixed, withReasons("news-2", [{ kind: "trust", sourceId: "valley-post", tier }])), "Trust");
-    expect(trust("trusted")).toBe("You count Valley Post as trusted, so its stories count for more.");
-    expect(trust("occasional")).toBe("You count Valley Post as occasional, so its stories count for less.");
-    expect(trust("normal")).toBe("You count Valley Post as normal: its stories count neither more nor less.");
+    const own: EditionBundle = { ...mixed, paper: { ...mixed.paper, id: ownPaperId } };
+    const trust = (paper: EditionBundle, tier: "trusted" | "normal" | "occasional"): string | undefined =>
+      text(explanation(paper, withReasons("news-2", [{ kind: "trust", sourceId: "valley-post", tier }])), "Trust");
+    expect(trust(own, "trusted")).toBe("You count Valley Post as trusted, so its stories count for more.");
+    expect(trust(own, "occasional")).toBe("You count Valley Post as occasional, so its stories count for less.");
+    expect(trust(own, "normal")).toBe("You count Valley Post as normal: its stories count neither more nor less.");
+    expect(trust(mixed, "occasional")).toBe(
+      "The Morning Brief counts Valley Post as occasional, so its stories count for less.",
+    );
+    expect(trust(mixed, "normal")).toBe(
+      "The Morning Brief counts Valley Post as normal: its stories count neither more nor less.",
+    );
   });
 
   it("judges trust from the story alone in a bundle printed before the rules travelled with it", () => {
@@ -149,7 +157,7 @@ describe("explanation", () => {
     const line = (tier: "trusted" | "normal"): string | undefined =>
       text(explanation(older, withReasons("news-2", [{ kind: "trust", sourceId: "valley-post", tier }])), "Trust");
     expect(line("normal")).toBe("Every source in The Morning Brief counts the same.");
-    expect(line("trusted")).toBe("You count Valley Post as trusted, so its stories count for more.");
+    expect(line("trusted")).toBe("The Morning Brief counts Valley Post as trusted, so its stories count for more.");
   });
 
   it("says an older story filled a place, after the time it was published (spec 015)", () => {
@@ -308,8 +316,24 @@ describe("rulesWords", () => {
     };
     const words = rulesWords(edited);
     expect(words?.sections[3]).toEqual({ name: "Sport", budget: "Up to 1 story", sources: "No sources." });
-    expect(words?.shared.at(-1)).toBe(
+    expect(words?.shared.at(-1)).toBe("Stories from The Harbour Courier count for more in The Morning Brief.");
+    const own = rulesWords({ ...edited, paper: { ...edited.paper, id: ownPaperId } });
+    expect(own?.shared.at(-1)).toBe(
       "A source you count as trusted counts for more, and one you count as occasional for less.",
+    );
+  });
+
+  it("names the sources a Starter Paper counts for less", () => {
+    const rules = bundle.paper.rules;
+    if (rules === null) {
+      throw new Error("The fixture carries its rules");
+    }
+    const sources = rules.sources.map((source, index) =>
+      index < 2 ? { ...source, trust: "occasional" as const } : source,
+    );
+    const words = rulesWords({ ...bundle, paper: { ...bundle.paper, rules: { ...rules, sources } } });
+    expect(words?.shared.at(-1)).toBe(
+      "Stories from The Harbour Courier, Valley Post count for less in The Morning Brief.",
     );
   });
 

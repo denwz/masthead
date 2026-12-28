@@ -16,7 +16,7 @@ Tenet 1 is "The reader is the editor". Today every reader reads a Starter Paper 
 - As a reader, I want my paper's rules to stay on my phone, so that nobody else learns what I read about.
 
 ## What to build
-1. **Your paper starts as a copy.** At the end of the Edition, under "Read another paper", a second quiet link: "Edit this paper". The first edit makes the reader's own Paper, a copy of the Starter Paper being read: its Sections, budgets and sources, all trust "normal". It is named "<Starter Paper name>, yours" until the reader renames it. The Starter Paper stays on the shelf, unchanged.
+1. **Your paper starts as a copy.** At the end of the Edition, under "Read another paper", a second quiet link: "Edit this paper". The first edit makes the reader's own Paper, a copy of the Starter Paper being read: its Sections, budgets, sources and their trust, which is "normal" for all but a few (spec 007, decision 18). It is named "<Starter Paper name>, yours" until the reader renames it. The Starter Paper stays on the shelf, unchanged.
 2. **The editor** (screens from the design round). It edits, for the reader's own Paper:
    - the name;
    - Sections: add, rename, reorder, remove, and a budget from 1 to 10 stories;
@@ -31,7 +31,7 @@ Tenet 1 is "The reader is the editor". Today every reader reads a Starter Paper 
 7. **Nothing is counted.** The editor records, logs and sends nothing about what the reader changes (tenet 9).
 
 ## Acceptance criteria
-- [ ] **Copy.** Given a reader of The Morning Brief, when they tap "Edit this paper", then their own Paper has The Morning Brief's Sections, budgets and sources, all "normal", and the shelf still shows The Morning Brief unchanged.
+- [ ] **Copy.** Given a reader of The Morning Brief, when they tap "Edit this paper", then their own Paper has The Morning Brief's Sections, budgets, sources and trust, and the shelf still shows The Morning Brief unchanged.
 - [ ] **Edits print.** Given an edited Paper (a Section added, a source moved, a source trusted, a word muted), when the next Edition is printed on the phone, then it follows every edit, and each story's "Why is this here?" names the edited rule.
 - [ ] **Same result as the server.** Given the same Paper definition and the same story pool, then the phone's Edition equals what `assembleEdition` gives in `packages/core`'s tests (one function, one result).
 - [ ] **Private.** Given any edit, then no request leaves the phone except the pool and image fetches that happen without edits. Checked in review and by a test of the network calls.

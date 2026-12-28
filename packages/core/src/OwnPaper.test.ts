@@ -12,13 +12,13 @@ import {
   starterPapersPrinting,
 } from "./OwnPaper.ts";
 import { feedSourceId, mostReaderFeeds } from "./ReaderFeeds.ts";
-import { findStarterPaper, type StarterPaper } from "./StarterPapers.ts";
+import { findStarterPaper, type StarterPaper, starterSources } from "./StarterPapers.ts";
 import { paper } from "./testing/Builders.ts";
 
 const morningBrief = findStarterPaper("morning-brief") as StarterPaper;
 
 describe("ownPaperFrom", () => {
-  it("copies the Starter Paper's Sections, budgets and sources, every source normal, under the reader's own id", () => {
+  it("copies the Starter Paper's Sections, budgets, sources and trust, under the reader's own id", () => {
     const own = ownPaperFrom(morningBrief);
     assert.equal(own.id, ownPaperId);
     assert.equal(own.name, "The Morning Brief, yours");
@@ -26,12 +26,7 @@ describe("ownPaperFrom", () => {
       own.sections,
       morningBrief.sections.map(({ id, name, budget }) => ({ id, name, budget })),
     );
-    assert.deepEqual(
-      own.sources,
-      morningBrief.sections.flatMap((section) =>
-        section.sourceIds.map((sourceId) => ({ sourceId, trust: "normal", sectionId: section.id })),
-      ),
-    );
+    assert.deepEqual(own.sources, starterSources(morningBrief));
     assert.deepEqual(own.rules, []);
     assert.equal(own.deliveryTime, morningBrief.deliveryTime);
     assert.equal(own.timezone, morningBrief.timezone);

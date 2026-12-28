@@ -16,6 +16,8 @@ export type StarterPaper = {
   /** One line for the shelf. */
   description: string;
   sections: readonly StarterSection[];
+  /** Sources whose stories count for less in this Paper; every other source is "normal". */
+  occasionalSourceIds?: readonly string[];
   /** Local time of day, "HH:MM". */
   deliveryTime: string;
   /** IANA time zone, such as "Europe/London". */
@@ -69,6 +71,7 @@ export const starterPapers: readonly StarterPaper[] = [
         sourceIds: ["loc-blog", "public-domain-review", "wellcome-stories", "nara-todays-document"],
       },
     ],
+    occasionalSourceIds: ["nara-todays-document"],
     deliveryTime,
     timezone,
   },
@@ -138,18 +141,24 @@ export function findStarterPaper(id: string): StarterPaper | null {
   return starterPapers.find((paper) => paper.id === id) ?? null;
 }
 
+/** A Starter Paper's sources, each with its Section and trust. */
+export function starterSources(definition: StarterPaper): PaperSource[] {
+  return definition.sections.flatMap((section) =>
+    section.sourceIds.map((sourceId): PaperSource => ({
+      sourceId,
+      trust: definition.occasionalSourceIds?.includes(sourceId) ? "occasional" : "normal",
+      sectionId: section.id,
+    })),
+  );
+}
+
 /** The Paper the edition builder assembles, from the sources that are still active in the catalogue. */
 export function paperOf(definition: StarterPaper, activeSourceIds: ReadonlySet<string>): Paper {
-  const sources: PaperSource[] = definition.sections.flatMap((section) =>
-    section.sourceIds
-      .filter((sourceId) => activeSourceIds.has(sourceId))
-      .map((sourceId): PaperSource => ({ sourceId, trust: "normal", sectionId: section.id })),
-  );
   return {
     id: definition.id,
     name: definition.name,
     sections: definition.sections.map(({ id, name, budget }) => ({ id, name, budget })),
-    sources,
+    sources: starterSources(definition).filter((source) => activeSourceIds.has(source.sourceId)),
     rules: [],
     deliveryTime: definition.deliveryTime,
     timezone: definition.timezone,
