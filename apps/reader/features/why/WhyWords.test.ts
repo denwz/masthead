@@ -115,7 +115,7 @@ describe("explanation", () => {
       { label: "Published", text: `Published 08:05. ${halving}` },
     ]);
     expect(rulesWords(added)?.shared).toContain(
-      "A site you added yourself can also fill places that would stay empty.",
+      "A site you added yourself can also fill places that would stay empty. Some publishers stay at 2.",
     );
     expect(rulesWords(bundle)?.shared.join(" ")).not.toContain("added yourself");
   });

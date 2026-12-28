@@ -1,5 +1,6 @@
 import { wordsOf } from "./ArticleText.ts";
 import { itemsOf } from "./Bundle.ts";
+import { cappedSiteOf } from "./CappedSites.ts";
 import { constants } from "./Constants.ts";
 import { nextDelivery } from "./Delivery.ts";
 import type { Article, Edition, EditionItem, Paper, PaperSource, Reason, Section, Story } from "./Domain.ts";
@@ -178,11 +179,11 @@ export function assembleEdition(
 
   const placed = new Map<string, Placed[]>(paper.sections.map((section) => [section.id, []]));
   /** Gives a Story one of its Section's places, shown from its first source that may have another. */
-  const place = (candidate: Candidate, mayHaveAnother: (sourceId: string, items: Placed[]) => boolean): boolean => {
+  const place = (candidate: Candidate, mayHaveAnother: (article: Article, items: Placed[]) => boolean): boolean => {
     const items = placed.get(candidate.section.id) as Placed[];
     const article =
       items.length < candidate.section.budget
-        ? candidate.shownOrder.find((option) => mayHaveAnother(option.sourceId, items))
+        ? candidate.shownOrder.find((option) => mayHaveAnother(option, items))
         : undefined;
     if (article === undefined) {
       return false;
@@ -192,20 +193,29 @@ export function assembleEdition(
     items.push({ candidate, article, extra });
     return true;
   };
+  const isAdded = (article: Article): boolean => sources.get(article.sourceId)?.feed !== undefined;
+  /** Whether two stories share one source's places: a capped publisher's added feeds count with all its others. */
+  const shareCap = (a: Article, b: Article): boolean => {
+    if (a.sourceId === b.sourceId) {
+      return true;
+    }
+    const site = isAdded(a) || isAdded(b) ? cappedSiteOf(a.canonicalUrl) : undefined;
+    return site !== undefined && site === cappedSiteOf(b.canonicalUrl);
+  };
   const leftOver: Candidate[] = [];
   for (const candidate of candidates.sort(ranked)) {
     const isPlaced = place(
       candidate,
-      (sourceId, items) =>
-        items.filter((item) => item.article.sourceId === sourceId).length < constants.storiesPerSourcePerSection,
+      (article, items) =>
+        items.filter((item) => shareCap(article, item.article)).length < constants.storiesPerSourcePerSection,
     );
     if (!isPlaced) {
       leftOver.push(candidate);
     }
   }
-  // Places still empty go to more stories from the feeds the reader added, and only those (spec 017, item 4).
+  // Places still empty go to more stories from the feeds the reader added, but no capped publisher's (spec 017, item 4).
   for (const candidate of leftOver) {
-    place(candidate, (sourceId) => sources.get(sourceId)?.feed !== undefined);
+    place(candidate, (article) => isAdded(article) && cappedSiteOf(article.canonicalUrl) === undefined);
   }
 
   const frontPage = chooseFrontPage([...placed.values()].flat());

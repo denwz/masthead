@@ -405,6 +405,65 @@ describe("assembleEdition", () => {
         ...["nos-3", "nos-4", "ours-2"],
       ]);
     });
+
+    describe("from a publisher that stays at 2", () => {
+      const capped = (sourceId: string, count: number, overrides: Partial<Article> = {}): Story[] =>
+        from(sourceId, count).map((entry) => ({
+          ...entry,
+          articles: entry.articles.map((article) => ({
+            ...article,
+            canonicalUrl: `https://theconversation.com/${article.id}`,
+            ...overrides,
+          })),
+        }));
+      const two: PaperSource[] = [
+        ...sources,
+        { sourceId: "nos-sport", trust: "normal", sectionId: "world", feed: { ...nos, url: `${nos.url}/sport` } },
+        { sourceId: "ours-too", trust: "normal", sectionId: "world" },
+      ];
+      const printedFrom = (stories: Story[]): string[] =>
+        keys(
+          allItems(
+            assembleEdition(
+              paper({ sections: [{ id: "world", name: "World", budget: 8 }], sources: two }),
+              stories,
+              null,
+              cutoff,
+            ),
+          ),
+        ).sort();
+
+      it("leaves the other places empty", () => {
+        assert.deepEqual(printedFrom(capped("nos", 8)), ["nos-1", "nos-2"]);
+      });
+
+      it("counts every feed the reader added from it as one source", () => {
+        assert.deepEqual(printedFrom([...capped("nos", 1), ...capped("nos-sport", 8)]), ["nos-1", "nos-sport-1"]);
+      });
+
+      it("counts an added feed together with ours from it, whichever comes first", () => {
+        const later = { publishedAt: cutoff - 12 * hour };
+        assert.deepEqual(printedFrom([...capped("ours", 2), ...capped("nos", 8, later)]), ["ours-1", "ours-2"]);
+        assert.deepEqual(printedFrom([...capped("nos", 2), ...capped("ours", 8, later)]), ["nos-1", "nos-2"]);
+      });
+
+      it("changes nothing between our own feeds, or for another site beside it", () => {
+        assert.deepEqual(printedFrom([...capped("ours", 3), ...capped("ours-too", 3)]), [
+          "ours-1",
+          "ours-2",
+          "ours-too-1",
+          "ours-too-2",
+        ]);
+        assert.deepEqual(printedFrom([...capped("ours", 3), ...from("nos", 4)]), [
+          "nos-1",
+          "nos-2",
+          "nos-3",
+          "nos-4",
+          "ours-1",
+          "ours-2",
+        ]);
+      });
+    });
   });
 
   describe("filling the places new stories leave (spec 015)", () => {

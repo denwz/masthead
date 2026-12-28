@@ -244,7 +244,9 @@ export function rulesWords(bundle: EditionBundle): PaperRulesViewProps | null {
     shared: [
       `At most ${storiesPerSourcePerSection} stories from one source in a section.`,
       ...(rules.sources.some((source) => source.feed !== undefined)
-        ? ["A site you added yourself can also fill places that would stay empty."]
+        ? [
+            `A site you added yourself can also fill places that would stay empty. Some publishers stay at ${storiesPerSourcePerSection}.`,
+          ]
         : []),
       `New stories come first. Places they leave go to stories from the last ${fillDays} days that the paper hadn’t printed.`,
       `The front page takes a quarter of the stories, from ${frontMin} to ${frontMax}: new before older, each time the highest-scoring from as many sources as it can: at most ${frontMost.perSection} from one section and ${frontMost.perSource} from one source.`,
