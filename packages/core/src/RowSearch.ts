@@ -154,7 +154,7 @@ function evened<R extends Row>(row: Priced<R>, beside: Beside | null, page: ToPl
 }
 
 function replaced(column: number[], one: number, other: number): number[] {
-  return column.map((index) => (index === one ? other : index)).toSorted((left, right) => left - right);
+  return column.map((index) => (index === one ? other : index)).sort((left, right) => left - right);
 }
 
 /** Whether so many stories from one on can all stand in columns. */
@@ -163,7 +163,7 @@ function canStand({ later, tooWide }: ToPlace, start: number, count: number): bo
 }
 
 function mostPromising<R extends Row>(ways: Priced<R>[]): Priced<R>[] {
-  return ways.toSorted((left, right) => left.cost - right.cost).slice(0, waysToEven);
+  return [...ways].sort((left, right) => left.cost - right.cost).slice(0, waysToEven);
 }
 
 /** The best next row for the stories from each one on, from the last back, so that each knows what follows it. */
