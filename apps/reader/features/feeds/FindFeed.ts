@@ -1,5 +1,7 @@
+import type { FeedStory } from "@slowpaper/core";
+
 import type { FetchedDocument } from "./FetchDocument";
-import { type FeedStory, storiesOf } from "./FeedStories";
+import { storiesOf } from "./FeedStories";
 import { plainText } from "./FeedText";
 import { attributesOf, markup } from "./Markup";
 import { askableUrl, typedUrl } from "./PublicAddress";
@@ -10,6 +12,8 @@ import { NotAFeedError, readFeed } from "./ReadFeed";
 export type Feed = {
   /** The address that was asked, and will be next time. Where it leads to may change from day to day. */
   url: string;
+  /** Where that led to today. */
+  readFrom: string;
   title: string | null;
   /** A language tag, such as "tr" or "pt-BR", as the feed claims; feeds get this wrong. */
   language: string | null;
@@ -59,6 +63,7 @@ async function feedIn(address: string, { url, body }: Page, now: number): Promis
     const language = (parsed.language ?? "").trim().replace(/_/g, "-");
     return {
       url: address,
+      readFrom: url,
       title: nameIn(parsed.title ?? ""),
       language: languageTag.test(language) ? language : null,
       stories: await storiesOf(parsed, url, now),
@@ -184,7 +189,7 @@ export async function findFeed(typed: string, ask: AskSite, now: number): Promis
     return { kind: "refused", reason: "is not a web address on the open internet" };
   }
   const page = await ask(address);
-  if (page.kind === "unreachable") {
+  if (page.kind === "unreachable" || page.kind === "declined") {
     return page;
   }
   if (page.kind !== "fetched") {

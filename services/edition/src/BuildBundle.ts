@@ -3,6 +3,7 @@ import {
   assembleEdition,
   clusterArticles,
   constants,
+  declinedSites,
   type Edition,
   type EditionBundle,
   editionDate,
@@ -124,5 +125,6 @@ export async function buildStoryPool(db: Database, cutoff: number, timezone: str
     sources: Object.fromEntries(catalogue.map((entry) => [entry.id, entry.publisher])),
     stories: clusterArticles(articles, []),
     textsPath: null,
+    declinedSites,
   };
 }

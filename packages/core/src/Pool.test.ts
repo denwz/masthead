@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { assembleEdition } from "./Assemble.ts";
-import { itemsOf, toEditionBundle } from "./Bundle.ts";
+import { itemsOf, parseEditionBundle, toEditionBundle } from "./Bundle.ts";
 import { clusterArticles } from "./Clustering.ts";
 import type { Article } from "./Domain.ts";
 import { editPaper, ownPaperId } from "./OwnPaper.ts";
 import { parseStoryPool, printOwnEdition, storyPoolVersion, type StoryPool } from "./Pool.ts";
+import { feedSourceId } from "./ReaderFeeds.ts";
 import { indexStoriesBySource, storiesForPaper } from "./StoryIndex.ts";
 import { article, hour, paper, start } from "./testing/Builders.ts";
 
@@ -49,6 +50,7 @@ const pool: StoryPool = {
   sources: names,
   stories: clusterArticles(articles, []),
   textsPath: "papers/full-texts/2026-12-20T06Z-pool.json",
+  declinedSites: ["courier.example"],
 };
 
 const own = editPaper(
@@ -109,11 +111,51 @@ describe("filling the reader's own Paper", () => {
   });
 });
 
+describe("printing with the reader's own feeds", () => {
+  const feed = { url: "https://feeds.nos.example/nieuws", name: "NOS", language: "nl" };
+  const nos = feedSourceId(feed.url);
+  const withFeed = editPaper(own, { kind: "addFeed", sectionId: "world", feed });
+  const entry = article({ id: "own-1", sourceId: nos, title: "Haven weer open", publishedAt: start - hour });
+
+  it("prints their stories under the name the reader's Paper has for them", () => {
+    const printed = printOwnEdition(withFeed, pool, null, [], { articles: [entry], missing: {} });
+    assert.ok(itemsOf(printed.edition).some((item) => item.article.id === "own-1"));
+    assert.equal(printed.sources[nos], "NOS");
+    assert.deepEqual(
+      printed.paper.rules?.sources.find((source) => source.sourceId === nos),
+      { sourceId: nos, name: "NOS", trust: "normal", feed: { language: "nl", missing: null } },
+    );
+    assert.deepEqual(parseEditionBundle(JSON.parse(JSON.stringify(printed))), {
+      ok: true,
+      bundle: printed,
+      unknownReasons: [],
+    });
+  });
+
+  it("says why today's paper has nothing from one, and otherwise prints as without it", () => {
+    const printed = printOwnEdition(withFeed, pool, null, [], { articles: [], missing: { [nos]: "noAnswer" } });
+    assert.deepEqual(printed.edition, printOwnEdition(own, pool, null).edition);
+    assert.deepEqual(printed.paper.rules?.sources.find((source) => source.sourceId === nos)?.feed, {
+      language: "nl",
+      missing: "noAnswer",
+    });
+  });
+});
+
 describe("parseStoryPool", () => {
   const json = JSON.parse(JSON.stringify(pool)) as Record<string, unknown>;
 
   it("reads a pool back as it was written", () => {
     assert.deepEqual(parseStoryPool(json), { ok: true, pool });
+  });
+
+  it("reads a pool from before it named the sites that asked us to stop", () => {
+    const { declinedSites: _sites, ...before } = json;
+    assert.deepEqual(parseStoryPool(before), { ok: true, pool: { ...pool, declinedSites: [] } });
+    assert.deepEqual(parseStoryPool({ ...json, declinedSites: [3] }), {
+      ok: false,
+      reason: "pool.declinedSites[0] is not text",
+    });
   });
 
   it("refuses another version, a source without a name and a story without articles", () => {

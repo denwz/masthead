@@ -76,7 +76,7 @@ None.
 6. **The editor is two pages and two sheets.**
    - **The Paper page:** "Done", the Paper's name, "Changes print in tomorrow's paper.", then "Sections": each Section's name, "Up to N stories" and its sources, opening the Section page; "Add a section". Then "Left out": each muted word or source with "Bring back"; "Leave out a word or a source". It ends with spec 008's closing line.
    - **The Section page:** back to the Paper by its name, the Section's name, a − / + stepper for "Up to N stories" (1 to 10), "Sources" with each source's trust, "Add a source", "Words <Section> looks for" with a line on what they do, each word with "Remove", "Add a word", then "Rename <Section>" and "Remove <Section>".
-   - **Add a source**, a sheet: the reviewed catalogue, each source with one line on what it covers; a source already in the Paper says which Section it is in instead of "Add".
+   - **Add a source**, a sheet: the reviewed catalogue, each source with one line on what it covers; a source already in the Paper says which Section it is in instead of "Add". Since spec 017 a field for any web address stands above it.
    - **A sheet with one field** for renaming the Paper or a Section, adding a Section or a word, and leaving out a word. Leaving out a source is a list of the Paper's sources in the same sheet.
 7. **Trust is three words** under each source: Trusted, Normal, Occasional. The chosen one is in ink and underlined, the others muted. VoiceOver reads them as a group of radio buttons.
 8. **Every change is saved at once.** There is no Save button: "Done" closes the editor. Only removing a Section that has sources asks first.

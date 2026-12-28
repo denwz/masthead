@@ -27,6 +27,11 @@ describe("Colophon", () => {
     expect(screen.getByText("22 stories from 14 of your sources, in 6 pages.")).toBeOnTheScreen();
   });
 
+  it("says what the Edition had to do without", async () => {
+    await render(<Colophon {...props} notes={["Northgate Review didn’t answer in time."]} />);
+    expect(screen.getByText("Northgate Review didn’t answer in time.")).toBeOnTheScreen();
+  });
+
   it("prints a name the blackletter can't set whole in the headline face", async () => {
     await render(<Colophon {...props} paperName="Işığın Şehri" />);
     expect(StyleSheet.flatten(screen.getByText("Işığın Şehri").props.style)).toMatchObject({
