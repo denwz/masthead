@@ -6,6 +6,8 @@ export { useLocalSearchParams } from "expo-router/build/hooks/useLocalSearchPara
 export { router } from "expo-router/build/imperative-api";
 export { Link } from "expo-router/build/link/Link";
 export { Redirect } from "expo-router/build/link/Redirect";
+export { ThemeProvider } from "expo-router/build/react-navigation/core/theming/ThemeProvider";
+export { DefaultTheme } from "expo-router/build/react-navigation/native/theming/DefaultTheme";
 export type { Href } from "expo-router/build/types";
 export { useFocusEffect } from "expo-router/build/useFocusEffect";
 export { useIsFocused } from "expo-router/build/useIsFocused";
