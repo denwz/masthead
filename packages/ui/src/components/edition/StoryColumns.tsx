@@ -19,7 +19,7 @@ export function StoryColumns({ across, columns, columnWidth }: StoryColumnsProps
   const nextTo = [styles.nextTo, { borderLeftColor: palette.rule }];
   return (
     <View>
-      <Rule weight="thin" tone="ink" />
+      <Rule />
       <View style={styles.block}>
         {across === undefined ? null : (
           <View collapsable={false} style={[styles.across, { width: across.width }]}>

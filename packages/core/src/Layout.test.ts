@@ -16,6 +16,7 @@ import { phonePage as phone } from "./testing/Page.ts";
 import { rememberingMeasure, widestWord } from "./TextFit.ts";
 
 const usable = "A standfirst long enough to print under the headline, at more than eighty characters long.";
+const fiveSentences = Array.from({ length: 5 }, () => usable).join(" ");
 /** Too narrow for two columns, like the smallest iPhone. */
 const narrow: LayoutOptions = { ...phone, width: 288 };
 const largeText: LayoutOptions = { ...phone, fontScale: 1.5 };
@@ -230,12 +231,12 @@ describe("layoutEdition", () => {
     };
     const row = { kind: "opening", key: "opening", cutoff: start, timezone: "Europe/London" };
     assert.deepEqual(opening(2, null), { ...row, storyCount: 2, minutes: 1 });
-    // Headlines of two words. The main summary is whole, the next 95 hold three lines and the last four are headlines only.
-    const long = "word ".repeat(100).trim();
+    // Headlines of two words. The main summary is whole, the next 95 print two sentences and the last four none.
+    const long = Array.from({ length: 5 }, () => `Word${" word".repeat(19)}.`).join(" ");
     assert.deepEqual(opening(100, long), {
       ...row,
       storyCount: 100,
-      minutes: Math.round((100 * 2 + 100 + 95 * 18) / 200),
+      minutes: Math.round((100 * 2 + 100 + 95 * 40) / 200),
     });
   });
 
@@ -277,12 +278,11 @@ describe("the Front Page", () => {
     assert.deepEqual(under(narrow), ["story", "story", "story", "story"]);
   });
 
-  it("prints the whole summary of the lead", () => {
-    const rows = layoutEdition(bundle([item("lead", "world", { standfirst: usable })], {}), phone);
-    assert.deepEqual(
-      [rowsOf(rows, "lead")[0]?.story].map((story) => [story?.standfirst, story?.summaryLines]),
-      [[usable, null]],
-    );
+  it("prints the whole summary of the lead, but not a last sentence that the feed cut short", () => {
+    const lead = (standfirst: string): string | null | undefined =>
+      rowsOf(layoutEdition(bundle([item("lead", "world", { standfirst })], {}), phone), "lead")[0]?.story.standfirst;
+    assert.equal(lead(fiveSentences), fiveSentences);
+    assert.equal(lead(`${usable} After the storm,`), usable);
   });
 });
 
@@ -325,13 +325,18 @@ describe("a Section", () => {
   });
 
   it("keeps the summaries of its later stories short, and prints them whole at large text", () => {
-    const stories = [item("first", "world", { standfirst: usable }), item("second", "world", { standfirst: usable })];
-    const lines = (options: LayoutOptions): (number | null | undefined)[] => {
-      const rows = layoutEdition(bundle([], { world: stories }), options);
-      return [rowsOf(rows, "sectionLead")[0]?.story.summaryLines, rowsOf(rows, "story")[0]?.story.summaryLines];
-    };
-    assert.deepEqual(lines(narrow), [null, 3]);
-    assert.deepEqual(lines(largeText), [null, null]);
+    const long = { standfirst: fiveSentences };
+    const world = [
+      item("first", "world", long),
+      item("second", "world", long),
+      item("third", "world", { ...picture, ...long }),
+    ];
+    const sentences = (options: LayoutOptions): number[] =>
+      layoutEdition(bundle([], { world }), options)
+        .flatMap(storiesIn)
+        .map(({ standfirst }) => (standfirst ?? "").split(usable).length - 1);
+    assert.deepEqual(sentences(narrow), [5, 3, 1]);
+    assert.deepEqual(sentences(largeText), [5, 5, 5]);
   });
 
   it("puts a later story's picture beside its text, or above it at large text", () => {
@@ -353,11 +358,7 @@ describe("a Section", () => {
   it("prints a last story that the columns had no room for with a small picture, not larger than those above it", () => {
     const stories = [item("main", "world"), ...ranked(4), item("last", "world", { ...picture, standfirst: usable })];
     const last = layoutEdition(bundle([], { world: stories }), phone).find((row) => row.key === "story:last");
-    assert.deepEqual(last && last.kind === "story" && [last.beside, last.afterColumns, last.story.summaryLines], [
-      true,
-      true,
-      3,
-    ]);
+    assert.deepEqual(last && last.kind === "story" && [last.beside, last.story.standfirst], [true, usable]);
   });
 
   it("leaves the Section's name off its own stories", () => {
@@ -373,7 +374,6 @@ describe("story templates", () => {
       headline: "Headline only",
       headlineScale: 1,
       standfirst: usable,
-      summaryLines: null,
       section: "World",
       source: "Name of world-source",
       imageUrl: "https://images.example/1.jpg",

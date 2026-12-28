@@ -4,6 +4,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
 import { FontLoadError } from "../features/app-shell/FontLoadError";
+import { PaperTheme } from "../features/app-shell/PaperTheme";
 import { Stack } from "../features/app-shell/Router";
 import { useReduceMotion } from "../features/app-shell/useReduceMotion";
 import { useSplashScreen } from "../features/app-shell/useSplashScreen";
@@ -47,7 +48,7 @@ export default function RootLayout(): React.JSX.Element | null {
   }
 
   return (
-    <>
+    <PaperTheme paper={palette.paper}>
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.paper } }}>
         <Stack.Screen name="story/[key]" options={{ animation: reduceMotion ? "fade" : "default" }} />
@@ -74,6 +75,6 @@ export default function RootLayout(): React.JSX.Element | null {
         <Stack.Screen name="about" options={{ presentation: "modal" }} />
         <Stack.Screen name="licences" options={{ presentation: "modal" }} />
       </Stack>
-    </>
+    </PaperTheme>
   );
 }

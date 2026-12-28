@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { usePalette } from "../../tokens/Palette";
+import { PaperGrain } from "../PaperGrain";
 
 export type PaperScreenProps = {
   children: ReactNode;
@@ -14,17 +15,20 @@ export function PaperScreen({ children }: PaperScreenProps): React.JSX.Element {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.screen, { backgroundColor: palette.paper }]}>
+      <PaperGrain />
       {children}
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         style={[styles.statusBar, { height: insets.top, backgroundColor: palette.paper }]}
-      />
+      >
+        <PaperGrain />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  statusBar: { position: "absolute", top: 0, left: 0, right: 0 },
+  statusBar: { position: "absolute", top: 0, left: 0, right: 0, overflow: "hidden" },
 });

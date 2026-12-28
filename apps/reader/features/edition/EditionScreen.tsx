@@ -150,7 +150,6 @@ function StoryInTemplate({
   const renderImage = image === null ? undefined : (): ReactNode => <Picture uri={image} />;
   const common = { ...opening, standfirst: story.standfirst ?? undefined };
   const section = story.section ?? undefined;
-  const summaryLines = story.summaryLines ?? undefined;
   if (place === "lead") {
     return <LeadStory {...common} section={section} renderImage={renderImage} />;
   }
@@ -158,12 +157,12 @@ function StoryInTemplate({
     return <SectionLead {...common} renderImage={renderImage} />;
   }
   if (renderImage === undefined) {
-    return <TextStory {...common} section={section} summaryLines={summaryLines} />;
+    return <TextStory {...common} section={section} />;
   }
   return place === "pictureBeside" ? (
-    <SectionStory {...common} section={section} summaryLines={summaryLines} renderImage={renderImage} />
+    <SectionStory {...common} section={section} renderImage={renderImage} />
   ) : (
-    <PictureStory {...common} section={section} summaryLines={summaryLines} renderImage={renderImage} />
+    <PictureStory {...common} section={section} renderImage={renderImage} />
   );
 }
 
@@ -176,7 +175,6 @@ function StoryInColumn({ story, reduceMotion }: { story: PlacedStory; reduceMoti
         {...openingStory(story, reduceMotion)}
         section={story.section ?? undefined}
         standfirst={story.standfirst ?? undefined}
-        summaryLines={story.summaryLines ?? undefined}
         picture={
           imageUrl === null || pictureHeight === null
             ? undefined
@@ -336,7 +334,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
     case "story":
       return (
         <Column>
-          {row.afterColumns ? <Rule weight="thin" tone="ink" /> : <Rule />}
+          <Rule />
           <View style={styles.sectionStory}>
             <Story
               story={row.story}
