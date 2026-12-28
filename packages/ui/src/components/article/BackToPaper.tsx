@@ -1,8 +1,7 @@
 import { Pressable, StyleSheet } from "react-native";
 
 import { pressedOpacity, space, touchTarget } from "../../tokens/Layout";
-import { nameplateRole } from "../../tokens/Nameplate";
-import { Type } from "../Type";
+import { Nameplate } from "../Nameplate";
 
 export type BackToPaperProps = {
   paperName: string;
@@ -18,9 +17,7 @@ export function BackToPaper({ paperName, onPress }: BackToPaperProps): React.JSX
       onPress={onPress}
       style={({ pressed }) => [styles.back, pressed && styles.pressed]}
     >
-      <Type role={nameplateRole(paperName, "small")} sizeScale={0.75}>
-        {paperName}
-      </Type>
+      <Nameplate paperName={paperName} size="small" sizeScale={0.75} />
     </Pressable>
   );
 }

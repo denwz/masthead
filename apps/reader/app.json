@@ -31,6 +31,7 @@
       "expo-status-bar",
       "./plugins/withPaperLaunchScreen",
       "./plugins/withReleaseSourceMap",
+      "./plugins/withoutHomeNetwork",
       [
         "expo-splash-screen",
         {

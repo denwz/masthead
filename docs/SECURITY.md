@@ -1,6 +1,6 @@
 # Security
 
-What Slowpaper has to protect, what could go wrong, what stops it today, and what is still open. Change this file in the same pull request as a change to any of it. Checked against the code on 24 Dec 2026, and the rules on `main` on 25 Dec 2026. The rows about sites the reader adds: 25 Dec 2026.
+What Slowpaper has to protect, what could go wrong, what stops it today, and what is still open. Change this file in the same pull request as a change to any of it. Checked against the code on 24 Dec 2026, and the rules on `main` on 26 Dec 2026. The rows about sites the reader adds: 25 Dec 2026.
 
 ## What matters
 
@@ -33,7 +33,7 @@ What Slowpaper has to protect, what could go wrong, what stops it today, and wha
 | A workflow leaks a secret | Only the steps that use a secret get it. Pull requests from forks get none, and are never merged automatically. |
 | A dependency turns hostile | The lockfile is frozen in every workflow. A change to a `package.json` or a lockfile waits for Deniz. |
 | Text in a feed, page or pull request steers Claude | `claude-review` has no tools and gets the change as marked, untrusted text. The rules it is judged by are read from `main` and wait for Deniz. |
-| Bad code reaches `main` | GitHub's "Protect main" ruleset: every change needs a pull request, and `main` can't be force-pushed or deleted, by anyone. Then `check`, `claude-review` and the always-wait list (docs/05 §5). |
+| Bad code reaches `main` | GitHub's "Protect main" ruleset: every change needs a pull request, and `main` can't be force-pushed or deleted, by anyone. Then `check`, `claude-review` and the always-wait list for what merges by itself, and Deniz's yes for the rest (docs/05 §5). That yes is a rule for agents, not a lock: see Open. |
 
 ## If a secret leaks
 
@@ -46,7 +46,8 @@ Replace it first and clean up afterwards: a public repository is copied within m
 
 ## Open
 
-- **GitHub doesn't require `check` to pass.** The merge workflow does, but a merge by hand can go ahead without it. No approval is required either, so that a pull request on the always-wait list waits rests on the merge workflow and the rules in CLAUDE.md.
+- **GitHub doesn't require `check` to pass.** The merge workflow does, but a merge by Deniz or by an agent can go ahead without it. No approval is required either.
+- **GitHub can't tell an agent's merge from Deniz's.** Agents use Deniz's GitHub account, and since 26 Dec 2026 they merge what waits after Deniz's yes to it. GitHub doesn't see that yes. An agent that is mistaken, or steered by text it read, could merge without it, and only the rules in CLAUDE.md and docs/05 §5 stand in the way. A migration merged like that reaches the real database within the hour.
 - **Dependabot alerts are off**, so a known weakness in a dependency is not reported.
 - **Actions from outside are pinned to a version tag**, not to a commit, and a tag can be moved.
 - **The hook knows common shapes of secrets**, not every one. It is a net, not a proof.

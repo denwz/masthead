@@ -7,32 +7,23 @@ import { Type } from "../Type";
 
 export type InBriefProps = {
   label: string;
-  /** The headlines, by column: VoiceOver reads each column from its top. */
-  columns: ReactNode[][];
+  children: ReactNode;
 };
 
-/** A Section's last stories, as headlines side by side (docs/specs/016-a-warmer-paper.md, item 3). */
-export function InBrief({ label, columns }: InBriefProps): React.JSX.Element {
+/** A Section's last stories, as headlines (docs/specs/016-a-warmer-paper.md, item 3). */
+export function InBrief({ label, children }: InBriefProps): React.JSX.Element {
   return (
     <View style={styles.block}>
       <Rule weight="thin" tone="ink" />
       <Type role="sectionLabel" tone="accent" accessibilityRole="header">
         {label}
       </Type>
-      <View style={styles.columns}>
-        {columns.map((headlines, index) => (
-          // Kept as a native view, or VoiceOver would read across the columns instead of down each one.
-          <View key={index} collapsable={false} style={styles.column}>
-            {headlines}
-          </View>
-        ))}
-      </View>
+      <View style={styles.headlines}>{children}</View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   block: { gap: space.m, paddingBottom: space.l },
-  columns: { flexDirection: "row", gap: space.l },
-  column: { flex: 1, gap: space.l },
+  headlines: { gap: space.l },
 });

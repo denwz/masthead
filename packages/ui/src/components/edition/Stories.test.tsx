@@ -7,6 +7,7 @@ import { smallPictureSize } from "../../tokens/Layout";
 import { dayEdition, nightEdition } from "../../tokens/Palette";
 import { resolveTypeRole, type TypeRoleName } from "../../tokens/TypeRoles";
 import { Brief } from "./Brief";
+import { ColumnStory } from "./ColumnStory";
 import { LeadStory } from "./LeadStory";
 import { PictureStory } from "./PictureStory";
 import { SectionLead } from "./SectionLead";
@@ -28,9 +29,11 @@ function roleOf(text: string): TypeRoleName | undefined {
     "headlineLead",
     "headlineSection",
     "headline",
+    "headlineColumn",
     "headlineBrief",
     "standfirst",
     "summary",
+    "summaryColumn",
     "credit",
   ];
   return roles.find((role) => {
@@ -246,6 +249,52 @@ describe("stories in the night edition", () => {
   });
 });
 
+describe("ColumnStory", () => {
+  it("sets the story smaller, with its Section, its lines of summary and its picture as tall as told", async () => {
+    await render(
+      <ColumnStory
+        section="World"
+        headline={headline}
+        standfirst={standfirst}
+        summaryLines={4}
+        source={source}
+        picture={{ height: 130, render: picture }}
+      />,
+    );
+    expect(roleOf(headline)).toBe("headlineColumn");
+    expect(roleOf(standfirst)).toBe("summaryColumn");
+    expect(screen.getByText(standfirst).props.numberOfLines).toBe(4);
+    expect(screen.getByRole("link", { name: `${headline}. World. ${source}` })).toBeOnTheScreen();
+    const well = screen.getByTestId("picture", { includeHiddenElements: true }).parent;
+    expect(StyleSheet.flatten(well?.props.style).height).toBe(130);
+  });
+
+  it("prints a story without a picture or a summary", async () => {
+    await render(<ColumnStory headline={headline} source={source} />);
+    expect(hasPicture()).toBe(false);
+    expect(screen.queryByText(standfirst)).toBeNull();
+  });
+});
+
+describe("a headline with a very long word", () => {
+  it.each([
+    ["LeadStory", LeadStory, "headlineLead"],
+    ["SectionLead", SectionLead, "headlineSection"],
+    ["TextStory", TextStory, "headline"],
+    ["Brief", Brief, "headlineBrief"],
+  ] as const)("is set smaller in %s, by the share it is given", async (_, Template, role) => {
+    await render(<Template headline={headline} headlineScale={0.5} source={source} />);
+    const { fontSize, lineHeight } = StyleSheet.flatten(screen.getByText(headline).props.style);
+    const { style } = resolveTypeRole(role);
+    expect([fontSize, lineHeight]).toEqual([Number(style.fontSize) / 2, Number(style.lineHeight) / 2]);
+  });
+
+  it("is set smaller under a picture too", async () => {
+    await render(<PictureStory headline={headline} headlineScale={0.5} source={source} renderImage={picture} />);
+    expect(StyleSheet.flatten(screen.getByText(headline).props.style).fontSize).toBe(10.5);
+  });
+});
+
 describe("the zoom source", () => {
   function zoom(source: React.ReactElement): React.JSX.Element {
     return <View testID="zoom-source">{source}</View>;
@@ -290,6 +339,22 @@ describe("the zoom source", () => {
     expect(within(screen.getByTestId("zoom-source")).getByText(headline)).toBeOnTheScreen();
 
     await rerender(<SectionLead headline={headline} source={source} renderImage={picture} wrapZoomSource={zoom} />);
+    const wrapped = screen.getByTestId("zoom-source", { includeHiddenElements: true });
+    expect(within(wrapped).queryByTestId("picture", { includeHiddenElements: true })).not.toBeNull();
+  });
+
+  it("is the headline of a story in a column, or its picture when it has one", async () => {
+    const { rerender } = await render(<ColumnStory headline={headline} source={source} wrapZoomSource={zoom} />);
+    expect(within(screen.getByTestId("zoom-source")).getByText(headline)).toBeOnTheScreen();
+
+    await rerender(
+      <ColumnStory
+        headline={headline}
+        source={source}
+        picture={{ height: 118, render: picture }}
+        wrapZoomSource={zoom}
+      />,
+    );
     const wrapped = screen.getByTestId("zoom-source", { includeHiddenElements: true });
     expect(within(wrapped).queryByTestId("picture", { includeHiddenElements: true })).not.toBeNull();
   });

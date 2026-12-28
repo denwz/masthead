@@ -8,6 +8,8 @@ import { StorySection } from "./StorySection";
 export type LeadStoryProps = StoryOpening & {
   section?: string;
   headline: string;
+  /** Sets the headline smaller, as a share of its size, so that a very long word stays whole. */
+  headlineScale?: number;
   standfirst?: string;
   source: string;
   renderImage?: () => ReactNode;
@@ -16,6 +18,7 @@ export type LeadStoryProps = StoryOpening & {
 export function LeadStory({
   section,
   headline,
+  headlineScale,
   standfirst,
   source,
   renderImage,
@@ -26,7 +29,12 @@ export function LeadStory({
     <StoryLink section={section} headline={headline} source={source} {...opening}>
       {renderImage ? zoomSource(<ImageWell>{renderImage()}</ImageWell>, wrapZoomSource) : null}
       <StorySection name={section} />
-      {zoomSource(<Type role="headlineLead">{headline}</Type>, renderImage ? undefined : wrapZoomSource)}
+      {zoomSource(
+        <Type role="headlineLead" sizeScale={headlineScale}>
+          {headline}
+        </Type>,
+        renderImage ? undefined : wrapZoomSource,
+      )}
       {standfirst ? <Type role="standfirst">{standfirst}</Type> : null}
       <Type role="credit" tone="muted">
         {source}

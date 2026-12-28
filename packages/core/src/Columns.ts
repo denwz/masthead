@@ -1,0 +1,288 @@
+import type { PrintedStory } from "./Layout.ts";
+import { lineCount, type MeasuredText, type MeasureText, type TypeSize, widestWord } from "./TextFit.ts";
+
+/** A headline as one place on the page sets it. */
+export type HeadlineSize = TypeSize & {
+  /** The most it grows with the reader's text size. */
+  maxScale: number;
+  /** The text it stands above, which it is always larger than. */
+  above: { size: number; maxScale: number };
+};
+
+/** The sizes a story is set in, in points at the default text size, from the design tokens of packages/ui. */
+export type StoryMeasures = {
+  headline: HeadlineSize;
+  summary: TypeSize;
+  credit: TypeSize;
+  /** Between a story's picture, headline, summary and source. */
+  gap: number;
+  /** Above and below a story. */
+  padding: number;
+};
+
+/** The space a group of stories is set in: the paper between its margins. */
+export type ColumnSpace = {
+  columns: number;
+  columnWidth: number;
+  columnGap: number;
+  fontScale: number;
+  /** A story in one column, and one that goes across several. */
+  measures: { column: StoryMeasures; across: StoryMeasures };
+  measureText: MeasureText;
+};
+
+/** A story in a column, with a picture as tall as makes its column end with the others. */
+export type ColumnStory = PrintedStory & { pictureHeight: number | null };
+
+/** One row of a group: a story across the first columns, where there is one, and the others column by column. */
+export type StoryBlock = {
+  across: { story: PrintedStory; width: number } | null;
+  columns: ColumnStory[][];
+  columnWidth: number;
+};
+
+/** How narrow a column may be, in points at the default text size (docs/specs/016-a-warmer-paper.md, item 6). */
+const narrowestColumn = { phone: 144, wide: 185, wideFrom: 500 };
+const mostColumns = 5;
+/** Stories in one column of one row: a row is drawn at once, so it stays short enough to scroll smoothly. */
+const storiesPerColumn = 3;
+/** Lines of summary a story in a column starts with, the most it gets to fill its column, and those of one across. */
+const summaryLines = { atFirst: 3, atMost: 8, across: 5 };
+const pictureProportion = 3 / 2;
+/** How much taller a picture may get to fill its column. */
+const tallestPicture = 1.3;
+/** Columns may end this many summary lines apart. */
+const largestHoleLines = 3;
+/** Widths are estimates, so a word counts as this much wider before it is trusted to a column. */
+const wordMargin = 1.06;
+/** The smallest a headline is set to keep a long word whole, as a multiple of the text under it. */
+const smallestHeadline = 1.05;
+
+/** How many columns fit, from the paper's width between its margins and the reader's text size. */
+export function columnsThatFit(width: number, columnGap: number, fontScale: number): number {
+  const narrowest = width > narrowestColumn.wideFrom ? narrowestColumn.wide : narrowestColumn.phone;
+  const fitting = Math.floor((width + columnGap) / (narrowest * Math.max(fontScale, 1) + columnGap));
+  return Math.min(Math.max(fitting, 1), mostColumns);
+}
+
+function sizeAt(fontScale: number, { size, maxScale }: { size: number; maxScale: number }): number {
+  return size * Math.min(fontScale, maxScale);
+}
+
+/**
+ * The share of its size at which the longest word of a headline fits a width whole: 1 for nearly every headline. It
+ * stays larger than the text under it (spec 004), so a word too long even then breaks.
+ */
+export function headlineScale(text: MeasuredText, headline: HeadlineSize, fontScale: number, width: number): number {
+  const size = sizeAt(fontScale, headline);
+  const widest = widestWord(text, size) * wordMargin;
+  const smallest = (smallestHeadline * sizeAt(fontScale, headline.above)) / size;
+  return widest <= width ? 1 : Math.max(Math.floor((width / widest) * 100) / 100, smallest);
+}
+
+function widthOf(span: number, space: ColumnSpace): number {
+  return span * space.columnWidth + (span - 1) * space.columnGap;
+}
+
+/** How many columns a story needs for its longest word to stay whole at full size, or all of them. */
+function spanOf(story: PrintedStory, space: ColumnSpace): number {
+  const { column, across } = space.measures;
+  const text = space.measureText(story.headline);
+  if (headlineScale(text, column.headline, space.fontScale, space.columnWidth) === 1) {
+    return 1;
+  }
+  let span = 2;
+  while (span < space.columns && headlineScale(text, across.headline, space.fontScale, widthOf(span, space)) < 1) {
+    span += 1;
+  }
+  return span;
+}
+
+/** About how tall a story is, from what it prints. */
+function heightOf(
+  story: PrintedStory,
+  picture: number,
+  width: number,
+  { headline, summary, credit, gap, padding }: StoryMeasures,
+  { fontScale, measureText }: ColumnSpace,
+): number {
+  const scale = Math.min(fontScale, headline.maxScale);
+  const linesOf = (text: string, type: TypeSize, share = 1): number =>
+    lineCount(measureText(text), type.size * scale * share, width);
+  const parts = [
+    picture,
+    story.section === null ? 0 : credit.lineHeight * scale,
+    linesOf(story.headline, headline, story.headlineScale) * headline.lineHeight * scale * story.headlineScale,
+    Math.min(linesOf(story.standfirst ?? "", summary), story.summaryLines ?? 0) * summary.lineHeight * scale,
+    linesOf(story.source, credit) * credit.lineHeight * scale,
+  ].filter((part) => part > 0);
+  return parts.reduce((sum, part) => sum + part, 0) + (parts.length - 1) * gap + 2 * padding;
+}
+
+function columnStory(story: PrintedStory, space: ColumnSpace): ColumnStory {
+  return {
+    ...story,
+    summaryLines: story.standfirst === null ? null : summaryLines.atFirst,
+    pictureHeight: story.imageUrl === null ? null : Math.round(space.columnWidth / pictureProportion),
+  };
+}
+
+function columnHeight(stories: ColumnStory[], space: ColumnSpace): number {
+  return stories.reduce(
+    (sum, story) => sum + heightOf(story, story.pictureHeight ?? 0, space.columnWidth, space.measures.column, space),
+    0,
+  );
+}
+
+function summaryLineHeight({ measures: { column }, fontScale }: ColumnSpace): number {
+  return column.summary.lineHeight * Math.min(fontScale, column.headline.maxScale);
+}
+
+/** How far apart columns may end, in points. */
+function largestHole(space: ColumnSpace): number {
+  return largestHoleLines * summaryLineHeight(space);
+}
+
+/** Makes a column end near the others: more of its summaries first, from its last story up, then taller pictures. */
+function filledTo(target: number, column: ColumnStory[], space: ColumnSpace): ColumnStory[] {
+  const { summary, headline } = space.measures.column;
+  const lineHeight = summaryLineHeight(space);
+  const size = summary.size * Math.min(space.fontScale, headline.maxScale);
+  let room = target - columnHeight(column, space);
+  const withSummaries = column.toReversed().map((story) => {
+    if (story.standfirst === null || story.summaryLines === null) {
+      return story;
+    }
+    const whole = lineCount(space.measureText(story.standfirst), size, space.columnWidth);
+    const more = Math.min(Math.floor(room / lineHeight), Math.min(whole, summaryLines.atMost) - story.summaryLines);
+    if (more <= 0) {
+      return story;
+    }
+    room -= more * lineHeight;
+    return { ...story, summaryLines: story.summaryLines + more };
+  });
+  return withSummaries.toReversed().map((story) => {
+    if (story.pictureHeight === null || room <= 0) {
+      return story;
+    }
+    const taller = Math.min(room, story.pictureHeight * (tallestPicture - 1));
+    room -= taller;
+    return { ...story, pictureHeight: Math.round(story.pictureHeight + taller) };
+  });
+}
+
+/** Each story, best first, under the column that ends highest so far. */
+function sideBySide(stories: PrintedStory[], space: ColumnSpace): ColumnStory[][] {
+  const columns = Array.from({ length: space.columns }, () => ({ stories: [] as ColumnStory[], height: 0 }));
+  for (const story of stories) {
+    const placed = columnStory(story, space);
+    const shortest = columns
+      .filter((column) => column.stories.length < storiesPerColumn)
+      .reduce((best, column) => (column.height < best.height ? column : best));
+    shortest.stories.push(placed);
+    shortest.height += columnHeight([placed], space);
+  }
+  const tallest = Math.max(...columns.map(({ height }) => height));
+  return columns.map((column) => filledTo(tallest, column.stories, space));
+}
+
+/** How far apart the first and last column end. */
+function holeIn(columns: ColumnStory[][], space: ColumnSpace): number {
+  const heights = columns.map((column) => columnHeight(column, space));
+  return Math.max(...heights) - Math.min(...heights);
+}
+
+/** A story across so many columns, or more when too few of the next stories can stand beside it and end with it. */
+function acrossBlock(story: PrintedStory, span: number, next: PrintedStory[], space: ColumnSpace): StoryBlock {
+  const { across } = space.measures;
+  const width = widthOf(span, space);
+  const printed = {
+    ...story,
+    summaryLines: story.standfirst === null ? null : summaryLines.across,
+    headlineScale: headlineScale(space.measureText(story.headline), across.headline, space.fontScale, width),
+  };
+  const height = heightOf(printed, story.imageUrl === null ? 0 : width / pictureProportion, width, across, space);
+  const columns: ColumnStory[][] = [];
+  let left = next.map((candidate) => columnStory(candidate, space));
+  while (columns.length < space.columns - span && left.length > 0) {
+    let count = 1;
+    while (count < Math.min(left.length, storiesPerColumn) && columnHeight(left.slice(0, count + 1), space) <= height) {
+      count += 1;
+    }
+    const column = filledTo(height, left.slice(0, count), space);
+    if (Math.abs(columnHeight(column, space) - height) > largestHole(space)) {
+      break;
+    }
+    columns.push(column);
+    left = left.slice(count);
+  }
+  return columns.length < space.columns - span
+    ? acrossBlock(story, space.columns - columns.length, next, space)
+    : { across: { story: printed, width }, columns, columnWidth: space.columnWidth };
+}
+
+/**
+ * How many of these stories, best first, make up the next row of columns; 0 when the first should not, because the
+ * columns would leave a hole with it and not without it, or whatever is tried.
+ */
+function rowSize(run: PrintedStory[], space: ColumnSpace): number {
+  const endTogether = (stories: PrintedStory[]): boolean =>
+    stories.length >= space.columns && holeIn(sideBySide(stories, space), space) <= largestHole(space);
+  const rows = Math.ceil(run.length / (space.columns * storiesPerColumn));
+  // As many in each column where it can be, because a last story alone leaves a hole.
+  const most = Math.min(Math.ceil(run.length / rows / space.columns) * space.columns, run.length);
+  if (endTogether(run.slice(0, most))) {
+    return most;
+  }
+  if (endTogether(run.slice(1, most))) {
+    return 0;
+  }
+  let count = most - 1;
+  while (count > 0 && !endTogether(run.slice(0, count))) {
+    count -= 1;
+  }
+  return count;
+}
+
+/** The same paper in fewer, wider columns. */
+function inFewer(columns: number, space: ColumnSpace): ColumnSpace {
+  const width = widthOf(space.columns, space);
+  return { ...space, columns, columnWidth: (width - (columns - 1) * space.columnGap) / columns };
+}
+
+/** The next stories side by side, in fewer and wider columns when the narrowest would leave a hole. Null when all would. */
+function columnsBlock(run: PrintedStory[], space: ColumnSpace): StoryBlock | null {
+  for (let columns = space.columns; columns > 1; columns -= 1) {
+    const fewer = inFewer(columns, space);
+    const size = rowSize(run, fewer);
+    if (size > 0) {
+      return { across: null, columns: sideBySide(run.slice(0, size), fewer), columnWidth: fewer.columnWidth };
+    }
+  }
+  return null;
+}
+
+/**
+ * Sets stories in columns, best first (docs/specs/016-a-warmer-paper.md, items 6 and 7). A story whose headline has
+ * a word too long for a column goes across as many columns as the word needs, in its place in the order. So does the
+ * first of stories that would leave a hole side by side.
+ */
+export function inColumns(stories: PrintedStory[], space: ColumnSpace): StoryBlock[] {
+  const spans = stories.map((story) => spanOf(story, space));
+  /** The stories from here up to the next one with a long word. */
+  const runFrom = (start: number): PrintedStory[] => {
+    const long = spans.findIndex((span, index) => index >= start && span > 1);
+    return stories.slice(start, long === -1 ? undefined : long);
+  };
+
+  const blocks: StoryBlock[] = [];
+  for (let start = 0; start < stories.length;) {
+    const run = runFrom(start);
+    const span = run.length === 0 ? (spans[start] as number) : 2;
+    const block =
+      columnsBlock(run, space) ?? acrossBlock(stories[start] as PrintedStory, span, runFrom(start + 1), space);
+    blocks.push(block);
+    start += block.columns.flat().length + (block.across === null ? 0 : 1);
+  }
+  return blocks;
+}

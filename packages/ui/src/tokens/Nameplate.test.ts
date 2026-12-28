@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 
-import { nameplateRole } from "./Nameplate";
+import { nameplateRole, nameplateRoom } from "./Nameplate";
 import { typeRoles } from "./TypeRoles";
 
 describe("nameplateRole", () => {
@@ -31,5 +31,18 @@ describe("nameplateRole", () => {
     const missing =
       "÷ĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŔŕŖŗŘřŚśŜŝŞşŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŹźŻż";
     expect([...missing].filter((letter) => nameplateRole(letter, "large") === "masthead")).toEqual([]);
+  });
+});
+
+describe("nameplateRoom", () => {
+  // Measured in the font files, as a share of the text size: the letters that reach furthest past their own width
+  // ("ſ" and "ľ", just ahead of "f") and past the top of the line ("Ì" and "Å", just ahead of "İ").
+  it.each([
+    { role: "masthead", beside: 0.054, above: 0.147 },
+    { role: "mastheadPlain", beside: 0.13, above: 0.166 },
+  ] as const)("holds the letters of $role that reach outside their box, at the largest size", (face) => {
+    const { size, maxScale = 1, letterSpacing = 0 } = typeRoles[face.role];
+    expect(nameplateRoom.beside).toBeGreaterThan((face.beside * size - letterSpacing) * maxScale);
+    expect(nameplateRoom.above).toBeGreaterThan(face.above * size * maxScale);
   });
 });

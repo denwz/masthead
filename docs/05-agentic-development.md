@@ -10,7 +10,7 @@ An agent is a fast, capable engineer with no memory between sessions and a conte
 2. **Give it a check it can run.** Every task ends with something that passes or fails: tests, typecheck, a Maestro flow, a screenshot comparison.
 3. **Make the hard rules mechanical.** Anything that must never happen is a hook, a lint rule, a CI check or a permission deny rule, not a sentence in a prompt.
 4. **Small, finished slices.** One feature slice per session, one PR per slice.
-5. **An agent never merges its own work.** A workflow merges it after a separate review (§5). You decide what can't be undone, reaches people outside, or changes the rules.
+5. **An agent never decides to merge.** A workflow merges the safe pull requests after a separate review, and an agent merges another one only after your yes to it (§5). You decide what can't be undone, reaches people outside, or changes the rules.
 
 ## 2. The lifecycle of a feature
 
@@ -26,7 +26,7 @@ Idea ─► Spec ─► Design ─► Plan ─► Build (TDD) ─► Verify ─�
 | **Build** | Fresh session, on its own branch/worktree. Tests first for logic. | Code + tests, small commits. |
 | **Verify** | Claude runs `pnpm check` (typecheck, lint, unit), Maestro flows, and screenshots on simulator. | Evidence in the PR: test output, screenshots/recording. |
 | **Review** | A second review pass from a fresh context (`/code-review`), then `claude-review`, or you for what always waits. | Comments resolved. |
-| **Merge** | The Automatic merge workflow, or you for what always waits (§5). Always a squash-merge. | Changelog entry in "Corrections & Amendments" voice if user-facing. |
+| **Merge** | The Automatic merge workflow. For the rest, an agent after your yes, or you by hand (§5). Always a squash-merge. | Changelog entry in "Corrections & Amendments" voice if user-facing. |
 
 Rules of thumb:
 - **New session per task.** Do not let one conversation sprawl across features. Use `/clear` between unrelated tasks.
@@ -118,7 +118,7 @@ Conventions:
 - **Small commits** that each build; the PR is squash-merged with a clean title.
 - **PRs are small** (aim < 400 changed lines excl. generated). Each PR links its spec, lists acceptance criteria ticked, includes screenshots for UI, and explains any new dependency.
 - **Releases**: tag `vX.Y.Z` on main → EAS build → TestFlight. JS-only fixes may ship via EAS Update; native changes always via a store build.
-- Agents never push to `main`, never force-push shared branches, and never merge a pull request themselves.
+- Agents never push to `main`, never force-push shared branches, and never merge a pull request without your yes to it ("Merging on Deniz's yes", below).
 
 ### Automatic merging
 
@@ -126,7 +126,7 @@ The **Automatic merge** workflow (`.github/workflows/auto-merge.yml`) merges a p
 
 1. The branch is up to date with `main`, and `check` and every other check on the commit are green. `check` counts only when it comes from a run of `ci.yml` on GitHub Actions.
 2. `claude-review` found nothing blocking. It is a separate Claude that didn't write the code, sees the change only as text and has no tools. It runs last, when everything else is already true.
-3. No file on [`.github/always-wait.txt`](../.github/always-wait.txt) changed. The list is read from `main`. No label, comment or approval changes this: you merge those by hand.
+3. No file on [`.github/always-wait.txt`](../.github/always-wait.txt) changed. The list is read from `main`. No label, comment or approval changes this for the workflow: those wait for you.
 4. It is not a draft and not from a fork, it has no `needs-human` or `needs-simulator` label, and no open issue has the `pause` label.
 
 It looks again when the checks finish, when a draft is marked ready, when a label comes off, and when a `pause` issue closes.
@@ -142,9 +142,27 @@ What agents do:
 - Bring the branch up to date with `main` when another merge has left it behind.
 - Never remove `needs-human`, close a `pause` issue or take its label off, change `AUTO_MERGE`, or report a check result themselves.
 
-To stop it: open an issue with the label `pause`, or delete the `AUTO_MERGE` variable (Settings → Secrets and variables → Actions → Variables).
+To stop the workflow: open an issue with the label `pause`, or delete the `AUTO_MERGE` variable (Settings → Secrets and variables → Actions → Variables).
 
-What the workflow can't enforce: agents use your GitHub account, so GitHub can't tell them from you. That they don't merge, push to `main`, remove `needs-human`, take `needs-simulator` off without the check, or lift a pause rests on the rules above. Whether a change is a product decision, costs money or needs a phone is a judgement by the agent and `claude-review`, and either can miss one.
+What the workflow can't enforce: agents use your GitHub account, so GitHub can't tell them from you, and an agent's merge looks like yours. That they merge only after your yes, don't push to `main`, don't remove `needs-human`, don't take `needs-simulator` off without the check and don't lift a pause rests on the rules in this section. Whether a change is a product decision, costs money or needs a phone is a judgement by the agent and `claude-review`, and either can miss one.
+
+### Merging on Deniz's yes
+
+What the workflow leaves for you needs only your clear yes, in the project, to that pull request by name. An agent then merges it. The yes has to be in your own words: an agent's report that you agreed doesn't count. You can still merge by hand.
+
+The agent merges only when all of this is true:
+
+1. You were told what the pull request changes and what merging it sets off, before your yes.
+2. A session that didn't write it has reviewed it, and nothing blocking is left.
+3. The newest commit is up to date with `main`, and every check on it is green.
+4. Where it needs the simulator check, that has passed and `needs-simulator` is off.
+5. It hasn't changed in substance since your yes. If it has, the agent asks again. An update from `main` that left the same files alone is not such a change.
+
+`needs-human` can stay on: your yes covers the merge, and agents still never remove the label.
+
+It is a squash-merge of exactly the commit that was checked. Merges go one at a time: the next one waits until the checks on `main` have finished and are green.
+
+### After a merge
 
 What a merge sets off: the hourly run uses `main`, so a change to `services/`, `packages/core` or `packages/db` is live within the hour. A failed run raises the alarm, and a revert goes the same way as any change. The app reaches readers only through a store build or an EAS Update, which you start.
 

@@ -1,3 +1,4 @@
+import { space } from "./Layout";
 import type { TypeRoleName } from "./TypeRoles";
 
 /**
@@ -14,3 +15,6 @@ export function nameplateRole(paperName: string, size: "large" | "small"): TypeR
   }
   return blackletter ? "mastheadSmall" : "mastheadPlainSmall";
 }
+
+/** Room around a name for letters that reach outside their box: a last "f" sideways, the dot of "İ" upwards. */
+export const nameplateRoom = { beside: space.s, above: space.m } as const;
