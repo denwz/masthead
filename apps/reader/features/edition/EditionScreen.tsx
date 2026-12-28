@@ -87,6 +87,7 @@ import { liveDependencies } from "./LiveDependencies";
 import type { EditionDependencies, EditionNotice } from "./OpenEdition";
 import { useEdition } from "./useEdition";
 import { useKeptPlace } from "./useKeptPlace";
+import { useScrollsToTop } from "./useScrollsToTop";
 import {
   beingPrinted,
   colophon,
@@ -576,6 +577,7 @@ function PrintedEdition({
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const list = useRef<FlashListRef<LayoutRow>>(null);
+  const scrollsToTop = useScrollsToTop();
   const reduceMotion = useReduceMotion();
   const page = usePage();
   const layout: LayoutOptions = {
@@ -624,6 +626,7 @@ function PrintedEdition({
         keyExtractor={(row) => row.key}
         getItemType={(row) => row.kind}
         renderItem={({ item }) => <Row row={item} context={context} />}
+        scrollsToTop={scrollsToTop}
         onScroll={onScroll}
         onScrollBeginDrag={letGo}
         contentInsetAdjustmentBehavior="automatic"
