@@ -1,5 +1,6 @@
 const { builtinModules } = require("node:module");
 
+const { lackingInHermes } = require("./hermes");
 const { appsAndServices, restrictedImports, spikes } = require("./restrictedImports");
 
 const purity =
@@ -38,6 +39,7 @@ module.exports = [
         "error",
         { object: "Date", property: "now", message: `${purity} Take the time as an argument.` },
         { object: "Math", property: "random", message: `${purity} Results must repeat exactly.` },
+        ...lackingInHermes,
       ],
       "no-restricted-syntax": [
         "error",

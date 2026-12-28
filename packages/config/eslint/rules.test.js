@@ -6,6 +6,7 @@ const appBoundaries = require("./appBoundaries");
 const base = require("./base");
 const coreBoundaries = require("./coreBoundaries");
 const editionBoundaries = require("./editionBoundaries");
+const { hermes } = require("./hermes");
 const packageBoundaries = require("./packageBoundaries");
 const serviceBoundaries = require("./serviceBoundaries");
 const styles = require("./styles");
@@ -50,6 +51,28 @@ describe("style rules for apps", () => {
       'export const style = { color: palette.ink, padding: space.m, backgroundColor: "transparent" };',
     ].join("\n");
     expect(await ruleIdsFor(appConfig, appFile, code)).not.toContain("no-restricted-syntax");
+  });
+});
+
+describe("what the app's engine lacks", () => {
+  const sorted = "export const sorted = (list: number[]) => list.toSorted();";
+  const list = "export const list = new Intl.ListFormat();";
+  const rule = "no-restricted-properties";
+
+  it.each([
+    ["the app", [...appConfig, ...hermes], appFile],
+    ["packages/ui", [...packageConfig, ...hermes], packageFile],
+    ["packages/core", coreConfig, coreFile],
+  ])("is refused in %s", async (_place, config, file) => {
+    expect(await ruleIdsFor(config, file, sorted)).toContain(rule);
+    expect(await ruleIdsFor(config, file, list)).toContain(rule);
+  });
+
+  it("is allowed in tests, which run on Node", async () => {
+    expect(await ruleIdsFor([...appConfig, ...hermes], "apps/reader/features/Example.test.ts", sorted)).not.toContain(
+      rule,
+    );
+    expect(await ruleIdsFor(coreConfig, coreTestFile, sorted)).not.toContain(rule);
   });
 });
 
