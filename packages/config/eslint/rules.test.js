@@ -55,24 +55,29 @@ describe("style rules for apps", () => {
 });
 
 describe("what the app's engine lacks", () => {
-  const sorted = "export const sorted = (list: number[]) => list.toSorted();";
-  const list = "export const list = new Intl.ListFormat();";
-  const rule = "no-restricted-properties";
+  const lacking = [
+    ["export const sorted = (list: number[]) => list.toSorted();", "no-restricted-properties"],
+    ["export const list = new Intl.ListFormat();", "no-restricted-properties"],
+    ["export const shared = new SharedArrayBuffer(8);", "no-restricted-globals"],
+  ];
 
   it.each([
     ["the app", [...appConfig, ...hermes], appFile],
     ["packages/ui", [...packageConfig, ...hermes], packageFile],
     ["packages/core", coreConfig, coreFile],
   ])("is refused in %s", async (_place, config, file) => {
-    expect(await ruleIdsFor(config, file, sorted)).toContain(rule);
-    expect(await ruleIdsFor(config, file, list)).toContain(rule);
+    for (const [code, rule] of lacking) {
+      expect(await ruleIdsFor(config, file, code)).toContain(rule);
+    }
   });
 
-  it("is allowed in tests, which run on Node", async () => {
-    expect(await ruleIdsFor([...appConfig, ...hermes], "apps/reader/features/Example.test.ts", sorted)).not.toContain(
-      rule,
-    );
-    expect(await ruleIdsFor(coreConfig, coreTestFile, sorted)).not.toContain(rule);
+  it.each([
+    ["the app", [...appConfig, ...hermes], "apps/reader/features/Example.test.ts"],
+    ["packages/core", coreConfig, coreTestFile],
+  ])("is allowed in the tests of %s, which run on Node", async (_place, config, file) => {
+    for (const [code, rule] of lacking) {
+      expect(await ruleIdsFor(config, file, code)).not.toContain(rule);
+    }
   });
 });
 

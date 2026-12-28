@@ -34,12 +34,17 @@ module.exports = [
   {
     rules: {
       "no-restricted-imports": restrictedImports([spikes, appsAndServices, serverOnly], builtins),
-      "no-restricted-globals": ["error", { name: "process", message: purity }, { name: "Buffer", message: purity }],
+      "no-restricted-globals": [
+        "error",
+        { name: "process", message: purity },
+        { name: "Buffer", message: purity },
+        ...lackingInHermes.globals,
+      ],
       "no-restricted-properties": [
         "error",
         { object: "Date", property: "now", message: `${purity} Take the time as an argument.` },
         { object: "Math", property: "random", message: `${purity} Results must repeat exactly.` },
-        ...lackingInHermes,
+        ...lackingInHermes.properties,
       ],
       "no-restricted-syntax": [
         "error",
