@@ -6,17 +6,22 @@ import {
   headlineScale,
   type HeadlineSize,
   inColumns,
+  sentencesIn,
   type StoryBlock,
 } from "./Columns.ts";
 import { readsFromRight } from "./Direction.ts";
 import type { Article, EditionItem } from "./Domain.ts";
+import { wholeSentences } from "./Sentences.ts";
 import { isUsableStandfirst } from "./Text.ts";
 import { rememberingMeasure } from "./TextFit.ts";
 
 /** How a story is printed, from what it has: an image, a usable standfirst, or neither. */
 export type StoryTemplate = "picture" | "text" | "brief";
 
-/** A story as the screen prints it. Its standfirst is set only when it is worth printing, and there is room. */
+/**
+ * A story as the screen prints it. Its standfirst is all that is printed of it, in whole sentences: null when it isn't
+ * worth printing or its first sentence is too long for its place.
+ */
 export type PrintedStory = {
   key: string;
   template: StoryTemplate;
@@ -24,8 +29,6 @@ export type PrintedStory = {
   /** The share of its size a headline is set at: under 1 only when a very long word would not fit whole. */
   headlineScale: number;
   standfirst: string | null;
-  /** The most lines its standfirst takes; null prints it whole. */
-  summaryLines: number | null;
   /** Its Section's name, on the Front Page only. */
   section: string | null;
   source: string;
@@ -104,13 +107,11 @@ export type LayoutOptions = {
 
 type PageOptions = LayoutOptions & Pick<ColumnSpace, "measureText">;
 
-/** Lines of summary in one column, after the main story. */
-const laterSummaryLines = 3;
 /** A Section this long ends in brief: its last stories are headlines, after the first four, and four at most. */
 const inBrief = { fromStories: 6, afterStories: 4, atMost: 4 };
 
-/** An unhurried reader, and about what a line of summary holds. */
-const reading = { wordsPerMinute: 200, wordsPerLine: 6 };
+/** An unhurried reader. */
+const wordsPerMinute = 200;
 
 function templateOf(item: EditionItem): StoryTemplate {
   if (item.article.imageUrl !== null) {
@@ -131,8 +132,7 @@ function printed(item: EditionItem, bundle: EditionBundle): PrintedStory {
     template: templateOf(item),
     headline: article.title,
     headlineScale: 1,
-    standfirst: isUsableStandfirst(article) ? article.standfirst : null,
-    summaryLines: null,
+    standfirst: isUsableStandfirst(article) ? wholeSentences(article.standfirst as string, () => true) : null,
     section: null,
     source: bundle.sources[article.sourceId] as string,
     imageUrl: article.imageUrl,
@@ -161,13 +161,20 @@ function oneByOne(stories: PrintedStory[], options: PageOptions): LayoutRow[] {
   const { width, fontScale, smallPicture, measures, measureText } = options;
   const { headline } = measures.across;
   const largeText = fontScale >= smallPicture.aboveFrom;
-  return stories.map((story) => ({
-    kind: "story",
-    key: `story:${story.key}`,
-    story: { ...acrossPage(story, headline, options), summaryLines: largeText ? null : laterSummaryLines },
-    beside:
-      !largeText && headlineScale(measureText(story.headline), headline, fontScale, width - smallPicture.width) === 1,
-  }));
+  return stories.map((story) => {
+    const besideWidth = width - smallPicture.width;
+    const beside = !largeText && headlineScale(measureText(story.headline), headline, fontScale, besideWidth) === 1;
+    const textWidth = beside && story.imageUrl !== null ? besideWidth : width;
+    const standfirst = largeText
+      ? story.standfirst
+      : sentencesIn(story.standfirst, textWidth, measures.across, options);
+    return {
+      kind: "story",
+      key: `story:${story.key}`,
+      story: { ...acrossPage(story, headline, options), standfirst },
+      beside,
+    };
+  });
 }
 
 /**
@@ -235,11 +242,10 @@ function wordCount(text: string): number {
 
 /** How long it takes to read every headline and summary the paper prints, in whole minutes. */
 function minutesToLookThrough(stories: PrintedStory[]): number {
-  const words = stories.reduce((sum, { headline, standfirst, summaryLines }) => {
-    const summary = standfirst === null ? 0 : wordCount(standfirst);
-    return sum + wordCount(headline) + Math.min(summary, (summaryLines ?? Infinity) * reading.wordsPerLine);
-  }, 0);
-  return Math.max(1, Math.round(words / reading.wordsPerMinute));
+  const words = stories
+    .flatMap(({ headline, standfirst }) => (standfirst === null ? [headline] : [headline, standfirst]))
+    .reduce((sum, text) => sum + wordCount(text), 0);
+  return Math.max(1, Math.round(words / wordsPerMinute));
 }
 
 /**
