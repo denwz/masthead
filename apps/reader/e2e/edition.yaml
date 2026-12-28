@@ -1,12 +1,14 @@
 appId: app.slowpaper.reader
 name: The Edition reads from the masthead to its end, and the index jumps to a Section
 # Needs a development build with no EXPO_PUBLIC_EDITIONS_URL, so it prints the fixture Edition. The fixture
-# is the paper for 14 December 2026, long past its next delivery, so it carries the late line (spec 005).
+# is the paper for 14 December 2026, long past its next delivery, so it carries the late line (spec 005). It
+# was cut off at 05:30 UTC, so where that is past 06:30, from Istanbul eastwards, it comes with the delivery of
+# the 15th and carries that date (spec 010, item 5).
 ---
 - runFlow: subflows/open-morning-brief.yaml
 - assertVisible: "The Morning Brief"
-- assertVisible: "Monday, 14 December 2026"
-- assertVisible: "Today.s paper is running late\\. This is the paper for Monday, 14.December\\."
+- assertVisible: "(Monday, 14|Tuesday, 15) December 2026"
+- assertVisible: "Today.s paper is running late\\. This is the paper for (Monday, 14|Tuesday, 15).December\\."
 - assertVisible: "Coastal towns agree a shared plan to hold back winter storms.*"
 - scrollUntilVisible:
     element: "In this edition"
@@ -15,7 +17,7 @@ name: The Edition reads from the masthead to its end, and the index jumps to a S
 - tapOn: "Technology.*page 4"
 - assertVisible: "Page 4 of 5"
 - scrollUntilVisible:
-    element: "That.s the paper for Monday, 14.December\\."
+    element: "That.s the paper for (Monday, 14|Tuesday, 15).December\\."
     direction: DOWN
     timeout: 30000
 - assertVisible: "Next edition 06:30\\."
