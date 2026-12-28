@@ -353,11 +353,7 @@ describe("a Section", () => {
   it("prints a last story that the columns had no room for with a small picture, not larger than those above it", () => {
     const stories = [item("main", "world"), ...ranked(4), item("last", "world", { ...picture, standfirst: usable })];
     const last = layoutEdition(bundle([], { world: stories }), phone).find((row) => row.key === "story:last");
-    assert.deepEqual(last && last.kind === "story" && [last.beside, last.afterColumns, last.story.summaryLines], [
-      true,
-      true,
-      3,
-    ]);
+    assert.deepEqual(last && last.kind === "story" && [last.beside, last.story.summaryLines], [true, 3]);
   });
 
   it("leaves the Section's name off its own stories", () => {

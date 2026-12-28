@@ -11,7 +11,7 @@ Reference points to study (for feel, not to copy): printed broadsheets and their
 ## 2. Typography
 
 - **Masthead**: a blackletter or high-contrast display serif, customizable per Paper (a small curated set, not a font picker). A name with a letter the blackletter lacks, such as ğ or ş, is set whole in the headline serif (spec 016).
-- **Headlines**: a high-contrast serif with several optical sizes; tight leading; hierarchy by size and weight, not colour.
+- **Headlines**: a high-contrast serif with several optical sizes; tight leading; hierarchy by size and weight, not colour. Only the Front Page's main story and the names of Sections are bold; every other headline is medium (spec 016).
 - **Body / standfirst**: a text serif built for screens (e.g. Newsreader, Source Serif 4) at a comfortable 17–19 pt base, ~60–70 characters per line.
 - **Utility** (date lines, bylines, section labels, page numbers): small caps or a restrained grotesque, letterspaced.
 - Dynamic Type supported fully; layouts reflow rather than truncate.

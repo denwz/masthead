@@ -72,7 +72,7 @@ export type LayoutRow =
    * A later story in a single column, or one the columns had no room for, with its small picture beside the text or,
    * at large text, above it.
    */
-  | { kind: "story"; key: string; story: PrintedStory; beside: boolean; afterColumns: boolean }
+  | { kind: "story"; key: string; story: PrintedStory; beside: boolean }
   /** In one column, a long Section's last stories as headlines. */
   | { kind: "briefs"; key: string; stories: PrintedStory[] }
   /** The names of the Sections that got no story today, on their own page or on the Front Page. */
@@ -157,7 +157,7 @@ function acrossPage(story: PrintedStory, headline: HeadlineSize, options: PageOp
 }
 
 /** Later stories in one column, each with its small picture beside the text, or above it when that needs the width. */
-function oneByOne(stories: PrintedStory[], options: PageOptions, afterColumns = false): LayoutRow[] {
+function oneByOne(stories: PrintedStory[], options: PageOptions): LayoutRow[] {
   const { width, fontScale, smallPicture, measures, measureText } = options;
   const { headline } = measures.across;
   const largeText = fontScale >= smallPicture.aboveFrom;
@@ -165,7 +165,6 @@ function oneByOne(stories: PrintedStory[], options: PageOptions, afterColumns = 
     kind: "story",
     key: `story:${story.key}`,
     story: { ...acrossPage(story, headline, options), summaryLines: largeText ? null : laterSummaryLines },
-    afterColumns,
     beside:
       !largeText && headlineScale(measureText(story.headline), headline, fontScale, width - smallPicture.width) === 1,
   }));
@@ -178,7 +177,7 @@ function oneByOne(stories: PrintedStory[], options: PageOptions, afterColumns = 
 function columnRows(key: string, stories: PrintedStory[], space: ColumnSpace, options: PageOptions): LayoutRow[] {
   return inColumns(stories, space).flatMap((block, index): LayoutRow[] =>
     index > 0 && block.across !== null && block.columns.length === 0
-      ? oneByOne([block.across.story], options, true)
+      ? oneByOne([block.across.story], options)
       : [{ kind: "columns", key: `${key}:${index}`, ...block }],
   );
 }

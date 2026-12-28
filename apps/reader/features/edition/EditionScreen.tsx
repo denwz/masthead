@@ -336,7 +336,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
     case "story":
       return (
         <Column>
-          {row.afterColumns ? <Rule weight="thin" tone="ink" /> : <Rule />}
+          <Rule />
           <View style={styles.sectionStory}>
             <Story
               story={row.story}
