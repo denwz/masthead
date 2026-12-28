@@ -87,5 +87,5 @@ Release builds, TestFlight's included, leave Hermes debug info and function name
 unzip -p build.ipa 'Payload/*.app/main.jsbundle' | grep -c function-name-stripped
 ```
 
-iOS writes the JavaScript error and its stack to the device log (Console, with the iPhone connected). In a crash forced on the simulator, Apple's crash report held neither.
+iOS writes the JavaScript error and its stack to the device log (Console, with the iPhone connected). On the simulator, the full stack was in the line "*** Terminating app due to uncaught exception", not in "Unhandled JS Exception". For an error thrown while a page is drawn, that line was cut at about 1,000 characters, so it led to the page but not to the line that threw. In a crash forced on the simulator, Apple's crash report held neither.
 
