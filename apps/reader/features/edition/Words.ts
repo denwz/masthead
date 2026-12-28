@@ -1,6 +1,5 @@
-import type { IndexedSection, LayoutRow, MoonDay, MoonPhase, YearDay } from "@slowpaper/core";
+import type { IndexedSection, LayoutRow, MoonDay, MoonPhase, Opening, YearDay } from "@slowpaper/core";
 
-type OpeningRow = Extract<LayoutRow, { kind: "opening" }>;
 type EndRow = Extract<LayoutRow, { kind: "end" }>;
 
 /** The bundle's "YYYY-MM-DD" as a calendar date. It is already the Paper's local date, so it is read in UTC. */
@@ -85,7 +84,7 @@ export type PartOfDay = "morning" | "afternoon" | "evening";
  * When an Edition arrived: one to two hours after its cutoff (spec 010, item 4). It follows the Edition and not the
  * time set now, so choosing another time leaves today's paper as it is.
  */
-export function partOfDay({ cutoff, timezone }: Pick<OpeningRow, "cutoff" | "timezone">): PartOfDay {
+export function partOfDay({ cutoff, timezone }: Pick<Opening, "cutoff" | "timezone">): PartOfDay {
   const hour = Number(clockTime(cutoff + hourMs, timezone).slice(0, 2));
   if (hour < 12) {
     return "morning";
@@ -94,7 +93,7 @@ export function partOfDay({ cutoff, timezone }: Pick<OpeningRow, "cutoff" | "tim
 }
 
 /** "Good morning. Forty stories today, about seven minutes to look through." (spec 016, item 10) */
-export function openingLine(row: OpeningRow): string {
+export function openingLine(row: Opening): string {
   const stories = `${capitalised(inWords(row.storyCount))} ${row.storyCount === 1 ? "story" : "stories"} today`;
   const minutes = row.minutes === 1 ? "a minute" : `${inWords(row.minutes)} minutes`;
   return `Good ${partOfDay(row)}. ${stories}, about ${minutes} to look through.`;

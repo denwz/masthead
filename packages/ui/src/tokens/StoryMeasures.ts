@@ -1,4 +1,4 @@
-import { space } from "./Layout";
+import { articleMeasure, space } from "./Layout";
 import { type TypeRoleName, typeRoles } from "./TypeRoles";
 
 type TextMeasure = { size: number; lineHeight: number };
@@ -40,5 +40,26 @@ export const storyMeasures = {
     credit: text("credit"),
     gap: space.s,
     padding: space.m,
+  },
+};
+
+/** What a wide page needs besides those: its longest line, and its main stories with the text under their headlines. */
+export const wideMeasures = {
+  longestLine: articleMeasure,
+  main: {
+    front: {
+      headline: storyMeasures.lead,
+      summary: text("standfirst"),
+      credit: text("credit"),
+      gap: space.s,
+      padding: space.m,
+    },
+    section: {
+      headline: storyMeasures.sectionLead,
+      summary: text("summary"),
+      credit: text("credit"),
+      gap: space.s,
+      padding: space.m,
+    },
   },
 };
