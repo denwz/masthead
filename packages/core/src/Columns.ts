@@ -71,18 +71,23 @@ const smallestHeadline = 1.05;
 
 /** How many columns fit, from the paper's width between its margins and the reader's text size. */
 export function columnsThatFit(width: number, columnGap: number, fontScale: number): number {
-  const narrowest = width > narrowestColumn.wideFrom ? narrowestColumn.wide : narrowestColumn.phone;
-  const fitting = Math.floor((width + columnGap) / (narrowest * Math.max(fontScale, 1) + columnGap));
+  const scale = Math.max(fontScale, 1);
+  const narrowest =
+    width > narrowestColumn.wideFrom ? Math.floor(narrowestColumn.wide * scale) : narrowestColumn.phone * scale;
+  const fitting = Math.floor((width + columnGap) / (narrowest + columnGap));
   return Math.min(Math.max(fitting, 1), mostColumns);
 }
 
 /**
  * How wide the paper is between its margins, in a window with so much room. With large text there are few columns, and
  * the paper stays so narrow that none is wider than the longest line of text (docs/specs/019-one-wide-page.md, item 5).
+ * Columns are a whole number of points wide: iOS measures a text at its exact width but draws it at whole pixels, so in
+ * a column of 205.6 points a headline that just fits 206 kept room for a line it didn't need.
  */
 export function paperWidth(room: number, columnGap: number, fontScale: number, longestLine: number): number {
   const columns = columnsThatFit(room, columnGap, fontScale);
-  return Math.min(room, columns * longestLine + (columns - 1) * columnGap);
+  const columnWidth = Math.floor(Math.min((room - (columns - 1) * columnGap) / columns, longestLine));
+  return columns * columnWidth + (columns - 1) * columnGap;
 }
 
 function sizeAt(fontScale: number, { size, maxScale }: { size: number; maxScale: number }): number {
