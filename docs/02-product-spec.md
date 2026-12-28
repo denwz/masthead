@@ -69,7 +69,7 @@ Transparent, deterministic and explainable. Inputs are **only** reader settings 
 1. Gather candidate articles from the reader's sources since the last edition.
 2. Deduplicate (canonical URL, near-duplicate text) and cluster into Stories.
 3. Score each Story per Section: topic match × source trust tier × recency × coverage breadth (how many of *your* sources cover it).
-4. Fill each Section up to its budget, enforcing **source diversity** (no more than N stories from one source per section).
+4. Fill each Section up to its budget, enforcing **source diversity** (no more than N stories from one source per section). Places that new Stories leave go to older ones, first seen in the last 72 hours and not in the Paper's last three Editions (spec 015).
 5. Pick the Front Page: top-scoring Stories across sections, max 3 per section and 2 per source.
 6. Optional **perspective balance**: if enabled and the reader tagged sources by perspective, a Story's article choice rotates across perspectives. [Q] how to tag perspective fairly; reader-defined only for v1.
 7. Freeze → Edition is immutable and stored.
