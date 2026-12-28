@@ -41,7 +41,7 @@ Part of it is too few stories, which spec 015 answers. The rest is the design: a
 
 - [x] **No empty pages.** Given a Paper of five Sections with 2 stories, both on the Front Page, then no empty Section is printed, and Sections that got nothing are named once.
 - [ ] **Quiet.** Given a paper with 40 stories, then one story's headline is bold.
-- [ ] **Whole sentences.** Given a story whose first sentence fits and whose second doesn't, then the first is printed and no more. Given a first sentence longer than six lines, then the headline stands alone. No summary on the paper ends with "…" that its writer didn't put there.
+- [ ] **Whole sentences.** Given a story whose first sentence fits and whose second doesn't, then the first is printed and no more. Given a first sentence longer than six lines, then the headline stands alone. No summary in an Edition ends with "…" that its writer didn't put there.
 - [ ] **Grain you can read on.** Contrast is tested on the tiles' darkest and lightest specks, for every text tone. Scrolling is as smooth as before, on the simulator and on a real iPhone.
 - [ ] **By rank.** Given a Section, then its main story is its first, with or without a picture, and VoiceOver reads the head, the main story, then column by column.
 - [x] **Same page every time.** Given the same Edition and options, then `layoutEdition` gives the same rows, tested with 1 to 5 columns, with every story printed once.
