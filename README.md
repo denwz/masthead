@@ -82,5 +82,10 @@ Release builds, TestFlight's included, leave Hermes debug info and function name
   pnpm dlx metro-symbolicate@0.88.1 main.jsbundle.map < stack.txt
   ```
 
+**After an Expo or React Native update, and on each TestFlight build,** check that the names are still left out. `pnpm budget` can't notice, because it calls the compiler its own way. This gives 1 or more when they are, and 0 when they aren't:
+```bash
+unzip -p build.ipa 'Payload/*.app/main.jsbundle' | grep -c function-name-stripped
+```
+
 iOS writes the JavaScript error and its stack to the device log (Console, with the iPhone connected). In a crash forced on the simulator, Apple's crash report held neither.
 
