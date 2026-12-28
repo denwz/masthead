@@ -54,7 +54,7 @@ There is too little to read in the paper (J2). With today's sources and rules, T
 
 ## What speaks against it
 
-- **The Conversation's terms are an open question.** It allows the first lines of a story with a link, which is what we show. But "You can't systematically republish all of our articles". Its US page says of commercial, non-journalism use that "license fees may apply", and [its UK page](https://theconversation.com/uk/republishing-guidelines) that commercial use needs a paid licence and that pictures are licensed separately. Slowpaper is free and has no ads, but plans a paid version later. Seven of its feeds are in the app already. Part B makes ten, and its share of The Morning Brief goes from 2 in 10 stories to almost 4 in 10. Deniz asks it by email, also about the pictures, and we need its answer before the App Store release. If it says no, all its feeds go.
+- **Much of the paper would come from one publisher.** The Conversation goes from seven feeds to ten, and its share of The Morning Brief from 2 in 10 stories to almost 4 in 10. It agreed for the free app only (decision 2). Its text licence doesn't cover the pictures. If it changes its mind, all its feeds go.
 - **AI stays small:** 1 to 3 stories on ten of the eleven mornings of 15 to 25 Dec, and more analysis than news. The day's headlines need permission from publishers, or the reader's own sources (spec 017).
 - **Full isn't the same as worth reading.** Some of what fills a gap is a dry government paper.
 
@@ -95,7 +95,8 @@ Unchanged. The web reader keeps nothing between visits (spec 004), so a reader's
 ## Decisions
 
 1. 25 Dec 2026, Deniz: fill the paper first, with better use of our sources, then with open-licence sources and an AI Section. The public beta waits for this, the warmer look and adding your own sources.
-2. 25 Dec 2026, Deniz, by decision card: all five new sources in part B may be added, and Deniz asks The Conversation by email. The card showed only its US terms. We read the stricter UK page afterwards, so its three new feeds go into a pull request of their own, which waits for The Conversation's answer (Deniz, 26 Dec 2026).
+2. 25 Dec 2026, Deniz, by decision card: all five new sources in part B may be added, and Deniz asks The Conversation by email. The card showed only its US terms. We read the stricter UK page afterwards, so its three new feeds go into a pull request of their own, which waited for The Conversation's answer (Deniz, 26 Dec 2026).
+   - **The Conversation said yes by email,** by 28 Dec 2026: to the headline, author, summary and link in the free app, at most two stories a day from each feed in a Section. It doesn't count a free app as commercial use. A paid version asks again first. Its stories keep their pictures (Deniz, 28 Dec 2026).
 3. Chosen while building on 25 Dec 2026:
    - **The UK science ministry is not added.** [GOV.UK says](https://www.gov.uk/government/organisations/department-for-science-innovation-and-technology) it existed until 2026, and its feed only lists documents. The table above counted two of those. A successor's feed would be a new source.
    - **The AI Section starts together with The Conversation's AI topic.** With Epoch AI alone it would have had no story on 75 of the 112 mornings since 5 September, so Epoch AI stood in Science and technology until then.
@@ -108,4 +109,4 @@ Unchanged. The web reader keeps nothing between visits (spec 004), so a reader's
 
 ## Open questions
 
-What The Conversation answers.
+None.
