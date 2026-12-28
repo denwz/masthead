@@ -87,6 +87,7 @@ import { liveDependencies } from "./LiveDependencies";
 import type { EditionDependencies, EditionNotice } from "./OpenEdition";
 import { useEdition } from "./useEdition";
 import { useKeptPlace } from "./useKeptPlace";
+import { useScrollsToTop } from "./useScrollsToTop";
 import {
   beingPrinted,
   colophon,
@@ -412,7 +413,8 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
           <View style={styles.foot}>
             <Rule weight="heavy" tone="ink" />
             <View style={[styles.footRow, beside && styles.footBeside]}>
-              <View style={{ width: indexWidth }}>
+              {/* Native views of their own, so that VoiceOver reads the whole index before the day in small. */}
+              <View collapsable={false} style={{ width: indexWidth }}>
                 <SectionIndexRow
                   label={indexLabel}
                   sections={row.sections.map((section) => ({
@@ -426,7 +428,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
                   onOpen={context.onOpenSection}
                 />
               </View>
-              <View style={{ width: daysWidth }}>
+              <View collapsable={false} style={{ width: daysWidth }}>
                 <DayInSmall moon={row.moon} yearDay={row.yearDay} />
               </View>
             </View>
@@ -576,6 +578,7 @@ function PrintedEdition({
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const list = useRef<FlashListRef<LayoutRow>>(null);
+  const scrollsToTop = useScrollsToTop();
   const reduceMotion = useReduceMotion();
   const page = usePage();
   const layout: LayoutOptions = {
@@ -624,6 +627,7 @@ function PrintedEdition({
         keyExtractor={(row) => row.key}
         getItemType={(row) => row.kind}
         renderItem={({ item }) => <Row row={item} context={context} />}
+        scrollsToTop={scrollsToTop}
         onScroll={onScroll}
         onScrollBeginDrag={letGo}
         contentInsetAdjustmentBehavior="automatic"
