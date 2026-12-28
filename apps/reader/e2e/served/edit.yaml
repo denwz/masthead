@@ -43,6 +43,11 @@ name: The reader makes The Morning Brief their own, and the phone prints it with
 - runFlow:
     file: ../subflows/rename-section.yaml
     env:
+      FROM: "AI"
+      TO: "About AI"
+- runFlow:
+    file: ../subflows/rename-section.yaml
+    env:
       FROM: "Sport"
       TO: "The sport"
 - runFlow:
@@ -110,7 +115,7 @@ name: The reader makes The Morning Brief their own, and the phone prints it with
 - waitForAnimationToEnd
 - tapOn: "Why is this here\\?"
 # In the reader's own Paper a line leads to the rule behind it (item 5).
-- copyTextFrom: "Section\\. In (Space and science|The news|The world|The sport|The culture), because your .*"
+- copyTextFrom: "Section\\. In (Space and science|The news|The world|About AI|The sport|The culture), because your .*"
 - evalScript: ${output.section = maestro.copiedText.match(/In (.+?), because/)[1]}
 - tapOn: "Section\\. In ${output.section}, because .*"
 - assertVisible: "Up to \\d+ stor(y|ies)"

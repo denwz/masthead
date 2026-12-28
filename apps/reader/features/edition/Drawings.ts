@@ -1,6 +1,7 @@
 import bell from "../../assets/drawings/bell.svg";
 import book from "../../assets/drawings/book.svg";
 import calendar from "../../assets/drawings/calendar.svg";
+import chip from "../../assets/drawings/chip.svg";
 import cup from "../../assets/drawings/cup.svg";
 import drawers from "../../assets/drawings/drawers.svg";
 import flask from "../../assets/drawings/flask.svg";
@@ -20,6 +21,7 @@ export const drawings = {
   bell,
   book,
   calendar,
+  chip,
   cup,
   drawers,
   flask,
@@ -42,6 +44,7 @@ export type DrawingName = keyof typeof drawings;
 const sectionDrawings = new Map<string, DrawingName>([
   ["news", "bell"],
   ["world", "globe"],
+  ["ai", "chip"],
   ["technology", "microscope"],
   ["science and technology", "microscope"],
   ["sport", "football"],

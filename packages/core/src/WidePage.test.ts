@@ -98,9 +98,25 @@ describe("the paper in a window", () => {
   });
 
   it("stays narrow enough for the longest line when large text leaves few columns", () => {
-    assert.equal(paperWidth(1146, 22, 1, 620), 1146);
+    assert.equal(paperWidth(1400, 22, 1, 620), 1398);
     assert.equal(paperWidth(1146, 22, 3.1, 620), 620);
     assert.equal(paperWidth(1400, 22, 3.1, 620), 2 * 620 + 22);
+  });
+});
+
+describe("the columns of the paper in a window", () => {
+  it("are a whole number of points wide, and as many as fit the room, at any width and text size", () => {
+    for (let room = 544; room <= 1376; room += 1) {
+      for (const fontScale of [0.8, 1, 1.12, 1.235, 1.35, 1.643, 2, 3.1]) {
+        const width = paperWidth(room, 22, fontScale, longestLine);
+        const count = columnsThatFit(width, 22, fontScale);
+        const column = (width - (count - 1) * 22) / count;
+        const where = `${room} points at ${fontScale}`;
+        assert.equal(column, Math.floor(column), where);
+        assert.equal(count, columnsThatFit(room, 22, fontScale), where);
+        assert.ok(column === longestLine || room - width < count, where);
+      }
+    }
   });
 });
 
@@ -276,12 +292,12 @@ describe("the columns of a wide page", () => {
       }
     }
     assert.deepEqual(holes, [
-      "3 columns, 3 stories, all with pictures: 66",
-      "2 columns, 4 stories, all with pictures: 99",
+      "3 columns, 3 stories, all with pictures: 67",
+      "2 columns, 4 stories, all with pictures: 98",
       "4 columns, 5 stories, all with pictures: 159",
       "5 columns, 6 stories, all with pictures: 143",
       "4 columns, 7 stories, all with pictures: 74",
-      "5 columns, 7 stories, all with pictures: 165",
+      "5 columns, 7 stories, all with pictures: 166",
       "4 columns, 8 stories, all with pictures: 70",
       "4 columns, 9 stories, all with pictures: 169",
       "5 columns, 11 stories, all with pictures: 101",
@@ -305,15 +321,15 @@ describe("the columns of a wide page", () => {
       "4 columns, 11 stories, none with pictures: 73",
       "4 columns, 2 stories, some with pictures: 82",
       "5 columns, 2 stories, some with pictures: 66",
-      "2 columns, 3 stories, some with pictures: 193",
+      "2 columns, 3 stories, some with pictures: 192",
       "4 columns, 3 stories, some with pictures: 82",
       "5 columns, 3 stories, some with pictures: 66",
       "3 columns, 6 stories, some with pictures: 158",
       "5 columns, 6 stories, some with pictures: 146",
       "4 columns, 7 stories, some with pictures: 73",
-      "5 columns, 7 stories, some with pictures: 82",
+      "5 columns, 7 stories, some with pictures: 83",
       "4 columns, 8 stories, some with pictures: 82",
-      "5 columns, 8 stories, some with pictures: 94",
+      "5 columns, 8 stories, some with pictures: 95",
       "4 columns, 9 stories, some with pictures: 67",
       "5 columns, 10 stories, some with pictures: 59",
       "5 columns, 11 stories, some with pictures: 90",

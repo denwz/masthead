@@ -395,7 +395,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
     case "foot": {
       const { width, fontScale } = context.page;
       const beside = width >= footBesideFrom * fontScale;
-      const daysWidth = beside ? Math.min(width * 0.36, 360) : width;
+      const daysWidth = beside ? Math.min(Math.floor(width * 0.36), 360) : width;
       const indexWidth = beside ? width - daysWidth - space.xl : width;
       const { size, maxScale } = storyMeasures.brief;
       const perLine = namesPerLine(

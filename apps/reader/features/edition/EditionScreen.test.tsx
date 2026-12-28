@@ -435,7 +435,7 @@ describe("EditionScreen", () => {
       openWindow(width, 1000);
       await print(today);
       const column = await columnOf(columnStory);
-      expect(column.width).toBeCloseTo(columnWidth);
+      expect(column.width).toBe(Math.floor(columnWidth));
       expect(column.fontSize).toBe(resolveTypeRole("headlineColumn").style.fontSize);
     });
 
