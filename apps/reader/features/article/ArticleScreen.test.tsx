@@ -125,6 +125,17 @@ describe("ArticleScreen", () => {
     expect(screen.getByRole("link", { name: "Read the full story at The Harbour Courier" })).toBeOnTheScreen();
   });
 
+  it("prints a story in Arabic from the right, and Slowpaper's own words from the left", async () => {
+    const bundle = fixtureBundle();
+    const [lead, ...rest] = bundle.edition.frontPage as [EditionBundle["edition"]["frontPage"][number]];
+    const title = "الميناء يفتح من جديد";
+    const frontPage = [{ ...lead, article: { ...lead.article, title } }, ...rest];
+    rememberEdition({ ...bundle, edition: { ...bundle.edition, frontPage } });
+    await open("lead");
+    expect(screen.getByText(title)).toHaveStyle({ writingDirection: "rtl", textAlign: "right" });
+    expect(screen.getByText("Read the full story at The Harbour Courier")).not.toHaveStyle({ textAlign: "right" });
+  });
+
   it("draws the text and the picture's well first, and the picture on the next frame", async () => {
     await open("lead");
     expect(screen.getByText("The Harbour Courier")).toBeOnTheScreen();

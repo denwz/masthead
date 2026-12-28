@@ -11,8 +11,6 @@ export type PictureStoryProps = StoryOpening & {
   /** Sets the headline smaller, as a share of its size, so that a very long word stays whole. */
   headlineScale?: number;
   standfirst?: string;
-  /** The most lines the standfirst takes. */
-  summaryLines?: number;
   source: string;
   renderImage: () => ReactNode;
 };
@@ -22,7 +20,6 @@ export function PictureStory({
   headline,
   headlineScale,
   standfirst,
-  summaryLines,
   source,
   renderImage,
   wrapZoomSource,
@@ -35,11 +32,7 @@ export function PictureStory({
       <Type role="headline" sizeScale={headlineScale}>
         {headline}
       </Type>
-      {standfirst ? (
-        <Type role="summary" numberOfLines={summaryLines}>
-          {standfirst}
-        </Type>
-      ) : null}
+      {standfirst ? <Type role="summary">{standfirst}</Type> : null}
       <Type role="credit" tone="muted">
         {source}
       </Type>

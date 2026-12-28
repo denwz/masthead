@@ -12,7 +12,7 @@ export const phonePage: LayoutOptions = {
   smallPicture: { width: 128, aboveFrom: 1.5 },
   measures: {
     lead: { size: 32, lineHeight: 36, maxScale: 1.5, above: { size: 19, maxScale: 2 } },
-    sectionLead: { size: 29, lineHeight: 32, maxScale: 1.5, above: { size: 15, maxScale: 2 } },
+    sectionLead: { size: 27, lineHeight: 31, maxScale: 1.5, above: { size: 15, maxScale: 2 } },
     brief: { size: 17, lineHeight: 21, maxScale: 2, above: { size: 12, maxScale: 2 } },
     across: {
       headline: { size: 21, lineHeight: 25, maxScale: 2, above: { size: 15, maxScale: 2 } },
@@ -22,7 +22,7 @@ export const phonePage: LayoutOptions = {
       padding: 16,
     },
     column: {
-      headline: { size: 18, lineHeight: 21, maxScale: 2, above: { size: 14, maxScale: 2 } },
+      headline: { size: 18, lineHeight: 22, maxScale: 2, above: { size: 14, maxScale: 2 } },
       summary: { size: 14, lineHeight: 19 },
       credit,
       gap: 8,

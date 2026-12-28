@@ -189,19 +189,32 @@ export function Stepper({ label, value, min, max, fewerLabel, moreLabel, onChang
 
 export type EditorFieldProps = {
   label: string;
+  /** A web address gets the keyboard for one. */
+  holds?: "text" | "webAddress";
+  /** Opens the keyboard at once, on a sheet that is only this field. */
+  autoFocus?: boolean;
   value: string;
   onChangeText: (value: string) => void;
   onSubmit: () => void;
 };
 
-/** One field of text in the reading face, for a name or a word. */
-export function EditorField({ label, value, onChangeText, onSubmit }: EditorFieldProps): React.JSX.Element {
+/** One field of text in the reading face, for a name, a word or an address. */
+export function EditorField({
+  label,
+  holds = "text",
+  autoFocus = true,
+  value,
+  onChangeText,
+  onSubmit,
+}: EditorFieldProps): React.JSX.Element {
   const palette = usePalette();
   const body = resolveTypeRole("body");
   return (
     <TextInput
       accessibilityLabel={label}
-      autoFocus
+      autoFocus={autoFocus}
+      keyboardType={holds === "webAddress" ? "url" : "default"}
+      textContentType={holds === "webAddress" ? "URL" : "none"}
       autoCapitalize="none"
       autoCorrect={false}
       returnKeyType="done"

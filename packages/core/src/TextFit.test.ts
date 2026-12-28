@@ -5,12 +5,12 @@ import { lineCount, namesPerLine, rememberingMeasure, textWidth, widestWord } fr
 
 const measure = rememberingMeasure();
 
-/** Measured in Newsreader 600, the headline face, with fontTools: the font's own widths, as a share of the size. */
+/** Measured in Newsreader 500, the headline face, with fontTools: the font's own widths, as a share of the size. */
 const measured = {
-  "Coastal towns agree a shared plan to hold back winter storms": 27.11,
-  Kindercarnavalsoptochtvoorbereiding: 17.19,
-  Rechtsschutzversicherungsgesellschaften: 18.4,
-  "İstanbul Boğazı’nda balıkçılık yasağı kalktı": 19.05,
+  "Coastal towns agree a shared plan to hold back winter storms": 26.44,
+  Kindercarnavalsoptochtvoorbereiding: 16.71,
+  Rechtsschutzversicherungsgesellschaften: 17.83,
+  "İstanbul Boğazı’nda balıkçılık yasağı kalktı": 18.47,
 };
 
 describe("textWidth", () => {

@@ -4,9 +4,10 @@ import { describe, it } from "node:test";
 import { type ColumnSpace, columnsThatFit, headlineScale, inColumns, type StoryBlock } from "./Columns.ts";
 import type { PrintedStory } from "./Layout.ts";
 import { phonePage } from "./testing/Page.ts";
-import { rememberingMeasure, textWidth } from "./TextFit.ts";
+import { lineCount, rememberingMeasure, textWidth } from "./TextFit.ts";
 
-const summary = "A sentence that tells what happened and who it concerns, in plain words. ".repeat(6).trim();
+const sentence = "The council agreed on a plan for the harbour.";
+const summary = Array.from({ length: 9 }, () => sentence).join(" ");
 
 function space(columns: number, columnWidth = 177): ColumnSpace {
   return {
@@ -26,11 +27,11 @@ function story(key: string, overrides: Partial<PrintedStory> = {}): PrintedStory
     headline: "Coastal towns agree a shared plan",
     headlineScale: 1,
     standfirst: null,
-    summaryLines: null,
     section: null,
     source: "The Kellam Courier",
     imageUrl: null,
     url: `https://news.example/${key}`,
+    reading: { language: null, fromRight: false },
     ...overrides,
   };
 }
@@ -49,6 +50,11 @@ function keysOf({ across, columns }: StoryBlock): (string | string[])[] {
 
 function keys(placed: PrintedStory[], columnSpace = space(2)): (string | string[])[][] {
   return inColumns(placed, columnSpace).map(keysOf);
+}
+
+/** How many sentences of the summary a story prints. */
+function sentences(placed: PrintedStory | undefined): number {
+  return placed?.standfirst?.split(sentence).slice(1).length ?? 0;
 }
 
 describe("columnsThatFit", () => {
@@ -133,8 +139,8 @@ describe("inColumns", () => {
   });
 
   it("sets a single story across the page", () => {
-    const [block] = inColumns([story("1", withSummary)], space(2));
-    assert.deepEqual([block?.across?.width, block?.across?.story.summaryLines, block?.columns], [370, 5, []]);
+    const [block] = inColumns([story("1")], space(2));
+    assert.deepEqual([block?.across?.width, block?.across?.story.key, block?.columns], [370, "1", []]);
   });
 
   it("gives too few stories fewer, wider columns", () => {
@@ -159,8 +165,8 @@ describe("inColumns", () => {
 
   it("puts as many stories beside a tall one across as end with it", () => {
     const long = { ...pictured, ...withSummary, headline: "Gemeenteraadsverkiezingen" };
-    const next = stories(4, withSummary).slice(1);
-    assert.deepEqual(keys([story("1", long), ...next], space(3)), [["1", ["2", "3"]], ["4"]]);
+    const next = stories(5, withSummary).slice(1);
+    assert.deepEqual(keys([story("1", long), ...next], space(3)), [["1", ["2", "3", "4"]], ["5"]]);
   });
 
   it("gives a story across the whole width when those beside it would end far below or above it", () => {
@@ -171,7 +177,7 @@ describe("inColumns", () => {
 
   it("fills a column with more summary first, then with a taller picture", () => {
     const [text] = inColumns([story("1", { ...pictured }), story("2", withSummary)], space(2));
-    assert.ok((text?.columns[1]?.[0]?.summaryLines ?? 0) > 3);
+    assert.ok(sentences(text?.columns[1]?.[0]) > 1);
     const taller = "Coastal towns agree a shared plan to hold back winter storms and floods";
     const [pictures] = inColumns([story("1", { ...pictured, headline: taller }), story("2", pictured)], space(2));
     const [first, second] = pictures?.columns.flat().map(({ pictureHeight }) => pictureHeight ?? 0) ?? [];
@@ -181,9 +187,9 @@ describe("inColumns", () => {
 
   it("measures with the reader's text size", () => {
     const pair = [story("1", pictured), story("2", withSummary)];
-    const lines = (fontScale: number): number | null | undefined =>
-      inColumns(pair, { ...space(2), fontScale })[0]?.columns[1]?.[0]?.summaryLines;
-    assert.ok((lines(1.2) ?? 0) < (lines(1) ?? 0));
+    const besideIt = (fontScale: number): number =>
+      sentences(inColumns(pair, { ...space(2), fontScale })[0]?.columns[1]?.[0]);
+    assert.ok(besideIt(1.2) < besideIt(1));
   });
 
   it("expects a headline to take more lines at a larger text size", () => {
@@ -191,9 +197,9 @@ describe("inColumns", () => {
       "Coastal towns agree a shared plan to hold back winter storms and the floods that follow, and ask the " +
       "government for help with the costs of new seawalls";
     const pair = [story("1", { headline }), story("2", withSummary)];
-    const besideIt = (fontScale: number): number | null | undefined =>
-      inColumns(pair, { ...space(2), fontScale })[0]?.columns[1]?.[0]?.summaryLines;
-    assert.deepEqual([besideIt(1), besideIt(1.2)], [6, 8]);
+    const besideIt = (fontScale: number): number =>
+      sentences(inColumns(pair, { ...space(2), fontScale })[0]?.columns[1]?.[0]);
+    assert.deepEqual([besideIt(1), besideIt(1.2)], [3, 4]);
   });
 
   it("sets a story with a word too long for its column across, in its place in the order", () => {
@@ -210,5 +216,49 @@ describe("inColumns", () => {
     const [block] = inColumns(placed, space(5));
     assert.equal(block?.across?.width, 3 * 177 + 2 * 16);
     assert.deepEqual(block && keysOf(block).slice(1).flat(), ["2", "3"]);
+  });
+
+  describe("summaries", () => {
+    const inColumn = (standfirst: string): string | null | undefined =>
+      inColumns(stories(2, { standfirst }), space(2))[0]?.columns[0]?.[0]?.standfirst;
+    const across = (standfirst: string): string | null | undefined =>
+      inColumns([story("1", { standfirst })], space(2))[0]?.across?.story.standfirst;
+    const lines = (count: number, width: number, size: number): string => {
+      const text = `${"word ".repeat(Math.floor((count * width) / textWidth("word ", size))).trim()}.`;
+      return `W${text.slice(1)}`;
+    };
+
+    it("start with the sentences that fit in three lines", () => {
+      assert.equal(inColumn(`Short one. Second one. ${lines(3, 177, 14)}`), "Short one. Second one.");
+    });
+
+    it("give a longer first sentence up to seven lines", () => {
+      const long = lines(5, 177, 14);
+      assert.equal(inColumn(`${long} ${lines(3, 177, 14)}`), long);
+      assert.equal(inColumn(lines(8, 177, 14)), null);
+      assert.equal(across(`${lines(5, 370, 15)} ${lines(3, 370, 15)}`), lines(5, 370, 15));
+      assert.equal(across(lines(8, 370, 15)), null);
+    });
+
+    it("get up to eight lines to fill a column, also where the first sentence was too long at first", () => {
+      const beside = (headline: string, standfirst: string): string | null | undefined =>
+        inColumns([story("1", { ...pictured, headline }), story("2", { standfirst })], space(2))[0]?.columns[1]?.[0]
+          ?.standfirst;
+      const eight = lines(7.6, 177, 14);
+      assert.equal(beside("Coastal towns agree a shared plan to hold back winter storms and the floods", eight), eight);
+      const twoLines = "Coastal towns agree a shared plan to hold back the sea";
+      const level = [story("1", { headline: twoLines }), story("2", { standfirst: eight })];
+      assert.equal(inColumns(level, space(2))[0]?.columns[1]?.[0]?.standfirst, null);
+      const tall =
+        "Coastal towns agree a shared plan to hold back winter storms and the floods that follow, and ask for help";
+      const words = Array.from({ length: 40 }, () => "Word.").join(" ");
+      const printed = beside(tall, words) ?? "";
+      assert.equal(lineCount(rememberingMeasure()(printed), 14, 177), 8);
+    });
+
+    it("stay as they are where the next sentence finds no room", () => {
+      const [block] = inColumns([story("1", withSummary), story("2", withSummary)], space(2));
+      assert.deepEqual(block?.columns.flat().map(sentences), [1, 1]);
+    });
   });
 });

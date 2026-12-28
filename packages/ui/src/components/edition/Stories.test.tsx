@@ -176,13 +176,12 @@ describe("SectionLead", () => {
 });
 
 describe("SectionStory", () => {
-  it("shows a small picture beside its headline, a few lines of summary and its source, as one link", async () => {
+  it("shows a small picture beside its headline, its summary and its source, as one link", async () => {
     const onPress = jest.fn();
     await render(
       <SectionStory
         headline={headline}
         standfirst={standfirst}
-        summaryLines={3}
         source={source}
         renderImage={picture}
         onPress={onPress}
@@ -190,7 +189,7 @@ describe("SectionStory", () => {
     );
 
     expect(roleOf(headline)).toBe("headline");
-    expect(screen.getByText(standfirst).props.numberOfLines).toBe(3);
+    expect(screen.getByText(standfirst)).toBeOnTheScreen();
     const well = screen.getByTestId("picture", { includeHiddenElements: true }).parent;
     expect(StyleSheet.flatten(well?.props.style)).toMatchObject({ width: smallPictureSize, height: smallPictureSize });
 
@@ -218,23 +217,16 @@ describe("a story's Section, on the Front Page", () => {
   });
 });
 
-describe("a story with room for a few lines of summary", () => {
-  it("prints no more than those, or all of it without a limit", async () => {
-    const { rerender } = await render(
-      <TextStory headline={headline} standfirst={standfirst} summaryLines={6} source={source} />,
-    );
-    expect(screen.getByText(standfirst).props.numberOfLines).toBe(6);
-    await rerender(
-      <PictureStory
-        headline={headline}
-        standfirst={standfirst}
-        summaryLines={2}
-        source={source}
-        renderImage={picture}
-      />,
-    );
-    expect(screen.getByText(standfirst).props.numberOfLines).toBe(2);
-    await rerender(<TextStory headline={headline} standfirst={standfirst} source={source} />);
+describe("a story's summary", () => {
+  const story = { headline, standfirst, source };
+
+  it.each([
+    { name: "PictureStory", element: <PictureStory {...story} renderImage={picture} /> },
+    { name: "SectionStory", element: <SectionStory {...story} renderImage={picture} /> },
+    { name: "TextStory", element: <TextStory {...story} /> },
+    { name: "ColumnStory", element: <ColumnStory {...story} /> },
+  ])("is never cut off in a $name, because the layout chose sentences that fit", async ({ element }) => {
+    await render(element);
     expect(screen.getByText(standfirst).props.numberOfLines).toBeUndefined();
   });
 });
@@ -251,20 +243,18 @@ describe("stories in the night edition", () => {
 });
 
 describe("ColumnStory", () => {
-  it("sets the story smaller, with its Section, its lines of summary and its picture as tall as told", async () => {
+  it("sets the story smaller, with its Section, its summary and its picture as tall as told", async () => {
     await render(
       <ColumnStory
         section="World"
         headline={headline}
         standfirst={standfirst}
-        summaryLines={4}
         source={source}
         picture={{ height: 130, render: picture }}
       />,
     );
     expect(roleOf(headline)).toBe("headlineColumn");
     expect(roleOf(standfirst)).toBe("summaryColumn");
-    expect(screen.getByText(standfirst).props.numberOfLines).toBe(4);
     expect(screen.getByRole("link", { name: `${headline}. World. ${source}` })).toBeOnTheScreen();
     const well = screen.getByTestId("picture", { includeHiddenElements: true }).parent;
     expect(StyleSheet.flatten(well?.props.style).height).toBe(130);

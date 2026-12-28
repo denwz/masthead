@@ -6,10 +6,13 @@ import {
   headlineScale,
   type HeadlineSize,
   inColumns,
+  sentencesIn,
   type StoryBlock,
   type StoryMeasures,
 } from "./Columns.ts";
-import type { EditionItem } from "./Domain.ts";
+import { readsFromRight } from "./Direction.ts";
+import type { Article, EditionItem } from "./Domain.ts";
+import { wholeSentences } from "./Sentences.ts";
 import { isUsableStandfirst } from "./Text.ts";
 import { rememberingMeasure } from "./TextFit.ts";
 import { type AcrossStory, type MainBlock, wideBlocks, type WideSpace } from "./WidePage.ts";
@@ -17,7 +20,10 @@ import { type AcrossStory, type MainBlock, wideBlocks, type WideSpace } from "./
 /** How a story is printed, from what it has: an image, a usable standfirst, or neither. */
 export type StoryTemplate = "picture" | "text" | "brief";
 
-/** A story as the screen prints it. Its standfirst is set only when it is worth printing, and there is room. */
+/**
+ * A story as the screen prints it. Its standfirst is all that is printed of it, in whole sentences: null when it isn't
+ * worth printing or its first sentence is too long for its place.
+ */
 export type PrintedStory = {
   key: string;
   template: StoryTemplate;
@@ -25,13 +31,19 @@ export type PrintedStory = {
   /** The share of its size a headline is set at: under 1 only when a very long word would not fit whole. */
   headlineScale: number;
   standfirst: string | null;
-  /** The most lines its standfirst takes; null prints it whole. */
-  summaryLines: number | null;
   /** Its Section's name, on the Front Page only. */
   section: string | null;
   source: string;
   imageUrl: string | null;
   url: string;
+  reading: Reading;
+};
+
+/** How a story's own words are read (docs/specs/017-add-your-own-sources.md, item 5). */
+export type Reading = {
+  /** The language of a source the reader added, for VoiceOver's voice; null for ours, which are in English. */
+  language: string | null;
+  fromRight: boolean;
 };
 
 export type IndexedSection = {
@@ -78,7 +90,7 @@ export type LayoutRow =
    * A later story in a single column, or one the columns had no room for, with its small picture beside the text or,
    * at large text, above it.
    */
-  | { kind: "story"; key: string; story: PrintedStory; beside: boolean; afterColumns: boolean }
+  | { kind: "story"; key: string; story: PrintedStory; beside: boolean }
   /** In one column, a long Section's last stories as headlines. */
   | { kind: "briefs"; key: string; stories: PrintedStory[] }
   /** The names of the Sections that got no story today, on their own page or on the Front Page. */
@@ -117,13 +129,11 @@ export type LayoutOptions = {
 
 type PageOptions = LayoutOptions & Pick<ColumnSpace, "measureText">;
 
-/** Lines of summary in one column, after the main story. */
-const laterSummaryLines = 3;
 /** A Section this long ends in brief: its last stories are headlines, after the first four, and four at most. */
 const inBrief = { fromStories: 6, afterStories: 4, atMost: 4 };
 
-/** An unhurried reader, and about what a line of summary holds. */
-const reading = { wordsPerMinute: 200, wordsPerLine: 6 };
+/** An unhurried reader. */
+const wordsPerMinute = 200;
 
 function templateOf(item: EditionItem): StoryTemplate {
   if (item.article.imageUrl !== null) {
@@ -132,19 +142,24 @@ function templateOf(item: EditionItem): StoryTemplate {
   return isUsableStandfirst(item.article) ? "text" : "brief";
 }
 
-function printed(item: EditionItem, sources: Readonly<Record<string, string>>): PrintedStory {
+export function readingOf({ paper }: EditionBundle, { sourceId, title }: Pick<Article, "sourceId" | "title">): Reading {
+  const source = paper.rules?.sources.find((candidate) => candidate.sourceId === sourceId);
+  return { language: source?.feed?.language ?? null, fromRight: readsFromRight(title) };
+}
+
+function printed(item: EditionItem, bundle: EditionBundle): PrintedStory {
   const { article } = item;
   return {
     key: item.storyKey,
     template: templateOf(item),
     headline: article.title,
     headlineScale: 1,
-    standfirst: isUsableStandfirst(article) ? article.standfirst : null,
-    summaryLines: null,
+    standfirst: isUsableStandfirst(article) ? wholeSentences(article.standfirst as string, () => true) : null,
     section: null,
-    source: sources[article.sourceId] as string,
+    source: bundle.sources[article.sourceId] as string,
     imageUrl: article.imageUrl,
     url: article.canonicalUrl,
+    reading: readingOf(bundle, article),
   };
 }
 
@@ -164,18 +179,24 @@ function acrossPage(story: PrintedStory, headline: HeadlineSize, options: PageOp
 }
 
 /** Later stories in one column, each with its small picture beside the text, or above it when that needs the width. */
-function oneByOne(stories: PrintedStory[], options: PageOptions, afterColumns = false): LayoutRow[] {
+function oneByOne(stories: PrintedStory[], options: PageOptions): LayoutRow[] {
   const { width, fontScale, smallPicture, measures, measureText } = options;
   const { headline } = measures.across;
   const largeText = fontScale >= smallPicture.aboveFrom;
-  return stories.map((story) => ({
-    kind: "story",
-    key: `story:${story.key}`,
-    story: { ...acrossPage(story, headline, options), summaryLines: largeText ? null : laterSummaryLines },
-    afterColumns,
-    beside:
-      !largeText && headlineScale(measureText(story.headline), headline, fontScale, width - smallPicture.width) === 1,
-  }));
+  return stories.map((story) => {
+    const besideWidth = width - smallPicture.width;
+    const beside = !largeText && headlineScale(measureText(story.headline), headline, fontScale, besideWidth) === 1;
+    const textWidth = beside && story.imageUrl !== null ? besideWidth : width;
+    const standfirst = largeText
+      ? story.standfirst
+      : sentencesIn(story.standfirst, textWidth, measures.across, options);
+    return {
+      kind: "story",
+      key: `story:${story.key}`,
+      story: { ...acrossPage(story, headline, options), standfirst },
+      beside,
+    };
+  });
 }
 
 /**
@@ -185,7 +206,7 @@ function oneByOne(stories: PrintedStory[], options: PageOptions, afterColumns = 
 function columnRows(key: string, stories: PrintedStory[], space: ColumnSpace, options: PageOptions): LayoutRow[] {
   return inColumns(stories, space).flatMap((block, index): LayoutRow[] =>
     index > 0 && block.across !== null && block.columns.length === 0
-      ? oneByOne([block.across.story], options, true)
+      ? oneByOne([block.across.story], options)
       : [{ kind: "columns", key: `${key}:${index}`, ...block }],
   );
 }
@@ -294,11 +315,10 @@ function wordCount(text: string): number {
 
 /** How long it takes to read every headline and summary the paper prints, in whole minutes. */
 function minutesToLookThrough(stories: PrintedStory[]): number {
-  const words = stories.reduce((sum, { headline, standfirst, summaryLines }) => {
-    const summary = standfirst === null ? 0 : wordCount(standfirst);
-    return sum + wordCount(headline) + Math.min(summary, (summaryLines ?? Infinity) * reading.wordsPerLine);
-  }, 0);
-  return Math.max(1, Math.round(words / reading.wordsPerMinute));
+  const words = stories
+    .flatMap(({ headline, standfirst }) => (standfirst === null ? [headline] : [headline, standfirst]))
+    .reduce((sum, text) => sum + wordCount(text), 0);
+  return Math.max(1, Math.round(words / wordsPerMinute));
 }
 
 /**
@@ -307,7 +327,7 @@ function minutesToLookThrough(stories: PrintedStory[]): number {
  */
 export function layoutEdition(bundle: EditionBundle, layout: LayoutOptions): LayoutRow[] {
   const options: PageOptions = { ...layout, measureText: rememberingMeasure() };
-  const { edition, paper, sources } = bundle;
+  const { edition, paper } = bundle;
   const itemsBySection = new Map(edition.sections.map((section) => [section.sectionId, section.items]));
   const paged = paper.sections
     .map((section) => ({ ...section, items: itemsBySection.get(section.id) ?? [] }))
@@ -350,7 +370,7 @@ export function layoutEdition(bundle: EditionBundle, layout: LayoutOptions): Lay
   const names = new Map(paper.sections.map((section) => [section.id, section.name]));
   const frontPageSections = edition.frontPage.map(sectionOf);
   const [lead, ...secondaries] = edition.frontPage.map((item, position) => ({
-    ...printed(item, sources),
+    ...printed(item, bundle),
     section: names.get(frontPageSections[position] ?? "") ?? null,
   }));
 
@@ -371,7 +391,7 @@ export function layoutEdition(bundle: EditionBundle, layout: LayoutOptions): Lay
     }
   }
   for (const { items, ...section } of sections) {
-    const stories = items.map((item) => printed(item, sources)) as [PrintedStory, ...PrintedStory[]];
+    const stories = items.map((item) => printed(item, bundle)) as [PrintedStory, ...PrintedStory[]];
     rows.push({ kind: "sectionHead", key: `head:${section.sectionId}`, ...section, pageCount });
     rows.push(...sectionRows(section.sectionId, stories, space, options));
   }
