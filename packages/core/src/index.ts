@@ -78,6 +78,8 @@ export type {
   StoryTemplate,
 } from "./Layout.ts";
 export { layoutEdition, readingOf } from "./Layout.ts";
+export type { LaidOut, RowInView } from "./Place.ts";
+export { findPlace, placeAt } from "./Place.ts";
 export { namesPerLine } from "./TextFit.ts";
 export type { AcrossStory, MainBlock } from "./WidePage.ts";
 export type { StarterPaper, StarterSection } from "./StarterPapers.ts";

@@ -1,6 +1,6 @@
 # 019 — One wide page
 
-Status: Approved (denwz/masthead#126, merged by Deniz 26 Dec 2026). The shelf's repair and the wide page are built, except item 8.
+Status: Approved (denwz/masthead#126, merged by Deniz 26 Dec 2026). The shelf's repair and the wide page are built.
 Milestone: before the App Store launch, after the columns of spec 016
 Design: drawings of 25 and 26 Dec 2026, with 40 stories and with 18. They show publishers' pictures, so they stay out of this public repository.
 
@@ -81,6 +81,7 @@ The story opening beside the paper: planned as the first update after launch, wi
 4. 26 Dec 2026, Claude: that test uses a TestFlight build that has the page. The details of the shelf's repair are in [spec 007](007-starter-papers.md), decision 16.
 5. 26 Dec 2026, Claude: details found while building the page. With large text the paper is narrower, so that no column is wider than a reading line (item 5). To end with the columns beside it, the main picture may be 15% lower or 30% taller than 3:2, and one story may go across the two columns under the main story instead of columns there. An iPhone on its side loses the room beside its camera, so it can get a column fewer than an iPad mini. Where that closes a hole, stories change places with one near them in rank; the main story and the second one never move. In "In this edition" every Section gets the room of the longest word in their names, and two lines hold about as many Sections each. Columns are a whole number of points wide, so the paper can be up to four points narrower than its room: on iOS a headline that just fits could keep an empty line under it otherwise (28 Dec 2026, found on the iPad simulator).
 6. 28 Dec 2026, Claude: with spec 016's item 13 a summary grows by whole sentences instead of lines, so columns can't be evened out as finely. The page now counts with those sentences when it chooses its rows, and gives a story the width of the page sooner. On seven Editions made of published stories the average hole is 44 points, and it was 38 with loose lines; the holes over three lines went from 80 to 96, and those over six lines from 33 to 17. The test of "no holes" names 42 of its 144 cases, and 20 before.
+7. 26 Dec 2026, Claude: "the story at the top of the screen" (item 8) is the one that starts nearest the top edge. After a turn it stays that story until the reader scrolls on, so turning back returns to the same place. An iPhone knows the room beside its camera only a moment after the turn, which lays the page out once more, so the page then goes back to that story again (28 Dec 2026). At the top of the paper nothing moves.
 
 ## Open questions
 

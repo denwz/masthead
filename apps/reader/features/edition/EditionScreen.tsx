@@ -6,6 +6,7 @@ import {
   editionDate,
   lastDelivery,
   layoutEdition,
+  type LayoutOptions,
   type LayoutRow,
   type MoonDay,
   namesPerLine,
@@ -85,6 +86,7 @@ import { firstEdition, type FirstEdition } from "./FirstEdition";
 import { liveDependencies } from "./LiveDependencies";
 import type { EditionDependencies, EditionNotice } from "./OpenEdition";
 import { useEdition } from "./useEdition";
+import { useKeptPlace } from "./useKeptPlace";
 import {
   beingPrinted,
   colophon,
@@ -571,22 +573,27 @@ function PrintedEdition({
   // A new delivery time or timezone moves "Next edition" at once; the Edition itself stays (spec 010, item 6).
   const time = useDeliveryTime(delivery);
   const bundle = useMemo(() => retime(printed, readerClock(time)), [printed, time]);
+  const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const list = useRef<FlashListRef<LayoutRow>>(null);
   const reduceMotion = useReduceMotion();
   const page = usePage();
-  const rows = layoutEdition(bundle, {
+  const layout: LayoutOptions = {
     width: page.width,
     columnGap: page.columnGap,
     fontScale: page.fontScale,
     smallPicture: { width: smallPictureSize + space.l, aboveFrom: singleColumnFontScale },
     measures: storyMeasures,
     ...(page.isWide && { wide: wideMeasures }),
-  });
+  };
+  const rows = layoutEdition(bundle, layout);
+
+  const { onScroll, letGo } = useKeptPlace(list, { rows, layout }, width, insets.top);
 
   const onOpenSection = (sectionId: string): void => {
     const index = rows.findIndex((row) => row.kind === "sectionHead" && row.sectionId === sectionId);
     if (index >= 0) {
+      letGo();
       // FlashList adds viewOffset to the target, so a negative offset leaves the head clear of the status bar.
       list.current?.scrollToIndex({ index, animated: true, viewOffset: -(insets.top + space.m) });
     }
@@ -617,6 +624,8 @@ function PrintedEdition({
         keyExtractor={(row) => row.key}
         getItemType={(row) => row.kind}
         renderItem={({ item }) => <Row row={item} context={context} />}
+        onScroll={onScroll}
+        onScrollBeginDrag={letGo}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
       />
