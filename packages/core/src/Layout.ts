@@ -409,7 +409,7 @@ export function layoutEdition(bundle: EditionBundle, layout: LayoutOptions): Lay
     storyCount: edition.storyCount,
     minutes: minutesToLookThrough(rows.flatMap(storiesIn)),
   };
-  return isWide(space, options)
+  return options.wide !== undefined
     ? rows.toSpliced(0, 1, { ...masthead, opening })
     : rows.toSpliced(1, 0, { kind: "opening", key: "opening", ...opening });
 }

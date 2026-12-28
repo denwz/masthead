@@ -465,6 +465,14 @@ describe("EditionScreen", () => {
       expect(StyleSheet.flatten(entry.props.style).width).toBeGreaterThan(130);
     });
 
+    it("lets VoiceOver read the whole index before the day in small", async () => {
+      openWindow(1210, 834);
+      await print(today);
+      const index = (await screen.findByText("In this edition")).parent?.parent;
+      const days = screen.getByText("The day in small").parent?.parent?.parent;
+      expect([index, days].map((part) => part?.props.collapsable)).toEqual([false, false]);
+    });
+
     it("sets one column at the largest text, as on a phone", async () => {
       openWindow(834, 1210, 3.1);
       await print(today);
