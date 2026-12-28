@@ -44,6 +44,18 @@ describe("type roles", () => {
   });
 });
 
+describe("headlines", () => {
+  it("sets only the Front Page's main story in bold, of all stories", () => {
+    const headlines = ["headlineLead", "headlineSection", "headline", "headlineColumn", "headlineBrief"] as const;
+    expect(headlines.filter((role) => typeRoles[role].font !== "Newsreader_500Medium")).toEqual(["headlineLead"]);
+    expect(typeRoles.headlineLead.font).toBe("Newsreader_700Bold");
+  });
+
+  it("sets a Section's name in bold", () => {
+    expect(typeRoles.sectionName.font).toBe("Newsreader_700Bold");
+  });
+});
+
 describe("resolveTypeRole", () => {
   it("turns a role into a text style and its scale limit", () => {
     expect(resolveTypeRole("headlineLead")).toEqual({

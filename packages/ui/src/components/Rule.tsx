@@ -2,7 +2,7 @@ import { StyleSheet, View } from "react-native";
 
 import { type PaletteTone, usePalette } from "../tokens/Palette";
 
-/** Hairline between stories, thin under a masthead or section, heavy above one. */
+/** Hairline between stories, thin under a masthead and above a Section, heavy above the index and the end. */
 export type RuleWeight = "hairline" | "thin" | "heavy";
 
 const thickness: Record<RuleWeight, number> = {
