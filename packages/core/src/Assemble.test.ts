@@ -447,6 +447,35 @@ describe("assembleEdition", () => {
         assert.deepEqual(printedFrom([...capped("nos", 2), ...capped("ours", 8, later)]), ["nos-1", "nos-2"]);
       });
 
+      it("says a source is at its cap only when that source has the places", () => {
+        const both = (sourceId: string): Story => {
+          const [shared] = capped(sourceId, 1, { title: "One report", publishedAt: cutoff - 20 * hour });
+          const other = fresh("wire", "wire", { title: "The same event", publishedAt: cutoff - 19 * hour });
+          return story("shared", [...(shared as Story).articles, other]);
+        };
+        const shown = (stories: Story[]) =>
+          allItems(
+            assembleEdition(
+              paper({
+                sections: [{ id: "world", name: "World", budget: 8 }],
+                sources: [...two, { sourceId: "wire", trust: "occasional", sectionId: "world" }],
+              }),
+              stories,
+              null,
+              cutoff,
+            ),
+          ).find((item) => item.storyKey === "shared");
+        const capOf = (item: EditionItem | undefined) => item?.reasons.filter((reason) => reason.kind === "source_cap");
+
+        const passedOver = shown([...capped("nos", 2), both("ours")]);
+        assert.equal(passedOver?.article.sourceId, "wire");
+        assert.deepEqual(capOf(passedOver), []);
+
+        const full = shown([...capped("ours", 3).slice(1), both("ours")]);
+        assert.equal(full?.article.sourceId, "wire");
+        assert.deepEqual(capOf(full), [{ kind: "source_cap", sourceId: "ours" }]);
+      });
+
       it("changes nothing between our own feeds, or for another site beside it", () => {
         assert.deepEqual(printedFrom([...capped("ours", 3), ...capped("ours-too", 3)]), [
           "ours-1",

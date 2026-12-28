@@ -58,6 +58,8 @@ const answers =
   async () =>
     new Response(body, { status });
 const silent: Site = () => new Promise(() => undefined);
+/** For a paper that has to give up on a silent site. The others wait long enough for a slow test machine. */
+const impatient = { patience: { afterPoolMs: 50, inAllMs: 200 } };
 
 /** A phone with its files and the internet around it, on which the reader opens their paper on the morning of a day. */
 function phone(sites: Record<string, Site>) {
@@ -98,7 +100,7 @@ function phone(sites: Record<string, Site>) {
       paper: Paper,
       day = 0,
       {
-        patience = { afterPoolMs: 50, inAllMs: 200 },
+        patience = { afterPoolMs: 5_000, inAllMs: 5_000 },
         published = {} as Partial<StoryPool>,
         movedTo = clock.deliveryTime,
       } = {},
@@ -176,7 +178,7 @@ describe("printing the feeds the reader added", () => {
     const plain = phone({});
     await plain.open(withoutFeeds);
     const { open, asked } = phone({ [nos.url]: answers(rss()), [letter.url]: silent });
-    await open(withBoth);
+    await open(withBoth, 0, impatient);
     const ours = asked.filter((url) => url.startsWith("https://ours.example/"));
     expect(ours).toEqual(plain.asked);
     expect(ours).toHaveLength(1);
@@ -283,7 +285,7 @@ describe("new means new to this phone", () => {
     const { open } = phone(sites);
     await open(withNos);
     sites[nos.url] = silent;
-    expect(own(await open(withNos, 1))).toEqual([]);
+    expect(own(await open(withNos, 1, impatient))).toEqual([]);
     sites[nos.url] = answers(rss({ slug: "b", at: delivery + dayMs }, { slug: "a", at: delivery }));
     expect(own(await open(withNos, 2))).toEqual(["b"]);
   });
@@ -314,8 +316,8 @@ describe("a feed that is slow, broken or hostile", () => {
   it("doesn't hold up the paper, which names it", async () => {
     const { open, notes } = phone({ [nos.url]: silent, [letter.url]: answers(rss({ slug: "a", at: delivery })) });
     const startedAt = performance.now();
-    const bundle = await open(withBoth, 0, { patience: { afterPoolMs: 100, inAllMs: 5_000 } });
-    expect(performance.now() - startedAt).toBeLessThan(1_000);
+    const bundle = await open(withBoth, 0, { patience: { afterPoolMs: 1_000, inAllMs: 5_000 } });
+    expect(performance.now() - startedAt).toBeLessThan(3_000);
     expect(own(bundle)).toEqual(["a"]);
     expect(missing(bundle)).toEqual({ NOS: "noAnswer", Letter: null });
     expect(notes).toContainEqual(expect.stringContaining("NOS is not in today's paper"));

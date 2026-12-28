@@ -189,12 +189,15 @@ export function assembleEdition(
       return false;
     }
     const first = candidate.shownOrder[0] as Article;
-    const extra: Reason[] = article === first ? [] : [{ kind: "source_cap", sourceId: first.sourceId }];
+    // Passed over for the places of another feed of its publisher, a source has fewer than the reason would say.
+    const isAtCap =
+      items.filter((item) => item.article.sourceId === first.sourceId).length >= constants.storiesPerSourcePerSection;
+    const extra: Reason[] = article !== first && isAtCap ? [{ kind: "source_cap", sourceId: first.sourceId }] : [];
     items.push({ candidate, article, extra });
     return true;
   };
   const isAdded = (article: Article): boolean => sources.get(article.sourceId)?.feed !== undefined;
-  /** Whether two stories share one source's places: a capped publisher's added feeds count with all its others. */
+  /** Whether two stories share one source's places: a capped publisher's added feeds count with its others. */
   const shareCap = (a: Article, b: Article): boolean => {
     if (a.sourceId === b.sourceId) {
       return true;
