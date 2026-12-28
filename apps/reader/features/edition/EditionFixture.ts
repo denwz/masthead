@@ -34,5 +34,6 @@ export function fixturePool(): StoryPool {
     sources: Object.fromEntries(fixtureBundle.paper.rules.sources.map((source) => [source.sourceId, source.name])),
     stories: items.map((item) => ({ key: item.storyKey, articles: [item.article] })),
     textsPath: fixtureBundle.textsPath,
+    declinedSites: [],
   };
 }

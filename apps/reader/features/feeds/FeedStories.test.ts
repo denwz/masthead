@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
+import type { FeedStory } from "@slowpaper/core";
 
-import { type FeedStory, mostFeedStories, storiesOf } from "./FeedStories";
+import { mostFeedStories, storiesOf } from "./FeedStories";
 import type { FeedItem } from "./ReadFeed";
 
 const feedUrl = "https://courier.example/feed.xml";
@@ -73,6 +74,13 @@ describe("storiesOf", () => {
     expect((await story({ contentHtml: html("a.gif", `width="1" height="1"`) }))?.imageUrl).toBeNull();
     expect((await story({ contentHtml: html("http://courier.example/a.jpg") }))?.imageUrl).toBeNull();
     expect((await story({ images: [{ url: "https://192.168.1.1/camera.jpg" }] }))?.imageUrl).toBeNull();
+  });
+
+  it("tries ten pictures and no more, because each address takes time to read", async () => {
+    const unusable = Array.from({ length: 9 }, (_, index) => ({ url: `http://courier.example/${index}.jpg` }));
+    const usable = { url: "https://courier.example/a.jpg" };
+    expect((await story({ images: [...unusable, usable] }))?.imageUrl).toBe(usable.url);
+    expect((await story({ images: [...unusable, unusable[0] ?? usable, usable] }))?.imageUrl).toBeNull();
   });
 
   it("gives no date where the feed's can't be right", async () => {

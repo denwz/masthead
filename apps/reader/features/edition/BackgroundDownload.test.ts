@@ -6,6 +6,7 @@ import * as TaskManager from "expo-task-manager";
 
 import { editionDownloadTask, registerEditionDownload, runEditionDownload } from "./BackgroundDownload";
 import type { FetchedJson } from "./EditionSource";
+import { backgroundPatience } from "../feeds/AskFeeds";
 import { morningNotification } from "../notification/MorningNotification";
 import { liveDependencies } from "./LiveDependencies";
 import type { EditionDependencies } from "./OpenEdition";
@@ -70,7 +71,8 @@ describe("the background download", () => {
     const { deps, written } = dependencies({ kind: "fetched", json: fixture });
     jest.mocked(liveDependencies).mockReturnValueOnce(deps);
     expect(await runEditionDownload()).toBe(BackgroundTask.BackgroundTaskResult.Success);
-    expect(liveDependencies).toHaveBeenCalledWith("world-desk");
+    // Nobody waits in the background, so the reader's own feeds get longer to answer.
+    expect(liveDependencies).toHaveBeenCalledWith("world-desk", backgroundPatience);
     expect(written).toHaveLength(1);
   });
 

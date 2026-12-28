@@ -5,6 +5,7 @@ export type {
   EditionSection,
   Paper,
   PaperSource,
+  ReaderFeed,
   Reason,
   Rule,
   Section,
@@ -24,11 +25,13 @@ export {
   truncationMark,
   usableStandfirstMinCharacters,
 } from "./Text.ts";
+export { readsFromRight } from "./Direction.ts";
 export { canonicalUrl, longestAddress } from "./CanonicalUrl.ts";
 export { clusterArticles } from "./Clustering.ts";
 export { constants } from "./Constants.ts";
 export type { TrustOf } from "./Duplicates.ts";
 export { distinctArticles } from "./Duplicates.ts";
+export { readAhead } from "./ArticleText.ts";
 export { sourceNames } from "./SourceNames.ts";
 export { assembleEdition } from "./Assemble.ts";
 export type { DeliveryClock } from "./Delivery.ts";
@@ -53,7 +56,7 @@ export { forReader, readerDate, retime } from "./Reader.ts";
 export type { StoryFactors } from "./Scoring.ts";
 export { scoreStory } from "./Scoring.ts";
 export { indexStoriesBySource, storiesForPaper } from "./StoryIndex.ts";
-export type { EditionBundle, ParsedEditionBundle, PrintedRules } from "./Bundle.ts";
+export type { EditionBundle, ParsedEditionBundle, PrintedFeed, PrintedRules } from "./Bundle.ts";
 export {
   editionBundleVersion,
   editionDate,
@@ -64,8 +67,8 @@ export {
 } from "./Bundle.ts";
 export type { MoonDay, MoonPhase, YearDay } from "./Almanac.ts";
 export type { ColumnStory, HeadlineSize, StoryBlock, StoryMeasures } from "./Columns.ts";
-export type { IndexedSection, LayoutOptions, LayoutRow, PrintedStory, StoryTemplate } from "./Layout.ts";
-export { layoutEdition } from "./Layout.ts";
+export type { IndexedSection, LayoutOptions, LayoutRow, PrintedStory, Reading, StoryTemplate } from "./Layout.ts";
+export { layoutEdition, readingOf } from "./Layout.ts";
 export type { StarterPaper, StarterSection } from "./StarterPapers.ts";
 export { findStarterPaper, paperOf, starterPapers } from "./StarterPapers.ts";
 export type { ParsedShelf, Shelf, ShelfEntry, ShelfFrontPage } from "./Shelf.ts";
@@ -80,6 +83,9 @@ export {
   parseOwnPaper,
   starterPapersPrinting,
 } from "./OwnPaper.ts";
+export type { FeedStory, MissingFeed, PrintedFeeds, SeenStories } from "./ReaderFeeds.ts";
+export { feedArticles, feedSourceId, mostReaderFeeds, seenByReader, silenceOf } from "./ReaderFeeds.ts";
+export { declinedSites, isDeclined } from "./DeclinedSites.ts";
 export type { ParsedStoryPool, StoryPool } from "./Pool.ts";
 export { parseStoryPool, poolPaperId, printOwnEdition, storyPoolVersion } from "./Pool.ts";
 export type { FullText, FullTexts, Licence, ParsedFullTexts, TextBlock, TextBlockKind, TextRun } from "./FullText.ts";

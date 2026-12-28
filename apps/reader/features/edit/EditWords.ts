@@ -23,7 +23,9 @@ export const removeLabel = "Remove";
 export const addLabel = "Add";
 export const fewerStories = "Fewer stories";
 export const moreStories = "More stories";
-export const wordsLine = "A story from any of your sources that mentions one of these comes here.";
+/** A word matches as it is written (spec 017, item 5). */
+export const wholeWordsLine = "A word with another ending often doesn’t count: “study” doesn’t find “studies”.";
+export const wordsLine = `A story from any of your sources that mentions one of these comes here. ${wholeWordsLine}`;
 /** For a source that left our list before the phone learned its name. */
 export const unnamedSource = "A source without a name";
 export const closingLine =
@@ -39,7 +41,7 @@ export const noPaper = {
   body: "Open a paper, then choose “Edit this paper” at the end of it.",
 };
 /** Said under the page's title when a change did not happen (decision 8). */
-export const notSaved = "That change couldn’t be saved on this phone, so it was undone. Try again.";
+export const notSaved = "That change couldn’t be saved on this device, so it was undone. Try again.";
 export const didNotFit = "That change doesn’t fit your paper, so nothing changed.";
 export const sectionGone = {
   title: "This section is gone",
@@ -72,7 +74,7 @@ export const keepLabel = "Keep";
 
 /** The add-a-source sheet. */
 export const addSourceTitle = (section: string): string => `Add a source to ${section}`;
-export const addSourceLine = "Sources we have checked: each allows its stories to be shown here.";
+export const addSourceLine = "Each allows its stories to be shown here.";
 export const inYourSection = (section: string): string => `In your ${section} section`;
 export function printedIn(papers: string[]): string | undefined {
   if (papers.length === 0) {
