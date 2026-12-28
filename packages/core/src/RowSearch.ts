@@ -29,7 +29,9 @@ export type Row = { columns: number[][]; count: number };
  */
 export type MainRow = Row & { span: number; besideCount: number; acrossUnder: number | null };
 
-type Priced<R extends Row> = R & { cost: number };
+/** A row with what it costs besides its hole: what follows it on the page, and what it breaks of the usual order. */
+type Way<R extends Row> = { row: R; besides: number };
+type Priced<W> = W & { cost: number };
 
 /**
  * What a way to set the page costs beyond the holes it leaves, in points: each column more for the main story, any
@@ -69,87 +71,106 @@ function dealt(start: number, counts: readonly number[]): number[][] {
   return columns;
 }
 
-function cheapest<T extends { cost: number }>(ways: T[]): T {
-  return ways.reduce((best, way) => (way.cost < best.cost ? way : best));
-}
-
 function leastOf(stack: readonly Height[]): number {
-  return stack.reduce((sum, { least }) => sum + least, 0);
+  let least = 0;
+  for (const height of stack) {
+    least += height.least;
+  }
+  return least;
 }
 
 /** How much short of an end these stories stay when they grow like the columns that are drawn: last summary first. */
-function shortOf(end: number, stack: readonly Height[]): number {
+function shortOf(end: number, least: number, stack: readonly Height[]): number {
+  let room = end - least;
   let pictures = 0;
-  const room = stack.reduceRight(
-    (left, { summaries, picture }) => {
-      pictures += picture;
-      return left - (summaries.findLast((added) => added <= left) ?? 0);
-    },
-    end - leastOf(stack),
-  );
+  for (let index = stack.length - 1; index >= 0; index -= 1) {
+    const { summaries, picture } = stack[index] as Height;
+    pictures += picture;
+    const left = room;
+    room -= summaries.findLast((added) => added <= left) ?? 0;
+  }
   return Math.max(room - pictures, 0);
 }
 
-/** What it costs that these end apart, once each has grown as far as it can to end with the tallest. */
-function costOfHole(stacks: readonly Height[][], largestHole: number): number {
-  const end = Math.max(...stacks.map(leastOf));
-  const hole = Math.max(...stacks.map((stack) => shortOf(end, stack)));
-  return Math.max(hole - largestHole, 0) + costs.shareOfSmallHole * hole;
+/**
+ * What it costs that these end apart, once each has grown as far as it can to end with the tallest. Infinity as soon as
+ * that is too much: the search asks this many thousand times for one page, and most answers are only "worse".
+ */
+function costOfHole(stacks: readonly Height[][], largestHole: number, tooMuch: number): number {
+  const least = stacks.map(leastOf);
+  const end = Math.max(...least);
+  let cost = 0;
+  for (const [index, stack] of stacks.entries()) {
+    const hole = shortOf(end, least[index] as number, stack);
+    cost = Math.max(cost, Math.max(hole - largestHole, 0) + costs.shareOfSmallHole * hole);
+    if (cost >= tooMuch) {
+      return Infinity;
+    }
+  }
+  return cost;
 }
 
 /** What stands in a row besides its columns of later stories: the main story, and one that goes across under it. */
 type Beside = { besideCount: number; main: Height; acrossUnder: number | null };
 
+/** What stands above the end of one column: its stories, and the main story if it stands on top of them. */
+function stackOf(column: readonly number[], position: number, beside: Beside | null, page: ToPlace): Height[] {
+  const heights = column.map((index) => page.later[index] as Height);
+  return beside === null || position < beside.besideCount ? heights : [beside.main, ...heights];
+}
+
 /** What stands above each end of a row. The main story has an end too, unless other stories stand under it. */
 function stacksOf(columns: number[][], beside: Beside | null, page: ToPlace): Height[][] {
-  const heights = columns.map((column) => column.map((index) => page.later[index] as Height));
-  if (beside === null) {
-    return heights;
+  const stacks = columns.map((column, position) => stackOf(column, position, beside, page));
+  if (beside !== null && columns.length === beside.besideCount) {
+    const { main, acrossUnder } = beside;
+    stacks.push(acrossUnder === null ? [main] : [main, page.acrossTwo[acrossUnder] as Height]);
   }
-  const { besideCount, main, acrossUnder } = beside;
-  if (columns.length > besideCount) {
-    return heights.map((column, position) => (position < besideCount ? column : [main, ...column]));
-  }
-  return [...heights, acrossUnder === null ? [main] : [main, page.acrossTwo[acrossUnder] as Height]];
+  return stacks;
 }
 
 /**
  * Lets stories change columns while that makes the row end more evenly. The best stays first in the first column, and
  * those beside the main story stay better than those under it.
  */
-function evened<R extends Row>(row: Priced<R>, beside: Beside | null, page: ToPlace): Priced<R> {
+function evened<R extends Row>(
+  { row, besides, cost }: Priced<Way<R>>,
+  beside: Beside | null,
+  page: ToPlace,
+): Priced<R> {
   const first = Math.min(...row.columns.flat());
   const besideCount = beside?.besideCount ?? row.columns.length;
-  const holeOf = (columns: number[][]): number => costOfHole(stacksOf(columns, beside, page), page.largestHole);
-  const costOfOrder = row.cost - holeOf(row.columns);
   let { columns } = row;
-  let moved = 0;
+  let stacks = stacksOf(columns, beside, page);
+  let now = { cost: cost - besides, moved: 0 };
   for (;;) {
-    const now = holeOf(columns) + moved;
-    let best = { cost: now, moved, columns };
+    let best = { ...now, columns, stacks };
     columns.forEach((column, from) => {
       for (let to = from + 1; to < (from < besideCount ? besideCount : columns.length); to += 1) {
         for (const one of column.filter((index) => index !== first)) {
           for (const other of columns[to] as number[]) {
-            const distance = moved + costs.movedStory * Math.abs(one - other);
-            if (distance >= best.cost) {
+            const moved = now.moved + costs.movedStory * Math.abs(one - other);
+            if (moved >= best.cost) {
               continue;
             }
-            const changed = columns
-              .with(from, replaced(column, one, other))
-              .with(to, replaced(columns[to] as number[], other, one));
-            const cost = holeOf(changed) + distance;
-            if (cost < best.cost) {
-              best = { cost, moved: distance, columns: changed };
+            const here = replaced(column, one, other);
+            const there = replaced(columns[to] as number[], other, one);
+            const changed = [...stacks];
+            changed[from] = stackOf(here, from, beside, page);
+            changed[to] = stackOf(there, to, beside, page);
+            const swapped = costOfHole(changed, page.largestHole, best.cost - moved) + moved;
+            if (swapped < best.cost) {
+              best = { cost: swapped, moved, columns: columns.with(from, here).with(to, there), stacks: changed };
             }
           }
         }
       }
     });
-    if (best.cost === now) {
-      return { ...row, columns, cost: costOfOrder + now };
+    if (best.cost === now.cost) {
+      return { ...row, columns, cost: besides + now.cost };
     }
-    ({ moved, columns } = best);
+    ({ columns, stacks } = best);
+    now = { cost: best.cost, moved: best.moved };
   }
 }
 
@@ -162,30 +183,59 @@ function canStand({ later, tooWide }: ToPlace, start: number, count: number): bo
   return start + count <= later.length && !tooWide.slice(start, start + count).includes(true);
 }
 
-function mostPromising<R extends Row>(ways: Priced<R>[]): Priced<R>[] {
-  return [...ways].sort((left, right) => left.cost - right.cost).slice(0, waysToEven);
+/** The cheapest ways to set a row so far, the cheapest first, and no more than are tried with stories changing columns. */
+class MostPromising<R extends Row> {
+  readonly ways: Priced<Way<R>>[] = [];
+
+  /** Adds a way if it is among the cheapest. No hole costs less than nothing, so most aren't even dealt out. */
+  add(besides: number, deal: () => R, beside: Beside | null, page: ToPlace): void {
+    const dearest = this.ways.length < waysToEven ? Infinity : (this.ways.at(-1) as Priced<Way<R>>).cost;
+    if (besides >= dearest) {
+      return;
+    }
+    const row = deal();
+    const cost = besides + costOfHole(stacksOf(row.columns, beside, page), page.largestHole, dearest - besides);
+    if (cost < dearest) {
+      const dearer = this.ways.findIndex((way) => way.cost > cost);
+      this.ways.splice(dearer === -1 ? this.ways.length : dearer, 0, { row, besides, cost });
+      this.ways.length = Math.min(this.ways.length, waysToEven);
+    }
+  }
 }
 
 /** The best next row for the stories from each one on, from the last back, so that each knows what follows it. */
 function rowsOfColumns(page: ToPlace): Priced<Row>[] {
-  const ways = countsFor(page.columns);
+  const ways = countsFor(page.columns).map((counts) => ({ counts, count: total(counts) }));
   const rows: Priced<Row>[] = [{ columns: [], count: 0, cost: 0 }];
   for (let start = page.later.length - 1; start >= 0; start -= 1) {
     const costAfter = (count: number): number => (rows[count - 1] as Priced<Row>).cost;
-    const alone = costAfter(1) + (page.tooWide[start] === true ? 0 : costs.acrossPage);
-    const inColumns = ways.flatMap((counts): Priced<Row>[] => {
-      const count = total(counts);
-      if (!canStand(page, start, count)) {
-        return [];
+    const promising = new MostPromising<Row>();
+    for (const { counts, count } of ways) {
+      if (canStand(page, start, count)) {
+        promising.add(costAfter(count), () => ({ columns: dealt(start, counts), count }), null, page);
       }
-      const columns = dealt(start, counts);
-      const cost = costOfHole(stacksOf(columns, null, page), page.largestHole) + costAfter(count);
-      return [{ columns, count, cost }];
-    });
-    const evenedOut = mostPromising(inColumns).map((row) => evened(row, null, page));
-    rows.unshift(cheapest([{ columns: [], count: 1, cost: alone }, ...evenedOut]));
+    }
+    const alone = costAfter(1) + (page.tooWide[start] === true ? 0 : costs.acrossPage);
+    rows.unshift(cheapest(promising.ways, { columns: [], count: 1, cost: alone }, () => null, page));
   }
   return rows;
+}
+
+/** The cheapest of these ways once stories have changed columns, unless one that is known already is as cheap. */
+function cheapest<R extends Row>(
+  ways: Priced<Way<R>>[],
+  known: Priced<R> | null,
+  besideOf: (row: R) => Beside | null,
+  page: ToPlace,
+): Priced<R> {
+  let best = known;
+  for (const way of ways) {
+    if (best === null || way.besides < best.cost) {
+      const row = evened(way, besideOf(way.row), page);
+      best = best === null || row.cost < best.cost ? row : best;
+    }
+  }
+  return best as Priced<R>;
 }
 
 /** What can stand under a main story so many columns wide: nothing, one story across, or a column under each of its own. */
@@ -204,26 +254,27 @@ export function findRows(page: ToPlace): { main: MainRow; later: Row[] } {
   const after = rowsOfColumns(page);
   const heightOf = (span: number): Height => page.main.find((main) => main.span === span)?.height as Height;
   const [{ span: narrowest }] = page.main as [ToPlace["main"][number]];
-  const ways = page.main.flatMap(({ span, height }) =>
-    countsFor(page.columns - span).flatMap((besideCounts) =>
-      waysUnder(span === narrowest ? span : 0).flatMap(({ counts, across }): Priced<MainRow>[] => {
-        const besideStories = total(besideCounts);
+  const promising = new MostPromising<MainRow>();
+  for (const { span, height } of page.main) {
+    const ofSpan = span === page.columns ? costs.acrossPage : costs.widerMain * (span - narrowest);
+    for (const besideCounts of countsFor(page.columns - span)) {
+      const besideStories = total(besideCounts);
+      for (const { counts, across } of waysUnder(span === narrowest ? span : 0)) {
         const inColumns = besideStories + total(counts);
         const count = inColumns + (across ? 1 : 0);
         if (!canStand(page, 0, inColumns) || count > page.later.length) {
-          return [];
+          continue;
         }
-        const columns = [...dealt(0, besideCounts), ...dealt(besideStories, counts)];
-        const row = { span, besideCount: besideCounts.length, acrossUnder: across ? inColumns : null };
-        const cost =
-          costOfHole(stacksOf(columns, { ...row, main: height }, page), page.largestHole) +
-          (span === page.columns ? costs.acrossPage : costs.widerMain * (span - narrowest)) +
-          (after[count] as Priced<Row>).cost;
-        return [{ ...row, columns, count, cost }];
-      }),
-    ),
-  );
-  const main = cheapest(mostPromising(ways).map((row) => evened(row, { ...row, main: heightOf(row.span) }, page)));
+        const row = { span, count, besideCount: besideCounts.length, acrossUnder: across ? inColumns : null };
+        const deal = (): MainRow => ({
+          ...row,
+          columns: [...dealt(0, besideCounts), ...dealt(besideStories, counts)],
+        });
+        promising.add(ofSpan + (after[count] as Priced<Row>).cost, deal, { ...row, main: height }, page);
+      }
+    }
+  }
+  const main = cheapest(promising.ways, null, (row) => ({ ...row, main: heightOf(row.span) }), page);
   const later: Row[] = [];
   for (let start = main.count; start < page.later.length;) {
     const row = after[start] as Row;
