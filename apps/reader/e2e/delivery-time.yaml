@@ -14,7 +14,7 @@ name: The reader changes their delivery time from the end of the Edition, and it
 - assertVisible: "Next edition 06:30\\."
 - tapOn: "Change the time"
 - assertVisible: "Delivery time"
-- assertVisible: "Your paper arrives at this time every day, wherever your phone is\\."
+- assertVisible: "Your paper arrives at this time every day, wherever your device is\\."
 - tapOn: "Set 07:30"
 - assertVisible: ".*your paper arrives at 07:30\\..*"
 - tapOn: "Done"
