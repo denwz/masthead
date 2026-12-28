@@ -472,6 +472,17 @@ describe("EditionScreen", () => {
       expect(StyleSheet.flatten(headline.props.style).fontFamily).toBe(resolveTypeRole("headline").style.fontFamily);
     });
 
+    it("leaves room between the line about a saved paper and the rule of the main story", async () => {
+      openWindow(834, 1210);
+      const yesterday = JSON.stringify({
+        ...fixture,
+        date: "2026-12-13",
+        edition: { ...fixture.edition, nextDelivery: fixture.edition.cutoff },
+      });
+      await print(source({ kind: "offline", cause: null }, yesterday));
+      expect(await screen.findByText(/^You’re offline\./)).toHaveStyle({ marginBottom: space.m });
+    });
+
     it("keeps its messages to a reading width under the wide masthead", async () => {
       openWindow(1210, 834);
       await print(offlineWithNothing);
