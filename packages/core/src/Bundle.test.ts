@@ -364,6 +364,12 @@ describe("parseEditionBundle", () => {
       "bundle.paper.rules.sources[0].trust sponsored is not a trust tier",
     ],
     [
+      "a reason a feed is missing that it does not know",
+      ["paper", "rules", "sources", 0, "feed"],
+      { language: null, missing: "asleep" },
+      "bundle.paper.rules.sources[0].feed.missing asleep is not a reason a feed is missing",
+    ],
+    [
       "a story count that does not match the stories",
       ["edition", "storyCount"],
       4,

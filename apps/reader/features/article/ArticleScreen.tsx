@@ -4,6 +4,7 @@ import {
   type EditionItem,
   findEditionItem,
   printedStory,
+  readingOf,
 } from "@slowpaper/core";
 import {
   Article,
@@ -12,6 +13,7 @@ import {
   space,
   StateMessage,
   StoryEnd,
+  StoryReading,
   StoryText,
   TextLink,
   usePalette,
@@ -169,53 +171,55 @@ function Story({ bundle, item }: { bundle: EditionBundle; item: EditionItem }): 
   return (
     <>
       <BackToPaper paperName={bundle.paper.name} onPress={goBack} />
-      <Article
-        headline={printed?.title ?? article.title}
-        source={source}
-        byline={article.byline ?? undefined}
-        published={published(article.publishedAt, { date: bundle.date, timezone: bundle.paper.timezone })}
-        standfirst={printed?.standfirst === null ? undefined : (articleStandfirst(article) ?? undefined)}
-        renderImage={
-          imageUrl === null
-            ? undefined
-            : () =>
-                isPastFirstFrame ? (
-                  <Image
-                    source={{ uri: imageUrl }}
-                    style={StyleSheet.absoluteFill}
-                    contentFit="cover"
-                    transition={0}
-                    accessible={false}
-                    onError={() => setPictureFailed(true)}
-                    testID="article-picture"
-                  />
-                ) : null
-        }
-        wrapZoomTarget={(target) => <Link.AppleZoomTarget>{target}</Link.AppleZoomTarget>}
-        action={fullText === null ? { label: fullStoryLabel(source), onPress: openOriginal } : undefined}
-        notice={isLinkInStory ? undefined : notice?.line}
-      >
-        {fullText === null || printed === null ? null : (
-          <>
-            <StoryText
-              blocks={isPastFirstFrame ? printed.blocks : printed.blocks.slice(0, firstFrameBlocks)}
-              onOpenLink={openLink}
-              notice={notice}
-            />
-            {isPastFirstFrame ? (
-              <StoryEnd
-                credit={storyCredit(source, article.byline)}
-                licence={{ name: fullText.licence.name, onPress: () => openPage(fullText.licence.url, false) }}
-                notes={[
-                  ...(imageUrl === null ? [] : [pictureTerms]),
-                  ...(fullText.picturesLeftOut ? [picturesLeftOut] : []),
-                ]}
-                link={{ label: originalLabel(source), onPress: openOriginal }}
+      <StoryReading {...readingOf(bundle, article)}>
+        <Article
+          headline={printed?.title ?? article.title}
+          source={source}
+          byline={article.byline ?? undefined}
+          published={published(article.publishedAt, { date: bundle.date, timezone: bundle.paper.timezone })}
+          standfirst={printed?.standfirst === null ? undefined : (articleStandfirst(article) ?? undefined)}
+          renderImage={
+            imageUrl === null
+              ? undefined
+              : () =>
+                  isPastFirstFrame ? (
+                    <Image
+                      source={{ uri: imageUrl }}
+                      style={StyleSheet.absoluteFill}
+                      contentFit="cover"
+                      transition={0}
+                      accessible={false}
+                      onError={() => setPictureFailed(true)}
+                      testID="article-picture"
+                    />
+                  ) : null
+          }
+          wrapZoomTarget={(target) => <Link.AppleZoomTarget>{target}</Link.AppleZoomTarget>}
+          action={fullText === null ? { label: fullStoryLabel(source), onPress: openOriginal } : undefined}
+          notice={isLinkInStory ? undefined : notice?.line}
+        >
+          {fullText === null || printed === null ? null : (
+            <>
+              <StoryText
+                blocks={isPastFirstFrame ? printed.blocks : printed.blocks.slice(0, firstFrameBlocks)}
+                onOpenLink={openLink}
+                notice={notice}
               />
-            ) : null}
-          </>
-        )}
-      </Article>
+              {isPastFirstFrame ? (
+                <StoryEnd
+                  credit={storyCredit(source, article.byline)}
+                  licence={{ name: fullText.licence.name, onPress: () => openPage(fullText.licence.url, false) }}
+                  notes={[
+                    ...(imageUrl === null ? [] : [pictureTerms]),
+                    ...(fullText.picturesLeftOut ? [picturesLeftOut] : []),
+                  ]}
+                  link={{ label: originalLabel(source), onPress: openOriginal }}
+                />
+              ) : null}
+            </>
+          )}
+        </Article>
+      </StoryReading>
       <View style={styles.why}>
         <TextLink
           label={whyLinkLabel}

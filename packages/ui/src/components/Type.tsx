@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
-import { type StyleProp, Text, type TextProps, type TextStyle } from "react-native";
+import { type StyleProp, StyleSheet, Text, type TextProps, type TextStyle } from "react-native";
 
 import { type PaletteTone, usePalette } from "../tokens/Palette";
 import { resolveTypeRole, type TypeRoleName, typeRoles } from "../tokens/TypeRoles";
+import { useStoryReading } from "./StoryReading";
 
 export type TypeProps = Pick<
   TextProps,
@@ -38,13 +39,25 @@ function scaledSize(role: TypeRoleName, sizeScale: number): TextStyle {
 export function Type({ role, tone = "ink", sizeScale, style, children, ...textProps }: TypeProps): React.JSX.Element {
   const palette = usePalette();
   const resolved = resolveTypeRole(role);
+  const reading = useStoryReading();
   return (
     <Text
+      accessibilityLanguage={reading.language}
       {...textProps}
       maxFontSizeMultiplier={resolved.maxFontSizeMultiplier}
-      style={[resolved.style, sizeScale !== undefined && scaledSize(role, sizeScale), { color: palette[tone] }, style]}
+      style={[
+        resolved.style,
+        sizeScale !== undefined && scaledSize(role, sizeScale),
+        { color: palette[tone] },
+        reading.fromRight && styles.fromRight,
+        style,
+      ]}
     >
       {children}
     </Text>
   );
 }
+
+const styles = StyleSheet.create({
+  fromRight: { writingDirection: "rtl", textAlign: "right" },
+});

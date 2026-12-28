@@ -17,7 +17,7 @@ A reader can only choose from our list of sources, and few publishers let us pri
 1. **Type a site.** "Add a source" on a Section's page gets a field for a web address, above our checked sources. The phone finds the feed: at that address, in what the page announces, at `/feed`, `/rss`, `/rss.xml` or `/atom.xml`, or in the page's own links to a feed. If there are several, the reader picks one.
 2. **See it first.** The next page shows the feed's name, language and three newest stories, and says that the phone fetches them straight from that site and that we haven't checked its terms. "Add to Nederland" puts it in the Section the reader came from.
 3. **It works like any source:** trust, muting, words, the front page, and "Why is this here?", which adds that the reader added it. We print the feed's own headline, picture and summary, unchanged, or the first paragraph when the feed holds the whole story. The rest opens at the publisher. TLDR's feeds give one headline per issue: one line in the paper.
-4. **More than two stories from one source.** Our own sources keep their limit of two in a Section. A reader's own source may also fill places that would stay empty, up to the Section's number. Otherwise a Section with only NOS prints two stories.
+4. **More than two stories from one source.** Our own sources keep their limit of two in a Section. A reader's own source may also fill places that would stay empty, up to the Section's number. Otherwise a Section with only NOS prints two stories. A few publishers are an exception (`CappedSites.ts`): no feed of theirs goes past two, also not one the reader added. All those the reader added count as one feed, and as one with each of ours from that publisher.
 5. **Any language.** Each source has a language, which the reader can correct, because feeds get it wrong. VoiceOver picks its voice by it, and Arabic and Hebrew stories read from the right. Letters our typefaces lack come from the phone's own. A reader's words match whole words in every script ("istanbul" finds "İstanbul"), or anywhere in languages without spaces, such as Japanese. The editor says that a word with another ending doesn't match.
 6. **New means new to this phone,** whatever its date says, because TLDR dates an issue hours before it appears. Stories over three days old stay out. Spec 015's rule for filling gaps applies. Stories join others only when they share an address.
 7. **The paper comes on time.** The phone asks for the feeds and our story pool together. The paper waits for feeds at most two seconds longer than for the pool, and five in all; in the background a feed gets 15. A late feed isn't added that day, because a printed paper doesn't change. The end of the paper says so ("Evrensel didn't answer this morning"), and so does the source's row in its Section. The morning notification stays as it is.
@@ -30,6 +30,17 @@ A reader can only choose from our list of sources, and few publishers let us pri
 **Who sees what.** The site sees the phone's IP address, the time and the app's version. iOS may also show it the mark (ETag) of its last answer, by which a site can tell that the same phone is back. We see nothing new: addresses, languages and Sections stay on the phone.
 
 **What it changes elsewhere.** The privacy policy, terms and support page say that we show stories under each publisher's licence, so they need new words, approved by Deniz before the app has this. No database change and no monthly cost. The server's feed library doesn't fit in the app (2.82 of 2.6 MiB), so the phone gets a small reader of its own (2.43 with its parser), tested on the same sample feeds.
+
+## Decided while building
+
+1. **Direction comes from the letters,** not from the language a feed claims: a headline whose letters are mostly Arabic or Hebrew reads from the right. Feeds often say "English" by mistake. The language only picks VoiceOver's voice.
+2. **A feed that is empty or has stopped can't be added.** The page says so, with the month of its newest story, and how to look for another address.
+3. **The name can be changed before adding,** together with the language, because feeds have names like "TLDR AI RSS Feed". Afterwards the Section's page changes the language; for another name, the reader removes the source and adds it again.
+4. **The language is picked from a list** of about ninety, by its English name or its own ("Turkish" or "Türkçe").
+5. **"Why is this here?" gives a story its own time,** also when the site published it after the paper's hour, which happens when the reader opens the paper late.
+6. **The same headline every day is not the same story.** Some feeds call each issue "The news of today" and give nothing else. For a reader's own source without summaries, only the address tells two stories apart.
+7. **A tap never waits for the whole paper.** The phone reads each story's words ahead of printing, story by story. When our own server is late, sites are asked again only once there is a paper to print.
+8. **Pictures follow a site's redirects by themselves** in the picture library. The builds for readers refuse plain `http` to bare numbers from iOS 17 (denwz/masthead#114). What is left is in `docs/SECURITY.md`.
 
 ## Acceptance criteria
 
@@ -45,7 +56,7 @@ A reader can only choose from our list of sources, and few publishers let us pri
 
 ## States
 
-Loading: "Looking at nos.nl…", with a way to cancel, 15 seconds at most. Nothing found: what to look for on the site. Error: items 7 and 8. Offline: the saved paper has these stories; adding says it needs a connection. Largest text, dark and VoiceOver as in the editor today.
+Loading: "Looking at nos.nl…", with a way to cancel, 15 seconds at most. A paper with sites of the reader's own that isn't there after half a second says that it is being printed and what it waits for; spec 004 keeps that page empty for every other paper. Nothing found: what to look for on the site. Error: items 7 and 8. Offline: the saved paper has these stories; adding says it needs a connection. Largest text, dark and VoiceOver as in the editor today.
 
 ## Out of scope
 

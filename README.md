@@ -15,6 +15,11 @@ Start here:
 ## Decisions
 - [ADR 0001](docs/adr/0001-record-decisions.md) Record decisions as ADRs
 - [ADR 0002](docs/adr/0002-use-expo-react-native.md) Expo client (accepted after the [M0 spike](docs/specs/000-m0-performance-spike.md); older iPhones checked through TestFlight)
+- [ADR 0005](docs/adr/0005-edition-delivery.md) Deliver Editions from GitHub Actions to Supabase Storage (schedule amended by 0007 and 0008)
+- [ADR 0006](docs/adr/0006-the-best-read.md) "The best read" is a tenet, and "Respect the publisher" is narrower
+- [ADR 0007](docs/adr/0007-dispatch-workflows-from-supabase.md) Start the scheduled workflows from Supabase pg_cron (amended by 0008)
+- [ADR 0008](docs/adr/0008-hourly-editions.md) Hourly Editions from one hourly run
+- [ADR 0009](docs/adr/0009-warmth-and-making-your-own-paper.md) The paper may have character, and making your own may take longer
 
 ## Prerequisites
 - **Xcode** (latest, from the App Store), then `sudo xcode-select -s /Applications/Xcode.app` and open it once to install the iOS simulator. Needed for simulator, Instruments and builds.
@@ -29,7 +34,7 @@ pnpm install
 pnpm check        # typecheck, lint and test every package, and test the merge rules
 pnpm reader:ios   # build the reader and open it on the iOS simulator
 ```
-The reader opens on the type specimen, every type role from `packages/ui`, until M1's edition replaces it. `pnpm reader:web` runs it in a browser, `pnpm budget` checks the iOS bundle size, and `pnpm e2e` runs the Maestro flows against a simulator build.
+The reader opens on the shelf of Starter Papers, and once one is chosen, on its Edition. A development build shows every type role from `packages/ui` at `slowpaper://specimen`. `pnpm reader:web` runs it in a browser, `pnpm budget` checks the iOS bundle size, and `pnpm e2e` runs the Maestro flows against a simulator build.
 
 If `pod install` fails with `Unicode Normalization not appropriate for ASCII-8BIT`, the shell isn't using UTF-8: run `export LANG=en_US.UTF-8` first.
 

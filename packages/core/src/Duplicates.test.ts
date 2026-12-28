@@ -75,4 +75,24 @@ describe("copies of articles", () => {
     assert.equal(isCopy(article({ id: "3", title: wireTitle.toUpperCase(), standfirst: wireStandfirst })), true);
     assert.equal(isCopy(article({ id: "4", title: "Another headline", standfirst: null })), false);
   });
+
+  it("are not the issues of a reader's feed that gives each the same headline and nothing else", () => {
+    const issue = (day: number, fields: { sourceId?: string; standfirst?: string | null } = {}) =>
+      article({
+        id: `${day}`,
+        canonicalUrl: `https://letter.example/${day}`,
+        sourceId: "feed:https://letter.example/rss",
+        title: "The news of today",
+        standfirst: null,
+        ...fields,
+      });
+    const isCopy = copiesOf([issue(1)]);
+    assert.equal(isCopy(issue(2)), false);
+    assert.equal(isCopy(issue(1)), true);
+    assert.equal(isCopy(issue(2, { sourceId: "feed:https://other.example/rss" })), true);
+    assert.equal(copiesOf([issue(1, { sourceId: "wire" })])(issue(2, { sourceId: "wire" })), true);
+    const standfirst = wireStandfirst;
+    assert.equal(copiesOf([issue(1, { standfirst })])(issue(2, { standfirst })), true);
+    assert.equal(isCopy(issue(2, { standfirst: "" })), true);
+  });
 });

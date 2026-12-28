@@ -73,7 +73,7 @@ describe("AboutScreen", () => {
     expect(screen.queryByText(/no mail app/)).toBeNull();
     await fireEvent.press(screen.getByRole("link", { name: address }));
     expect(
-      await screen.findByText("This phone has no mail app set up. Press and hold the address to copy it."),
+      await screen.findByText("This device has no mail app set up. Press and hold the address to copy it."),
     ).toBeOnTheScreen();
     expect(screen.getByText(address).props.selectable).toBe(true);
   });

@@ -3,7 +3,14 @@ import { describe, it } from "node:test";
 
 import { type EditionBundle, toEditionBundle } from "./Bundle.ts";
 import type { Article, EditionItem, Reason } from "./Domain.ts";
-import { layoutEdition, type LayoutOptions, type LayoutRow, type PrintedStory, storiesIn } from "./Layout.ts";
+import {
+  layoutEdition,
+  type LayoutOptions,
+  type LayoutRow,
+  type PrintedStory,
+  readingOf,
+  storiesIn,
+} from "./Layout.ts";
 import { article, hour, paper, start } from "./testing/Builders.ts";
 import { phonePage as phone } from "./testing/Page.ts";
 import { rememberingMeasure, widestWord } from "./TextFit.ts";
@@ -371,6 +378,7 @@ describe("story templates", () => {
       source: "Name of world-source",
       imageUrl: "https://images.example/1.jpg",
       url: "https://news.example/only",
+      reading: { language: null, fromRight: false },
     });
   });
 
@@ -390,6 +398,26 @@ describe("story templates", () => {
     const story = storyOf({ standfirst: usable, excerptTruncated: true });
     assert.equal(story.template, "brief");
     assert.equal(story.standfirst, null);
+  });
+});
+
+describe("readingOf", () => {
+  it("knows the language of a source the reader added, and the direction from the headline", () => {
+    const printed = fullBundle();
+    const { rules } = printed.paper;
+    assert.ok(rules);
+    const added = { sourceId: "feed:https://harbour.example/rss", name: "Al Mina", trust: "normal" as const };
+    const withFeed = {
+      ...printed,
+      paper: {
+        ...printed.paper,
+        rules: { ...rules, sources: [{ ...added, feed: { language: "ar", missing: null } }] },
+      },
+    };
+    const story = { sourceId: added.sourceId, title: "الميناء يفتح من جديد" };
+    assert.deepEqual(readingOf(withFeed, story), { language: "ar", fromRight: true });
+    const older = { ...printed, paper: { ...printed.paper, rules: null } };
+    assert.deepEqual(readingOf(older, story), { language: null, fromRight: true });
   });
 });
 
