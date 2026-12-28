@@ -1,6 +1,6 @@
 # 017 — Add your own sources
 
-Status: Building. Deniz approved it by merging it (denwz/masthead#102, 25 Dec 2026).
+Status: Approved (denwz/masthead#102, merged by Deniz 25 Dec 2026). Built in #104, #110, #111, #114, #118, #121, #123 and, for the website's texts, #124 (28 Dec 2026). Open: Hindi and Japanese sites, the time a tap takes on a real iPhone while the paper prints, printing in the background and VoiceOver's voices there, with the next TestFlight build.
 Milestone: before the first public beta, after spec 015 (a fuller paper) and the first step of spec 016 (a warmer paper)
 Design: four drawings, shown to Deniz with this spec. They use publishers' real headlines, so they are not in this public repository.
 
@@ -44,12 +44,12 @@ A reader can only choose from our list of sources, and few publishers let us pri
 
 ## Acceptance criteria
 
-- [ ] **Three cases.** Given TechCrunch's AI feed, NOS, bianet and TLDR AI in one Paper, then the next Edition prints each in its Section, TLDR as one line per issue.
+- [x] **Three cases.** Given TechCrunch's AI feed, NOS, bianet and TLDR AI in one Paper, then the next Edition prints each in its Section, TLDR as one line per issue.
 - [ ] **Any language.** The same with an Arabic, a Hindi and a Japanese feed: words match, the direction is right, and nothing is cut at the largest text. English papers come out as before.
-- [ ] **Slow, broken or hostile.** Given a feed that is slow, empty, malformed, too big, endlessly redirecting or gone, or that carries scripts, nested entities, `javascript:` links or a home-network address, then the paper is there within five seconds, none of it runs, and the end of the paper names the source that is missing.
-- [ ] **Private.** Given any source, then our server gets the same requests as without it, checked by a test.
-- [ ] **Never twice.** Given a printed story that the feed still lists, then no later Edition prints it.
-- [ ] **Kept.** Given a Paper made before this version, then it opens unchanged.
+- [x] **Slow, broken or hostile.** Given a feed that is slow, empty, malformed, too big, endlessly redirecting or gone, or that carries scripts, nested entities, `javascript:` links or a home-network address, then the paper is there within five seconds, none of it runs, and the end of the paper names the source that is missing.
+- [x] **Private.** Given any source, then our server gets the same requests as without it, checked by a test.
+- [x] **Never twice.** Given a printed story that the feed still lists, then no later Edition prints it.
+- [x] **Kept.** Given a Paper made before this version, then it opens unchanged.
 - [ ] **Fast.** With 20 feeds a tap still gets its answer within 100 ms while the paper prints. `pnpm budget` passes.
 
 **How we'll know it worked:** for a week, a paper with AI, Dutch and Turkish Sections has stories in each on at least six of seven mornings, and Deniz wants to keep it. Then four of five beta readers add a site they already read within a minute, without help. The app counts nothing.
