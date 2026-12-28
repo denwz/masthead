@@ -1,6 +1,6 @@
 # 016 — A warmer paper
 
-Status: Approved (denwz/masthead#100, merged by Deniz 25 Dec 2026). Step 1 and part of step 2 are being built.
+Status: Approved (denwz/masthead#100, merged by Deniz 25 Dec 2026). Built, both steps, in #103, #106, #112, #113, #116, #117, #119 and #122 (26 Dec 2026). Open: VoiceOver read aloud and a real iPhone, with the next TestFlight build.
 Milestone: step 1 before the first public beta; step 2 later
 Design: Deniz chose the look on 25 Dec 2026 from three drawings of the same 40 stories (decision 1). They show publishers' pictures, so they stay out of this public repository. docs/design/016-a-warmer-paper/ has the test of long words and Turkish letters, with made-up stories.
 
@@ -24,7 +24,7 @@ Part of it is too few stories, which spec 015 answers. The rest is the design: a
 
 6. **Columns.** Below its main story, the Front Page and each Section run in columns: two on most iPhones. The number follows from the width the paper has and the text size, never from the device. A column is at least 144 points wide, times the text size, so larger text and very narrow phones get step 1's single column. On paper wider than 500 points, as on a tablet, a column is at least 185 points wide, and there are never more than five. The tablet spec may adjust these two numbers.
 7. **Long words.** A headline is never cut or squeezed. A story with a word too long for its column goes across as many columns as the word needs, in its place in the order. On a phone that is the whole page.
-8. **A fuller Front Page.** It takes a quarter of the stories, from 5 to 11, at most 3 from one Section and 2 from one source (today 5, 2 and 1). This changes spec 003 and is settled with spec 015.
+8. **A fuller Front Page.** It takes a quarter of the stories, from 5 to 11, at most 3 from one Section and 2 from one source (before: 5, 2 and 1). This changes spec 003 and is settled with spec 015. Up to 20 stories that is 5, as before. It keeps to 2 and 1 while it can, and only a place left over goes to a third story from a Section, and after that to a second from a source. So a source without a story on the page goes before a second one from another, and a small Front Page stays varied (25 Dec 2026, Claude). New before older still goes first (spec 015): a second new story from a source is taken before an older one from another.
 9. **Drawings.** One for each Section of the Starter Papers and each subject of spec 018, plus a sun, a moon, a calendar and a cup at the end. They are vectors in the palette's ink and amber. A Section without its own drawing gets a plain ornament. VoiceOver skips them.
 10. **An opening line,** under the nameplate: "Good morning. Forty stories today, about seven minutes to look through." The greeting follows the delivery time. The minutes count the words the paper prints. On a day with 5 stories or fewer: "Good morning. Two stories today; most of your sources are quiet."
 11. **A daily corner,** at the foot of the Front Page: the moon ("The moon is one day past full.") and the day ("Day 359 of the year. Six to go."). Both are worked out on the phone from the date, without a location. No AI writes any of these lines.
@@ -33,13 +33,13 @@ Part of it is too few stories, which spec 015 answers. The rest is the design: a
 
 ## Acceptance criteria
 
-- [ ] **No empty pages.** Given a Paper of five Sections with 2 stories, both on the Front Page, then no empty Section is printed, and Sections that got nothing are named once.
+- [x] **No empty pages.** Given a Paper of five Sections with 2 stories, both on the Front Page, then no empty Section is printed, and Sections that got nothing are named once.
 - [ ] **By rank.** Given a Section, then its main story is its first, with or without a picture, and VoiceOver reads the head, the main story, then column by column.
-- [ ] **Same page every time.** Given the same Edition and options, then `layoutEdition` gives the same rows, tested with 1 to 5 columns, with every story printed once.
-- [ ] **Whole headlines.** Given made-up Dutch, German and Turkish headlines with words of up to 33 letters, on the narrowest and widest iPhone, then no headline is cut or leaves its column.
-- [ ] **Whole names.** Given "Işığın Şehri", then the nameplate uses one face. Given "The Morning Brief", then it is still blackletter.
-- [ ] **Readable.** Contrast is tested for every text tone, day and night. At the largest text a phone shows one column, and nothing is clipped.
-- [ ] **As fast.** The first story comes no later than before, tap-to-article and scrolling are no slower on the simulator, `pnpm budget` passes, and no package is added.
+- [x] **Same page every time.** Given the same Edition and options, then `layoutEdition` gives the same rows, tested with 1 to 5 columns, with every story printed once.
+- [x] **Whole headlines.** Given made-up Dutch, German and Turkish headlines with words of up to 33 letters, on the narrowest and widest iPhone, then no headline is cut or leaves its column.
+- [x] **Whole names.** Given "Işığın Şehri", then the nameplate uses one face. Given "The Morning Brief", then it is still blackletter.
+- [x] **Readable.** Contrast is tested for every text tone, day and night. At the largest text a phone shows one column, and nothing is clipped.
+- [x] **As fast.** The first story comes no later than before, tap-to-article and scrolling are no slower on the simulator, `pnpm budget` passes, and no package is added.
 
 **How we'll know it worked:** Deniz reads the new paper for a week and no longer finds it cold. Then five beta readers describe it in three words: at least four don't say cold, empty or dull, and none says cluttered. The app counts nothing.
 
