@@ -96,7 +96,7 @@ Unchanged. The web reader keeps nothing between visits (spec 004), so a reader's
 
 1. 25 Dec 2026, Deniz: fill the paper first, with better use of our sources, then with open-licence sources and an AI Section. The public beta waits for this, the warmer look and adding your own sources.
 2. 25 Dec 2026, Deniz, by decision card: all five new sources in part B may be added, and Deniz asks The Conversation by email. The card showed only its US terms. We read the stricter UK page afterwards, so its three new feeds go into a pull request of their own, which waited for The Conversation's answer (Deniz, 26 Dec 2026).
-   - **The Conversation said yes by email,** by 28 Dec 2026: to the headline, author, summary and link in the free app, at most two stories a day from each feed in a Section. It doesn't count a free app as commercial use. A paid version asks again first. Its stories keep their pictures (Deniz, 28 Dec 2026).
+   - **The Conversation said yes by email,** by 28 Dec 2026: to the headline, author, summary and link in the free app, at most two stories a day from each feed in a Section. A paid version asks again first. Its stories keep their pictures (Deniz, 28 Dec 2026).
 3. Chosen while building on 25 Dec 2026:
    - **The UK science ministry is not added.** [GOV.UK says](https://www.gov.uk/government/organisations/department-for-science-innovation-and-technology) it existed until 2026, and its feed only lists documents. The table above counted two of those. A successor's feed would be a new source.
    - **The AI Section starts together with The Conversation's AI topic.** With Epoch AI alone it would have had no story on 75 of the 112 mornings since 5 September, so Epoch AI stood in Science and technology until then.
