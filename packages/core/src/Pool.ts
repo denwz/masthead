@@ -2,6 +2,7 @@ import { assembleEdition } from "./Assemble.ts";
 import { type EditionBundle, parseArticle, parseTextsPath, toEditionBundle } from "./Bundle.ts";
 import type { Edition, Paper, Story } from "./Domain.ts";
 import { checked, fail, listAt, number, objectAt, text, textAt } from "./Parse.ts";
+import { type PrintedFeeds, withFeedArticles } from "./ReaderFeeds.ts";
 import { indexStoriesBySource, storiesForPaper } from "./StoryIndex.ts";
 
 export const storyPoolVersion = 1;
@@ -23,6 +24,8 @@ export type StoryPool = {
   stories: Story[];
   /** Where the full texts of its articles are in storage (spec 014); null when it has none. */
   textsPath: string | null;
+  /** Sites that asked us to stop: the phone doesn't ask them for a feed (spec 017, item 10). */
+  declinedSites: readonly string[];
 };
 
 export type ParsedStoryPool = { ok: true; pool: StoryPool } | { ok: false; reason: string };
@@ -31,16 +34,20 @@ export type ParsedStoryPool = { ok: true; pool: StoryPool } | { ok: false; reaso
  * The reader's Paper printed from the pool, exactly as the server prints a Paper from the same articles.
  * A source the pool no longer names (it left the catalogue) is left out instead of failing. The window
  * starts where the reader's last Edition ended, so nothing it printed is printed again. The Editions before that
- * one are only read to keep their stories from filling a place (spec 015).
+ * one are only read to keep their stories from filling a place (spec 015). `feeds` holds what the phone fetched from
+ * the sources the reader added (spec 017).
  */
 export function printOwnEdition(
   paper: Paper,
   pool: StoryPool,
   previous: Edition | null,
   earlier: readonly Edition[] = [],
+  feeds: PrintedFeeds = { articles: [], missing: {} },
 ): EditionBundle {
-  const printable: Paper = { ...paper, sources: paper.sources.filter((source) => source.sourceId in pool.sources) };
-  const stories = storiesForPaper(indexStoriesBySource(pool.stories), printable);
+  const added = paper.sources.flatMap(({ sourceId, feed }) => (feed === undefined ? [] : [[sourceId, feed.name]]));
+  const names: Record<string, string> = { ...pool.sources, ...Object.fromEntries(added) };
+  const printable: Paper = { ...paper, sources: paper.sources.filter((source) => source.sourceId in names) };
+  const stories = storiesForPaper(indexStoriesBySource(withFeedArticles(pool.stories, feeds.articles)), printable);
   const edition = assembleEdition(
     printable,
     stories,
@@ -48,7 +55,7 @@ export function printOwnEdition(
     pool.cutoff,
     earlier,
   );
-  return { ...toEditionBundle(printable, edition, pool.sources), textsPath: pool.textsPath };
+  return { ...toEditionBundle(printable, edition, names, feeds.missing), textsPath: pool.textsPath };
 }
 
 function parseStory(value: unknown, path: string): Story {
@@ -86,6 +93,13 @@ export function parseStoryPool(json: unknown): ParsedStoryPool {
         parseStory(entry, `${path}.stories[${index}]`),
       ),
       textsPath: parseTextsPath(fields, path),
+      // Pools published before spec 017 have no list.
+      declinedSites:
+        fields.declinedSites === undefined
+          ? []
+          : listAt(fields.declinedSites, `${path}.declinedSites`).map((site, index) =>
+              textAt(site, `${path}.declinedSites[${index}]`),
+            ),
     };
   });
   return result.ok ? { ok: true, pool: result.value } : result;

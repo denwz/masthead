@@ -304,7 +304,7 @@ describe("Read another paper", () => {
     );
     await open(today, { own });
     expect(
-      screen.getByText("Your own paper couldn’t be read, so it was put aside on this phone. Pick a paper to read."),
+      screen.getByText("Your own paper couldn’t be read, so it was put aside on this device. Pick a paper to read."),
     ).toBeOnTheScreen();
   });
 

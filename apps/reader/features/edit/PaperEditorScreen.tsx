@@ -122,7 +122,7 @@ export function PaperEditorScreen(): React.JSX.Element {
   return paper === null ? (
     <NoPaper />
   ) : (
-    <PaperEditor paper={paper} names={knownNames()} isCopy={editingFrom() !== undefined} />
+    <PaperEditor paper={paper} names={knownNames(paper)} isCopy={editingFrom() !== undefined} />
   );
 }
 

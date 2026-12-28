@@ -36,6 +36,11 @@ export function earlierEditionsStore(paperId: string): SavedEditionStore {
   return savedEditionStore(`${paperId}-earlier`);
 }
 
+/** What the phone remembers about the reader's own feeds (docs/specs/017-add-your-own-sources.md, item 6). */
+export function feedMemoryStore(paperId: string): SavedEditionStore {
+  return savedEditionStore(`${paperId}-feeds`);
+}
+
 /** Removes the one Edition spec 004 kept, of The Masthead Daily, which is no longer printed (spec 007, item 8). */
 export function removeRetiredSavedEdition(): void {
   try {

@@ -29,6 +29,12 @@ const everyEdit: PaperEdit[] = [
   { kind: "setBudget", sectionId: "space", budget: 3 },
   { kind: "addSource", sectionId: "space", sourceId: "noirlab" },
   { kind: "setTrust", sourceId: "noirlab", trust: "trusted" },
+  {
+    kind: "addFeed",
+    sectionId: "space",
+    feed: { url: "https://comet.example/rss", name: "Comet", language: null },
+  },
+  { kind: "setLanguage", sourceId: "feed:https://comet.example/rss", language: "tr" },
   { kind: "addSectionWord", sectionId: "space", word: "comet" },
   { kind: "removeSectionWord", sectionId: "space", word: "comet" },
   { kind: "leaveOutWord", word: "rumours" },

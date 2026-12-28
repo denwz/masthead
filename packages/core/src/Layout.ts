@@ -8,7 +8,8 @@ import {
   inColumns,
   type StoryBlock,
 } from "./Columns.ts";
-import type { EditionItem } from "./Domain.ts";
+import { readsFromRight } from "./Direction.ts";
+import type { Article, EditionItem } from "./Domain.ts";
 import { isUsableStandfirst } from "./Text.ts";
 import { rememberingMeasure } from "./TextFit.ts";
 
@@ -30,6 +31,14 @@ export type PrintedStory = {
   source: string;
   imageUrl: string | null;
   url: string;
+  reading: Reading;
+};
+
+/** How a story's own words are read (docs/specs/017-add-your-own-sources.md, item 5). */
+export type Reading = {
+  /** The language of a source the reader added, for VoiceOver's voice; null for ours, which are in English. */
+  language: string | null;
+  fromRight: boolean;
 };
 
 export type IndexedSection = {
@@ -110,7 +119,12 @@ function templateOf(item: EditionItem): StoryTemplate {
   return isUsableStandfirst(item.article) ? "text" : "brief";
 }
 
-function printed(item: EditionItem, sources: Readonly<Record<string, string>>): PrintedStory {
+export function readingOf({ paper }: EditionBundle, { sourceId, title }: Pick<Article, "sourceId" | "title">): Reading {
+  const source = paper.rules?.sources.find((candidate) => candidate.sourceId === sourceId);
+  return { language: source?.feed?.language ?? null, fromRight: readsFromRight(title) };
+}
+
+function printed(item: EditionItem, bundle: EditionBundle): PrintedStory {
   const { article } = item;
   return {
     key: item.storyKey,
@@ -120,9 +134,10 @@ function printed(item: EditionItem, sources: Readonly<Record<string, string>>): 
     standfirst: isUsableStandfirst(article) ? article.standfirst : null,
     summaryLines: null,
     section: null,
-    source: sources[article.sourceId] as string,
+    source: bundle.sources[article.sourceId] as string,
     imageUrl: article.imageUrl,
     url: article.canonicalUrl,
+    reading: readingOf(bundle, article),
   };
 }
 
@@ -234,7 +249,7 @@ function minutesToLookThrough(stories: PrintedStory[]): number {
  */
 export function layoutEdition(bundle: EditionBundle, layout: LayoutOptions): LayoutRow[] {
   const options: PageOptions = { ...layout, measureText: rememberingMeasure() };
-  const { edition, paper, sources } = bundle;
+  const { edition, paper } = bundle;
   const itemsBySection = new Map(edition.sections.map((section) => [section.sectionId, section.items]));
   const paged = paper.sections
     .map((section) => ({ ...section, items: itemsBySection.get(section.id) ?? [] }))
@@ -277,7 +292,7 @@ export function layoutEdition(bundle: EditionBundle, layout: LayoutOptions): Lay
   const names = new Map(paper.sections.map((section) => [section.id, section.name]));
   const frontPageSections = edition.frontPage.map(sectionOf);
   const [lead, ...secondaries] = edition.frontPage.map((item, position) => ({
-    ...printed(item, sources),
+    ...printed(item, bundle),
     section: names.get(frontPageSections[position] ?? "") ?? null,
   }));
 
@@ -303,7 +318,7 @@ export function layoutEdition(bundle: EditionBundle, layout: LayoutOptions): Lay
     });
   }
   for (const { items, ...section } of sections) {
-    const stories = items.map((item) => printed(item, sources));
+    const stories = items.map((item) => printed(item, bundle));
     rows.push({ kind: "sectionHead", key: `head:${section.sectionId}`, ...section, pageCount });
     rows.push(...sectionRows(section.sectionId, stories, space, options));
   }
