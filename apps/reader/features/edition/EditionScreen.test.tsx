@@ -5,7 +5,7 @@ import { AppState, type AppStateStatus, StyleSheet, useWindowDimensions } from "
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { type EditionBundle, feedSourceId, findStarterPaper, ownPaperId, type PaperEdit } from "@slowpaper/core";
-import { columnGap, paperMeasure, resolveTypeRole, space } from "@slowpaper/ui";
+import { articleMeasure, columnGap, paperMeasure, resolveTypeRole, space } from "@slowpaper/ui";
 
 import { router } from "../app-shell/Router";
 import { deliveryTimeFrom, phoneTimezone } from "../delivery/DeliveryTime";
@@ -420,11 +420,80 @@ describe("EditionScreen", () => {
     expect(screen.queryByText("In brief")).toBeNull();
   });
 
-  it("measures its columns from the paper, not from a wider window", async () => {
-    windowDimensions.mockReturnValue({ width: 1032, height: 1376, scale: 2, fontScale: 1 });
-    await print(today);
-    const { width } = await columnOf("Elections called early in Ludmere");
-    expect(width).toBeCloseTo((paperMeasure - 2 * space.l - 2 * columnGap) / 3);
+  describe("on a wide page", () => {
+    const columnStory = "A town library now lends out soldering irons";
+
+    function openWindow(width: number, height: number, fontScale = 1): void {
+      windowDimensions.mockReturnValue({ width, height, scale: 2, fontScale });
+    }
+
+    it.each([
+      [834, (834 - 2 * 28 - 2 * 22) / 3],
+      [1210, (1210 - 2 * 32 - 4 * 22) / 5],
+      [1600, (paperMeasure - 2 * 32 - 4 * 22) / 5],
+    ])("in a window of %d points sets its columns on the paper, up to its widest", async (width, columnWidth) => {
+      openWindow(width, 1000);
+      await print(today);
+      const column = await columnOf(columnStory);
+      expect(column.width).toBe(Math.floor(columnWidth));
+      expect(column.fontSize).toBe(resolveTypeRole("headlineColumn").style.fontSize);
+    });
+
+    it("says what the paper holds in its masthead, on the day itself", async () => {
+      openWindow(834, 1210);
+      await print(today);
+      expect(await screen.findAllByText(/^Good morning\. Twenty-three stories today/)).toHaveLength(1);
+    });
+
+    it("doesn't greet from a saved paper of the day before", async () => {
+      openWindow(834, 1210);
+      const nextMorning = { ...source({ kind: "offline", cause: null }, JSON.stringify(fixture))() };
+      await print(() => ({ ...nextMorning, now: Date.UTC(2026, 11, 15, 6, 0) }));
+      expect(await screen.findByText("Monday, 14 December 2026")).toBeOnTheScreen();
+      expect(screen.queryByText(/stories today/)).toBeNull();
+    });
+
+    it("gives long Section names the room to stay whole in the index", async () => {
+      openWindow(834, 1210);
+      const names = ["Entertainment", "Communications"];
+      const sections = fixture.paper.sections.map((section, index) => ({
+        ...section,
+        name: names[index] ?? section.name,
+      }));
+      await print(source({ kind: "fetched", json: { ...fixture, paper: { ...fixture.paper, sections } } }));
+      const entry = await screen.findByRole("link", { name: /^Communications\. / });
+      expect(StyleSheet.flatten(entry.props.style).width).toBeGreaterThan(130);
+    });
+
+    it("sets one column at the largest text, as on a phone", async () => {
+      openWindow(834, 1210, 3.1);
+      await print(today);
+      const headline = await screen.findByText(columnStory);
+      expect(StyleSheet.flatten(headline.props.style).fontFamily).toBe(resolveTypeRole("headline").style.fontFamily);
+    });
+
+    it("leaves room between the line about a saved paper and the rule of the main story", async () => {
+      openWindow(834, 1210);
+      const yesterday = JSON.stringify({
+        ...fixture,
+        date: "2026-12-13",
+        edition: { ...fixture.edition, nextDelivery: fixture.edition.cutoff },
+      });
+      await print(source({ kind: "offline", cause: null }, yesterday));
+      expect(await screen.findByText(/^You’re offline\./)).toHaveStyle({ marginBottom: space.m });
+    });
+
+    it("keeps its messages to a reading width under the wide masthead", async () => {
+      openWindow(1210, 834);
+      await print(offlineWithNothing);
+      const { width } = await columnOf("Today’s paper hasn’t arrived.");
+      expect(width).toBe("100%");
+      let view = screen.getByText("Today’s paper hasn’t arrived.").parent;
+      while (view !== null && StyleSheet.flatten(view.props.style)?.maxWidth === undefined) {
+        view = view.parent;
+      }
+      expect(StyleSheet.flatten(view?.props.style).maxWidth).toBe(articleMeasure);
+    });
   });
 
   it("prints a story in brief without its picture", async () => {
@@ -765,10 +834,11 @@ describe("the delivery time at the end of the Edition (spec 010)", () => {
   });
 
   it.each([
-    ["the main story", 0],
-    ["a story in a column", 1],
-  ])("prints %s in Arabic from the right, in its own language", async (_, place) => {
-    windowDimensions.mockReturnValue({ ...largeTextWindow, fontScale: 1 });
+    ["the main story", 0, largeTextWindow.width],
+    ["a story in a column", 1, largeTextWindow.width],
+    ["the main story of a wide page", 0, 1210],
+  ])("prints %s in Arabic from the right, in its own language", async (_, place, width) => {
+    windowDimensions.mockReturnValue({ ...largeTextWindow, width, fontScale: 1 });
     const title = "الميناء يفتح من جديد";
     const [first, ...others] = fixture.paper.rules.sources;
     const sources = [{ ...first, feed: { language: "ar", missing: null } }, ...others];

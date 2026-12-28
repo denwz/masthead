@@ -1,3 +1,4 @@
+import { paperWidth } from "../Columns.ts";
 import type { LayoutOptions } from "../Layout.ts";
 
 const summary = { size: 15, lineHeight: 21 };
@@ -29,3 +30,29 @@ export const phonePage: LayoutOptions = {
     },
   },
 };
+
+/** The longest line of text on a wide page. */
+export const longestLine = 620;
+
+/** The paper in a window so wide, with margins and gaps like the app's: the wide page from 600 points up. */
+export function pageIn(windowWidth: number, fontScale = 1): LayoutOptions {
+  if (windowWidth < 600) {
+    return { ...phonePage, width: windowWidth - 32, fontScale };
+  }
+  const columnGap = 22;
+  const room = Math.min(windowWidth, 1440) - 2 * (windowWidth < 1000 ? 28 : 32);
+  const { lead, sectionLead, across } = phonePage.measures;
+  return {
+    ...phonePage,
+    width: paperWidth(room, columnGap, fontScale, longestLine),
+    columnGap,
+    fontScale,
+    wide: {
+      longestLine,
+      main: {
+        front: { ...across, headline: lead, summary: { size: 19, lineHeight: 27 }, padding: 12 },
+        section: { ...across, headline: sectionLead, padding: 12 },
+      },
+    },
+  };
+}

@@ -80,3 +80,20 @@ export function lineCount(text: MeasuredText, size: number, columnWidth: number)
   }
   return lines;
 }
+
+/** Widths are estimates, so a name gets this much more room than it is thought to need. */
+const roomForNames = 1.08;
+
+/** Where names stand next to each other: how wide the space is, and what each name needs at least, in points. */
+export type NameRow = { width: number; gap: number; narrowest: number; size: number };
+
+/**
+ * How many names stand on one line, so that no word of a name is broken. When they need more lines, those hold about as
+ * many each: five names stand as three and two, not as four and one.
+ */
+export function namesPerLine(names: readonly string[], { width, gap, narrowest, size }: NameRow): number {
+  const measure = rememberingMeasure();
+  const needed = Math.max(narrowest, ...names.map((name) => widestWord(measure(name), size * roomForNames)));
+  const fitting = Math.max(Math.floor((width + gap) / (needed + gap)), 1);
+  return Math.ceil(names.length / Math.ceil(names.length / fitting));
+}
