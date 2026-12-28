@@ -2,12 +2,20 @@ appId: app.slowpaper.reader
 name: The editor renames one Section, from the Paper's page and back to it
 # Needs env: FROM, the Section's name, and TO, its new name.
 ---
-# Centred, so the development build's warning banner at the foot of the screen cannot take the tap.
+# From the top of the page down. A row that stops at the foot of the screen is then moved up a little, so the
+# development build's warning banner cannot take the tap. Centring would scroll a row near the top out of reach.
+- scrollUntilVisible:
+    element: "Rename The Morning Brief, yours"
+    direction: UP
+    timeout: 20000
 - scrollUntilVisible:
     element: "${FROM}\\. Up to .*"
     direction: DOWN
-    centerElement: true
     timeout: 20000
+- swipe:
+    start: "50%, 62%"
+    end: "50%, 50%"
+    duration: 1000
 - waitForAnimationToEnd
 - tapOn: "${FROM}\\. Up to .*"
 - scrollUntilVisible:
