@@ -61,4 +61,4 @@ All of these are clear on both stores. ".app" means the bare name on .app is fre
 
 ## Store listing
 
-App Store names can be up to 30 characters, so the name carries a short descriptor: **"Slowpaper: Daily Newspaper"** (Deniz, 28 Dec 2026), with a subtitle such as "Calm news with a last page".
+App Store names can be up to 30 characters, so the name carries a short descriptor: **"Slowpaper: Daily Newspaper"** (Deniz, 28 Dec 2026), with a subtitle such as "A calm, finite daily newspaper".
