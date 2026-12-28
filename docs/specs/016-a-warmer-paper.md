@@ -1,6 +1,6 @@
 # 016 — A warmer paper
 
-Status: Approved (denwz/masthead#100, merged by Deniz 25 Dec 2026). Step 1 and part of step 2 are being built.
+Status: Approved (denwz/masthead#100, merged by Deniz 25 Dec 2026). Built, both steps, in #103, #106, #112, #113, #116, #117, #119 and #122 (26 Dec 2026). Open: VoiceOver read aloud and a real iPhone, with the next TestFlight build.
 Milestone: step 1 before the first public beta; step 2 later
 Design: Deniz chose the look on 25 Dec 2026 from three drawings of the same 40 stories (decision 1). They show publishers' pictures, so they stay out of this public repository. docs/design/016-a-warmer-paper/ has the test of long words and Turkish letters, with made-up stories.
 
@@ -33,13 +33,13 @@ Part of it is too few stories, which spec 015 answers. The rest is the design: a
 
 ## Acceptance criteria
 
-- [ ] **No empty pages.** Given a Paper of five Sections with 2 stories, both on the Front Page, then no empty Section is printed, and Sections that got nothing are named once.
+- [x] **No empty pages.** Given a Paper of five Sections with 2 stories, both on the Front Page, then no empty Section is printed, and Sections that got nothing are named once.
 - [ ] **By rank.** Given a Section, then its main story is its first, with or without a picture, and VoiceOver reads the head, the main story, then column by column.
-- [ ] **Same page every time.** Given the same Edition and options, then `layoutEdition` gives the same rows, tested with 1 to 5 columns, with every story printed once.
-- [ ] **Whole headlines.** Given made-up Dutch, German and Turkish headlines with words of up to 33 letters, on the narrowest and widest iPhone, then no headline is cut or leaves its column.
-- [ ] **Whole names.** Given "Işığın Şehri", then the nameplate uses one face. Given "The Morning Brief", then it is still blackletter.
-- [ ] **Readable.** Contrast is tested for every text tone, day and night. At the largest text a phone shows one column, and nothing is clipped.
-- [ ] **As fast.** The first story comes no later than before, tap-to-article and scrolling are no slower on the simulator, `pnpm budget` passes, and no package is added.
+- [x] **Same page every time.** Given the same Edition and options, then `layoutEdition` gives the same rows, tested with 1 to 5 columns, with every story printed once.
+- [x] **Whole headlines.** Given made-up Dutch, German and Turkish headlines with words of up to 33 letters, on the narrowest and widest iPhone, then no headline is cut or leaves its column.
+- [x] **Whole names.** Given "Işığın Şehri", then the nameplate uses one face. Given "The Morning Brief", then it is still blackletter.
+- [x] **Readable.** Contrast is tested for every text tone, day and night. At the largest text a phone shows one column, and nothing is clipped.
+- [x] **As fast.** The first story comes no later than before, tap-to-article and scrolling are no slower on the simulator, `pnpm budget` passes, and no package is added.
 
 **How we'll know it worked:** Deniz reads the new paper for a week and no longer finds it cold. Then five beta readers describe it in three words: at least four don't say cold, empty or dull, and none says cluttered. The app counts nothing.
 
