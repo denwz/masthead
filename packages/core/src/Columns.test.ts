@@ -232,22 +232,22 @@ describe("inColumns", () => {
       assert.equal(inColumn(`Short one. Second one. ${lines(3, 177, 14)}`), "Short one. Second one.");
     });
 
-    it("give a longer first sentence up to six lines", () => {
+    it("give a longer first sentence up to seven lines", () => {
       const long = lines(5, 177, 14);
       assert.equal(inColumn(`${long} ${lines(3, 177, 14)}`), long);
-      assert.equal(inColumn(lines(7, 177, 14)), null);
+      assert.equal(inColumn(lines(8, 177, 14)), null);
       assert.equal(across(`${lines(5, 370, 15)} ${lines(3, 370, 15)}`), lines(5, 370, 15));
-      assert.equal(across(lines(7, 370, 15)), null);
+      assert.equal(across(lines(8, 370, 15)), null);
     });
 
     it("get up to eight lines to fill a column, also where the first sentence was too long at first", () => {
       const beside = (headline: string, standfirst: string): string | null | undefined =>
         inColumns([story("1", { ...pictured, headline }), story("2", { standfirst })], space(2))[0]?.columns[1]?.[0]
           ?.standfirst;
-      const seven = lines(6.6, 177, 14);
-      assert.equal(beside("Coastal towns agree a shared plan to hold back winter storms", seven), seven);
+      const eight = lines(7.6, 177, 14);
+      assert.equal(beside("Coastal towns agree a shared plan to hold back winter storms and the floods", eight), eight);
       const twoLines = "Coastal towns agree a shared plan to hold back the sea";
-      const level = [story("1", { headline: twoLines }), story("2", { standfirst: seven })];
+      const level = [story("1", { headline: twoLines }), story("2", { standfirst: eight })];
       assert.equal(inColumns(level, space(2))[0]?.columns[1]?.[0]?.standfirst, null);
       const tall =
         "Coastal towns agree a shared plan to hold back winter storms and the floods that follow, and ask for help";

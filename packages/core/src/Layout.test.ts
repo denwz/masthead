@@ -335,7 +335,7 @@ describe("a Section", () => {
       layoutEdition(bundle([], { world }), options)
         .flatMap(storiesIn)
         .map(({ standfirst }) => (standfirst ?? "").split(usable).length - 1);
-    assert.deepEqual(sentences(narrow), [5, 2, 1]);
+    assert.deepEqual(sentences(narrow), [5, 3, 1]);
     assert.deepEqual(sentences(largeText), [5, 5, 5]);
   });
 

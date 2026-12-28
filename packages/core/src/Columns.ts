@@ -58,7 +58,7 @@ const storiesPerColumn = 3;
  * How many lines of summary a story starts with, when its first sentence needs more, and to fill its column
  * (docs/specs/016-a-warmer-paper.md, item 13).
  */
-const summaryLines = { atFirst: 3, longSentence: 6, toFill: 8 };
+const summaryLines = { atFirst: 3, longSentence: 7, toFill: 8 };
 const pictureProportion = 3 / 2;
 /** How much taller a picture may get to fill its column. */
 const tallestPicture = 1.3;
