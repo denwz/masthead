@@ -472,6 +472,15 @@ describe("EditionScreen", () => {
       expect(StyleSheet.flatten(headline.props.style).fontFamily).toBe(resolveTypeRole("headline").style.fontFamily);
     });
 
+    it("leaves room between a saved paper's line and the rule of the main story", async () => {
+      openWindow(834, 1210);
+      const nextMorning = { ...source({ kind: "offline", cause: null }, JSON.stringify(fixture))() };
+      await print(() => ({ ...nextMorning, now: Date.UTC(2026, 11, 15, 6, 0) }));
+      expect(await screen.findByText(/ This is the paper for /)).toHaveStyle({
+        marginBottom: space.m,
+      });
+    });
+
     it("keeps its messages to a reading width under the wide masthead", async () => {
       openWindow(1210, 834);
       await print(offlineWithNothing);

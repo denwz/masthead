@@ -335,12 +335,12 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
             />
           </DiagnosticsDoor>
           {context.notice === null ? null : (
-            <Type role="credit" tone="muted" style={styles.notice}>
+            <Type role="credit" tone="muted" style={[styles.notice, context.page.isWide && styles.aboveRule]}>
               {context.notice === "late" ? lateLine(row.date) : offlineLine(row.date, context.notice === "offline")}
             </Type>
           )}
           {context.keptAside === null ? null : (
-            <Type role="credit" tone="muted" style={styles.notice}>
+            <Type role="credit" tone="muted" style={[styles.notice, context.page.isWide && styles.aboveRule]}>
               {context.keptAside}
             </Type>
           )}
@@ -801,6 +801,7 @@ const styles = StyleSheet.create({
   footRow: { gap: space.xl },
   footBeside: { flexDirection: "row" },
   notice: { textAlign: "center", marginTop: space.m },
+  aboveRule: { marginBottom: space.m },
   lead: { paddingVertical: space.l },
   reading: { width: "100%", maxWidth: articleMeasure, alignSelf: "center" },
   after: { marginTop: space.l },
