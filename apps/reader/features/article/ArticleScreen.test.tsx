@@ -399,7 +399,7 @@ describe("a story printed whole (spec 014)", () => {
     openURL.mockRejectedValueOnce(new Error("No app"));
     jest.spyOn(console, "info").mockImplementation(() => undefined);
     await fireEvent.press(screen.getByRole("link", { name: "Write to us" }));
-    expect(screen.getByText("No app on this phone can write that email.")).toBeOnTheScreen();
+    expect(screen.getByText("No app on this device can write that email.")).toBeOnTheScreen();
   });
 
   it("leaves a story without a full text as it was", async () => {

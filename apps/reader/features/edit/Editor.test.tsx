@@ -240,7 +240,7 @@ describe("the one-field sheet", () => {
     await fireEvent.changeText(screen.getByLabelText("Name"), "Space");
     await fireEvent.press(screen.getByRole("button", { name: "Save" }));
     expect(
-      await screen.findByText("That change couldn’t be saved on this phone, so it was undone. Try again."),
+      await screen.findByText("That change couldn’t be saved on this device, so it was undone. Try again."),
     ).toBeOnTheScreen();
     expect(router.back).not.toHaveBeenCalled();
   });
@@ -315,7 +315,7 @@ describe("making your own Paper", () => {
     await show(<PaperEditor paper={paper} names={names} edit={jest.fn()} />);
     await act(async () => makeEdit({ kind: "renamePaper", name: "Mine" }, own));
     expect(
-      await screen.findByText("That change couldn’t be saved on this phone, so it was undone. Try again."),
+      await screen.findByText("That change couldn’t be saved on this device, so it was undone. Try again."),
     ).toBeOnTheScreen();
     expect(own.current()).toBeNull();
     failing = false;

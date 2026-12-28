@@ -164,7 +164,7 @@ export const pressesJammed = {
 
 export const notArrived = {
   title: "Today’s paper hasn’t arrived.",
-  body: "You’re offline, and this phone doesn’t have today’s paper yet. It will come through as soon as you’re back online.",
+  body: "You’re offline, and this device doesn’t have today’s paper yet. It will come through as soon as you’re back online.",
 };
 
 /** The line above a saved Edition read offline: today's, or an older one named by its date. */

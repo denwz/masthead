@@ -39,7 +39,7 @@ export const noPaper = {
   body: "Open a paper, then choose “Edit this paper” at the end of it.",
 };
 /** Said under the page's title when a change did not happen (decision 8). */
-export const notSaved = "That change couldn’t be saved on this phone, so it was undone. Try again.";
+export const notSaved = "That change couldn’t be saved on this device, so it was undone. Try again.";
 export const didNotFit = "That change doesn’t fit your paper, so nothing changed.";
 export const sectionGone = {
   title: "This section is gone",
