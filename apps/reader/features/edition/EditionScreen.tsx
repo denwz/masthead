@@ -588,11 +588,12 @@ function PrintedEdition({
   };
   const rows = layoutEdition(bundle, layout);
 
-  const onScroll = useKeptPlace(list, { rows, layout }, width, insets.top);
+  const { onScroll, letGo } = useKeptPlace(list, { rows, layout }, width, insets.top);
 
   const onOpenSection = (sectionId: string): void => {
     const index = rows.findIndex((row) => row.kind === "sectionHead" && row.sectionId === sectionId);
     if (index >= 0) {
+      letGo();
       // FlashList adds viewOffset to the target, so a negative offset leaves the head clear of the status bar.
       list.current?.scrollToIndex({ index, animated: true, viewOffset: -(insets.top + space.m) });
     }
@@ -624,6 +625,7 @@ function PrintedEdition({
         getItemType={(row) => row.kind}
         renderItem={({ item }) => <Row row={item} context={context} />}
         onScroll={onScroll}
+        onScrollBeginDrag={letGo}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
       />

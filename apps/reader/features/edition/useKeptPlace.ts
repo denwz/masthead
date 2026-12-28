@@ -19,6 +19,19 @@ const scrolledOn = 40;
 /** The place a turn took the reader back to, and how far down the screen it came to stand: null while on its way there. */
 type Kept = { place: string; top: number | null };
 
+export type KeptPlace = {
+  /** What the list calls while it scrolls. */
+  onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  /** Ends a way back that is still going on: the reader scrolls or goes somewhere, and mustn't be pulled back. */
+  letGo: () => void;
+};
+
+/** Whether the list is as far down as it goes, so that trying again can't bring a place nearer. */
+function isAtEnd(list: FlashListRef<LayoutRow>): boolean {
+  const end = list.getChildContainerDimensions().height - list.getWindowSize().height;
+  return list.getAbsoluteLastScrollOffset() >= end - landing;
+}
+
 /** How far down the screen a place stands, in points. Null when its row is not among those at the top. */
 function topOf({ paper, inView }: Scrolled, place: string): number | null {
   const found = findPlace(paper, place);
@@ -29,14 +42,14 @@ function topOf({ paper, inView }: Scrolled, place: string): number | null {
 /**
  * Keeps the reader's place when the device is turned or the window gets another width: the rows change then, and the
  * story at the top of the screen goes back there (docs/specs/019-one-wide-page.md, item 8). After a turn the reader is
- * still at the same story, until they scroll on. Returns what the list calls while it scrolls.
+ * still at the same story, until they scroll on.
  */
 export function useKeptPlace(
   list: RefObject<FlashListRef<LayoutRow> | null>,
   paper: LaidOut,
   windowWidth: number,
   topInset: number,
-): (event: NativeSyntheticEvent<NativeScrollEvent>) => void {
+): KeptPlace {
   const scrolled = useRef<Scrolled | null>(null);
   const kept = useRef<Kept | null>(null);
   const width = useRef(windowWidth);
@@ -61,7 +74,7 @@ export function useKeptPlace(
       }
       scrolled.current = look(list.current.getAbsoluteLastScrollOffset());
       const top = topOf(scrolled.current, place);
-      if (top !== null && Math.abs(top) <= landing) {
+      if ((top !== null && Math.abs(top) <= landing) || isAtEnd(list.current)) {
         break;
       }
     }
@@ -91,14 +104,23 @@ export function useKeptPlace(
     onPaperChange(isTurn);
   }, [windowWidth, paper.layout.width, topInset]);
 
-  return ({ nativeEvent: { contentOffset, layoutMeasurement } }) => {
+  const isOnItsWay = (): boolean => kept.current !== null && kept.current.top === null;
+
+  const onScroll: KeptPlace["onScroll"] = ({ nativeEvent: { contentOffset, layoutMeasurement } }) => {
     // While the window changes, the list reports where the old rows ended up in the new width.
     const isChanging = Math.abs(layoutMeasurement.width - windowWidth) > 1;
-    const isOnItsWay = kept.current !== null && kept.current.top === null;
-    if (isChanging || isOnItsWay || list.current === null) {
+    if (isChanging || isOnItsWay() || list.current === null) {
       return;
     }
     // At the top of the paper there is nothing to keep: its first page opens at its top in any width.
     scrolled.current = contentOffset.y <= 0 ? null : look(contentOffset.y);
   };
+
+  const letGo = (): void => {
+    if (isOnItsWay()) {
+      kept.current = null;
+    }
+  };
+
+  return { onScroll, letGo };
 }

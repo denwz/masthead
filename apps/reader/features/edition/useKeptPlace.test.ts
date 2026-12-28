@@ -11,6 +11,7 @@ import { useKeptPlace } from "./useKeptPlace";
 const parsed = parseEditionBundle(fixture);
 const topInset = 24;
 const rowHeight = 700;
+const windowHeight = 1000;
 
 function paperIn(windowWidth: number, beside = 0): LaidOut {
   const { margin, columnGap } = paperSpacing(windowWidth);
@@ -48,6 +49,8 @@ async function readingAt(windowWidth: number, scrollY: number, end = Infinity) {
       getFirstVisibleIndex: () => Math.floor(Math.max(y, 0) / rowHeight),
       getLayout: (index: number) => ({ x: 0, y: index * rowHeight, width: windowWidth, height: rowHeight }),
       getAbsoluteLastScrollOffset: () => y,
+      getChildContainerDimensions: () => ({ width: windowWidth, height: end + windowHeight }),
+      getWindowSize: () => ({ width: windowWidth, height: windowHeight }),
       scrollToIndex,
     } as unknown as FlashListRef<LayoutRow>,
   };
@@ -58,14 +61,15 @@ async function readingAt(windowWidth: number, scrollY: number, end = Infinity) {
   );
   const scroll = (to: number, width: number): void => {
     y = to;
-    result.current({
-      nativeEvent: { contentOffset: { x: 0, y }, layoutMeasurement: { width, height: 1000 } },
+    result.current.onScroll({
+      nativeEvent: { contentOffset: { x: 0, y }, layoutMeasurement: { width, height: windowHeight } },
     } as NativeSyntheticEvent<NativeScrollEvent>);
   };
   scroll(scrollY, windowWidth);
   return {
     scrollToIndex,
     scroll,
+    letGo: () => result.current.letGo(),
     /** The window's new width, and the room beside the camera if that is known already. */
     turnTo: (width: number, beside = 0) => act(async () => rerender({ width, beside })),
     /** Keeps the list on its way until the returned function is called. */
@@ -160,15 +164,36 @@ describe("useKeptPlace", () => {
     expect(scrollToIndex).toHaveBeenCalledTimes(2);
   });
 
-  it("keeps a place that the end of the paper holds away from the top", async () => {
-    const last = indexOf(402, isNewsHead);
-    const { scrollToIndex, turnTo } = await readingAt(402, last * rowHeight - topInset, last * rowHeight - 400);
-    await turnTo(402, 20);
-    await turnTo(420);
-    const tries = scrollToIndex.mock.calls.length;
+  it("doesn't pull back a reader who starts scrolling before the list is there", async () => {
+    const news = indexOf(402, isNewsHead);
+    const { scrollToIndex, scroll, letGo, holdTheList, turnTo } = await readingAt(402, news * rowHeight - topInset);
+    const land = holdTheList();
+    await turnTo(1210);
+    letGo();
+    scroll(rowHeight - topInset, 1210);
+    await land();
+    expect(scrollToIndex).toHaveBeenCalledTimes(1);
     await turnTo(402);
-    expect(scrollToIndex.mock.calls.length).toBeGreaterThan(tries);
-    expect(new Set(scrollToIndex.mock.calls.map(([{ index }]) => index))).toEqual(new Set([last]));
+    expect(scrollToIndex.mock.lastCall?.[0].index).not.toBe(news);
+  });
+
+  it("still knows the place when the reader touches the paper after it landed", async () => {
+    const news = indexOf(402, isNewsHead);
+    const { scrollToIndex, letGo, turnTo } = await readingAt(402, news * rowHeight - topInset);
+    await turnTo(1210);
+    letGo();
+    await turnTo(402);
+    expect(scrollToIndex.mock.lastCall?.[0].index).toBe(news);
+  });
+
+  it("keeps a place that the end of the paper holds away from the top, without trying again and again", async () => {
+    const news = indexOf(402, isNewsHead);
+    const { scrollToIndex, turnTo } = await readingAt(402, news * rowHeight - topInset, news * rowHeight - 400);
+    for (const [turn, width] of [420, 402, 420].entries()) {
+      await turnTo(width);
+      expect(scrollToIndex).toHaveBeenCalledTimes(turn + 1);
+      expect(scrollToIndex.mock.lastCall?.[0].index).toBe(news);
+    }
   });
 
   it("does not move the paper when only its margins change", async () => {
