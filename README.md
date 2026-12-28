@@ -73,7 +73,7 @@ To set it up again, for example in a new project:
 TestFlight also needs a paid Apple Developer Program membership and an Expo account: `eas build --profile testflight`, then `eas submit --profile testflight`.
 
 ## Reading a stack trace from a release build
-Release builds, TestFlight's included, leave Hermes debug info out of the app, so a JavaScript stack trace gives positions such as `openStory@1:1155665` instead of files and lines. The build's source map turns them back.
+Release builds, TestFlight's included, leave Hermes debug info and function names out of the app, so a JavaScript stack trace gives positions such as `function-name-stripped@1:1155665` instead of names, files and lines. The build's source map turns them back.
 
 - **Where the map is.** Every Release build writes `apps/reader/ios/main.jsbundle.map` (`apps/reader/plugins/withReleaseSourceMap.js`), and a local build overwrites the last one. EAS keeps it with the build, under the build's artifacts on expo.dev. Expo doesn't say for how long, so when a build goes to testers or readers, attach its map to the GitHub release for its tag.
 - **Use the map of that exact build.** Another build's map gives a wrong file and line without a warning. If the map is lost, build the same commit again with the same profile: two local builds of one commit gave identical bundles and maps.
@@ -82,5 +82,10 @@ Release builds, TestFlight's included, leave Hermes debug info out of the app, s
   pnpm dlx metro-symbolicate@0.88.1 main.jsbundle.map < stack.txt
   ```
 
-iOS writes the JavaScript error and its stack to the device log (Console, with the iPhone connected). In a crash forced on the simulator, Apple's crash report held neither.
+**After an Expo or React Native update, and on each TestFlight build,** check that the names are still left out. `pnpm budget` can't notice, because it calls the compiler its own way. This gives 1 or more when they are, and 0 when they aren't:
+```bash
+unzip -p build.ipa 'Payload/*.app/main.jsbundle' | grep -c function-name-stripped
+```
+
+iOS writes the JavaScript error and its stack to the device log (Console, with the iPhone connected). On the simulator, the full stack was in the line "*** Terminating app due to uncaught exception", not in "Unhandled JS Exception". For an error thrown while a page is drawn, that line was cut at about 1,000 characters, so it led to the page but not to the line that threw. In a crash forced on the simulator, Apple's crash report held neither.
 
