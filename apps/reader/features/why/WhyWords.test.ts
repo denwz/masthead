@@ -45,7 +45,7 @@ describe("explanation", () => {
       },
       {
         label: "Place",
-        text: "On the front page, 1st of 5. The front page takes new stories before older ones, each time the highest-scoring from as many sources as it can: at most 3 from one section and 2 from one source.",
+        text: "On the front page, 1st of 5. The front page takes new stories before older ones, each time the highest-scoring from as many publishers as it can: at most 3 from one section and 2 from one publisher.",
       },
       { label: "Reported by", text: "3 of the paper’s sources reported it." },
       { label: "Published", text: `Published yesterday, 20:37. ${halving}` },
@@ -242,6 +242,12 @@ describe("withChanges", () => {
     expect(text(lines, "Trust")).toBe("Every source in your paper counts the same.");
   });
 
+  it("says that the front page counts sources, not publishers, in the reader's own Paper", () => {
+    const words = "from as many sources as it can: at most 3 from one section and 2 from one source.";
+    expect(text(explanation(own, story("lead")), "Place")).toContain(words);
+    expect(rulesWords(own)?.shared.join(" ")).toContain(words);
+  });
+
   it("leaves the front page's place alone, which no Section's rule decides", () => {
     const item = story("lead");
     expect(changeable(withChanges(own, item, explanation(own, item), jest.fn()))).not.toContain("Place");
@@ -290,7 +296,7 @@ describe("rulesWords", () => {
     expect(words?.shared).toEqual([
       "At most 2 stories from one source in a section.",
       "New stories come first. Places they leave go to stories from the last 3 days that the paper hadn’t printed.",
-      "The front page takes a quarter of the stories, from 5 to 11: new before older, each time the highest-scoring from as many sources as it can: at most 3 from one section and 2 from one source.",
+      "The front page takes a quarter of the stories, from 5 to 11: new before older, each time the highest-scoring from as many publishers as it can: at most 3 from one section and 2 from one publisher.",
       "A story counts for more the more of the paper’s sources report it, and the newer it is: its weight halves every 12 hours.",
       "Every source in The Morning Brief counts the same.",
     ]);

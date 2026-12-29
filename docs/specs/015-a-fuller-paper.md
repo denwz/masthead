@@ -40,6 +40,7 @@ There is too little to read in the paper (J2). With today's sources and rules, T
    - **How:** take the source out of the seed catalogue and the Starter Papers, and add its id to `packages/core/src/WithdrawnLicences.ts`. That file always waits for Deniz, whose merge is the yes. The next hourly run deletes the source, its stories and its fetch log from the database. It then takes its stories out of every published paper, story pool and shelf.
    - **As built:** a published paper is rewritten without those stories instead of deleted, so that nobody's paper goes missing that day. A file that can't be read is deleted.
    - **Copies in the delivery network** last at most a day, because published files are now cached for a day and not a year. Dated papers from before this change may be cached for longer. A paper already on a phone stays until it's replaced.
+6. **One publisher takes at most two places on the Front Page** of our ready-made papers. Its feeds count together there, by the publisher's name in `packages/core/src/SourceNames.ts`, because a reader sees one name. The other stories stay in their Sections, so the paper loses none. In a Section the limit stays two for each feed. The reader's own Paper doesn't change: there each source counts by itself, as before.
 
 **What it gives.** Stories in The Morning Brief at about 06:30, from the real paper builder with these rules:
 
@@ -106,6 +107,7 @@ Unchanged. The web reader keeps nothing between visits (spec 004), so a reader's
    - Of two reports with the same trust, the one from a feed of the story's Section is shown, even when the other has a picture or a summary (spec 003, item 7). Otherwise a story placed by a subject feed would name the general feed as its source.
    - On a phone that hasn't kept earlier Editions, such as a new one, the first own Paper keeps the day's new stories, but its older ones can differ from the Starter Paper's: the phone can't know what that paper printed on the days before. In the simulator check 8 of 14 stories stayed and 6 were replaced.
    - On the web, which keeps no Editions, a reader's own Paper can fill a place with the same story twice.
+5. 29 Dec 2026, Deniz, by decision card: at most two Front Page stories from one publisher (item 6). That morning, a quiet one, The Conversation had 11 of The Morning Brief's 16 stories and 4 of the 5 on the Front Page, because its ten feeds counted as ten sources. The card was about The Morning Brief and didn't mention the reader's own Paper, so that one is left as it was.
 
 ## Open questions
 

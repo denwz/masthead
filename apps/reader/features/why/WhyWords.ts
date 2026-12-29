@@ -88,6 +88,11 @@ function paperNamed(bundle: EditionBundle): string {
   return bundle.paper.id === ownPaperId ? "your paper" : bundle.paper.name;
 }
 
+/** What the front page's limit counts: publishers, and in the reader's own Paper sources (spec 015, item 6). */
+function countedApart(bundle: EditionBundle): "publisher" | "source" {
+  return bundle.paper.id === ownPaperId ? "source" : "publisher";
+}
+
 function sectionLine(bundle: EditionBundle, reason: Extract<Reason, { kind: "section" }>): string | null {
   const section = sectionName(bundle, reason.sectionId);
   if (section === null) {
@@ -107,8 +112,8 @@ function placeLine(bundle: EditionBundle, item: EditionItem): string | null {
   if (front !== undefined) {
     return (
       `On the front page, ${ordinal(front.rank)} of ${bundle.edition.frontPage.length}. ` +
-      `The front page takes new stories before older ones, each time the highest-scoring from as many sources as it can: at most ${frontMost.perSection} from one section ` +
-      `and ${frontMost.perSource} from one source.`
+      `The front page takes new stories before older ones, each time the highest-scoring from as many ${countedApart(bundle)}s as it can: at most ${frontMost.perSection} from one section ` +
+      `and ${frontMost.perPublisher} from one ${countedApart(bundle)}.`
     );
   }
   const home = bundle.edition.sections.find((section) =>
@@ -261,7 +266,7 @@ export function rulesWords(bundle: EditionBundle): PaperRulesViewProps | null {
           ]
         : []),
       `New stories come first. Places they leave go to stories from the last ${fillDays} days that the paper hadn’t printed.`,
-      `The front page takes a quarter of the stories, from ${frontMin} to ${frontMax}: new before older, each time the highest-scoring from as many sources as it can: at most ${frontMost.perSection} from one section and ${frontMost.perSource} from one source.`,
+      `The front page takes a quarter of the stories, from ${frontMin} to ${frontMax}: new before older, each time the highest-scoring from as many ${countedApart(bundle)}s as it can: at most ${frontMost.perSection} from one section and ${frontMost.perPublisher} from one ${countedApart(bundle)}.`,
       `A story counts for more the more of the paper’s sources report it, and the newer it is: its weight halves every ${halfLifeHours} hours.`,
       ...(sameTiers
         ? [`Every source in ${bundle.paper.name} counts the same.`]
