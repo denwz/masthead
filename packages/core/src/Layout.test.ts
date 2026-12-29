@@ -405,7 +405,7 @@ describe("story templates", () => {
       section: "World",
       source: "Name of world-source",
       imageUrl: "https://images.example/1.jpg",
-      url: "https://world-source.example/only",
+      url: "https://news.example/only",
       reading: { language: null, fromRight: false },
     });
   });

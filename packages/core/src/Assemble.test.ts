@@ -560,7 +560,7 @@ describe("assembleEdition", () => {
       const text = { title: "Harbour reopens after storm repairs", standfirst: usableStandfirst };
       const before = printed([story("a", [seen("1", "trusted-world", 26 * hour, text)])], yesterday);
       assert.equal(before.storyCount, 1);
-      const sameAddress = seen("2", "normal-world", 26 * hour, { canonicalUrl: "https://trusted-world.example/1" });
+      const sameAddress = seen("2", "normal-world", 26 * hour, { canonicalUrl: "https://news.example/1" });
       const otherAddress = seen("3", "normal-world", 26 * hour, text);
       for (const copy of [sameAddress, otherAddress]) {
         assert.equal(assembleEdition(paper(), [story("b", [copy])], before, cutoff).storyCount, 0);
@@ -658,7 +658,7 @@ describe("assembleEdition", () => {
     const { paper: busy, stories } = busyPaper();
     const edition = assembleEdition(busy, stories, null, cutoff);
 
-    it("has a lead and 4 more on the Front Page, at most 3 per Section and 2 per feed", () => {
+    it("has a lead and 4 more on the Front Page, at most 3 per Section and 2 per source", () => {
       assert.equal(edition.frontPage.length, 5);
       const sections = edition.frontPage.map(sectionOf);
       const sources = edition.frontPage.map((item) => item.article.sourceId);
@@ -721,7 +721,7 @@ describe("assembleEdition", () => {
         assert.deepEqual(frontOf(aged("e", 1), aged("e", 2), aged("a", 3)), ["a3", "e1", "e2"]);
       });
 
-      it("counts all feeds of one publisher as one source, without losing a Story", () => {
+      describe("with four feeds of one publisher", () => {
         const feeds = ["conversation-uk", "conversation-us", "the-conversation", "conversation-ai"];
         const sources = ["world", "tech", "quiet", "tech"].map((sectionId, index) => ({
           sourceId: feeds[index] as string,
@@ -729,61 +729,18 @@ describe("assembleEdition", () => {
           sectionId,
         }));
         const stories = [...feeds.map((id, index) => aged(id, index + 1)), aged("a", 5), aged("e", 6), aged("h", 7)];
-        const printed = assembleEdition(
-          paper({ sources: [...sources, ...inWorld, ...inTech, inQuiet] }),
-          stories,
-          null,
-          cutoff,
-        );
-        assert.deepEqual(keys(printed.frontPage).sort(), ["a5", "conversation-uk1", "conversation-us2", "e6", "h7"]);
-        assert.equal(printed.storyCount, stories.length);
-      });
+        const print = (id: string): Edition =>
+          assembleEdition(paper({ id, sources: [...sources, ...inWorld, ...inTech, inQuiet] }), stories, null, cutoff);
 
-      describe("in a Paper with three feeds of one publisher", () => {
-        const feeds = ["paris", "paris-sport", "paris-arts"].map((sourceId, index) => ({
-          sourceId,
-          trust: "normal" as const,
-          sectionId: ["world", "tech", "quiet"][index] as string,
-        }));
-        const from = (sourceId: string, ...ages: number[]): Story[] =>
-          ages.map((age) => {
-            const at = cutoff - age * hour;
-            const canonicalUrl = `https://paris.example/${sourceId}/${age}`;
-            return story(`${sourceId}-${age}`, [
-              fresh(`${sourceId}-${age}`, sourceId, { canonicalUrl, publishedAt: at, firstSeenAt: at }),
-            ]);
-          });
-        const print = (id: string, sources: PaperSource[], stories: Story[]): Edition =>
-          assembleEdition(paper({ id, sources }), stories, null, cutoff);
-        const all = [...from("paris", 1, 2), ...from("paris-sport", 3, 4), ...from("paris-arts", 5, 6)];
-
-        it("fills the places that would stay empty when the Paper is the reader's own", () => {
-          assert.equal(print("morning-brief", feeds, all).frontPage.length, 2);
-          const own = print(ownPaperId, feeds, all);
-          assert.deepEqual(keys(own.frontPage), [
-            "paris-1",
-            "paris-2",
-            "paris-sport-3",
-            "paris-sport-4",
-            "paris-arts-5",
-          ]);
-          assert.equal(own.storyCount, all.length);
+        it("takes at most 2 of their Stories together, and loses none", () => {
+          const printed = print("morning-brief");
+          assert.deepEqual(keys(printed.frontPage).sort(), ["a5", "conversation-uk1", "conversation-us2", "e6", "h7"]);
+          assert.equal(printed.storyCount, stories.length);
         });
 
-        it("still lets every other publisher go first, also with older Stories", () => {
-          const others = [aged("a", 7), aged("e", 8), aged("h", 30)];
-          const front = keys(
-            print(ownPaperId, [...feeds, ...inWorld, ...inTech, inQuiet], [...all.slice(0, 5), ...others]).frontPage,
-          );
-          assert.deepEqual(front, ["paris-1", "paris-2", "a7", "e8", "h30"]);
-        });
-
-        it("keeps to 3 Stories from one Section and 2 from one source", () => {
-          const added = { url: "https://paris.example/feed", name: "Paris", language: "fr" };
-          const oneFeed: PaperSource[] = [{ sourceId: "paris", trust: "normal", sectionId: "world", feed: added }];
-          assert.deepEqual(keys(print(ownPaperId, oneFeed, from("paris", 1, 2, 3)).frontPage), ["paris-1", "paris-2"]);
-          const oneSection = feeds.map((source) => ({ ...source, sectionId: "world" }));
-          assert.equal(print(ownPaperId, oneSection, all).frontPage.length, 3);
+        it("counts each feed by itself in the reader's own Paper", () => {
+          const fromFeeds = print(ownPaperId).frontPage.filter((item) => feeds.includes(item.article.sourceId));
+          assert.equal(fromFeeds.length, 4);
         });
       });
 

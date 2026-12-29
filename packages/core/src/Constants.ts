@@ -28,12 +28,13 @@ export const constants = {
   /**
    * The Front Page takes this share of the Stories, from `min` to `max` (spec 016, item 8). `varied` caps come first;
    * a place they leave goes to a Story within the `most` caps, from a publisher that isn't on the page yet if there is one.
+   * In the reader's own Paper every source counts as its own publisher (spec 015, item 6).
    */
   frontPage: {
     share: 1 / 4,
     min: 5,
     max: 11,
     varied: { perSection: 2, perPublisher: 1 },
-    most: { perSection: 3, perPublisher: 2, perSource: 2 },
+    most: { perSection: 3, perPublisher: 2 },
   },
 } as const;
