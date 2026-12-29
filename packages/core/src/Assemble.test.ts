@@ -559,7 +559,7 @@ describe("assembleEdition", () => {
       const text = { title: "Harbour reopens after storm repairs", standfirst: usableStandfirst };
       const before = printed([story("a", [seen("1", "trusted-world", 26 * hour, text)])], yesterday);
       assert.equal(before.storyCount, 1);
-      const sameAddress = seen("2", "normal-world", 26 * hour, { canonicalUrl: "https://news.example/1" });
+      const sameAddress = seen("2", "normal-world", 26 * hour, { canonicalUrl: "https://trusted-world.example/1" });
       const otherAddress = seen("3", "normal-world", 26 * hour, text);
       for (const copy of [sameAddress, otherAddress]) {
         assert.equal(assembleEdition(paper(), [story("b", [copy])], before, cutoff).storyCount, 0);
@@ -657,7 +657,7 @@ describe("assembleEdition", () => {
     const { paper: busy, stories } = busyPaper();
     const edition = assembleEdition(busy, stories, null, cutoff);
 
-    it("has a lead and 4 more on the Front Page, at most 3 per Section and 2 per source", () => {
+    it("has a lead and 4 more on the Front Page, at most 3 per Section and 2 per feed", () => {
       assert.equal(edition.frontPage.length, 5);
       const sections = edition.frontPage.map(sectionOf);
       const sources = edition.frontPage.map((item) => item.article.sourceId);

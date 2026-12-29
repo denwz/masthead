@@ -71,7 +71,10 @@ describe("distinct articles", () => {
 describe("copies of articles", () => {
   it("are at the same address or have near-identical text", () => {
     const isCopy = copiesOf([article({ id: "1", title: wireTitle, standfirst: wireStandfirst })]);
-    assert.equal(isCopy(article({ id: "2", canonicalUrl: "https://news.example/1", title: "Another headline" })), true);
+    assert.equal(
+      isCopy(article({ id: "2", canonicalUrl: "https://source-a.example/1", title: "Another headline" })),
+      true,
+    );
     assert.equal(isCopy(article({ id: "3", title: wireTitle.toUpperCase(), standfirst: wireStandfirst })), true);
     assert.equal(isCopy(article({ id: "4", title: "Another headline", standfirst: null })), false);
   });

@@ -8,7 +8,7 @@ import { trustTiers } from "./Domain.ts";
 import { copiesOf, distinctArticles } from "./Duplicates.ts";
 import { generalFeeds } from "./GeneralFeeds.ts";
 import { compareText } from "./Order.ts";
-import { publisherOf } from "./Publishers.ts";
+import { isSamePublisher } from "./Publishers.ts";
 import { type StoryFactors, scoreStory } from "./Scoring.ts";
 import { holdsPhrase, isUsableStandfirst, phraseWords } from "./Text.ts";
 
@@ -51,8 +51,7 @@ function chooseFrontPage(placed: readonly Placed[]): Placed[] {
     for (const { perSection, perPublisher } of [varied, moreFromSections, most]) {
       for (const entry of inOrder) {
         const sameSection = [...chosen].filter((item) => item.candidate.section === entry.candidate.section).length;
-        const publisher = publisherOf(entry.article.sourceId);
-        const samePublisher = [...chosen].filter((item) => publisherOf(item.article.sourceId) === publisher).length;
+        const samePublisher = [...chosen].filter((item) => isSamePublisher(item.article, entry.article)).length;
         if (chosen.size < size && !chosen.has(entry) && sameSection < perSection && samePublisher < perPublisher) {
           chosen.add(entry);
         }
