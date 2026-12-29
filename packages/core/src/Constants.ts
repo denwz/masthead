@@ -34,6 +34,6 @@ export const constants = {
     min: 5,
     max: 11,
     varied: { perSection: 2, perPublisher: 1 },
-    most: { perSection: 3, perPublisher: 2 },
+    most: { perSection: 3, perPublisher: 2, perSource: 2 },
   },
 } as const;
