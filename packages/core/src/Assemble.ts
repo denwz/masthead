@@ -8,6 +8,7 @@ import { trustTiers } from "./Domain.ts";
 import { copiesOf, distinctArticles } from "./Duplicates.ts";
 import { generalFeeds } from "./GeneralFeeds.ts";
 import { compareText } from "./Order.ts";
+import { publisherOf } from "./Publishers.ts";
 import { type StoryFactors, scoreStory } from "./Scoring.ts";
 import { holdsPhrase, isUsableStandfirst, phraseWords } from "./Text.ts";
 
@@ -38,20 +39,21 @@ function ranked(a: Candidate, b: Candidate): number {
   );
 }
 
-/** The Front Page's Stories in order: new before older, and from as many sources and Sections as there are. */
+/** The Front Page's Stories in order: new before older, and from as many publishers and Sections as there are. */
 function chooseFrontPage(placed: readonly Placed[]): Placed[] {
   const { share, min, max, varied, most } = constants.frontPage;
   const size = Math.min(max, Math.max(min, Math.round(placed.length * share)));
   const byRank = (a: Placed, b: Placed): number => ranked(a.candidate, b.candidate);
-  const moreFromSections = { perSection: most.perSection, perSource: varied.perSource };
+  const moreFromSections = { perSection: most.perSection, perPublisher: varied.perPublisher };
   const chosen = new Set<Placed>();
   for (const isNew of [true, false]) {
     const inOrder = placed.filter((entry) => entry.candidate.isNew === isNew).sort(byRank);
-    for (const { perSection, perSource } of [varied, moreFromSections, most]) {
+    for (const { perSection, perPublisher } of [varied, moreFromSections, most]) {
       for (const entry of inOrder) {
         const sameSection = [...chosen].filter((item) => item.candidate.section === entry.candidate.section).length;
-        const sameSource = [...chosen].filter((item) => item.article.sourceId === entry.article.sourceId).length;
-        if (chosen.size < size && !chosen.has(entry) && sameSection < perSection && sameSource < perSource) {
+        const publisher = publisherOf(entry.article.sourceId);
+        const samePublisher = [...chosen].filter((item) => publisherOf(item.article.sourceId) === publisher).length;
+        if (chosen.size < size && !chosen.has(entry) && sameSection < perSection && samePublisher < perPublisher) {
           chosen.add(entry);
         }
       }

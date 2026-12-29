@@ -40,6 +40,7 @@ There is too little to read in the paper (J2). With today's sources and rules, T
    - **How:** take the source out of the seed catalogue and the Starter Papers, and add its id to `packages/core/src/WithdrawnLicences.ts`. That file always waits for Deniz, whose merge is the yes. The next hourly run deletes the source, its stories and its fetch log from the database. It then takes its stories out of every published paper, story pool and shelf.
    - **As built:** a published paper is rewritten without those stories instead of deleted, so that nobody's paper goes missing that day. A file that can't be read is deleted.
    - **Copies in the delivery network** last at most a day, because published files are now cached for a day and not a year. Dated papers from before this change may be cached for longer. A paper already on a phone stays until it's replaced.
+6. **One publisher takes at most two places on the Front Page.** Its feeds count together there, because a reader sees one name. The other stories stay in their Sections, so the paper loses none. In a Section the limit stays two for each feed.
 
 **What it gives.** Stories in The Morning Brief at about 06:30, from the real paper builder with these rules:
 

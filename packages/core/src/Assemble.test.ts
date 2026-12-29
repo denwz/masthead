@@ -665,7 +665,7 @@ describe("assembleEdition", () => {
         assert.ok(sections.filter((candidate) => candidate === section).length <= constants.frontPage.most.perSection);
       }
       for (const source of new Set(sources)) {
-        assert.ok(sources.filter((candidate) => candidate === source).length <= constants.frontPage.most.perSource);
+        assert.ok(sources.filter((candidate) => candidate === source).length <= constants.frontPage.most.perPublisher);
       }
       assert.deepEqual(
         edition.frontPage.map((item) => item.reasons.at(-1)),
@@ -718,6 +718,24 @@ describe("assembleEdition", () => {
       it("never takes more than 3 Stories from one Section or 2 from one source", () => {
         assert.deepEqual(frontOf(aged("a", 1), aged("b", 2), aged("c", 3), aged("d", 4)), ["a1", "b2", "c3"]);
         assert.deepEqual(frontOf(aged("e", 1), aged("e", 2), aged("a", 3)), ["a3", "e1", "e2"]);
+      });
+
+      it("counts all feeds of one publisher as one source, without losing a Story", () => {
+        const feeds = ["conversation-uk", "conversation-us", "the-conversation", "conversation-ai"];
+        const sources = ["world", "tech", "quiet", "tech"].map((sectionId, index) => ({
+          sourceId: feeds[index] as string,
+          trust: "trusted" as const,
+          sectionId,
+        }));
+        const stories = [...feeds.map((id, index) => aged(id, index + 1)), aged("a", 5), aged("e", 6), aged("h", 7)];
+        const printed = assembleEdition(
+          paper({ sources: [...sources, ...inWorld, ...inTech, inQuiet] }),
+          stories,
+          null,
+          cutoff,
+        );
+        assert.deepEqual(keys(printed.frontPage).sort(), ["a5", "conversation-uk1", "conversation-us2", "e6", "h7"]);
+        assert.equal(printed.storyCount, stories.length);
       });
 
       it("takes a second new Story from one source before an older one from another", () => {
