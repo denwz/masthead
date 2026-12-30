@@ -9,7 +9,7 @@ import { copiesOf, distinctArticles } from "./Duplicates.ts";
 import { generalFeeds } from "./GeneralFeeds.ts";
 import { compareText } from "./Order.ts";
 import { ownPaperId } from "./OwnPaper.ts";
-import { publisherOf } from "./Publishers.ts";
+import { isSamePublisher } from "./Publishers.ts";
 import { type StoryFactors, scoreStory } from "./Scoring.ts";
 import { holdsPhrase, isUsableStandfirst, phraseWords } from "./Text.ts";
 
@@ -41,27 +41,42 @@ function ranked(a: Candidate, b: Candidate): number {
 }
 
 /**
- * The Front Page's Stories in order: new before older, and from as many publishers and Sections as there are.
- * `countsAs` says which sources count together.
+ * The Front Page's Stories in order: new before older, and from as many publishers and Sections as there are. In
+ * the reader's own Paper, places still empty after that go to more Stories from a publisher already there.
  */
-function chooseFrontPage(placed: readonly Placed[], countsAs: (sourceId: string) => string): Placed[] {
+function chooseFrontPage(placed: readonly Placed[], isOwnPaper: boolean): Placed[] {
   const { share, min, max, varied, most } = constants.frontPage;
   const size = Math.min(max, Math.max(min, Math.round(placed.length * share)));
   const byRank = (a: Placed, b: Placed): number => ranked(a.candidate, b.candidate);
   const moreFromSections = { perSection: most.perSection, perPublisher: varied.perPublisher };
   const chosen = new Set<Placed>();
+  const take = (entries: readonly Placed[], mayTake: (entry: Placed) => boolean): void => {
+    for (const entry of entries) {
+      if (chosen.size < size && !chosen.has(entry) && mayTake(entry)) {
+        chosen.add(entry);
+      }
+    }
+  };
+  const countLike = (isLike: (item: Placed) => boolean): number => [...chosen].filter(isLike).length;
+  const inSection = (entry: Placed): number => countLike((item) => item.candidate.section === entry.candidate.section);
   for (const isNew of [true, false]) {
     const inOrder = placed.filter((entry) => entry.candidate.isNew === isNew).sort(byRank);
     for (const { perSection, perPublisher } of [varied, moreFromSections, most]) {
-      for (const entry of inOrder) {
-        const sameSection = [...chosen].filter((item) => item.candidate.section === entry.candidate.section).length;
-        const publisher = countsAs(entry.article.sourceId);
-        const samePublisher = [...chosen].filter((item) => countsAs(item.article.sourceId) === publisher).length;
-        if (chosen.size < size && !chosen.has(entry) && sameSection < perSection && samePublisher < perPublisher) {
-          chosen.add(entry);
-        }
-      }
+      take(
+        inOrder,
+        (entry) =>
+          inSection(entry) < perSection &&
+          countLike((item) => isSamePublisher(item.article, entry.article)) < perPublisher,
+      );
     }
+  }
+  if (isOwnPaper) {
+    take(
+      [...placed].sort(byRank),
+      (entry) =>
+        inSection(entry) < most.perSection &&
+        countLike((item) => item.article.sourceId === entry.article.sourceId) < most.perSource,
+    );
   }
   return [...chosen].sort(byRank);
 }
@@ -227,10 +242,7 @@ export function assembleEdition(
     place(candidate, (article) => isAdded(article) && cappedSiteOf(article.canonicalUrl) === undefined);
   }
 
-  const frontPage = chooseFrontPage(
-    [...placed.values()].flat(),
-    paper.id === ownPaperId ? (sourceId) => sourceId : publisherOf,
-  );
+  const frontPage = chooseFrontPage([...placed.values()].flat(), paper.id === ownPaperId);
 
   const itemOf = (entry: Placed, extra: Reason[]): EditionItem => ({
     storyKey: entry.candidate.key,

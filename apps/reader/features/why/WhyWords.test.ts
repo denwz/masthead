@@ -242,10 +242,14 @@ describe("withChanges", () => {
     expect(text(lines, "Trust")).toBe("Every source in your paper counts the same.");
   });
 
-  it("says that the front page counts sources, not publishers, in the reader's own Paper", () => {
-    const words = "from as many sources as it can: at most 3 from one section and 2 from one source.";
-    expect(text(explanation(own, story("lead")), "Place")).toContain(words);
+  it("says that one publisher can fill the front page's empty places, only in the reader's own Paper", () => {
+    const words =
+      "2 from one publisher. Places that would stay empty can go to more stories from one publisher, at most 2 from one source.";
+    const lead = story("lead");
+    expect(text(explanation(own, lead), "Place")).toContain(words);
     expect(rulesWords(own)?.shared.join(" ")).toContain(words);
+    expect(text(explanation(bundle, lead), "Place")).not.toContain("stay empty");
+    expect(rulesWords(bundle)?.shared.join(" ")).not.toContain("stay empty");
   });
 
   it("leaves the front page's place alone, which no Section's rule decides", () => {
