@@ -45,7 +45,8 @@ In this order. Each item is a spec with a design round where readers see somethi
    - A full VoiceOver and largest-text pass over every screen.
    - Offline, airplane mode and a full phone.
    - Crash reports through Apple (TestFlight and Xcode Organizer), with no third-party SDK, against the 99.8% crash-free target.
-7. **The store listing**, drafted for Deniz to submit:
+7. **Spec 021, Your whole morning in one paper**, steps 1 and 2: links the reader parked, and the day from their calendar. Before the public beta, with the privacy policy and App Privacy answers that go with them.
+8. **The store listing**, drafted for Deniz to submit:
    - name "Slowpaper: Daily Newspaper" (Deniz, 28 Dec 2026), a subtitle, a description, keywords and promotional text;
    - iPhone 6.9" and iPad 13" screenshots, taken from the simulator by Maestro;
    - answers for App Privacy (declare the IP addresses in the storage host's log: spec 013, decision 2), the age rating questionnaire and export compliance;
