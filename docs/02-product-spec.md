@@ -17,6 +17,7 @@ Use these words everywhere: in code, copy, tickets and prompts.
 | **Rule** | A reader instruction: include/exclude topic, keyword, source; weightings; "max N stories". |
 | **Starter Paper** | A curated template that gets a reader reading in 5 seconds. |
 | **Clipping** | An article saved and/or shared as a newspaper-style cutout. |
+| **Parked link** | A web page the reader saved for their next paper, printed there once (spec 021). |
 | **Back Issues** | The archive of past Editions. |
 | **Developing Story** | A Story the reader follows across Editions. |
 

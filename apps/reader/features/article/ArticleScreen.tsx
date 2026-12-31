@@ -23,7 +23,6 @@ import { useCallback, useEffect, useState } from "react";
 import { AccessibilityInfo, Linking, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { deviceHasNetwork } from "../app-shell/Network";
 import { Link, router, useFocusEffect } from "../app-shell/Router";
 import { finishTapTiming } from "../diagnostics/TapTimer";
 import { rememberEdition, savedEdition, shownEdition } from "../edition/CurrentEdition";
@@ -42,7 +41,7 @@ import {
   published,
   storyCredit,
 } from "./ArticleWords";
-import { showPublisherPage } from "./PublisherPage";
+import { visitPage } from "./PublisherPage";
 
 type StoryState =
   | { kind: "reading" }
@@ -137,19 +136,10 @@ function Story({ bundle, item }: { bundle: EditionBundle; item: EditionItem }): 
 
   const openPage = async (url: string, readerMode: boolean): Promise<void> => {
     setNotice(undefined);
-    if (!(await deviceHasNetwork())) {
+    const visit = await visitPage(url, { readerMode, palette });
+    if (visit === "offline") {
       say(fullText === null ? offlineNotice : linkOfflineNotice, url);
-      return;
-    }
-    try {
-      await showPublisherPage(url, {
-        readerMode,
-        controlsColor: palette.accent,
-        toolbarColor: palette.paper,
-        dismissButtonStyle: "close",
-      });
-    } catch (cause) {
-      console.error(`The publisher's page did not open: ${url}`, cause);
+    } else if (visit === "failed") {
       say(pageFailedNotice, url);
     }
   };
