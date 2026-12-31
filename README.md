@@ -20,6 +20,7 @@ Start here:
 - [ADR 0007](docs/adr/0007-dispatch-workflows-from-supabase.md) Start the scheduled workflows from Supabase pg_cron (amended by 0008)
 - [ADR 0008](docs/adr/0008-hourly-editions.md) Hourly Editions from one hourly run
 - [ADR 0009](docs/adr/0009-warmth-and-making-your-own-paper.md) The paper may have character, and making your own may take longer
+- [ADR 0010](docs/adr/0010-suggested-news-sites.md) The app may suggest news sites that we haven't cleared
 
 ## Prerequisites
 - **Xcode** (latest, from the App Store), then `sudo xcode-select -s /Applications/Xcode.app` and open it once to install the iOS simulator. Needed for simulator, Instruments and builds.
