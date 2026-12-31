@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet } from "react-native";
 
-import { buttonCornerRadius, pressedOpacity, space, touchTarget } from "../tokens/Layout";
+import { pressedOpacity, space, touchTarget } from "../tokens/Layout";
 import { usePalette } from "../tokens/Palette";
 import { Type } from "./Type";
 
@@ -35,7 +35,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.xl,
     paddingVertical: space.m,
     justifyContent: "center",
-    borderRadius: buttonCornerRadius,
   },
   label: { textAlign: "center" },
   pressed: { opacity: pressedOpacity },

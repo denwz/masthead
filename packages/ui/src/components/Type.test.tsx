@@ -55,4 +55,32 @@ describe("Type", () => {
     expect(style.textAlign).toBe("center");
     expect(style.fontFamily).toBe(resolveTypeRole("caption").style.fontFamily);
   });
+
+  it.each([
+    [
+      { marginTop: 20, paddingBottom: 12 },
+      { marginTop: 20, marginBottom: 0, paddingTop: 0, paddingBottom: 12 },
+    ],
+    [
+      { marginVertical: 8, paddingVertical: 12 },
+      { marginTop: 8, marginBottom: 8, paddingTop: 12, paddingBottom: 12 },
+    ],
+    [
+      { margin: 4, marginTop: 0, padding: 6 },
+      { marginTop: 0, marginBottom: 4, paddingTop: 6, paddingBottom: 6 },
+    ],
+  ])("adds the space a screen asks for to the room a tight headline needs: %j", async (asked, space) => {
+    await render(
+      <Type role="headlineLead" style={[asked]}>
+        Žižkov
+      </Type>,
+    );
+    const style = StyleSheet.flatten(screen.getByText("Žižkov").props.style);
+    const room = resolveTypeRole("headlineLead").style;
+
+    expect(style.marginTop).toBe(Number(room.marginTop) + space.marginTop);
+    expect(style.marginBottom).toBe(Number(room.marginBottom) + space.marginBottom);
+    expect(style.paddingTop).toBe(Number(room.paddingTop) + space.paddingTop);
+    expect(style.paddingBottom).toBe(Number(room.paddingBottom) + space.paddingBottom);
+  });
 });

@@ -1,8 +1,8 @@
 import { paperWidth } from "../Columns.ts";
 import type { LayoutOptions } from "../Layout.ts";
 
-const summary = { size: 15, lineHeight: 21 };
-const credit = { size: 12, lineHeight: 15 };
+const summary = { size: 16, lineHeight: 23 };
+const credit = { size: 13, lineHeight: 18 };
 
 /** The paper on an iPhone 402 points wide at the default text size, in sizes like the app's. */
 export const phonePage: LayoutOptions = {
@@ -11,19 +11,19 @@ export const phonePage: LayoutOptions = {
   fontScale: 1,
   smallPicture: { width: 128, aboveFrom: 1.5 },
   measures: {
-    lead: { size: 32, lineHeight: 36, maxScale: 1.5, above: { size: 19, maxScale: 2 } },
-    sectionLead: { size: 27, lineHeight: 31, maxScale: 1.5, above: { size: 15, maxScale: 2 } },
-    brief: { size: 17, lineHeight: 21, maxScale: 2, above: { size: 12, maxScale: 2 } },
+    lead: { size: 48, lineHeight: 48, letterSpacing: -1.2, maxScale: 1.2, above: { size: 20, maxScale: 2 } },
+    sectionLead: { size: 32, lineHeight: 33, letterSpacing: -0.6, maxScale: 1.3, above: { size: 16, maxScale: 2 } },
+    brief: { size: 20, lineHeight: 22, letterSpacing: -0.2, maxScale: 1.5, above: { size: 13, maxScale: 2 } },
     across: {
-      headline: { size: 21, lineHeight: 25, maxScale: 2, above: { size: 15, maxScale: 2 } },
+      headline: { size: 26, lineHeight: 28, letterSpacing: -0.3, maxScale: 1.5, above: { size: 16, maxScale: 2 } },
       summary,
       credit,
       gap: 8,
       padding: 16,
     },
     column: {
-      headline: { size: 18, lineHeight: 22, maxScale: 2, above: { size: 14, maxScale: 2 } },
-      summary: { size: 14, lineHeight: 19 },
+      headline: { size: 24, lineHeight: 25, letterSpacing: -0.3, maxScale: 1.5, above: { size: 15, maxScale: 2 } },
+      summary: { size: 15, lineHeight: 20 },
       credit,
       gap: 8,
       padding: 12,
@@ -50,7 +50,7 @@ export function pageIn(windowWidth: number, fontScale = 1): LayoutOptions {
     wide: {
       longestLine,
       main: {
-        front: { ...across, headline: lead, summary: { size: 19, lineHeight: 27 }, padding: 12 },
+        front: { ...across, headline: lead, summary: { size: 20, lineHeight: 27 }, padding: 12 },
         section: { ...across, headline: sectionLead, padding: 12 },
       },
     },

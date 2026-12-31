@@ -20,7 +20,7 @@ export type SectionIndexProps = {
 export function SectionIndex({ label, sections, onOpen }: SectionIndexProps): React.JSX.Element {
   return (
     <View style={styles.index}>
-      <Rule weight="heavy" tone="ink" />
+      <Rule weight="double" tone="ink" />
       <Type role="sectionLabel" tone="accent" accessibilityRole="header" style={styles.label}>
         {label}
       </Type>

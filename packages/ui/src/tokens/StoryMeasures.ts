@@ -1,7 +1,7 @@
 import { articleMeasure, space } from "./Layout";
 import { type TypeRoleName, typeRoles } from "./TypeRoles";
 
-type TextMeasure = { size: number; lineHeight: number };
+type TextMeasure = { size: number; lineHeight: number; letterSpacing?: number };
 type GrowingText = { size: number; maxScale: number };
 type HeadlineMeasure = TextMeasure & GrowingText & { above: GrowingText };
 
@@ -9,8 +9,8 @@ type HeadlineMeasure = TextMeasure & GrowingText & { above: GrowingText };
 const ownLineHeight = 1.2;
 
 function text(name: TypeRoleName): TextMeasure {
-  const { size, lineHeight = size * ownLineHeight } = typeRoles[name];
-  return { size, lineHeight };
+  const { size, lineHeight = size * ownLineHeight, letterSpacing } = typeRoles[name];
+  return { size, lineHeight, ...(letterSpacing !== undefined && { letterSpacing }) };
 }
 
 function growing(name: TypeRoleName): GrowingText {
