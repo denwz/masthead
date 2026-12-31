@@ -2,7 +2,7 @@
 
 Status: Draft
 Milestone: Launch (docs/06-launch-plan.md, item 3)
-Design: picked (decisions 1 and 2), in [docs/design/012-launch-essentials](../design/012-launch-essentials).
+Design: picked (decisions 2 and 3), in [docs/design/012-launch-essentials](../design/012-launch-essentials).
 
 ## Why
 
