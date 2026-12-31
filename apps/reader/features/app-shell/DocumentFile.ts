@@ -7,6 +7,12 @@ export type DocumentFile = {
   write: (text: string) => Promise<void>;
   /** Moves an unreadable file aside, so a later change never overwrites what the reader made. */
   keepAside: () => void;
+  /** Only in a browser, where Slowpaper can be open in two tabs: what the other one writes. */
+  otherTabs?: {
+    /** Whether another tab wrote since this one last read or wrote. */
+    haveWritten: () => boolean;
+    onWrite: (listener: () => void) => void;
+  };
 };
 
 /** In Documents: kept on the phone and in its own backups, never sent anywhere. */
