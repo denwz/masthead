@@ -38,10 +38,11 @@ A small trial extension, added to the same web build, got an answer from all fiv
 
 1. **A website that keeps your paper.** The reader app at an address of its own, because slowpaper.app promises pages without scripts. It opens on your paper, prints it once a day, keeps it and earlier ones in the browser, and opens offline. Page Down scrolls at once and Escape closes a story. What the browser can't do is named once, where you would look for it, never as a banner.
 2. **The Slowpaper button,** an extension for Chrome and Edge first.
-   - It fetches followed and suggested sites and opened stories, within the limits of specs 017, 022 and 024. It sends no cookies, answers only our website, and asks the browser for a site only when the reader follows it or opens its story.
-   - A click on the button parks the page you're on. The browser hands over its title and address, so the site isn't visited again.
+   - It fetches followed and suggested sites and opened stories, within the limits of specs 017, 022 and 024. It sends no cookies and answers only our website.
+   - **One question from Chrome, for all sites.** After that the button *can* read every site. It *does* read only the feeds the reader follows, the page of a story they open, and the page they park. Asking per site would mean up to nine questions for one morning's paper, and a site whose feed leads to another address would need two. For a store version Deniz chooses again.
+   - A click on the button parks the page you're on, with its title and its own one-line summary, read from the open page. The site isn't visited again.
    - Without it the website still works, and says what the button would add.
-3. **Take your paper along.** "Use this paper on another device" makes a link that holds your sections, sources and words. They sit after the "#", which browsers don't send to a server. You send it to yourself. From then on they are two papers: they can differ by a few stories, and parked pages stay where they were parked.
+3. **Take your paper along.** "Use this paper on another device" makes a link that holds your sections, sources and words. They sit after the "#", which browsers don't send to a server. You send it to yourself. Anyone can make such a link, so it shows what is in it and asks before it takes the place of a paper. From then on they are two papers: they can differ by a few stories, and parked pages stay where they were parked.
 
 **Later, each with its own OK:** your day from a calendar address that Google and Outlook give out; weather, from a service that a browser may ask directly; Safari and Firefox; and **one paper on all devices**. That last one needs a shared place. Our proposal is the reader's own iCloud, which we can't look into, instead of accounts with us. Not tried yet.
 
@@ -49,7 +50,7 @@ A small trial extension, added to the same web build, got an answer from all fiv
 
 ## Acceptance criteria
 
-- [ ] **Kept.** Given a paper printed this morning, when the browser is closed, reopened or offline, then the same paper opens, and tomorrow's repeats none of its stories.
+- [ ] **Kept.** Given a paper printed this morning, when the browser is closed, reopened or offline, then the same paper opens, and tomorrow's repeats none of its stories. Offline, pictures show only where the browser still has them.
 - [ ] **Followed.** Given the button and the feeds of `nos.nl`, bianet, NTV, PBS and Cumhuriyet, then all five answer. Without the button, the end of the paper names those that didn't, and why.
 - [ ] **Parked.** Given a click on a page, then the next paper prints its title once, and that site gets no extra request.
 - [ ] **Private.** Given any choice, then our servers get the same requests as without it, and no site gets a cookie, checked by a test.
@@ -62,7 +63,7 @@ A small trial extension, added to the same web build, got an answer from all fiv
 
 ## States
 
-Loading, empty, error and offline: as in the app, in the words "this browser". A browser that keeps nothing, as in a private window: the paper prints and says that it won't be kept. Safari may clear a website's data after a week without a visit: the page suggests adding it to the Dock, and the link of item 3 is the spare copy.
+Loading, empty, error and offline: as in the app, in the words "this browser". In a private window the paper prints as always and is gone with the window; browsers don't tell us that it is one. Safari may clear a website's data after a week without a visit: the page suggests adding it to the Dock, and the link of item 3 is the spare copy.
 
 ## Out of scope
 
@@ -82,4 +83,6 @@ The address and putting it online; the extension store's account and fee; new wo
 
 ## Decisions
 
+- **Ours, for Deniz to change:** one question from Chrome for all sites, because Deniz wants to ask the reader as little as possible.
+- **Ours:** a browser can't tell a site that is down from one that lets no other website read it, so the words are the same for both: "this browser couldn't read its stories".
 - **Deniz, 31 Dec 2026, by card:** a website and a button, both on Deniz's own computer only. The other choices were the website alone, and a website with a server part of ours.
