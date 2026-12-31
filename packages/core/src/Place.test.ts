@@ -5,6 +5,7 @@ import { toEditionBundle } from "./Bundle.ts";
 import { withCrossword } from "./Crossword.ts";
 import type { EditionItem } from "./Domain.ts";
 import { layoutEdition, type LayoutRow } from "./Layout.ts";
+import { nothingParked, park } from "./Parked.ts";
 import { findPlace, type LaidOut, placeAt } from "./Place.ts";
 import { article, hour, paper, start } from "./testing/Builders.ts";
 import { pageIn } from "./testing/Page.ts";
@@ -93,6 +94,16 @@ describe("the reader's place", () => {
       { index: index + 1, top: 90 },
     ];
     assert.equal(placeAt(page, inView), "head:tech");
+  });
+
+  it("is a page the reader parked, in any width", () => {
+    const link = park(nothingParked, { url: "https://parked.example/", title: null, at: start }).links;
+    const [narrow, wide] = [402, 1210].map((width): LaidOut => {
+      const layout = pageIn(width);
+      return { rows: layoutEdition(bundle, layout, link), layout };
+    }) as [LaidOut, LaidOut];
+    const place = placeAt(narrow, [{ index: indexOf(narrow, "parkedLink"), top: 4 }]);
+    assert.deepEqual(findPlace(wide, place as string), { index: indexOf(wide, "parkedLink"), down: 0 });
   });
 
   it("is in the next row where the first holds no story", () => {

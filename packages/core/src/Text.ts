@@ -155,6 +155,15 @@ export function jaccard(a: ReadonlySet<string>, b: ReadonlySet<string>): number 
 export const truncationMark =
   /(?:…|\.\.\.|\[…\]|\[\.\.\.\]|\b(?:R(?:ead|EAD) [Mm](?:ore|ORE)|C(?:ontinue|ONTINUE) [Rr](?:eading|EADING))|(^|[^\p{L}\p{N}\s,;'’-]\s*)(?:read more|continue reading))\W*$/u;
 
+/** A text without the marks a feed left where it cut it short. */
+export function withoutTruncationMark(text: string): string {
+  let kept = text.trimEnd();
+  while (truncationMark.test(kept)) {
+    kept = kept.replace(truncationMark, "$1").trimEnd();
+  }
+  return kept;
+}
+
 /**
  * The standfirst as the Article view prints it: the feed's own words, and when the feed cut them short,
  * one ellipsis in place of whatever marks it left (spec 006).
@@ -164,11 +173,7 @@ export function articleStandfirst(article: Pick<Article, "standfirst" | "excerpt
   if (standfirst === null || !article.excerptTruncated) {
     return standfirst;
   }
-  let text = standfirst.trimEnd();
-  while (truncationMark.test(text)) {
-    text = text.replace(truncationMark, "$1").trimEnd();
-  }
-  return `${text}…`;
+  return `${withoutTruncationMark(standfirst)}…`;
 }
 
 /** A standfirst worth printing: long enough, not the headline again, and not cut short by the feed. */

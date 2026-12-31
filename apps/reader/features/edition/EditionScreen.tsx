@@ -13,6 +13,7 @@ import {
   ownPaperId,
   paperWidth,
   type PrintedStory,
+  printParked,
   retime,
   withCrossword,
   type YearDay,
@@ -68,6 +69,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { aboutSlowpaper } from "../about/AboutWords";
 import { type Href, Link, router } from "../app-shell/Router";
 import { useReduceMotion } from "../app-shell/useReduceMotion";
+import { useWhenActive } from "../app-shell/useWhenActive";
 import { CrosswordInPaper, hasCrossword } from "../crossword/CrosswordInPaper";
 import { type CrosswordStore, crosswordStore, useCrossword } from "../crossword/CrosswordStore";
 import { type DeliveryTime, deliveryTime, readerClock, useDeliveryTime } from "../delivery/DeliveryTime";
@@ -80,6 +82,10 @@ import { missingLines } from "../edit/SiteWords";
 import { sourcesToAsk } from "../feeds/AskFeeds";
 import { morningNotification } from "../notification/MorningNotification";
 import { type OwnPaperStore, ownPaperStore, useOwnPaper } from "../own/OwnPaperStore";
+import { ParkedInPaper } from "../parked/ParkedInPaper";
+import { readTitles } from "../parked/PageTitle";
+import { parkedFor, type ParkedStore, parkedStore, useParked } from "../parked/ParkedStore";
+import { parkedPages } from "../parked/ParkedWords";
 import type { ReadPaper } from "../shelf/ChosenPaper";
 import { ownPaperKeptAside, readAnotherPaper } from "../shelf/ShelfWords";
 import { rememberEdition } from "./CurrentEdition";
@@ -87,7 +93,7 @@ import { Drawing } from "./Drawing";
 import { sectionDrawing } from "./Drawings";
 import { firstEdition, type FirstEdition } from "./FirstEdition";
 import { liveDependencies } from "./LiveDependencies";
-import type { EditionDependencies, EditionNotice } from "./OpenEdition";
+import { type EditionDependencies, type EditionNotice, isOutOfDate } from "./OpenEdition";
 import { useEdition } from "./useEdition";
 import { useKeptPlace } from "./useKeptPlace";
 import { useScrollsToTop } from "./useScrollsToTop";
@@ -285,6 +291,7 @@ type RowContext = {
   /** The date of this paper, which decides its crossword (spec 023). */
   date: string;
   crossword: CrosswordStore;
+  parked: ParkedStore;
   onOpenSection: (sectionId: string) => void;
 };
 
@@ -519,6 +526,15 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
           </View>
         </Column>
       );
+    case "parkedLink":
+      return (
+        <Column>
+          <Rule />
+          <View style={styles.sectionStory}>
+            <ParkedInPaper key={row.link.url} link={row.link} store={context.parked} />
+          </View>
+        </Column>
+      );
     case "briefs":
       return (
         <Column>
@@ -540,7 +556,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
     case "quietEdition":
       return (
         <Column>
-          <StateMessage title={quietEdition.title} body={quietEdition.body} />
+          <StateMessage title={quietEdition.title} body={quietEdition.body(row.parkedCount)} />
         </Column>
       );
     case "crossword":
@@ -577,6 +593,8 @@ function PrintedEdition({
   delivery,
   first,
   crossword,
+  parked,
+  isOver,
 }: {
   bundle: EditionBundle;
   notice: EditionNotice;
@@ -585,6 +603,9 @@ function PrintedEdition({
   delivery: DeliveryTime;
   first: FirstEdition;
   crossword: CrosswordStore;
+  parked: ParkedStore;
+  /** Whether the next paper has come since this one, which is then about to take its place. */
+  isOver: () => boolean;
 }): React.JSX.Element {
   // A new delivery time or timezone moves "Next edition" at once; the Edition itself stays (spec 010, item 6).
   const time = useDeliveryTime(delivery);
@@ -603,7 +624,9 @@ function PrintedEdition({
     measures: storyMeasures,
     ...(page.isWide && { wide: wideMeasures }),
   };
-  const laidOut = layoutEdition(bundle, layout);
+  // A paper that fills in for today's takes nothing new: what waits is for today's.
+  const fillsIn = notice === "late" || notice === "offlineOlder";
+  const laidOut = layoutEdition(bundle, layout, parkedFor(useParked(parked), bundle.date, fillsIn));
   const rows = hasCrossword(bundle.date, useCrossword(crossword).isOn) ? withCrossword(laidOut) : laidOut;
 
   const { onScroll, letGo } = useKeptPlace(list, { rows, layout }, width, insets.top);
@@ -628,6 +651,7 @@ function PrintedEdition({
     reduceMotion,
     date: bundle.date,
     crossword,
+    parked,
     onOpenSection,
   };
 
@@ -635,6 +659,16 @@ function PrintedEdition({
     rememberEdition(bundle);
   }, [bundle]);
   useEffect(() => first.printed(bundle.date), [first, bundle.date]);
+  useWhenActive(() => {
+    void readTitles(parked);
+    if (!fillsIn && !isOver()) {
+      parked
+        .change((current) => printParked(current, bundle.date))
+        .catch((cause: unknown) => {
+          console.error("Which parked pages were printed could not be saved", cause);
+        });
+    }
+  }, fillsIn);
 
   return (
     <PaperScreen>
@@ -720,21 +754,21 @@ function OnItsWay({
 }
 
 /**
- * The links at the end of the Edition: another paper (spec 007, item 6), the editor (spec 009, item 1), and About
- * Slowpaper (spec 012, item 2). A
- * Starter Paper is copied on the first edit, so it offers the editor only until the reader has a Paper of their
- * own (decision 11). On the reader's first day the editor comes first, under "Make it yours" (spec 012, item 4).
+ * The links at the end of the Edition: another paper (spec 007, item 6), the editor (spec 009, item 1), the parked
+ * pages (spec 021, step 1) and About Slowpaper (spec 012, item 2). A Starter Paper is copied on the first edit, so it
+ * offers the editor only until the reader has a Paper of their own (decision 11). On the reader's first day the editor comes first, under "Make it yours" (spec 012, item 4).
  */
 export function endLinks(paperId: string, hasOwnPaper: boolean, isFirstEdition: boolean): EndLinks {
   const another = { label: readAnotherPaper, onPress: openShelf };
+  const parked = { label: parkedPages, onPress: () => router.push("/parked") };
   if (paperId !== ownPaperId && hasOwnPaper) {
-    return { actions: [another, about] };
+    return { actions: [another, parked, about] };
   }
   const from = paperId === ownPaperId ? undefined : paperId;
   const edit = { label: editThisPaper, onPress: () => openEditor(from) };
   return isFirstEdition && paperId !== ownPaperId
-    ? { invitation: { ...makeItYours, action: edit }, actions: [another, about] }
-    : { actions: [another, edit, about] };
+    ? { invitation: { ...makeItYours, action: edit }, actions: [another, parked, about] }
+    : { actions: [another, edit, parked, about] };
 }
 
 /** About Slowpaper, with the way to write to the editor (spec 012, item 2). */
@@ -762,6 +796,7 @@ export function EditionScreen({
   delivery = deliveryTime,
   first = firstEdition,
   crossword = crosswordStore,
+  parked = parkedStore,
 }: {
   paper: ReadPaper;
   /** Where the Edition comes from; tests pass their own. */
@@ -774,9 +809,12 @@ export function EditionScreen({
   first?: FirstEdition;
   /** The crossword's switch and the reader's letters; tests pass their own. */
   crossword?: CrosswordStore;
+  /** The pages the reader parked; tests pass their own. */
+  parked?: ParkedStore;
 }): React.JSX.Element {
   const live = useCallback(() => liveDependencies(paper.id), [paper.id]);
-  const { state, today, retry } = useEdition(dependencies ?? live);
+  const current = dependencies ?? live;
+  const { state, today, retry } = useEdition(current);
   useEffect(() => {
     if (state.kind !== "loading") {
       morningNotification?.editionSettled();
@@ -801,6 +839,8 @@ export function EditionScreen({
           delivery={delivery}
           first={first}
           crossword={crossword}
+          parked={parked}
+          isOver={() => isOutOfDate(state.bundle, current())}
         />
       );
     case "error":
