@@ -23,6 +23,12 @@ export function askStoryPage(
   return fetchDocument(url, { limits, userAgent, declinedSites: noWholeStories, signal });
 }
 
+/** Asks for a publisher's visit counter once, a picture of one dot (docs/specs/024-read-it-here.md, item 6). */
+export function askCounter(url: string): Promise<FetchedDocument> {
+  const limits = { timeoutMs: 15_000, maxBytes: 10 * 1024, maxRedirects: 1, keepsNoCopy: true };
+  return fetchDocument(url, { limits, userAgent, declinedSites: [] });
+}
+
 /** Asks for the start of a page the reader parked, which holds its title (docs/specs/021-your-whole-morning.md). */
 export function askPageStart(url: string, declinedSites: readonly string[]): Promise<FetchedDocument> {
   const limits = { ...documentLimits, maxBytes: 1024 * 1024, cutsLarger: true, timeoutMs: 15_000 };
