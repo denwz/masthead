@@ -571,7 +571,7 @@ describe("EditionScreen", () => {
     };
     await print(source({ kind: "fetched", json: quiet }));
     await fireEvent.press(await screen.findByRole("link", { name: "Read another paper" }));
-    expect(router.push).toHaveBeenCalledWith({ pathname: "/shelf", params: { from: "edition" } });
+    expect(router.push).toHaveBeenCalledWith("/shelf");
   });
 
   it("ends with the editor, opened on a copy of the Starter Paper being read", async () => {

@@ -47,6 +47,8 @@ export { StoryReading, type StoryReadingProps } from "./components/StoryReading"
 export { Rule, type RuleProps, type RuleWeight } from "./components/Rule";
 export { PaperShelf, type PaperShelfProps, paperShelfTestId, type ShelfPageEntry } from "./components/shelf/PaperShelf";
 export { ShelfPage, type ShelfFrontPageView, type ShelfPageProps } from "./components/shelf/ShelfPage";
+export { Nameplate, type NameplateProps } from "./components/Nameplate";
+export { PrimaryButton, type PrimaryButtonProps } from "./components/PrimaryButton";
 export { TextLink, type TextLinkProps } from "./components/TextLink";
 export { Type, type TypeProps } from "./components/Type";
 export {
@@ -83,3 +85,4 @@ export {
   typeRoleNames,
   typeRoles,
 } from "./tokens/TypeRoles";
+export { WordTicks, type WordTicksProps } from "./components/editor/WordTicks";

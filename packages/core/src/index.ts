@@ -103,6 +103,7 @@ export { namesPerLine } from "./TextFit.ts";
 export type { AcrossStory, MainBlock } from "./WidePage.ts";
 export type { StarterPaper, StarterSection } from "./StarterPapers.ts";
 export { findStarterPaper, paperOf, starterPapers } from "./StarterPapers.ts";
+export { paperOfSubjects, subjects, subjectsAtFirst } from "./Subjects.ts";
 export type { ParsedShelf, Shelf, ShelfEntry, ShelfFrontPage } from "./Shelf.ts";
 export { parseShelf, printShelf, shelfFrontPage, shelfNextCount, shelfVersion } from "./Shelf.ts";
 export type { OwnPaper, PaperEdit, ParsedOwnPaper } from "./OwnPaper.ts";

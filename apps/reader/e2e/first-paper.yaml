@@ -1,0 +1,21 @@
+appId: app.slowpaper.reader
+name: A fresh install prints a paper of the reader's own with one tap, and opens on it from then on
+# Needs a development build with no EXPO_PUBLIC_EDITIONS_URL, so the paper is printed from the fixture's stories
+# (spec 021, step 6).
+---
+- launchApp:
+    clearState: true
+- openLink: "slowpaper://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081"
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: "What do you like to read about\\?"
+- tapOn: "Space"
+- tapOn: "Print my paper"
+- assertVisible: "Page 1 of .*"
+- launchApp
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: "Page 1 of .*"
+- assertNotVisible: "Print my paper"

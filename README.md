@@ -35,7 +35,7 @@ pnpm install
 pnpm check        # typecheck, lint and test every package, and test the merge rules
 pnpm reader:ios   # build the reader and open it on the iOS simulator
 ```
-The reader opens on the shelf of Starter Papers, and once one is chosen, on its Edition. A development build shows every type role from `packages/ui` at `slowpaper://specimen`. `pnpm reader:web` runs it in a browser, `pnpm budget` checks the iOS bundle size, and `pnpm e2e` runs the Maestro flows against a simulator build.
+The reader opens on a page that prints a paper of your own, with the shelf of Starter Papers one tap away, and from then on in the paper you read last. A development build shows every type role from `packages/ui` at `slowpaper://specimen`. `pnpm reader:web` runs it in a browser, `pnpm budget` checks the iOS bundle size, and `pnpm e2e` runs the Maestro flows against a simulator build.
 
 If `pod install` fails with `Unicode Normalization not appropriate for ASCII-8BIT`, the shell isn't using UTF-8: run `export LANG=en_US.UTF-8` first.
 

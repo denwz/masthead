@@ -21,7 +21,7 @@ Slowpaper can't go on sale yet, and its first minute has two rough edges.
 2. **About Slowpaper**, a page with the version, "Write to the editor", links to the privacy policy and terms (spec 013), and credits for the typefaces and open-source code. A quiet link opens it from the end of the Edition, the foot of the shelf, and the page that says the presses jammed.
 3. **"Write to the editor"** opens an email to the support address, with the app and iOS versions in the text, where the reader can delete them. The page also shows the address.
 4. **"Make it yours"**: a heading and one line above "Edit this paper", at the end of the first day's Edition only. It is part of the page, not a pop-up.
-5. **A still first launch**: the shelf is in place when the splash screen goes.
+5. **A still first launch**: the first page (the shelf until spec 021, step 6) is in place when the splash screen goes.
 6. **Release settings**: version 1.0.0, and `ITSAppUsesNonExemptEncryption` false once Deniz confirms it.
 
 **Look and feel:** the back page of a newspaper. Small, plain, in the paper's own type, with nothing asking for attention.

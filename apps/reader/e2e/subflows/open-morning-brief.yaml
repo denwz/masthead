@@ -11,5 +11,6 @@ name: A fresh install picks The Morning Brief from the fixture shelf
 - tapOn:
     text: "Open"
     optional: true
+- tapOn: "Or read a finished paper"
 - assertVisible: "Pick your paper"
 - tapOn: "The Morning Brief\\..*"

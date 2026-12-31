@@ -768,7 +768,7 @@ function openDeliveryTime(): void {
 
 /** The shelf, opened from the end of the Edition to read another paper (spec 007, item 6). */
 function openShelf(): void {
-  router.push({ pathname: "/shelf", params: { from: "edition" } });
+  router.push("/shelf");
 }
 
 /** Today's Edition of the chosen Paper from its masthead to its end, or the calm message that stands in for it. */

@@ -54,6 +54,7 @@ function storeHolding(paper: typeof fixtureCopy | null): OwnPaperStore {
     edit: async () => {
       throw new Error("not in this test");
     },
+    start: async () => undefined,
     keptAside: () => null,
     subscribe: () => () => undefined,
   };
