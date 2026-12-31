@@ -245,6 +245,16 @@ describe("joinEvents", () => {
       assert.equal(joinedWith("de", german, summaries), 1);
     });
 
+    it("stay apart when the day also has a longer word or an event named after the place (de)", () => {
+      const fires = ["Drei Tote in Kasselt nach Brand", "Drei Tote in Neuenburg nach Brand"];
+      assert.equal(joinedWith("de", fires, ["Der Kasselt-Marathon fällt aus.", "Die Neuenburg-Wahl ist vorbei."]), 1);
+      const summaries = [
+        "In Kasselt brannte es. In Kasselt trauern viele. Der Kasselt Marathon fällt aus.",
+        "Es war spät.",
+      ];
+      assert.equal(joinedWith("de", fires, summaries), 1);
+    });
+
     it("join when a subject and not a place stands before the colon", () => {
       const titles = [
         "Parteispenden: Großspenden an Verbände gehen zurück",

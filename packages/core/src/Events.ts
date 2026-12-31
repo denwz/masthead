@@ -55,7 +55,7 @@ function weighed(entries: Entry[], holders: ReadonlyMap<string, Entry[]>): void 
   }
 }
 
-/** How alike two stories are: not at all when their headlines name different places or people. */
+/** How alike the words of two stories are, from 0 to 1. */
 function similarity(a: Entry, b: Entry): number {
   let sum = 0;
   for (const [word, weight] of a.weights) {

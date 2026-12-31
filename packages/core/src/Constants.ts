@@ -36,6 +36,8 @@ export const constants = {
     textCharacters: 400,
     /** From this share of capitals on a word is a name, and a headline is one that gives every word a capital. */
     nameCapitals: 0.8,
+    /** A German word is a thing and no place when this share of its uses has an article: "in einem Wohnhaus". */
+    thingArticles: 0.4,
     /** A headline with fewer long words doesn't show how it is written. */
     minLongWords: 3,
   },

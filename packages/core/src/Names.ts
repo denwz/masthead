@@ -4,6 +4,7 @@ import { tokens } from "./Text.ts";
 /** A word as it is written, with the ending that Turkish parts from a name: "Konya'da". */
 const writtenWord = /[\p{L}\p{N}][\p{L}\p{N}\p{M}]*(?:['’](\p{L}{2,}))?/gu;
 const capital = /^\p{Lu}/u;
+const hyphen = /[-‐‑]/;
 /** Marks after which any word may have a capital. */
 const startsAnew = /[^\s,]/u;
 /**
@@ -13,7 +14,7 @@ const startsAnew = /[^\s,]/u;
 const germanBefore = {
   name: new Set(["in", "im", "aus", "nahe"]),
   nameOrCause: new Set(["bei", "nach"]),
-  /** What has an article in one story is a thing: "in einem Wohnhaus". "Der Iran" has one too, but follows "im". */
+  /** What has an article is a thing: "in einem Wohnhaus". So does "der Iran", which is why "im Iran" isn't doubted. */
   thing: new Set(["der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem", "einer", "eines"]),
 };
 
@@ -28,6 +29,8 @@ type Written = {
   /** The first word, with a colon after it: a place, as in "Kassel: Radfahrer stirbt", or a subject. */
   opens: boolean;
   hasEnding: boolean;
+  /** Part of a longer word: "Berlin" in "Berlin-Marathon". */
+  hasHyphen: boolean;
   previous: string;
 };
 
@@ -48,6 +51,7 @@ function written(text: string, keyOf: (word: string) => string): Written[] {
       isFirst: end === 0 || startsAnew.test(between),
       opens: end === 0 && text[match.index + whole.length] === ":",
       hasEnding: ending !== undefined,
+      hasHyphen: hyphen.test(text[match.index + whole.length] ?? ""),
       previous: between.trim() === "" ? previous : "",
     };
     end = match.index + whole.length;
@@ -71,7 +75,22 @@ function germanNames(
   mayBeName: (word: Written) => boolean,
 ): Written[][] {
   const all = [...headlines, ...summaries].flat();
-  const things = new Set(all.filter(({ previous }) => germanBefore.thing.has(previous)).map(({ word }) => word));
+  const countAfter = (before: ReadonlySet<string>): Map<string, number> => {
+    const counts = new Map<string, number>();
+    for (const { word, previous, hasHyphen } of all) {
+      if (before.has(previous) && !hasHyphen) {
+        counts.set(word, (counts.get(word) ?? 0) + 1);
+      }
+    }
+    return counts;
+  };
+  const withArticle = countAfter(germanBefore.thing);
+  const withoutArticle = countAfter(germanBefore.name);
+  const things = new Set(
+    [...withArticle]
+      .filter(([word, count]) => count >= event.thingArticles * (count + (withoutArticle.get(word) ?? 0)))
+      .map(([word]) => word),
+  );
   const follows = (word: Written, before: ReadonlySet<string>): boolean =>
     mayBeName(word) && before.has(word.previous) && (word.previous === "im" || !things.has(word.word));
   const places = new Set(all.filter((word) => follows(word, germanBefore.name)).map(({ word }) => word));
