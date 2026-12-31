@@ -46,7 +46,7 @@ The paper misses the day's main news (J1). None of our sources is a daily news d
 - [ ] **Added.** Given a Paper, when the reader picks Turkey and taps "Add", then the next Edition has a Section "Turkey" from the ticked sites only.
 - [ ] **The rule.** Given an event that two or more publishers carry, then the one with most publishers leads the Front Page, ties go by spec 003's score, two feeds of one publisher count once, and the event is printed once.
 - [ ] **Main news.** Given the first five countries, the first ticks and the saved feeds of at least five moments per country, with the main events of each picked by hand beforehand, then one of those events leads in at least four of five.
-- [ ] **Every country.** Given any of the world's countries, when the reader picks it, then the page shows sites or one of the texts of item 10, never an empty list, and "Add a site" is there.
+- [ ] **Every country.** Given any of the world's countries, when the reader picks it, then the page shows sites, one of the texts of item 10 or that its list isn't ready yet, never an empty list, and "Add a site" is there.
 - [ ] **Checked.** Given a list, then every site on it passed item 11 in the last 40 days, and has a publisher, a language, a neutral line and the date its terms were read. A test fails when one is missing.
 - [ ] **A subject.** Given a subject without a source of ours, when the reader ticks a site and taps "Add", then the next Edition has that Section with stories from it.
 - [ ] **Joined well.** Given hand-labelled headlines in Dutch, Turkish, English and German, then no two different events become one Story, and at least 70% of the pairs about one event are found, as in spec 003.
@@ -83,7 +83,7 @@ Loading: the lists are usually on the phone with the pool. Error and offline wit
 ## Open questions for Deniz
 
 1. **Pictures from suggested sites?** Answered by Deniz, 31 December 2026: yes. Known then: many belong to news agencies, whose terms we can't see. Question 4 covers them too.
-2. **The first five lists,** with their ticks, come to you for one yes, all at once, before they reach the app.
+2. **The first five lists,** with their ticks, come to you together, and you say yes site by site, before they reach the app.
    - **And the other countries?** Some 1,000 rows are too many to read. **Answered by Deniz, 31 December 2026:** they come in the groups under "Building order", and you give each group one yes. For each you get one page: how many sites per country, every site run by the state, and every country with few or none. The full list is a tap away. Nothing goes live before that yes.
    - **And the subjects?** **Proposed:** one group, with every site named.
 3. **Who decides what a site's neutral line says,** above all "Run by the state"? **Proposed:** we use it only where an independent source says so, such as the State Media Monitor, and the page names that source. You see every line together with the lists.
@@ -96,7 +96,7 @@ Loading: the lists are usually on the phone with the pool. Error and offline wit
 3. The page, after its drawings, with the words in "Why is this here?". Measure there how long joining holds up a tap on a phone, with 20 sites of 100 stories.
 4. The website's words.
 
-**Which countries first** (Deniz, 31 December 2026). The page opens with all of them; until a list is ready, a country shows the text for "none".
+**Which countries first** (Deniz, 31 December 2026). The page opens with all of them. Until a list is ready, its country says so: "Our list for France isn't ready yet. You can add a site you know.", then "Add a site".
 
 1. The Netherlands, Turkey, the United Kingdom, the United States and Germany. Their lists don't wait for the rest.
 2. The other 25 countries of the European Union, with Ukraine and Morocco: with Turkey, the [three largest groups of non-EU citizens](https://ec.europa.eu/eurostat/statistics-explained/SEPDF/cache/1275.pdf) living there.
