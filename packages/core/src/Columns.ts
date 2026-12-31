@@ -30,6 +30,8 @@ export type ColumnSpace = {
   /** A story in one column, and one that goes across several. */
   measures: { column: StoryMeasures; across: StoryMeasures };
   measureText: MeasureText;
+  /** A picture's width for its height, and how many times taller it may get to fill its column. */
+  pictures: { proportion: number; tallest: number };
 };
 
 /** What a text is measured with, besides its size. */
@@ -49,9 +51,12 @@ export type StoryBlock = {
   columnWidth: number;
 };
 
-/** How narrow a column may be, in points at the default text size (docs/specs/016-a-warmer-paper.md, item 6). */
-const narrowestColumn = { phone: 144, wide: 185, wideFrom: 500 };
-const mostColumns = 5;
+/**
+ * How narrow a column may be, in points at the default text size, by how many there are. Two fit most iPhones, three a
+ * window of 600 points and four one of 1,000 (docs/specs/026-the-morning-broadsheet.md, item 3).
+ */
+const narrowestColumn = { 4: 217, 3: 166, 2: 144 };
+export const mostColumns = 4;
 /** Stories in one column of one row: a row is drawn at once, so it stays short enough to scroll smoothly. */
 export const storiesPerColumn = 3;
 /**
@@ -59,9 +64,9 @@ export const storiesPerColumn = 3;
  * (docs/specs/016-a-warmer-paper.md, item 13).
  */
 const summaryLines = { atFirst: 3, longSentence: 7, toFill: 8 };
-export const pictureProportion = 3 / 2;
-/** How much taller a picture may get to fill its column. */
-const tallestPicture = 1.3;
+/** A picture's width for its height: in a column, and wider than one. */
+export const pictureProportion = { column: 4 / 3, wide: 3 / 2 };
+export const columnPictures: ColumnSpace["pictures"] = { proportion: pictureProportion.column, tallest: 1.2 };
 /** Columns may end this many summary lines apart. */
 const largestHoleLines = 3;
 /** Widths are estimates, so a word counts as this much wider before it is trusted to a column. */
@@ -72,10 +77,12 @@ const smallestHeadline = 1.05;
 /** How many columns fit, from the paper's width between its margins and the reader's text size. */
 export function columnsThatFit(width: number, columnGap: number, fontScale: number): number {
   const scale = Math.max(fontScale, 1);
-  const narrowest =
-    width > narrowestColumn.wideFrom ? Math.floor(narrowestColumn.wide * scale) : narrowestColumn.phone * scale;
-  const fitting = Math.floor((width + columnGap) / (narrowest + columnGap));
-  return Math.min(Math.max(fitting, 1), mostColumns);
+  for (const count of [mostColumns, 3, 2] as const) {
+    if (Math.floor((width - (count - 1) * columnGap) / count) >= narrowestColumn[count] * scale) {
+      return count;
+    }
+  }
+  return 1;
 }
 
 /**
@@ -183,7 +190,7 @@ export function columnStory(story: PrintedStory, space: ColumnSpace): ColumnStor
     standfirst:
       sentencesIn(summary, columnWidth, measures.column, space, summaryLines.atFirst) ??
       sentencesIn(summary, columnWidth, measures.column, space),
-    pictureHeight: story.imageUrl === null ? null : Math.round(space.columnWidth / pictureProportion),
+    pictureHeight: story.imageUrl === null ? null : Math.round(columnWidth / space.pictures.proportion),
   };
 }
 
@@ -220,7 +227,7 @@ export function growthOf(story: ColumnStory, space: ColumnSpace): { summaries: n
       return fits;
     });
   }
-  return { summaries, picture: (story.pictureHeight ?? 0) * (tallestPicture - 1) };
+  return { summaries, picture: (story.pictureHeight ?? 0) * (space.pictures.tallest - 1) };
 }
 
 /** Makes a column end near the others: more of its summaries first, from its last story up, then taller pictures. */
@@ -248,7 +255,7 @@ export function filledTo(target: number, column: ColumnStory[], space: ColumnSpa
     if (story.pictureHeight === null || room <= 0) {
       return story;
     }
-    const taller = Math.min(room, story.pictureHeight * (tallestPicture - 1));
+    const taller = Math.min(room, story.pictureHeight * (space.pictures.tallest - 1));
     room -= taller;
     return { ...story, pictureHeight: Math.round(story.pictureHeight + taller) };
   });
@@ -289,7 +296,7 @@ function acrossBlock(story: PrintedStory, span: number, next: PrintedStory[], sp
       width,
     ),
   };
-  const height = heightOf(printed, story.imageUrl === null ? 0 : width / pictureProportion, width, across, space);
+  const height = heightOf(printed, story.imageUrl === null ? 0 : width / pictureProportion.wide, width, across, space);
   const columns: ColumnStory[][] = [];
   let left = next.map((candidate) => columnStory(candidate, space));
   while (columns.length < space.columns - span && left.length > 0) {

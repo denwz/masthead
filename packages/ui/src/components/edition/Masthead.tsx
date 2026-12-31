@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { type LayoutChangeEvent, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { space } from "../../tokens/Layout";
@@ -23,8 +23,8 @@ export type MastheadProps = {
   paperName: string;
   dateLine: string;
   pageLine?: string;
-  /** On a wide page: how many times larger the name is, the drawings beside it, and what the paper holds today. */
-  wide?: { nameScale: number; before: ReactNode; after: ReactNode; opening?: { text: string; besideDate: boolean } };
+  /** On a wide page: how many times larger the name is, and what the paper holds today. */
+  wide?: { nameScale: number; opening?: { text: string; besideDate: boolean } };
 };
 
 export function Masthead({ paperName, dateLine, pageLine, wide }: MastheadProps): React.JSX.Element {
@@ -49,26 +49,19 @@ export function Masthead({ paperName, dateLine, pageLine, wide }: MastheadProps)
           {paperName}
         </Type>
       </View>
-      <View style={wide && styles.nameRow}>
-        <Ear>{wide?.before}</Ear>
-        <View
-          style={wide && styles.name}
-          onLayout={(event: LayoutChangeEvent) => setAvailableWidth(event.nativeEvent.layout.width)}
-        >
-          <Nameplate
-            paperName={paperName}
-            size="large"
-            accessibilityRole="header"
-            // A browser doesn't shrink a text to fit, so the name is set at the size it was measured to need. iOS
-            // shrinks it until then.
-            adjustsFontSizeToFit={fitting >= smallest}
-            minimumFontScale={smallest / largest}
-            sizeScale={Math.min(largest, Math.max(fitting, smallest))}
-            numberOfLines={1}
-            ellipsizeMode="tail"
-          />
-        </View>
-        <Ear>{wide?.after}</Ear>
+      <View onLayout={(event: LayoutChangeEvent) => setAvailableWidth(event.nativeEvent.layout.width)}>
+        <Nameplate
+          paperName={paperName}
+          size="large"
+          accessibilityRole="header"
+          // A browser doesn't shrink a text to fit, so the name is set at the size it was measured to need. iOS
+          // shrinks it until then.
+          adjustsFontSizeToFit={fitting >= smallest}
+          minimumFontScale={smallest / largest}
+          sizeScale={Math.min(largest, Math.max(fitting, smallest))}
+          numberOfLines={1}
+          ellipsizeMode="tail"
+        />
       </View>
       <Rule weight="thin" tone="ink" />
       <View style={styles.dateRow}>
@@ -93,20 +86,9 @@ export function Masthead({ paperName, dateLine, pageLine, wide }: MastheadProps)
   );
 }
 
-/** A drawing beside the name, which VoiceOver skips. */
-function Ear({ children }: { children: ReactNode }): React.JSX.Element | null {
-  return children === undefined ? null : (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {children}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   masthead: { paddingTop: space.s, gap: space.s },
   measuring: { position: "absolute", top: 0, left: 0, width: measuringWidth, flexDirection: "row", opacity: 0 },
-  nameRow: { flexDirection: "row", alignItems: "center", gap: space.l },
-  name: { flex: 1 },
   centred: { textAlign: "center" },
   dateRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: space.l },
 });

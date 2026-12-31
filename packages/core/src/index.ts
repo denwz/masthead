@@ -91,6 +91,7 @@ export type {
   IndexedSection,
   LayoutOptions,
   LayoutRow,
+  WideRow,
   Opening,
   PrintedStory,
   Reading,

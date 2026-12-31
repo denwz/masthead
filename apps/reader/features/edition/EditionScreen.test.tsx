@@ -449,8 +449,8 @@ describe("EditionScreen", () => {
 
     it.each([
       [834, (834 - 2 * 28 - 2 * 22) / 3],
-      [1210, (1210 - 2 * 32 - 4 * 22) / 5],
-      [1600, (paperMeasure - 2 * 32 - 4 * 22) / 5],
+      [1210, (1210 - 2 * 32 - 3 * 22) / 4],
+      [1600, (paperMeasure - 2 * 32 - 3 * 22) / 4],
     ])("in a window of %d points sets its columns on the paper, up to its widest", async (width, columnWidth) => {
       openWindow(width, 1000);
       await print(today);
@@ -1080,6 +1080,53 @@ describe("the reader's day (spec 021, step 2)", () => {
     expect(screen.getByRole("header", { name: "Your day" })).toBeOnTheScreen();
     expect(screen.getByLabelText("09:30, Dentist")).toBeOnTheScreen();
     clock.mockRestore();
+  });
+
+  it("stands beside the news in four columns, with the parked pages under it, and is read after the news", async () => {
+    const clock = jest.spyOn(Date, "now").mockReturnValue(duringToday);
+    windowDimensions.mockReturnValue({ width: 1210, height: 834, scale: 2, fontScale: 1 });
+    const store = yourDayStoreFrom(fileInMemory());
+    await store.change((current) => ({ ...current, isOn: true }));
+    const parked = storeInMemory();
+    await parked.change((current) =>
+      park(current, { url: "https://letter.example/tides", title: "Tides", at: duringToday - dayMs }),
+    );
+    await render(
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
+        <EditionScreen paper={morningBrief} dependencies={today} parked={parked} yourDay={{ store, calendar }} />
+      </SafeAreaProvider>,
+    );
+    await screen.findByText("Tides");
+    const headers = screen.getAllByRole("header").map((header) => header.props.children);
+    expect(headers.slice(1, 3)).toEqual(["Your day", "Parked"]);
+    expect(screen.queryByText(/on page two/)).toBeNull();
+    const texts = screen.getAllByText(/./).map((text) => text.props.children);
+    const [news, day, page] = [
+      "The last letterpress printer on Quay Street takes an apprentice",
+      "Dentist",
+      "Tides",
+    ].map((text) => texts.indexOf(text)) as [number, number, number];
+    expect(news > 0 && news < day && day < page).toBe(true);
+    clock.mockRestore();
+  });
+
+  it("has no place without permission, not even a column", async () => {
+    windowDimensions.mockReturnValue({ width: 1210, height: 834, scale: 2, fontScale: 1 });
+    const store = yourDayStoreFrom(fileInMemory());
+    await store.change((current) => ({ ...current, isOn: true }));
+    const refused = { ...calendar, permission: () => "refused" as const };
+    await render(
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
+        <EditionScreen
+          paper={morningBrief}
+          dependencies={today}
+          parked={storeInMemory()}
+          yourDay={{ store, calendar: refused }}
+        />
+      </SafeAreaProvider>,
+    );
+    await screen.findByText("In this edition");
+    expect(screen.queryByRole("header", { name: "Your day" })).toBeNull();
   });
 
   it("tells our server nothing (Private criterion)", async () => {

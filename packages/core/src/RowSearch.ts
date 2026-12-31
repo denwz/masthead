@@ -12,6 +12,8 @@ export type ToPlace = {
   /** The heights of the main story across so many columns, from two up to all of them. */
   main: { span: number; height: Height }[];
   later: Height[];
+  /** Their heights below the first story of a column. */
+  lower: Height[];
   /** The heights of the later stories when one of them goes across the two columns under the main story. */
   acrossTwo: Height[];
   /** Which later stories have a word too long for a column. */
@@ -115,7 +117,7 @@ type Beside = { besideCount: number; main: Height; acrossUnder: number | null };
 
 /** What stands above the end of one column: its stories, and the main story if it stands on top of them. */
 function stackOf(column: readonly number[], position: number, beside: Beside | null, page: ToPlace): Height[] {
-  const heights = column.map((index) => page.later[index] as Height);
+  const heights = column.map((index, place) => (place === 0 ? page.later : page.lower)[index] as Height);
   return beside === null || position < beside.besideCount ? heights : [beside.main, ...heights];
 }
 

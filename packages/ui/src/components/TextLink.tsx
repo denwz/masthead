@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
 
 import { pressedOpacity, space, touchTarget } from "../tokens/Layout";
 import { Type } from "./Type";
+import { LinkPressable } from "./UnderPointer";
 
 export type TextLinkProps = {
   label: string;
@@ -32,7 +33,8 @@ export function TextLink({
   copyable = false,
 }: TextLinkProps): React.JSX.Element {
   return (
-    <Pressable
+    <LinkPressable
+      underlines="all"
       accessibilityRole={role}
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
@@ -48,7 +50,7 @@ export function TextLink({
       >
         {label}
       </Type>
-    </Pressable>
+    </LinkPressable>
   );
 }
 

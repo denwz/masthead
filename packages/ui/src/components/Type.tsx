@@ -4,6 +4,7 @@ import { type StyleProp, StyleSheet, Text, type TextProps, type TextStyle } from
 import { type PaletteTone, usePalette } from "../tokens/Palette";
 import { resolveTypeRole, type TypeRoleName, typeRoles } from "../tokens/TypeRoles";
 import { useStoryReading } from "./StoryReading";
+import { useUnderPointer } from "./UnderPointer";
 
 export type TypeProps = Pick<
   TextProps,
@@ -61,6 +62,7 @@ export function Type({ role, tone = "ink", sizeScale, style, children, ...textPr
   const palette = usePalette();
   const resolved = resolveTypeRole(role);
   const reading = useStoryReading();
+  const underlined = useUnderPointer();
   return (
     <Text
       accessibilityLanguage={reading.language}
@@ -71,6 +73,7 @@ export function Type({ role, tone = "ink", sizeScale, style, children, ...textPr
         sizeScale !== undefined && scaledSize(role, sizeScale),
         { color: palette[tone] },
         reading.fromRight && styles.fromRight,
+        (underlined === "all" || (underlined === "headline" && role.startsWith("headline"))) && styles.underlined,
         style,
         roomAndSpace(resolved.style, StyleSheet.flatten(style) ?? {}),
       ]}
@@ -82,4 +85,5 @@ export function Type({ role, tone = "ink", sizeScale, style, children, ...textPr
 
 const styles = StyleSheet.create({
   fromRight: { writingDirection: "rtl", textAlign: "right" },
+  underlined: { textDecorationLine: "underline" },
 });

@@ -16,10 +16,14 @@ import {
   widthOf,
 } from "./Columns.ts";
 import type { PrintedStory } from "./Layout.ts";
-import { findRows } from "./RowSearch.ts";
+import { findRows, type Height } from "./RowSearch.ts";
 
 /** The page of a wide window (docs/specs/019-one-wide-page.md): its columns, and the longest line of text on it. */
-export type WideSpace = ColumnSpace & { longestLine: number };
+export type WideSpace = ColumnSpace & {
+  longestLine: number;
+  /** Only the first story of a column has its picture, so that the headline under it is on the first screen. */
+  picturesFirst: boolean;
+};
 
 /** A story that goes across several columns, with its words under its picture or beside it. */
 export type AcrossStory = {
@@ -61,6 +65,7 @@ function acrossColumns(
   const width = widthOf(span, space);
   const pictured = story.imageUrl !== null;
   const wordsBeside = pictured && (span > pictureSpan || width > space.longestLine);
+  const proportion = pictureSpan === 1 ? pictureProportion.column : pictureProportion.wide;
   const pictureWidth = wordsBeside ? widthOf(Math.min(pictureSpan, span - 1), space) : width;
   const textWidth = Math.min(wordsBeside ? width - pictureWidth - space.columnGap : width, space.longestLine);
   return {
@@ -75,9 +80,7 @@ function acrossColumns(
     },
     width,
     textWidth,
-    picture: pictured
-      ? { width: pictureWidth, height: Math.round(pictureWidth / pictureProportion), wordsBeside }
-      : null,
+    picture: pictured ? { width: pictureWidth, height: Math.round(pictureWidth / proportion), wordsBeside } : null,
   };
 }
 
@@ -118,6 +121,9 @@ export function wideBlocks(
   space: WideSpace,
 ): { main: MainBlock; later: LaterBlock[] } {
   const placed = later.map((story) => columnStory(story, space));
+  const lower = space.picturesFirst ? placed.map((story) => ({ ...story, pictureHeight: null })) : placed;
+  const heightsOf = (stories: ColumnStory[]): Height[] =>
+    stories.map((story) => ({ least: columnHeight([story], space), ...growthOf(story, space) }));
   const mainWays = Array.from({ length: space.columns - mainSpan + 1 }, (_, index) => {
     const across = acrossColumns(main, mainSpan + index, mainSpan, measures, space);
     const least = heightAcross(across, mainPicture.lowest, measures, space);
@@ -129,7 +135,8 @@ export function wideBlocks(
   const rows = findRows({
     columns: space.columns,
     main: mainWays,
-    later: placed.map((story) => ({ least: columnHeight([story], space), ...growthOf(story, space) })),
+    later: heightsOf(placed),
+    lower: heightsOf(lower),
     acrossTwo: acrossTwo.map((story) => ({
       least: heightAcross(story, 1, space.measures.across, space),
       summaries: [],
@@ -139,7 +146,7 @@ export function wideBlocks(
     largestHole: largestHole(space),
   });
   const storiesIn = (columns: number[][]): ColumnStory[][] =>
-    columns.map((column) => column.map((index) => placed[index] as ColumnStory));
+    columns.map((column) => column.map((index, place) => (place === 0 ? placed : lower)[index] as ColumnStory));
   const { across } = mainWays[rows.main.span - mainSpan] as (typeof mainWays)[number];
   const beside = storiesIn(rows.main.columns.slice(0, rows.main.besideCount));
   const under = storiesIn(rows.main.columns.slice(rows.main.besideCount));

@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { type ColumnSpace, columnsThatFit, headlineScale, inColumns, type StoryBlock } from "./Columns.ts";
+import {
+  columnPictures,
+  type ColumnSpace,
+  columnsThatFit,
+  headlineScale,
+  inColumns,
+  type StoryBlock,
+} from "./Columns.ts";
 import type { PrintedStory } from "./Layout.ts";
 import { phonePage } from "./testing/Page.ts";
 import { lineCount, rememberingMeasure, textWidth, widestWord } from "./TextFit.ts";
@@ -17,6 +24,7 @@ function space(columns: number, columnWidth = 177): ColumnSpace {
     fontScale: 1,
     measures: phonePage.measures,
     measureText: rememberingMeasure(),
+    pictures: columnPictures,
   };
 }
 
@@ -66,10 +74,10 @@ describe("columnsThatFit", () => {
     assert.deepEqual([columnsThatFit(370, 16, 1.5), columnsThatFit(370, 16, 3.1)], [1, 1]);
   });
 
-  it("needs wider columns on wide paper, and never gives more than five", () => {
+  it("needs wider columns on wide paper, and never gives more than four", () => {
     assert.deepEqual(
-      [500, 501, 588, 800, 1000, 1400].map((width) => columnsThatFit(width, 16, 1)),
-      [3, 2, 3, 4, 5, 5],
+      [500, 529, 530, 915, 916, 1400].map((width) => columnsThatFit(width, 16, 1)),
+      [2, 2, 3, 3, 4, 4],
     );
   });
 
@@ -184,8 +192,8 @@ describe("inColumns", () => {
     const taller = "Coastal towns agree a shared plan to hold back winter storms and floods";
     const [pictures] = inColumns([story("1", { ...pictured, headline: taller }), story("2", pictured)], space(2));
     const [first, second] = pictures?.columns.flat().map(({ pictureHeight }) => pictureHeight ?? 0) ?? [];
-    assert.equal(first, 118);
-    assert.ok((second ?? 0) > 118 && (second ?? 0) <= 118 * 1.3 + 1);
+    assert.equal(first, 133);
+    assert.ok((second ?? 0) > 133 && (second ?? 0) <= 133 * 1.2 + 1);
   });
 
   it("measures with the reader's text size", () => {
@@ -254,8 +262,7 @@ describe("inColumns", () => {
       const twoLines = "Coastal towns agree a shared plan to hold back the sea";
       const level = [story("1", { headline: twoLines }), story("2", { standfirst: eight })];
       assert.equal(inColumns(level, space(2))[0]?.columns[1]?.[0]?.standfirst, null);
-      const tall =
-        "Coastal towns agree a shared plan to hold back winter storms and the floods that follow, and ask for help";
+      const tall = "Coastal towns agree a shared plan to hold back winter storms and the floods that follow";
       const words = Array.from({ length: 40 }, () => "Word.").join(" ");
       const printed = beside(tall, words) ?? "";
       assert.equal(lineCount(rememberingMeasure()(printed), 14, 177), 8);
