@@ -986,6 +986,28 @@ describe("pages the reader parked (spec 021, step 1)", () => {
     expect(parked.current().lastPrinted).toBe("2026-12-14");
   });
 
+  it("counts none as printed in a paper that nobody saw before the next one came", async () => {
+    const listening = AppState.addEventListener as jest.MockedFunction<typeof AppState.addEventListener>;
+    listening.mockClear();
+    const parked = await parkedBefore("Tides");
+    const tomorrow = {
+      ...quiet,
+      date: "2026-12-15",
+      edition: { ...quiet.edition, cutoff: quiet.edition.cutoff + dayMs },
+    };
+    let deps = quietToday();
+    AppState.currentState = "background";
+    await open(() => deps, parked);
+    await screen.findByText("Tides");
+    deps = { ...source({ kind: "fetched", json: tomorrow })(), now: duringToday + dayMs };
+    AppState.currentState = "active";
+    await act(async () =>
+      listening.mock.calls.forEach(([, handler]) => (handler as (state: string) => void)("active")),
+    );
+    expect(await screen.findByText("Tides")).toBeOnTheScreen();
+    expect(parked.current()).toMatchObject({ lastPrinted: "2026-12-15", links: [{ printedOn: "2026-12-15" }] });
+  });
+
   it("puts none in yesterday's paper while today's is late, so today's has them", async () => {
     const parked = await parkedBefore("Tides");
     const deps = { ...source({ kind: "failed", reason: "late" }, JSON.stringify(quiet))(), now: duringToday + dayMs };

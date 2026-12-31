@@ -80,7 +80,7 @@ describe("the parked pages", () => {
     const store = storeInMemory();
     const readNewTitles = await show(store);
     await type("hello");
-    expect(screen.getByText(/^That isn’t the address of a web page\./)).toBeOnTheScreen();
+    expect(screen.getByText(/^That isn’t the address of one web page\./)).toBeOnTheScreen();
     expect(screen.getByLabelText("The address of a page").props.value).toBe("hello");
     await type("   ");
     expect(store.current().links).toEqual([]);

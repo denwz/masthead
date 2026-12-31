@@ -72,12 +72,13 @@ describe("fetchDocument", () => {
     expect(signal?.aborted).toBe(true);
   });
 
-  it("follows a redirect by https and says where it ended", async () => {
+  it("follows a redirect by https and says where it ended and what led there", async () => {
     const fetchImpl = answering(redirect("http://feeds.courier.example/news", 308), new Response("<rss/>"));
     expect(await asked(fetchImpl)).toEqual({
       kind: "fetched",
       url: "https://feeds.courier.example/news",
       body: "<rss/>",
+      through: [url],
     });
     expect(fetchImpl.mock.calls.map(([address]) => address)).toEqual([url, "https://feeds.courier.example/news"]);
   });

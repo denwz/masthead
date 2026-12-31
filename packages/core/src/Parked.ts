@@ -50,12 +50,15 @@ function withoutSentence(address: string): string {
   return bare.endsWith(")") && !bare.includes("(") ? withoutSentence(bare.slice(0, -1)) : bare;
 }
 
-/** The web address in what the reader pasted: an address, one without its https, or one in a line of text. */
+/**
+ * The web address in what the reader pasted: an address, one without its https, or one in a line of text. Null when
+ * there are more, because parking opens a page and a pasted letter also holds the link that ends the subscription.
+ */
 export function parkedAddress(pasted: string): string | null {
   const given = pasted.trim();
-  const [inText] = /https?:\/\/\S+/i.exec(given) ?? [];
+  const [inText, another] = new Set(given.match(/https?:\/\/\S+/gi));
   if (inText !== undefined) {
-    return webAddress(withoutSentence(inText))?.toString() ?? null;
+    return another === undefined ? (webAddress(withoutSentence(inText))?.toString() ?? null) : null;
   }
   return /^[^\s:@/?#]+\.[^\s:@/?#]+(?:[/?#]\S*)?$/.test(given)
     ? (webAddress(`https://${given}`)?.toString() ?? null)
@@ -66,23 +69,25 @@ export function siteOf(url: string): string {
   return new URL(url).hostname.replace(/^www\./, "");
 }
 
-function titleFrom(given: string | null): string | null {
+/** On one line; a longer one ends between two words, and shows that it goes on. */
+function onOneLine(given: string | null, longest: number): string | null {
   const line = (given ?? "").replace(/\s+/g, " ").trim();
-  return line === "" ? null : [...line].slice(0, longestTitle).join("");
+  const letters = [...line];
+  if (letters.length <= longest) {
+    return line === "" ? null : line;
+  }
+  const start = letters.slice(0, longest).join("");
+  return `${start.slice(0, start.lastIndexOf(" ") + 1 || undefined).trimEnd()}…`;
 }
 
-/** On one line; a longer one ends between two words. Null when it only repeats the title. */
+function titleFrom(given: string | null): string | null {
+  return onOneLine(given, longestTitle);
+}
+
+/** Null when it only repeats the title. */
 function summaryFrom(given: string | null, title: string | null): string | null {
-  const line = (given ?? "").replace(/\s+/g, " ").trim();
-  if (line === "" || line === title) {
-    return null;
-  }
-  const letters = [...line];
-  if (letters.length <= longestSummary) {
-    return line;
-  }
-  const start = letters.slice(0, longestSummary).join("");
-  return `${start.slice(0, start.lastIndexOf(" ") + 1 || undefined).trimEnd()}…`;
+  const line = onOneLine(given, longestSummary);
+  return line === title ? null : line;
 }
 
 function pageOf(url: string): string | null {
@@ -123,18 +128,17 @@ export function park(parked: Parked, given: PageToPark): Parked {
   return { ...parked, links: [...parked.links, link] };
 }
 
-/** What opening a page for its title brought, null when it brought nothing. The page isn't opened again. */
+/** What opening a page for its title brought, null when it brought nothing. What was known already stays. */
 export function titleLink(
   parked: Parked,
   url: string,
   found: { title: string | null; summary: string | null; site: string } | null,
 ): Parked {
-  const title = titleFrom(found?.title ?? null);
-  return changed(parked, url, (link) => ({
-    ...link,
-    needsTitle: false,
-    ...(found !== null && { title, summary: summaryFrom(found.summary, title), site: found.site }),
-  }));
+  return changed(parked, url, (link) => {
+    const title = link.title ?? titleFrom(found?.title ?? null);
+    const summary = link.summary ?? summaryFrom(found?.summary ?? null, title);
+    return { ...link, needsTitle: false, title, summary, site: found?.site ?? link.site };
+  });
 }
 
 /** "Keep for the next paper", and back. */
