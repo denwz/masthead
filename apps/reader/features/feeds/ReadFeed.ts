@@ -36,11 +36,19 @@ function textOf(parent: XmlElement, name: string): string | undefined {
 }
 
 const cdataStart = "<![CDATA[";
+const cdataEnd = "]]>";
 
 /** Some feeds escape a whole CDATA section, so that its marks arrive as part of the text. */
 function withoutCdataMarks(text: string): string {
   const trimmed = text.trim();
-  return trimmed.startsWith(cdataStart) ? trimmed.slice(cdataStart.length).replace(/\]\]>$/, "") : text;
+  if (!trimmed.startsWith(cdataStart)) {
+    return text;
+  }
+  const end = trimmed.indexOf(cdataEnd);
+  if (end === -1) {
+    return trimmed.slice(cdataStart.length);
+  }
+  return end + cdataEnd.length === trimmed.length ? trimmed.slice(cdataStart.length, end) : text;
 }
 
 /** An Atom text: escaped HTML and plain text come as text, XHTML as elements. */

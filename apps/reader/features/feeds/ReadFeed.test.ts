@@ -76,6 +76,21 @@ describe("readFeed", () => {
     ]);
   });
 
+  it("leaves an escaped CDATA section with text after it as it stands", async () => {
+    const title = "&lt;![CDATA[Boats]]&gt; | The Courier";
+    const { items } = await readFeed(`<feed><entry><title>${title}</title></entry></feed>`);
+    expect(items[0]?.title).toBe("<![CDATA[Boats]]> | The Courier");
+  });
+
+  it("prefers Atom's own date and language, and the date a story appeared", async () => {
+    const { language, items } = await readFeed(
+      `<feed xml:lang="nl"><dc:language>en</dc:language><entry><dc:date>2026-12-15T07:00:00Z</dc:date>
+       <modified>2026-12-14T07:00:00Z</modified><issued>2026-12-13T07:00:00Z</issued>
+       <updated>2026-12-12T07:00:00Z</updated><published>2026-12-11T07:00:00Z</published></entry></feed>`,
+    );
+    expect({ language, published: items[0]?.published }).toEqual({ language: "nl", published: "2026-12-11T07:00:00Z" });
+  });
+
   it("takes the pictures of a story, also from a group, and no sound or film", async () => {
     const [item] = (
       await readFeed(
