@@ -142,6 +142,180 @@ describe("printing with the reader's own feeds", () => {
   });
 });
 
+describe("printing with sites we suggested (spec 022)", () => {
+  const sites = ["one", "two", "three"].map((name) => ({
+    url: `https://${name}.example/rss`,
+    name,
+    language: "en" as string | null,
+    suggested: true as const,
+  }));
+  const [one, two, three] = sites.map((site) => feedSourceId(site.url)) as [string, string, string];
+  const ticked = sites.reduce((edited, feed) => editPaper(edited, { kind: "addFeed", sectionId: "world", feed }), own);
+  const told = (id: string, sourceId: string, title: string, overrides: Partial<Article> = {}): Article =>
+    article({
+      id,
+      sourceId,
+      title,
+      canonicalUrl: `https://${sourceId.slice(13, -4)}/${id}`,
+      standfirst: "The harbour master closed the port on Thursday night.",
+      publishedAt: start - 6 * hour,
+      ...overrides,
+    });
+  /** The day's pool without the harbour, which two of its publishers have. */
+  const quiet = { ...pool, stories: pool.stories.filter((entry) => entry.articles.length === 1) };
+  const newest = told("newest", one, "Striker signs a new contract", { standfirst: null, publishedAt: start - hour });
+  const sinking = [
+    told("f1", two, "Ferry Halcyon sinks outside Norwick harbour"),
+    told("f2", three, "Passengers saved as ferry Halcyon sinks near Norwick"),
+  ];
+  const print = (articles: Article[], previous: Parameters<typeof printOwnEdition>[2] = null, from = ticked) =>
+    printOwnEdition(from, quiet, previous, [], { articles, missing: {} });
+
+  it("leads with the event most publishers have, once, and says who else has it", () => {
+    const { edition } = print([newest, ...sinking]);
+    const [lead] = edition.frontPage;
+    assert.ok(["f1", "f2"].includes(lead?.article.id as string));
+    assert.deepEqual(
+      lead?.reasons.find((reason) => reason.kind === "event"),
+      { kind: "event", alsoIn: [lead?.article.id === "f1" ? three : two] },
+    );
+    assert.equal(itemsOf(edition).filter((item) => ["f1", "f2"].includes(item.article.id)).length, 1);
+  });
+
+  it("joins an event that one of our own sources has too", () => {
+    const ours = article({
+      id: "ours",
+      sourceId: "normal-world",
+      title: "Ferry Halcyon sinks off Norwick; harbour closed",
+      standfirst: "The harbour master closed the port on Thursday night.",
+      publishedAt: start - 5 * hour,
+      firstSeenAt: start - 5 * hour,
+    });
+    const withOurs = { ...quiet, stories: [...quiet.stories, { key: "ours", articles: [ours] }] };
+    const { edition } = printOwnEdition(ticked, withOurs, null, [], { articles: sinking, missing: {} });
+    const event = edition.frontPage[0]?.reasons.find((reason) => reason.kind === "event");
+    assert.equal(event?.alsoIn.length, 2);
+  });
+
+  it("counts two feeds of one publisher once, and gives them two places together", () => {
+    const sameSite = (entry: Article): Article => ({ ...entry, canonicalUrl: `https://news.example/${entry.id}` });
+    const both = print([newest, ...sinking].map(sameSite));
+    assert.ok(itemsOf(both.edition).every((item) => item.reasons.every((reason) => reason.kind !== "event")));
+    assert.equal(itemsOf(both.edition).filter((item) => item.article.sourceId.startsWith("feed:")).length, 2);
+  });
+
+  it("prints at most two stories of a site, also when places stay empty", () => {
+    const many = ["Alpha", "Bravo", "Charlie", "Delta"].map((word) => told(word, one, word, { standfirst: null }));
+    const { edition } = printOwnEdition(ticked, { ...pool, stories: [] }, null, [], { articles: many, missing: {} });
+    assert.equal(itemsOf(edition).length, 2);
+  });
+
+  it("shortens a suggested site's summary, and nothing of a site the reader typed in", () => {
+    const long = `${"The ferry left at noon and never arrived. ".repeat(12)}`.trim();
+    const story = [told("f1", one, "Ferry Halcyon sinks", { standfirst: long })];
+    const { suggested: _suggested, ...typed } = sites[0] as (typeof sites)[number];
+    const byHand = editPaper(own, { kind: "addFeed", sectionId: "world", feed: typed });
+    const summary = (from: typeof own): string | null | undefined =>
+      itemsOf(print(story, null, from).edition).find((item) => item.article.id === "f1")?.article.standfirst;
+    assert.ok((summary(ticked) as string).length <= 300);
+    assert.ok((summary(ticked) as string).endsWith("arrived."));
+    assert.equal(summary(byHand), long);
+  });
+
+  it("names the other publishers, also when the first one's places are taken", () => {
+    const trusting = [two, one, three].reduce(
+      (edited, sourceId, index) =>
+        editPaper(edited, { kind: "setTrust", sourceId, trust: index === 0 ? "trusted" : "normal" }),
+      ticked,
+    );
+    const event = (id: string, name: string): Article[] =>
+      [two, three].map((sourceId) =>
+        told(`${id}-${sourceId === two ? "two" : "three"}`, sourceId, `${name} opens in Norwick after long delay`, {
+          standfirst: `Visitors to the new ${name} came from all over Norwick, organisers said.`,
+        }),
+      );
+    const articles = [...event("a", "Aquarium"), ...event("b", "Planetarium"), ...event("c", "Velodrome")];
+    const items = itemsOf(print(articles, null, trusting).edition);
+    assert.ok(items.some((item) => item.article.sourceId === three));
+    for (const item of items) {
+      const reason = item.reasons.find((entry) => entry.kind === "event");
+      assert.equal(reason?.alsoIn.includes(item.article.sourceId) ?? false, false);
+    }
+  });
+
+  it("doesn't print yesterday's event again from another publisher", () => {
+    const [first, second] = sinking as [Article, Article];
+    const yesterday = { ...print([first]).edition, cutoff: start - 12 * hour };
+    const old = { ...second, firstSeenAt: start - 24 * hour };
+    assert.equal(
+      itemsOf(print([old], yesterday).edition).some((item) => item.article.id === "f2"),
+      false,
+    );
+  });
+
+  it("prints after the reader took out a site that the last Edition printed", () => {
+    const [first] = sinking as [Article, Article];
+    const yesterday = { ...print([first]).edition, cutoff: start - 12 * hour };
+    const without = editPaper(ticked, { kind: "removeSource", sourceId: two });
+    assert.equal(print([newest], yesterday, without).edition.frontPage[0]?.article.id, "newest");
+  });
+
+  it("leads with the day's news, not with an older event that is new to the phone", () => {
+    const old = [...sinking, told("f3", one, "Ferry Halcyon sinks: Norwick harbour shut")].map((entry) => ({
+      ...entry,
+      publishedAt: start - 60 * hour,
+    }));
+    const today = [
+      told("g1", one, "Norwick museum fire destroys Roman mosaics", { standfirst: null }),
+      told("g2", two, "Fire destroys Roman mosaics at Norwick museum", { standfirst: null }),
+    ];
+    assert.ok(["g1", "g2"].includes(print([...old, ...today]).edition.frontPage[0]?.article.id as string));
+  });
+
+  it("lets the reader's rules decide before stories are joined", () => {
+    const [first, second] = sinking as [Article, Article];
+    const old = { ...first, firstSeenAt: start - 30 * hour };
+    const without = editPaper(ticked, { kind: "leaveOutWord", word: "passengers" });
+    const ids = itemsOf(print([old, second], null, without).edition).map((item) => item.article.id);
+    assert.ok(ids.includes("f1") && !ids.includes("f2"));
+    const withoutThree = editPaper(ticked, { kind: "leaveOutSource", sourceId: three });
+    const lead = print(sinking, null, withoutThree).edition.frontPage[0];
+    assert.ok(lead?.reasons.every((reason) => reason.kind !== "event"));
+    const allMuted = [one, two, three].reduce(
+      (edited, sourceId) => editPaper(edited, { kind: "leaveOutSource", sourceId }),
+      ticked,
+    );
+    assert.deepEqual(
+      itemsOf(print([], null, allMuted).edition).map((item) => item.article.id),
+      itemsOf(print([], null, own).edition).map((item) => item.article.id),
+    );
+  });
+
+  it("keeps a story out for a word in the part of a summary that is cut off", () => {
+    const long = `${"The ferry left at noon and never arrived. ".repeat(12)}Transfer rumours swirl.`;
+    const entry = told("f1", one, "Ferry Halcyon sinks", { standfirst: long });
+    assert.equal(
+      itemsOf(print([entry]).edition).some((item) => item.article.id === "f1"),
+      false,
+    );
+  });
+
+  it("gives an event only one publisher has no head start", () => {
+    const { edition } = print([newest]);
+    assert.ok(itemsOf(edition).every((item) => item.reasons.every((reason) => reason.kind !== "event")));
+  });
+
+  it("doesn't lead with an event the last Edition could print", () => {
+    const yesterday = print([]).edition;
+    const old = sinking.map((entry) => ({ ...entry, firstSeenAt: start - 24 * hour }));
+    const today = print([newest, ...old], { ...yesterday, cutoff: start - 12 * hour }).edition;
+    assert.equal(
+      today.frontPage[0]?.reasons.some((reason) => reason.kind === "event"),
+      false,
+    );
+  });
+});
+
 describe("parseStoryPool", () => {
   const json = JSON.parse(JSON.stringify(pool)) as Record<string, unknown>;
 

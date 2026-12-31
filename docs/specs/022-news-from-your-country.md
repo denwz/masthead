@@ -1,6 +1,6 @@
 # 022 — News from your country
 
-Status: Draft. Merging this spec is Deniz's OK to build it.
+Status: Building. Step 1 is in `packages/core`; nothing in the app uses it yet.
 Milestone: after "Parked" and "Your day" (spec 021)
 Design: to be drawn before the page is built
 
@@ -26,13 +26,13 @@ The paper misses the day's main news (J1). None of our sources is a daily news d
 
 **Look and feel:** pick a country, see the sites, add. Two taps for the ticked ones. No flags, no map.
 
-**What changes elsewhere:** spec 020 said that we don't suggest sites that haven't agreed. This spec replaces that. The rest of spec 020 waits. Item 7 changes specs 003 and 015 and docs/02, §4 (what leads the Front Page) and spec 017, item 6 (stories join only by address). Item 5 differs from spec 017, items 3 and 4, for sites that the reader ticked. Their texts change with the code. The website's terms and privacy texts need new words, approved by Deniz, before readers get this.
+**What changes elsewhere:** spec 020 said that we don't suggest sites that haven't agreed. This spec replaces that. The rest of spec 020 waits. Item 7 changes specs 003 and 015 and docs/02, §4 (what leads the Front Page) and spec 017, item 6 (stories join only by address). Item 5 differs from spec 017, items 3 and 4, for sites that the reader ticked. Item 5 also changes spec 015, item 6 (the limit in a Section counts publishers, for such sites). Their texts change with the code. The website's terms and privacy texts need new words, approved by Deniz, before readers get this.
 
 ## Acceptance criteria
 
 - [ ] **Added.** Given a Paper, when the reader picks Turkey and taps "Add", then the next Edition has a Section "Turkey" from the ticked sites only.
 - [ ] **The rule.** Given an event that two or more publishers carry, then the one with most publishers leads the Front Page, ties go by spec 003's score, two feeds of one publisher count once, and the event is printed once.
-- [ ] **Main news.** Given the first ticks and the saved feeds of at least five moments per country, with the main events of each picked by hand beforehand, then one of those events leads in at least four of five.
+- [ ] **Main news.** Given the first ticks and the saved feeds of at least five moments per country, with the main events of each picked by hand beforehand, then one of those events leads in at least four of five, in each country.
 - [ ] **Joined well.** Given hand-labelled headlines in Dutch, Turkish, English and German, then no two different events become one Story, and at least 70% of the pairs about one event are found, as in spec 003.
 - [ ] **Limits.** Given a feed with full stories and pictures, then a ticked site shows whole sentences of at most 300 characters together (the whole summary where that was agreed), and two stories per publisher in a Section. A picture comes from the feed, and a site whose pictures are switched off shows none.
 - [ ] **Private.** Given any choice, then our server gets the same requests as without it, checked by a test.
@@ -73,6 +73,20 @@ Loading: the lists are usually on the phone with the pool. Error and offline wit
 ## Building order
 
 1. `packages/core`: joining events in one language, the main story, the limits. Deniz sees what leads at the saved moments before steps 2 to 4 start.
-2. The lists in the story pool, after the yes to question 2.
-3. The page, after its drawings.
+2. The lists in the story pool, after the yes to question 2. Each site gets its publisher's name there: two addresses of one publisher, such as `bbc.com` and `bbc.co.uk`, still count as two.
+3. The page, after its drawings, with the words in "Why is this here?". Measure there how long joining holds up a tap on a phone.
 4. The website's words.
+
+## Findings while building
+
+**How stories are joined** (`packages/core/src/Events.ts`; numbers in `Constants.ts`, under `event`). The rule of spec 003 counts shared words and works on English. This one weighs each word by how few of the morning's stories hold it, counts headline words double, and compares only a word's first seven letters, because Turkish, Dutch and German change its ending. So it needs no word lists. A language written without spaces would need another way.
+
+- One publisher's stories join only around an event that another publisher has too. By themselves they may share a template, such as twelve horoscopes.
+- A story joins a group only when it is like most of it, so a round-up of the news doesn't tie two events together.
+- An event with news since the last Edition is told by its new stories only, so the paper doesn't show yesterday's.
+- What the last Editions printed takes part in the joining, so an event isn't told again from another publisher until there is something new about it.
+- Only an event that a publisher wrote about in the last 24 hours can lead. Right after a reader adds sites, everything is new to the phone, also a story of three days ago.
+- The reader's rules decide first: what they left out never joins or counts.
+- A summary that the feed cut short ends at its last whole sentence.
+- It runs only in a Paper with a site that the reader ticked. Every other Paper prints as before.
+- With 373 stories from nine feeds it takes about 50 ms on a cloud machine without a compiler. Not measured on a phone.
