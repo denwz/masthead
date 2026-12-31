@@ -44,3 +44,46 @@ describe("the share button (spec 021, step 1)", () => {
     expect(read("share-button/SharedPage.swift")).toContain(`longestAddress = ${longestAddress}\n`);
   });
 });
+
+/** The script Safari runs in the shared page, in a page with these tags. */
+describe("what Safari reads in the page", () => {
+  type Tags = Record<string, string>;
+  type Words = { url: string; title: string; summary: string };
+
+  function reading(url: string, title: string, tags: Tags, canonical?: string): Words {
+    const page = {
+      URL: url,
+      title,
+      querySelector: (selector: string) => {
+        if (selector.startsWith("link")) {
+          return canonical === undefined ? null : { href: canonical };
+        }
+        const content = tags[/"([^"]+)"/.exec(selector)?.[1] ?? ""];
+        return content === undefined ? null : { content };
+      },
+    };
+    const run = new Function("document", `${read("share-button/SharedPage.js")}; return ExtensionPreprocessingJS.run;`);
+    let words: Words | undefined;
+    run(page)({ completionFunction: (given: Words) => (words = given) });
+    return words as Words;
+  }
+
+  const tags = { "og:title": " Tides ", "og:description": "Why they turn.", description: "For searches" };
+  const story = "https://www.courier.example/tides?id=1";
+
+  it("is the page's title for sharing and the publisher's line, when they are about this page", () => {
+    const words = { url: `${story}&from=mail`, title: "Tides", summary: "Why they turn." };
+    expect(reading(words.url, "Tides | Courier", tags, story)).toEqual(words);
+    expect(reading(words.url, "Tides | Courier", { ...tags, "og:url": "/tides/?id=1" })).toEqual(words);
+  });
+
+  it.each([
+    ["the page before", { ...tags, "og:url": story }, "https://www.courier.example/tides?id=2"],
+    ["the page before, in one of the two", { ...tags, "og:url": story }, story],
+    ["no page they name", tags, undefined],
+    ["something that is no address", { ...tags, "og:url": "https://" }, undefined],
+  ])("leaves out tags about %s", (_what, given, canonical) => {
+    const url = "https://www.courier.example/tides?id=2";
+    expect(reading(url, "Storms", given, canonical)).toEqual({ url, title: "Storms", summary: "" });
+  });
+});
