@@ -41,6 +41,8 @@ const roles = {
   storyCredit: { font: "LibreFranklin_500Medium", size: 13, lineHeight: 20, maxScale: 2 },
   byline: { font: "LibreFranklin_500Medium", size: 13, maxScale: 2 },
   caption: { font: "SourceSerif4_400Regular_Italic", size: 12, lineHeight: 16 },
+  squareLetter: { font: "Newsreader_500Medium", size: 26, lineHeight: 32, maxScale: 1.3 },
+  squareNumber: { font: "LibreFranklin_500Medium", size: 11, lineHeight: 13, maxScale: 1.3 },
   credit: { font: "LibreFranklin_500Medium", size: 12, maxScale: 2, fontVariant: ["oldstyle-nums"] },
 } satisfies Record<string, TypeRole>;
 

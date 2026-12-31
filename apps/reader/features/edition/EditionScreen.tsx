@@ -14,6 +14,7 @@ import {
   paperWidth,
   type PrintedStory,
   retime,
+  withCrossword,
   type YearDay,
 } from "@slowpaper/core";
 import {
@@ -67,6 +68,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { aboutSlowpaper } from "../about/AboutWords";
 import { type Href, Link, router } from "../app-shell/Router";
 import { useReduceMotion } from "../app-shell/useReduceMotion";
+import { CrosswordInPaper, hasCrossword } from "../crossword/CrosswordInPaper";
+import { type CrosswordStore, crosswordStore, useCrossword } from "../crossword/CrosswordStore";
 import { type DeliveryTime, deliveryTime, readerClock, useDeliveryTime } from "../delivery/DeliveryTime";
 import { changeTheTime } from "../delivery/DeliveryWords";
 import { diagnosticsEnabled } from "../diagnostics/Diagnostics";
@@ -279,6 +282,9 @@ type RowContext = {
   /** The reader's own sources that this paper went without, and why (spec 017, item 7). */
   missing: string[];
   reduceMotion: boolean;
+  /** The date of this paper, which decides its crossword (spec 023). */
+  date: string;
+  crossword: CrosswordStore;
   onOpenSection: (sectionId: string) => void;
 };
 
@@ -537,6 +543,12 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
           <StateMessage title={quietEdition.title} body={quietEdition.body} />
         </Column>
       );
+    case "crossword":
+      return (
+        <Column>
+          <CrosswordInPaper date={context.date} width={context.page.width} store={context.crossword} />
+        </Column>
+      );
     case "end": {
       const words = colophon(row);
       return (
@@ -564,6 +576,7 @@ function PrintedEdition({
   own,
   delivery,
   first,
+  crossword,
 }: {
   bundle: EditionBundle;
   notice: EditionNotice;
@@ -571,6 +584,7 @@ function PrintedEdition({
   own: OwnPaperStore;
   delivery: DeliveryTime;
   first: FirstEdition;
+  crossword: CrosswordStore;
 }): React.JSX.Element {
   // A new delivery time or timezone moves "Next edition" at once; the Edition itself stays (spec 010, item 6).
   const time = useDeliveryTime(delivery);
@@ -589,7 +603,8 @@ function PrintedEdition({
     measures: storyMeasures,
     ...(page.isWide && { wide: wideMeasures }),
   };
-  const rows = layoutEdition(bundle, layout);
+  const laidOut = layoutEdition(bundle, layout);
+  const rows = hasCrossword(bundle.date, useCrossword(crossword).isOn) ? withCrossword(laidOut) : laidOut;
 
   const { onScroll, letGo } = useKeptPlace(list, { rows, layout }, width, insets.top);
 
@@ -611,6 +626,8 @@ function PrintedEdition({
     keptAside: own.keptAside()?.from === bundle.paper.id ? ownPaperKeptAside(bundle.paper.name) : null,
     missing: missingLines(bundle.paper.rules?.sources ?? []),
     reduceMotion,
+    date: bundle.date,
+    crossword,
     onOpenSection,
   };
 
@@ -744,6 +761,7 @@ export function EditionScreen({
   own = ownPaperStore,
   delivery = deliveryTime,
   first = firstEdition,
+  crossword = crosswordStore,
 }: {
   paper: ReadPaper;
   /** Where the Edition comes from; tests pass their own. */
@@ -754,6 +772,8 @@ export function EditionScreen({
   delivery?: DeliveryTime;
   /** Which day was the reader's first; tests pass their own. */
   first?: FirstEdition;
+  /** The crossword's switch and the reader's letters; tests pass their own. */
+  crossword?: CrosswordStore;
 }): React.JSX.Element {
   const live = useCallback(() => liveDependencies(paper.id), [paper.id]);
   const { state, today, retry } = useEdition(dependencies ?? live);
@@ -780,6 +800,7 @@ export function EditionScreen({
           own={own}
           delivery={delivery}
           first={first}
+          crossword={crossword}
         />
       );
     case "error":

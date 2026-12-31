@@ -66,6 +66,20 @@ export {
   toEditionBundle,
 } from "./Bundle.ts";
 export type { MoonDay, MoonPhase, YearDay } from "./Almanac.ts";
+export type { Crossword, CrosswordCursor, CrosswordLetters, CrosswordWord, WordDirection } from "./Crossword.ts";
+export {
+  crosswordOn,
+  crosswordWords,
+  deleteLetter,
+  isSolved,
+  isWordSquare,
+  noLetters,
+  tapSquare,
+  typeLetter,
+  withCrossword,
+  wordAt,
+  wrongSquares,
+} from "./Crossword.ts";
 export { paperWidth } from "./Columns.ts";
 export type { ColumnStory, HeadlineSize, StoryBlock, StoryMeasures } from "./Columns.ts";
 export type {
