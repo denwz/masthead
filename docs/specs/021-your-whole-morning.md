@@ -1,8 +1,8 @@
 # 021 — Your whole morning in one paper
 
-Status: Draft. Deniz described the idea on 31 Dec 2026. The details below are proposals, and Deniz's OK to this page is the OK to build it.
+Status: Steps 1 and 2 are being built. Steps 3, 4 and 5 wait for answers of Deniz's (see Decisions).
 Milestone: before the first public beta
-Design: a drawing for Deniz before each step with a new screen. A private sample page of the whole is being made.
+Design: private sample pages of the whole, and a clickable version that is being made. Until Deniz has chosen from it, the place and look of steps 1 and 2 can change.
 
 ## Why
 
@@ -10,7 +10,7 @@ A printed paper held more than news: the weather, the day's dates, a puzzle, a p
 
 **Who has it, and how we know:** Deniz, 31 Dec 2026: "Everything that I need to prepare for my day", with parked links, "your own day in it" and the daily news, made on demand or at a time the reader sets, and "not too much". That others want this is **a guess**.
 
-**The check is the real thing.** After step 2, Deniz reads it for a week. We go on if Deniz opens it before any other news app on five of seven mornings, opens at least half of the parked links, and looks at the day in it on five. A step that isn't used goes out again.
+**The check is the real thing.** After step 2, Deniz reads it for a week. We go on if Deniz opens it before any other news app on five of seven mornings, opens at least half of the parked links, and looks at the day in it on five. A step that isn't used goes out again. Building the next step doesn't wait for this.
 
 ## What to build
 
@@ -81,10 +81,9 @@ Mail, tasks, work tools, location, share prices, horoscopes, AI summaries, an em
 - Respect the publisher? Title, site and link only.
 - Performance risk? Little: a small file for the puzzles, and short reads on the phone.
 
-## Questions for Deniz
+## Decisions
 
-One yes covers all three.
+- **Deniz, 31 Dec 2026: "love the idea", "lets start building".** What was asked for: steps 1 and 2, and that the phone may open a parked page once to read its title.
+- Ours, for Deniz to change: parked pages are printed once, with "Keep for the next paper"; the reader ticks the calendars; a refused permission leaves a complete paper.
 
-1. **Build these five steps in this order,** starting now?
-2. **May the phone read the title of a page you park,** when the app you share from doesn't give it? Without that, most links from newsletters show only an address.
-3. **A sudoku as the back page?** It is the only idea that costs nobody any daily work.
+**Open, for Deniz, before steps 3 to 5:** how many stories a paper should hold and whether the reader can go on to more, how we know that the news is relevant, local news, whether the weather may use the phone's location, which controls the reader gets, whether the whole app should change to fit this paper, and what else belongs in it, a sudoku included.
