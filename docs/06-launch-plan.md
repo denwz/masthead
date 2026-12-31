@@ -49,7 +49,7 @@ In this order. Each item is a spec with a design round where readers see somethi
    - name "Slowpaper: Daily Newspaper" (Deniz, 28 Dec 2026), a subtitle, a description, keywords and promotional text;
    - iPhone 6.9" and iPad 13" screenshots, taken from the simulator by Maestro;
    - answers for App Privacy (declare the IP addresses in the storage host's log: spec 013, decision 2), the age rating questionnaire and export compliance;
-   - review notes that explain the licence evidence for every source.
+   - review notes that explain the licence evidence for every source that our server fetches, and how suggested sites work (spec 022).
 
 ## What only Deniz can do
 

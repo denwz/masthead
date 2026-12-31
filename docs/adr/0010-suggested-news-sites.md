@@ -10,7 +10,7 @@ Almost no daily news desk passes the rule, so the paper misses the day's main ne
 On 31 December 2026 Deniz said yes to loosening the rule for sites that we suggest: headline, short summary and link, fetched by the reader's phone, and out when a publisher asks. The wording below is a proposal.
 
 ## Decision
-1. **Tenet 8** gets one exception: the app may suggest well-known news sites per country without asking each publisher first. The reader's own phone fetches them. The paper shows only the headline, a short summary and a link. A publisher who said no isn't suggested, and one who asks us to stop is taken out.
+1. **Tenet 8** gets one exception: the app may suggest well-known news sites per country without asking each publisher first. The reader's own phone fetches them. The paper shows only the headline, a short summary and a link, and a picture only where the publisher allowed it. A publisher who said no isn't suggested, and one who asks us to stop is taken out.
 2. **Nothing else changes.** What our own server fetches, stores or publishes keeps the rule of spec 002. We still credit, link and never rewrite. The order and numbers of the tenets stay.
 3. Before the App Store, someone qualified looks at this.
 
