@@ -17,8 +17,8 @@ Most stories stop after a few lines, and a button opens the publisher's page (J2
 1. **Tap a story and read on.** The whole text follows the standfirst, in the paper's own type, for every source: ours, suggested sites, the reader's own and parked pages. A parked link that works only once keeps the button.
 2. **The text comes from** our own file where the licence allows it (spec 014), else from the feed on the phone when it holds the whole story, else from the story's page. The phone asks for that page once, when the reader opens the story, with the limits of spec 017: no cookie, no login, no scripts.
 3. **Whole or not at all.** For a video, a table, a refusal, a text that is shorter than the feed's or breaks off, or a page marked as not free, today's button stays and Safari opens inside the app. A paywall that a page doesn't mark can be missed; such a site goes on the list of item 4.
-4. **The publisher keeps a say.** We promised three publishers that their stories open on their own site and that we print no full text. Theirs keep the button until they agree to this, also when a reader added the feed. The same goes for anyone we promise it to later. One who asks us to stop gets the button back by the next morning, through the list that comes with the story pool, which every Edition then carries too.
-5. **An honest end:** the author, where the story first appeared, that the phone fetched it, that pictures are left out, and "See it at …".
+4. **The publisher keeps a say.** Some were told that their stories open on their own site, and others are being asked. Theirs keep the button until they agree to this, also when a reader added the feed. One who asks us to stop gets the button back by the next morning, through the list that comes with the story pool, which every Edition then carries too.
+5. **An honest end:** the author where the page names one, where the story first appeared, that the phone fetched it, that pictures are left out, and "See it at …".
 6. **For this reader, now.** Text from a feed or a page isn't saved and never reaches our server.
 
 **Look and feel:** you keep scrolling, and the story is there. While it comes, one line says "Getting the rest from Global Voices…". Nothing above it moves.
@@ -57,6 +57,6 @@ Reading offline, pictures inside stories, signing in to a newspaper, translating
 
 ## Building order
 
-1. Reading a page in the app's own JavaScript, as text, so nothing on it can run. Mozilla's Readability finds the story. With the small page model that comes with it and spec 017's tag reader, a trial took about 56 KB and gave practically the same text as a browser's page model on 58 of 67 pages. It needs one new JavaScript package and no native code. How long it holds up a tap is measured in the phone's engine first.
+1. Reading a page in the app's own JavaScript, as text, so nothing on it can run. Mozilla's Readability finds the story. With the small page model that comes with it and spec 017's tag reader, a trial took about 56 KB and gave practically the same text as a browser's page model on 58 of 67 pages. It needs one new JavaScript package and no native code. In the phone's engine, on a cloud machine, half of the pages took 55 ms or less and the slowest half a second. A phone isn't measured yet.
 2. Stories from feeds, then from pages, then parked pages.
 3. The website's words, before anyone but Deniz gets a build with this.
