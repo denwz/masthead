@@ -83,6 +83,7 @@ Loading: the lists are usually on the phone with the pool. Error and offline wit
 
 - One publisher's stories join only around an event that another publisher has too. By themselves they may share a template, such as twelve horoscopes.
 - A story joins a group only when it is like most of it, so a round-up of the news doesn't tie two events together.
+- Two headlines that name different places or people never join, however alike they are: "Fire in Tilburg", "Fire in Rotterdam" (`Names.ts`). What a name is shows in the day's own stories: a word that nearly always has a capital. German gives every noun one, so there it is the word after "in", "im", "bei", "aus" or "nach". Of ten invented pairs of different events, nine joined before and none does now. Of nine new ones, made afterwards, one still joins. The real headlines of 31 December keep the 201 pairs that were found, and five groups instead of six hold a story about another event. It can't help in a script without capitals, or when a headline has a capital on every word and no other story uses the name.
 - An event with news since the last Edition is told by its new stories only, so the paper doesn't show yesterday's.
 - What the last Editions printed takes part in the joining, so an event isn't told again from another publisher until there is something new about it.
 - Only an event that a publisher wrote about in the last 24 hours can lead. Right after a reader adds sites, everything is new to the phone, also a story of three days ago.

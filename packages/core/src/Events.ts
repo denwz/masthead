@@ -1,6 +1,7 @@
 import { articleText } from "./ArticleText.ts";
 import { constants } from "./Constants.ts";
 import type { Article, Story } from "./Domain.ts";
+import { namesInHeadlines, nameOthers } from "./Names.ts";
 import { byFirstSeen, compareText } from "./Order.ts";
 import { isSamePublisher } from "./Publishers.ts";
 import { printedCopiesOf } from "./SuggestedSites.ts";
@@ -9,7 +10,15 @@ import { tokens } from "./Text.ts";
 const { event } = constants;
 
 /** A Story as joining sees it: its first article, and that article's words by how much each tells. */
-type Entry = { story: Story; first: Article; headline: Set<string>; words: Set<string>; weights: Map<string, number> };
+type Entry = {
+  story: Story;
+  first: Article;
+  headline: Set<string>;
+  /** The names in the headline. */
+  names: Set<string>;
+  words: Set<string>;
+  weights: Map<string, number>;
+};
 type Pair = { a: Entry; b: Entry; similarity: number; samePublisher: boolean };
 
 function listUnder(lists: Map<string, Entry[]>, key: string, entry: Entry): void {
@@ -21,11 +30,16 @@ function listUnder(lists: Map<string, Entry[]>, key: string, entry: Entry): void
   }
 }
 
+/** The part of a word that is compared. */
+function startOf(word: string): string {
+  return word.slice(0, event.wordLetters);
+}
+
 function wordsIn(text: string): Set<string> {
   return new Set(
     tokens(text)
-      .filter((word) => word.length >= 3)
-      .map((word) => word.slice(0, event.wordLetters)),
+      .filter((word) => word.length >= event.minLetters)
+      .map(startOf),
   );
 }
 
@@ -41,7 +55,11 @@ function weighed(entries: Entry[], holders: ReadonlyMap<string, Entry[]>): void 
   }
 }
 
-function similarity(a: Entry, b: Entry): number {
+/** How alike two stories are: not at all when their headlines name different places or people. */
+function similarity(a: Entry, b: Entry, language: string): number {
+  if (nameOthers(a, b, language)) {
+    return 0;
+  }
   let sum = 0;
   for (const [word, weight] of a.weights) {
     sum += weight * (b.weights.get(word) ?? 0);
@@ -50,7 +68,7 @@ function similarity(a: Entry, b: Entry): number {
 }
 
 /** Every two stories that look like one event: those of different publishers first, then the most alike. */
-function likelyPairs(entries: readonly Entry[], holders: ReadonlyMap<string, Entry[]>): Pair[] {
+function likelyPairs(entries: readonly Entry[], holders: ReadonlyMap<string, Entry[]>, language: string): Pair[] {
   const mostHolders = Math.max(event.tellingStories, event.tellingShare * entries.length);
   const pairs: Pair[] = [];
   for (const a of entries) {
@@ -73,7 +91,7 @@ function likelyPairs(entries: readonly Entry[], holders: ReadonlyMap<string, Ent
         [...a.words].filter((word) => b.words.has(word)).length >= event.minSharedWords &&
         Math.abs(a.first.publishedAt - b.first.publishedAt) <= constants.clusterWindowMs
       ) {
-        pairs.push({ a, b, similarity: similarity(a, b), samePublisher: isSamePublisher(a.first, b.first) });
+        pairs.push({ a, b, similarity: similarity(a, b, language), samePublisher: isSamePublisher(a.first, b.first) });
       }
     }
   }
@@ -98,7 +116,7 @@ function isShared(group: readonly Entry[]): boolean {
  * Two stories of one publisher join only around an event that another publisher has too: by themselves they may share
  * a template, such as twelve horoscopes.
  */
-function grouped(entries: readonly Entry[], pairs: readonly Pair[]): Set<Entry[]> {
+function grouped(entries: readonly Entry[], pairs: readonly Pair[], language: string): Set<Entry[]> {
   const groupOf = new Map(entries.map((entry) => [entry, [entry]]));
   for (const { a, b, samePublisher } of pairs) {
     const group = groupOf.get(a) as Entry[];
@@ -106,7 +124,7 @@ function grouped(entries: readonly Entry[], pairs: readonly Pair[]): Set<Entry[]
     if (group === other || (samePublisher && !isShared(group) && !isShared(other))) {
       continue;
     }
-    const between = group.flatMap((one) => other.map((two) => similarity(one, two)));
+    const between = group.flatMap((one) => other.map((two) => similarity(one, two, language)));
     const alike = between.filter((value) => value >= event.groupSimilarity);
     if (alike.length >= event.groupShare * between.length) {
       group.push(...other);
@@ -156,6 +174,7 @@ export function joinEvents(
       story,
       first,
       headline: wordsIn(first.title),
+      names: new Set(),
       words: wordsIn(articleText(first).slice(0, event.textCharacters)),
       weights: new Map(),
     };
@@ -166,7 +185,7 @@ export function joinEvents(
       listUnder(byLanguage, language, entry);
     }
   }
-  for (const entries of byLanguage.values()) {
+  for (const [language, entries] of byLanguage) {
     const holders = new Map<string, Entry[]>();
     for (const entry of entries) {
       for (const word of entry.words) {
@@ -174,7 +193,14 @@ export function joinEvents(
       }
     }
     weighed(entries, holders);
-    for (const group of grouped(entries, likelyPairs(entries, holders))) {
+    const texts = entries.map(({ first: { title, standfirst } }) => ({
+      title,
+      summary: (standfirst ?? "").slice(0, event.textCharacters),
+    }));
+    namesInHeadlines(texts, language, startOf).forEach((names, index) => {
+      (entries[index] as Entry).names = names;
+    });
+    for (const group of grouped(entries, likelyPairs(entries, holders, language), language)) {
       joined.push(...toldAgain(group, wasPrinted, newAfter));
     }
   }

@@ -173,6 +173,67 @@ describe("joinEvents", () => {
     assert.deepEqual(idsOf(joinEvents([...own, other], () => "en", 0)), [["a", "b", "c"]]);
   });
 
+  describe("two events with the same kind of headline", () => {
+    const pairs: Record<string, readonly (readonly [string, string])[]> = {
+      nl: [
+        [
+          "Dode en twee gewonden bij ongeluk op A28 bij Zaltdam",
+          "Dode en drie gewonden bij ongeluk op A2 bij Eikhoven",
+        ],
+        [
+          "Grote brand in loods in Tielburg, ramen moeten dicht",
+          "Grote brand in flat in Rotterveen, ramen moeten dicht",
+        ],
+      ],
+      en: [
+        ["Man arrested after fatal stabbing in Norwick centre", "Man arrested after fatal stabbing in Eastmoor centre"],
+        ["Police name man killed in Halford crash", "Police name woman killed in Derwick crash"],
+      ],
+      de: [
+        ["Zwei Tote bei Unfall mit Reisebus in Altenfurt", "Ein Toter bei Unfall mit Reisebus in Neuenburg"],
+        ["Bombe im Allgau entschärft, Tausende evakuiert", "Bombe in Hannheim entschärft, Tausende evakuiert"],
+      ],
+      tr: [
+        ["Karaova'da trafik kazası: 2 ölü, 3 yaralı", "Samsunlu'da trafik kazası: 1 ölü, 4 yaralı"],
+        ["İzmirli’de fabrika yangını: ekipler müdahale ediyor", "Bursalı’da fabrika yangını: ekipler müdahale ediyor"],
+      ],
+    };
+    const joinedWith = (language: string, titles: readonly string[]): number => {
+      const told = titles.map((title, index) =>
+        story(`t${index}`, [article({ id: `t${index}`, sourceId: `${language}-t${index}`, title, standfirst: null })]),
+      );
+      const others = storiesOf(language, morning[language] as readonly Labelled[]);
+      return joinEvents([...told, ...others], languageOf, 0).find(({ articles }) => articles[0]?.id === "t0")?.articles
+        .length as number;
+    };
+    for (const [language, headlines] of Object.entries(pairs)) {
+      it(`stay apart when they name different places (${language})`, () => {
+        for (const titles of headlines) {
+          assert.equal(joinedWith(language, titles), 1, titles.join(" | "));
+        }
+      });
+    }
+
+    it("join when they name the same place, or one of them names none", () => {
+      const [fire] = (pairs.nl as readonly (readonly [string, string])[])[1] as readonly [string, string];
+      assert.equal(joinedWith("nl", [fire, "Brand in loods Tielburg: ramen moeten dicht door grote brand"]), 2);
+      assert.equal(joinedWith("nl", [fire, "Ramen moeten dicht door grote brand in loods"]), 2);
+    });
+
+    it("join when the only name they share is a short one", () => {
+      const titles = ["Zware storm in UK: vluchten vallen uit", "Vluchten vallen uit door zware storm in UK"];
+      assert.equal(joinedWith("nl", titles), 2);
+    });
+
+    it("tell nothing by their capitals when every word has one", () => {
+      const titles = [
+        "Wildfire Forces Thousands To Evacuate Overnight",
+        "Overnight Wildfire Forces Hundreds To Evacuate",
+      ];
+      assert.equal(joinedWith("en", titles), 2);
+    });
+  });
+
   it("doesn't chain two events through a story about both", () => {
     const pair = (id: string, title: string): Story => story(id, [article({ id, sourceId: `en-${id}`, title })]);
     const stories = [
