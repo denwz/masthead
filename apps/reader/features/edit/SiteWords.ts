@@ -2,6 +2,7 @@ import type { MissingFeed } from "@slowpaper/core";
 
 import type { LookedFor } from "../feeds/LookForFeed";
 import { languageOf } from "./Languages";
+import { noAnswer } from "./NoAnswerWords";
 
 /** The words for the sources a reader adds by their address (docs/specs/017-add-your-own-sources.md). */
 
@@ -85,7 +86,7 @@ export function problemOf(site: string, answer: Exclude<LookedFor, { kind: "feed
     case "unusable":
       return { title: `Slowpaper can’t read ${site}`, body: `The site answered, but not with stories. ${lookForRss}` };
     case "unreachable":
-      return { title: `${site} didn’t answer`, body: "Check the address, or try again in a moment." };
+      return noAnswer.looking(site);
   }
 }
 
@@ -111,7 +112,7 @@ export function sourceDetail(address: string, language: string | null, missing: 
 }
 
 const missingSource: Record<MissingFeed, string> = {
-  noAnswer: "The last paper went without it: it gave no stories we could read in time.",
+  noAnswer: noAnswer.inSection,
   empty: "It had no stories for the last paper.",
   gone: "Its stories are no longer at this address.",
   quiet: "It has had no new story for three months.",
@@ -124,8 +125,7 @@ function listed(names: string[]): string {
 }
 
 const missingHere: Record<MissingFeed, (names: string, one: boolean) => string> = {
-  noAnswer: (names, one) =>
-    `This paper went without ${names}: ${one ? "it" : "they"} gave no stories we could read in time.`,
+  noAnswer: noAnswer.atTheEnd,
   empty: (names, one) => `${names} had no stories ${one ? "in its list" : "in their lists"}.`,
   gone: (names, one) => `${names} no longer ${one ? "has its" : "have their"} stories at the address you gave.`,
   quiet: (names, one) => `${names} ${one ? "has" : "have"} had no new story for three months.`,
