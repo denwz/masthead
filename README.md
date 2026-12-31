@@ -37,6 +37,13 @@ pnpm reader:ios   # build the reader and open it on the iOS simulator
 ```
 The reader opens on the shelf of Starter Papers, and once one is chosen, on its Edition. A development build shows every type role from `packages/ui` at `slowpaper://specimen`. `pnpm reader:web` runs it in a browser, `pnpm budget` checks the iOS bundle size, and `pnpm e2e` runs the Maestro flows against a simulator build.
 
+To try the web reader as a website that keeps its paper and opens offline (spec 025), from `apps/reader`:
+```bash
+EXPO_PUBLIC_EDITIONS_URL=<the address in eas.json> npx expo export --platform web --output-dir dist
+node web/offline.js dist   # adds the worker that keeps the app's files in the browser
+python3 -m http.server 8092 --bind localhost --directory dist
+```
+
 If `pod install` fails with `Unicode Normalization not appropriate for ASCII-8BIT`, the shell isn't using UTF-8: run `export LANG=en_US.UTF-8` first.
 
 ## Measurement database (spec 002)
