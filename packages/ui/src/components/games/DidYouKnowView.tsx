@@ -33,7 +33,7 @@ export function DidYouKnowView({
 }: DidYouKnowViewProps): React.JSX.Element {
   return (
     <View style={styles.fact} testID="did-you-know">
-      <Rule weight="heavy" tone="ink" />
+      <Rule weight="double" tone="ink" />
       <Type role="sectionLabel" tone="accent" accessibilityRole="header" style={styles.label}>
         {label}
       </Type>
