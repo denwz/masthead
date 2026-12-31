@@ -53,7 +53,7 @@ export {
   stepDeliveryTime,
   wallClock,
 } from "./Delivery.ts";
-export { forReader, printedNow, readerDate, retime } from "./Reader.ts";
+export { deliveredDate, forReader, printedNow, readerDate, retime } from "./Reader.ts";
 export type { StoryFactors } from "./Scoring.ts";
 export { scoreStory } from "./Scoring.ts";
 export { indexStoriesBySource, storiesForPaper } from "./StoryIndex.ts";

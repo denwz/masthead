@@ -445,6 +445,23 @@ describe("printPaperNow (spec 021, step 3)", () => {
     expect(JSON.parse(saved)).toMatchObject({ date: "2026-12-14", edition: { cutoff: noon - 55 * 60_000 } });
   });
 
+  it("is not late when the delivery time moves to before it was printed", async () => {
+    const { deps } = printing(since(noon - 3_600_000));
+    let saved = JSON.stringify({ ...today, date: "2026-12-13" });
+    const store = { read: async () => saved, write: async (json: string) => void (saved = json) };
+    const evening = { ...deps, store, clock: { deliveryTime: "18:00", timezone: "Europe/London" } };
+    await printPaperNow(evening, JSON.parse(saved), false);
+    const fetchEdition = async (): Promise<FetchedJson> => ({ kind: "fetched", json: today });
+    const morning = { ...evening, fetchEdition, clock: { deliveryTime: "06:30", timezone: "Europe/London" } };
+    const opened = await openEdition(morning);
+    expect(opened.state).toMatchObject({
+      kind: "ready",
+      notice: null,
+      bundle: { printedOn: "2026-12-14", edition: { nextDelivery: Date.UTC(2026, 11, 15, 6, 30) } },
+    });
+    expect(await refreshSaved(morning, JSON.parse(saved))).toEqual({ network: "online", saved: null });
+  });
+
   it("says when it is offline, when nothing usable came, and when the phone can't save it", async () => {
     const { deps } = printing(since(noon - 3_600_000));
     const offline = { ...deps, fetchNow: async (): Promise<FetchedJson> => ({ kind: "offline", cause: "none" }) };

@@ -21,7 +21,7 @@ async function open(notification: MorningNotification | null = null) {
       <DeliveryTimeScreen
         store={store}
         timezone="Europe/London"
-        shownDate="2026-12-21"
+        shownDate={() => "2026-12-21"}
         now={Date.UTC(2026, 11, 21, 9, 0)}
         notification={notification}
       />

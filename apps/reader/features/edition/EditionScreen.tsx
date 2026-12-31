@@ -603,7 +603,7 @@ function usePrintNow(
       return;
     }
     try {
-      await parked.change((current) => printWaiting(current, printed.bundle.date));
+      await parked.change((current) => printWaiting(current, printed.bundle));
     } catch (cause) {
       console.error("Which parked pages were printed could not be saved", cause);
     }
@@ -662,7 +662,7 @@ function PrintedEdition({
   };
   // A paper that fills in for today's takes nothing new: what waits is for today's.
   const fillsIn = notice === "late" || notice === "offlineOlder";
-  const rows = layoutEdition(bundle, layout, parkedFor(useParked(parked), bundle.date, fillsIn));
+  const rows = layoutEdition(bundle, layout, parkedFor(useParked(parked), bundle, fillsIn));
 
   const { onScroll, letGo } = useKeptPlace(list, { rows, layout }, width, insets.top);
 
@@ -697,7 +697,7 @@ function PrintedEdition({
     void readTitles(parked);
     if (!fillsIn && !isOver()) {
       parked
-        .change((current) => printParked(current, bundle.date))
+        .change((current) => printParked(current, bundle))
         .catch((cause: unknown) => {
           console.error("Which parked pages were printed could not be saved", cause);
         });

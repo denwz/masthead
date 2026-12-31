@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 
 import { type EditionBundle, paperDay, parseEditionBundle } from "./Bundle.ts";
 import type { DeliveryClock } from "./Delivery.ts";
-import { forReader, printedNow, readerDate, retime } from "./Reader.ts";
+import { deliveredDate, forReader, printedNow, readerDate, retime } from "./Reader.ts";
 
 function cutOffAt(cutoff: number): EditionBundle {
   const parsed = parseEditionBundle(
@@ -127,6 +127,39 @@ describe("retime", () => {
     assert.equal(moved.date, "2026-12-21");
     assert.equal(moved.paper.timezone, "America/Los_Angeles");
     assert.equal(moved.edition.nextDelivery, Date.UTC(2026, 11, 22, 14, 30));
+  });
+});
+
+describe("a paper that already holds the stories of a delivery", () => {
+  const evenings = { deliveryTime: "18:00", timezone: "Europe/London" };
+  const printed = printedNow(cutOffAt(Date.UTC(2026, 11, 21, 10, 5)), evenings, {
+    now: Date.UTC(2026, 11, 21, 10, 40),
+    last: "2026-12-20",
+  });
+
+  it("is not late when the reader moves the delivery to before it was printed", () => {
+    const moved = retime(printed, london);
+    assert.equal(moved.edition.nextDelivery, Date.UTC(2026, 11, 22, 6, 30));
+    assert.deepEqual([moved.date, paperDay(moved)], ["2026-12-20", "2026-12-21"]);
+    assert.equal(deliveredDate(printed, london), "2026-12-21");
+  });
+
+  it("is not late after a flight east either, past a delivery on each of two days", () => {
+    assert.equal(
+      retime(printed, { ...evenings, timezone: "Asia/Tokyo" }).edition.nextDelivery,
+      Date.UTC(2026, 11, 22, 9, 0),
+    );
+    const late = { ...printed, edition: { ...printed.edition, cutoff: Date.UTC(2026, 11, 21, 17, 5) } };
+    const nights = { deliveryTime: "01:00", timezone: "Asia/Tokyo" };
+    assert.equal(retime(late, nights).edition.nextDelivery, Date.UTC(2026, 11, 22, 16, 0));
+    assert.equal(deliveredDate(late, nights), "2026-12-22");
+  });
+
+  it("still leaves the day's own paper due when the reader moves it back, or to a later hour", () => {
+    assert.equal(retime(retime(printed, london), evenings).edition.nextDelivery, Date.UTC(2026, 11, 21, 18, 0));
+    assert.equal(deliveredDate(printed, evenings), "2026-12-20");
+    const nextHour = { deliveryTime: "12:00", timezone: "Europe/London" };
+    assert.equal(retime(printed, nextHour).edition.nextDelivery, Date.UTC(2026, 11, 21, 12, 0));
   });
 });
 

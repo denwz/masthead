@@ -80,11 +80,11 @@ describe("the pages for a paper", () => {
   const waiting = parkOne({ links: [], lastPrinted: "2026-12-13" });
 
   it("are what waited when it was first opened, before that is saved and after", () => {
-    expect(parkedFor(waiting, "2026-12-14", false)).toHaveLength(1);
-    expect(parkedFor(printParked(waiting, "2026-12-14"), "2026-12-14", false)).toHaveLength(1);
+    expect(parkedFor(waiting, { date: "2026-12-14" }, false)).toHaveLength(1);
+    expect(parkedFor(printParked(waiting, { date: "2026-12-14" }), { date: "2026-12-14" }, false)).toHaveLength(1);
   });
 
   it("are none for a paper that fills in, so today's still has them", () => {
-    expect(parkedFor({ ...waiting, lastPrinted: "2026-12-10" }, "2026-12-13", true)).toEqual([]);
+    expect(parkedFor({ ...waiting, lastPrinted: "2026-12-10" }, { date: "2026-12-13" }, true)).toEqual([]);
   });
 });

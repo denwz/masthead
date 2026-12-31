@@ -1,3 +1,4 @@
+import { type EditionBundle, paperDay } from "./Bundle.ts";
 import { canonicalUrl } from "./CanonicalUrl.ts";
 import { checked, fail, flag, listAt, nullableText, number, objectAt, text } from "./Parse.ts";
 
@@ -14,7 +15,7 @@ export type ParkedLink = {
   /** The site's name in its address, such as "theguardian.com". */
   site: string;
   parkedAt: number;
-  /** The date "YYYY-MM-DD" of the last paper it was printed in; null while it waits for its first. */
+  /** The day "YYYY-MM-DD" of the last paper it was printed in; null while it waits for its first. */
   printedOn: string | null;
   /** The reader wants it in the next paper as well. */
   isKept: boolean;
@@ -23,7 +24,7 @@ export type ParkedLink = {
 export type Parked = {
   /** In the order they were parked. */
   links: ParkedLink[];
-  /** The newest paper that was opened: what is parked after that waits for the next. */
+  /** The date of the newest paper that was opened: what is parked after that waits for the next. */
   lastPrinted: string | null;
 };
 
@@ -163,31 +164,35 @@ export function pastLinks({ links }: Parked): ParkedLink[] {
     .sort((a, b) => Date.parse(b.printedOn as string) - Date.parse(a.printedOn as string));
 }
 
-export function linksPrintedOn({ links }: Parked, date: string): ParkedLink[] {
-  return links.filter((link) => link.printedOn === date);
+export function linksPrintedOn({ links }: Parked, day: string): ParkedLink[] {
+  return links.filter((link) => link.printedOn === day);
 }
 
+type PaperDates = Pick<EditionBundle, "date" | "printedOn">;
+
 /**
- * Prints what waits in the paper of this date, when the reader opens it for the first time: the oldest first. Opened
+ * Prints what waits in this paper, when the reader opens it for the first time: the oldest first. Opened
  * again, the paper holds the same, so what was parked meanwhile waits for the next one.
  */
-export function printParked(parked: Parked, date: string): Parked {
-  return parked.lastPrinted !== null && date <= parked.lastPrinted ? parked : printWaiting(parked, date);
+export function printParked(parked: Parked, paper: PaperDates): Parked {
+  return parked.lastPrinted !== null && paper.date <= parked.lastPrinted ? parked : printWaiting(parked, paper);
 }
 
 /**
- * Prints what waits in the paper of this date, also when an earlier one of that date was printed: the reader asked for
- * another (step 3). What that one held stays in, because the new paper takes its place. It holds ten in all as well.
+ * Prints what waits in this paper, also when an earlier one of that day was printed: the reader asked for another
+ * (step 3). What that one held stays in, because the new paper takes its place. It holds ten in all as well. The paper
+ * that is still due that day has a later date, so it prints what is parked until then.
  */
-export function printWaiting(parked: Parked, date: string): Parked {
-  const room = Math.max(0, mostParkedPrinted - linksPrintedOn(parked, date).length);
+export function printWaiting(parked: Parked, paper: PaperDates): Parked {
+  const day = paperDay(paper);
+  const room = Math.max(0, mostParkedPrinted - linksPrintedOn(parked, day).length);
   const printing = new Set(waitingLinks(parked).slice(0, room));
-  const oldest = Date.parse(date) - parkedKeptDays * dayMs;
+  const oldest = Date.parse(day) - parkedKeptDays * dayMs;
   return {
-    lastPrinted: date,
+    lastPrinted: parked.lastPrinted !== null && parked.lastPrinted > paper.date ? parked.lastPrinted : paper.date,
     links: parked.links
       .filter((link) => isWaiting(link) || Date.parse(link.printedOn as string) >= oldest)
-      .map((link) => (printing.has(link) ? { ...link, printedOn: date, isKept: false } : link)),
+      .map((link) => (printing.has(link) ? { ...link, printedOn: day, isKept: false } : link)),
   };
 }
 

@@ -299,7 +299,11 @@ describe("EditionScreen", () => {
     const yesterday = JSON.stringify({
       ...fixture,
       date: "2026-12-13",
-      edition: { ...fixture.edition, nextDelivery: fixture.edition.cutoff },
+      edition: {
+        ...fixture.edition,
+        cutoff: fixture.edition.cutoff - dayMs,
+        nextDelivery: fixture.edition.cutoff,
+      },
     });
     await print(source({ kind: "offline", cause: new TypeError("Network request failed") }, yesterday));
     expect(await screen.findByText("You’re offline. This is the paper for Sunday, 13 December.")).toBeOnTheScreen();
@@ -1001,8 +1005,10 @@ describe("Print a paper now (spec 021, step 3)", () => {
     const dependencies = phoneWith(async () => ({ kind: "fetched", json: news }))();
     const sundays = { ...mine, date: "2026-12-13", edition: { ...mine.edition, cutoff: duringToday - dayMs } };
     await dependencies.store.write(JSON.stringify(sundays));
-    await open(() => ({ ...dependencies, clock: evenings }));
+    const parked = storeInMemory();
+    await open(() => ({ ...dependencies, clock: evenings }), parked);
     expect(await screen.findByText("Sunday, 13 December 2026")).toBeOnTheScreen();
+    await act(() => parked.change((now) => park(now, { url: "https://example.org/a", title: "A", at: duringToday })));
     await tapPrint();
     expect(await screen.findByText("Monday, 14 December 2026")).toBeOnTheScreen();
     expect(screen.getByText(/stories today/)).toBeOnTheScreen();
@@ -1010,6 +1016,7 @@ describe("Print a paper now (spec 021, step 3)", () => {
       date: "2026-12-13",
       edition: { nextDelivery: Date.UTC(2026, 11, 14, 18, 0) },
     });
+    expect(parked.current()).toMatchObject({ lastPrinted: "2026-12-13", links: [{ printedOn: "2026-12-14" }] });
   });
 });
 

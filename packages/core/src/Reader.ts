@@ -34,6 +34,21 @@ export function forReader(bundle: EditionBundle, clock: DeliveryClock, delivery:
 }
 
 /**
+ * The date of the last delivery an Edition is for: its own, or a later one whose stories it holds already. The reader
+ * can move a delivery to before the paper they printed, or fly east past it (spec 021, step 3): no paper with older
+ * stories comes then.
+ */
+export function deliveredDate(
+  { date, edition }: Pick<EditionBundle, "date" | "edition">,
+  clock: DeliveryClock,
+): string {
+  const next = deliveryAfter(clock, date);
+  return editionHour(edition.cutoff) < readerHour(next)
+    ? date
+    : deliveredDate({ date: editionDate(next, clock.timezone), edition }, clock);
+}
+
+/**
  * An Edition the reader printed when they wanted it (spec 021, step 3), after the paper kept under the date in `last`.
  * It is for that day, and the next paper still comes at its own time. Printed in the last hour before that, from the
  * stories it would hold itself, it is that paper.
@@ -44,9 +59,9 @@ export function printedNow(
   { now, last }: { now: number; last: string },
 ): EditionBundle {
   const printed = onDayOf(bundle, clock, now);
-  const { nextDelivery } = printed.edition;
-  if (editionHour(bundle.edition.cutoff) >= readerHour(nextDelivery)) {
-    return retime({ ...bundle, date: editionDate(nextDelivery, clock.timezone) }, clock);
+  const delivered = deliveredDate(printed, clock);
+  if (delivered !== printed.date) {
+    return retime({ ...bundle, date: delivered }, clock);
   }
   // After a flight west the phone's day can be before the last paper's.
   return printed.date < last ? retime({ ...bundle, date: last }, clock) : printed;
@@ -60,6 +75,6 @@ export function retime(bundle: EditionBundle, clock: DeliveryClock): EditionBund
   return {
     ...bundle,
     paper: { ...bundle.paper, timezone: clock.timezone },
-    edition: { ...bundle.edition, nextDelivery: deliveryAfter(clock, bundle.date) },
+    edition: { ...bundle.edition, nextDelivery: deliveryAfter(clock, deliveredDate(bundle, clock)) },
   };
 }
