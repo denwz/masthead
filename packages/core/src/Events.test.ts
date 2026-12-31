@@ -198,9 +198,11 @@ describe("joinEvents", () => {
         ["İzmirli’de fabrika yangını: ekipler müdahale ediyor", "Bursalı’da fabrika yangını: ekipler müdahale ediyor"],
       ],
     };
-    const joinedWith = (language: string, titles: readonly string[]): number => {
+    const joinedWith = (language: string, titles: readonly string[], summaries: readonly string[] = []): number => {
       const told = titles.map((title, index) =>
-        story(`t${index}`, [article({ id: `t${index}`, sourceId: `${language}-t${index}`, title, standfirst: null })]),
+        story(`t${index}`, [
+          article({ id: `t${index}`, sourceId: `${language}-t${index}`, title, standfirst: summaries[index] ?? null }),
+        ]),
       );
       const others = storiesOf(language, morning[language] as readonly Labelled[]);
       return joinEvents([...told, ...others], languageOf, 0).find(({ articles }) => articles[0]?.id === "t0")?.articles
@@ -213,6 +215,22 @@ describe("joinEvents", () => {
         }
       });
     }
+
+    it("stay apart when the place stands before a colon", () => {
+      const dutch = ["Tielburg: fietser geschept door vrachtwagen", "Eikhoven: fietser geschept door vrachtwagen"];
+      assert.equal(joinedWith("nl", dutch), 1);
+      const german = ["Hannheim: Radfahrer stirbt unter Lastwagen", "Neuenburg: Radfahrer stirbt unter Lastwagen"];
+      const summaries = ["In Hannheim ist ein Mann gestorben.", "Der Unfall geschah am Morgen in Neuenburg."];
+      assert.equal(joinedWith("de", german, summaries), 1);
+    });
+
+    it("join when a subject and not a place stands before the colon", () => {
+      const titles = [
+        "Parteispenden: Großspenden an Verbände gehen zurück",
+        "Parteifinanzen: Großspenden an Verbände gehen stark zurück",
+      ];
+      assert.equal(joinedWith("de", titles), 2);
+    });
 
     it("join when they name the same place, or one of them names none", () => {
       const [fire] = (pairs.nl as readonly (readonly [string, string])[])[1] as readonly [string, string];

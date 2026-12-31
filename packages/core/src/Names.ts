@@ -7,9 +7,15 @@ const capital = /^\p{Lu}/u;
 /** Marks after which any word may have a capital. */
 const startsAnew = /[^\s,]/u;
 /** German gives every noun a capital, so there a name is what follows one of these: "in Essen", "bei Kassel". */
-const germanBeforePlace = new Set(["in", "im", "bei", "aus", "nach"]);
+const germanBeforePlace = new Set(["in", "im", "bei", "aus", "nach", "nahe"]);
 
 const { event } = constants;
+
+/**
+ * A headline that opens with one word and a colon: a place, as in "Kassel: Radfahrer stirbt", or a subject, as in
+ * "Parteispenden: ...". In German only a word that follows "in" or "bei" in another text counts as a place.
+ */
+const opening = /^\s*[\p{L}\p{M}-]+:\s/u;
 
 type Written = { key: string; hasCapital: boolean; isFirst: boolean; hasEnding: boolean; previous: string };
 
@@ -54,28 +60,36 @@ export function namesInHeadlines(
   keyOf: (word: string) => string,
 ): Set<string>[] {
   const headlines = stories.map(({ title }) => written(title, keyOf));
-  const namesOf = (words: readonly Written[], isName: (word: Written) => boolean): Set<string> =>
-    new Set(words.filter((word) => word.key.length >= event.minLetters && isName(word)).map(({ key }) => key));
+  const summaries = stories.map(({ summary }) => written(summary, keyOf));
+  const namesOf = (isName: (word: Written, opensHeadline: boolean) => boolean): Set<string>[] =>
+    headlines.map((words, index) => {
+      const opens = opening.test((stories[index] as { title: string }).title);
+      const names = words.filter(
+        (word, place) => word.hasCapital && word.key.length >= event.minLetters && isName(word, opens && place === 0),
+      );
+      return new Set(names.map(({ key }) => key));
+    });
   if (language === "de") {
-    return headlines.map((words) =>
-      namesOf(words, ({ hasCapital, previous }) => hasCapital && germanBeforePlace.has(previous)),
+    const isPlace = ({ hasCapital, previous }: Written): boolean => hasCapital && germanBeforePlace.has(previous);
+    const places = new Set(
+      [...headlines, ...summaries].flatMap((words) => words.filter(isPlace).map(({ key }) => key)),
     );
+    return namesOf((word, opensHeadline) => isPlace(word) || (opensHeadline && places.has(word.key)));
   }
   const uses = new Map<string, { all: number; capitals: number }>();
-  stories.forEach(({ summary }, index) => {
+  summaries.forEach((summary, index) => {
     const headline = headlines[index] as Written[];
-    for (const word of [...(hasAllCapitals(headline) ? [] : headline), ...written(summary, keyOf)]) {
+    for (const word of [...(hasAllCapitals(headline) ? [] : headline), ...summary]) {
       if (!word.isFirst) {
         const { all, capitals } = uses.get(word.key) ?? { all: 0, capitals: 0 };
         uses.set(word.key, { all: all + 1, capitals: capitals + Number(word.hasCapital) });
       }
     }
   });
-  const isName = (word: Written): boolean => {
-    const use = uses.get(word.key);
-    return word.hasCapital && (word.hasEnding || (use !== undefined && use.capitals >= event.nameCapitals * use.all));
-  };
-  return headlines.map((words) => namesOf(words, isName));
+  return namesOf(({ key, hasEnding }, opensHeadline) => {
+    const use = uses.get(key);
+    return hasEnding || (use === undefined ? opensHeadline : use.capitals >= event.nameCapitals * use.all);
+  });
 }
 
 /**
