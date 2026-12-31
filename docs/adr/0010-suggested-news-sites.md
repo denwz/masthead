@@ -9,7 +9,7 @@ Almost no daily news desk passes the rule, so the paper misses the day's main ne
 
 On 31 December 2026 Deniz said yes to loosening the rule for sites that we suggest: headline, short summary and link, fetched by the reader's phone, and out when a publisher asks. Later that day Deniz chose to show pictures too. The wording below is a proposal.
 
-Later still Deniz asked for all countries, and found the subjects too few. The subjects in point 1 were added for that; whether they fall under this exception is for Deniz to decide.
+Later still Deniz asked for all countries, found the subjects too few, and said yes to widening the exception in point 1 to sites about one subject.
 
 ## Decision
 1. **Tenet 8** gets one exception: the app may suggest well-known news sites per country, and sites about one subject such as sport or food, without asking each publisher first. The reader's own phone fetches them. The paper shows only the headline, a short summary, the picture that the feed gives and a link. A publisher whose terms or answer rule out pictures prints without them. A publisher who said no isn't suggested, and one who asks us to stop is taken out.

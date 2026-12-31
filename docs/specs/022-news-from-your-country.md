@@ -1,6 +1,6 @@
 # 022 — News from your country
 
-Status: Building. Step 1 is in `packages/core`; nothing in the app uses it yet. Every country instead of five: asked for by Deniz, 31 December 2026; how is proposed here.
+Status: Building. Step 1 is in `packages/core`; nothing in the app uses it yet. Deniz said yes on 31 December 2026 to every country instead of five, and to subjects, as described here.
 Milestone: after "Parked" and "Your day" (spec 021)
 Design: to be drawn before the page is built
 
@@ -10,7 +10,7 @@ The paper misses the day's main news (J1). None of our sources is a daily news d
 
 **Who has it, and how we know:** Deniz, who wants the daily news in the paper and proposed on 31 December 2026 that readers choose countries. That others miss it is a guess.
 
-**What Deniz decided** (31 December 2026): the app may suggest well-known news sites per country without asking each publisher first. The reader's phone fetches them, the paper shows headline, short summary and link, and a publisher who asks is taken out. Later that day Deniz chose to build this plan with pictures ([ADR 0010](../adr/0010-suggested-news-sites.md)), and asked for all countries: the five of the first version were only examples. Deniz also found the subjects too few. The open questions below still wait.
+**What Deniz decided** (31 December 2026): the app may suggest well-known news sites per country without asking each publisher first. The reader's phone fetches them, the paper shows headline, short summary and link, and a publisher who asks is taken out. Later that day Deniz chose to build this plan with pictures ([ADR 0010](../adr/0010-suggested-news-sites.md)), and asked for all countries: the five of the first version were only examples. Deniz also found the subjects too few, and said yes to filling both this way. The open questions below still wait.
 
 ## What to build
 
@@ -84,7 +84,7 @@ Loading: the lists are usually on the phone with the pool. Error and offline wit
 
 1. **Pictures from suggested sites?** Answered by Deniz, 31 December 2026: yes. Known then: many belong to news agencies, whose terms we can't see. Question 4 covers them too.
 2. **The first five lists,** with their ticks, come to you for one yes, all at once, before they reach the app.
-   - **And the other countries?** Some 1,000 rows are too many to read. **Proposed:** they come in the groups under "Building order", and you give each group one yes. For each you get one page: how many sites per country, every site run by the state, and every country with few or none. The full list is a tap away. Nothing goes live before that yes.
+   - **And the other countries?** Some 1,000 rows are too many to read. **Answered by Deniz, 31 December 2026:** they come in the groups under "Building order", and you give each group one yes. For each you get one page: how many sites per country, every site run by the state, and every country with few or none. The full list is a tap away. Nothing goes live before that yes.
    - **And the subjects?** **Proposed:** one group, with every site named.
 3. **Who decides what a site's neutral line says,** above all "Run by the state"? **Proposed:** we use it only where an independent source says so, such as the State Media Monitor, and the page names that source. You see every line together with the lists.
 4. **Before the App Store,** someone qualified looks at this together with spec 017's question about readers' own feeds. **Proposed:** the beta may start before that.
@@ -96,7 +96,7 @@ Loading: the lists are usually on the phone with the pool. Error and offline wit
 3. The page, after its drawings, with the words in "Why is this here?". Measure there how long joining holds up a tap on a phone, with 20 sites of 100 stories.
 4. The website's words.
 
-**Which countries first (proposed).** The page opens with all of them; until a list is ready, a country shows the text for "none".
+**Which countries first** (Deniz, 31 December 2026). The page opens with all of them; until a list is ready, a country shows the text for "none".
 
 1. The Netherlands, Turkey, the United Kingdom, the United States and Germany. Their lists don't wait for the rest.
 2. The other 25 countries of the European Union, with Ukraine and Morocco: with Turkey, the [three largest groups of non-EU citizens](https://ec.europa.eu/eurostat/statistics-explained/SEPDF/cache/1275.pdf) living there.
