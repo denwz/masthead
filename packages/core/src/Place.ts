@@ -17,6 +17,7 @@ function inColumns(columns: ColumnStory[][], top: number, columnWidth: number, l
 function anchorsIn(row: LayoutRow, layout: LayoutOptions): Anchor[] {
   switch (row.kind) {
     case "sectionHead":
+    case "parkedLink":
       return [{ key: row.key, top: 0 }];
     case "lead":
     case "sectionLead":

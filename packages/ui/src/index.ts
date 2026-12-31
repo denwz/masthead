@@ -19,6 +19,7 @@ export { LeadStory, type LeadStoryProps } from "./components/edition/LeadStory";
 export { Masthead, type MastheadProps } from "./components/edition/Masthead";
 export { OpeningLine, type OpeningLineProps } from "./components/edition/OpeningLine";
 export { PaperScreen, type PaperScreenProps } from "./components/edition/PaperScreen";
+export { ParkedPage, type ParkedPageProps } from "./components/edition/ParkedPage";
 export { PictureStory, type PictureStoryProps } from "./components/edition/PictureStory";
 export { QuietLine, type QuietLineProps } from "./components/edition/QuietLine";
 export { SectionHead, type SectionHeadProps } from "./components/edition/SectionHead";

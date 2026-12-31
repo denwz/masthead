@@ -11,6 +11,7 @@ import {
   readingOf,
   storiesIn,
 } from "./Layout.ts";
+import { nothingParked, park, printParked } from "./Parked.ts";
 import { article, hour, paper, start } from "./testing/Builders.ts";
 import { pageIn, phonePage as phone } from "./testing/Page.ts";
 import { rememberingMeasure, widestWord } from "./TextFit.ts";
@@ -229,7 +230,7 @@ describe("layoutEdition", () => {
       const world = ranked(count).map((entry) => ({ ...entry, article: { ...entry.article, standfirst } }));
       return rowsOf(layoutEdition(bundle([], { world }), narrow), "opening")[0];
     };
-    const row = { kind: "opening", key: "opening", cutoff: start, timezone: "Europe/London" };
+    const row = { kind: "opening", key: "opening", cutoff: start, timezone: "Europe/London", parkedCount: 0 };
     assert.deepEqual(opening(2, null), { ...row, storyCount: 2, minutes: 1 });
     // Headlines of two words. The main summary is whole, the next 95 print two sentences and the last four none.
     const long = Array.from({ length: 5 }, () => `Word${" word".repeat(19)}.`).join(" ");
@@ -248,7 +249,7 @@ describe("layoutEdition", () => {
 
   it("sets the wide page from a window of 600 points up, with what it holds beside the date and one row at the foot", () => {
     const wide = layoutEdition(fullBundle(), pageIn(1210));
-    const opening = { cutoff: start, timezone: "Europe/London", storyCount: 7, minutes: 1 };
+    const opening = { cutoff: start, timezone: "Europe/London", storyCount: 7, minutes: 1, parkedCount: 0 };
     assert.deepEqual(kinds(wide), ["masthead", "main", "foot", "sectionHead", "main", "nothingToday", "end"]);
     assert.deepEqual(rowsOf(wide, "masthead")[0]?.opening, opening);
     assert.deepEqual(rowsOf(wide, "foot")[0], {
@@ -278,6 +279,44 @@ describe("layoutEdition", () => {
     const rows = layoutEdition(bundle([], {}), phone);
     assert.deepEqual(kinds(rows), ["masthead", "quietEdition", "end"]);
     assert.equal(rowsOf(rows, "masthead")[0]?.pageCount, null);
+  });
+
+  describe("with pages the reader parked", () => {
+    const links = printParked(
+      ["one", "two"].reduce(
+        (parked, name) => park(parked, { url: `https://${name}.example/`, title: name, at: start }),
+        nothingParked,
+      ),
+      "2027-03-27",
+    ).links;
+
+    it("gives them the page after the Front Page, and moves the Sections up by one", () => {
+      for (const page of [phone, pageIn(1210)]) {
+        const plain = layoutEdition(fullBundle(), page);
+        const rows = layoutEdition(fullBundle(), page, links);
+        const head = kinds(plain).indexOf("sectionHead");
+        assert.deepEqual(kinds(rows), kinds(plain).toSpliced(head, 0, "sectionHead", "parkedLink", "parkedLink"));
+        assert.deepEqual(
+          rowsOf(rows, "sectionHead").map(({ name, page, pageCount }) => [name, page, pageCount]),
+          [
+            ["Parked", 2, 3],
+            ["World", 3, 3],
+          ],
+        );
+        const [index] = [...rowsOf(rows, "sectionIndex"), ...rowsOf(rows, "foot")];
+        assert.deepEqual(index?.sections[0], { sectionId: "parked:links", name: "Parked", page: 2, storyCount: 2 });
+        assert.equal(rowsOf(rows, "end")[0]?.pageCount, 3);
+        const [masthead] = rowsOf(rows, "masthead");
+        assert.equal((masthead?.opening ?? rowsOf(rows, "opening")[0])?.parkedCount, 2);
+      }
+    });
+
+    it("prints them on a quiet day too", () => {
+      const rows = layoutEdition(bundle([], {}), phone, links);
+      assert.deepEqual(kinds(rows), ["masthead", "quietEdition", "sectionHead", "parkedLink", "parkedLink", "end"]);
+      assert.equal(rowsOf(rows, "masthead")[0]?.pageCount, 2);
+      assert.equal(rowsOf(rows, "quietEdition")[0]?.parkedCount, 2);
+    });
   });
 
   it("leaves out the lead when the Front Page is empty but a Section is not", () => {
