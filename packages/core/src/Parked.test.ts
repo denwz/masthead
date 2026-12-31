@@ -11,6 +11,7 @@ import {
   parkedAddress,
   parkedVersion,
   parseParked,
+  parseSharedPage,
   pastLinks,
   printParked,
   printWaiting,
@@ -257,6 +258,37 @@ describe("what the phone keeps of it", () => {
       [{ ...good, links: [{ ...good.links[0], isKept: "yes" }] }, /true or false/],
     ] as const) {
       const parsed = parseParked(json);
+      assert.ok(!parsed.ok);
+      assert.match(parsed.reason, reason);
+    }
+  });
+});
+
+describe("a page that was shared", () => {
+  const shared = { url: story1, title: "Story 1", summary: "What happened.", at: start };
+
+  it("is parked with what came with it, and isn't opened for its title", () => {
+    const [link] = park(nothingParked, shared).links;
+    assert.deepEqual([link?.title, link?.summary, link?.needsTitle], ["Story 1", "What happened.", false]);
+  });
+
+  it("completes the same page that was pasted before, and changes nothing that is known", () => {
+    const [completed] = park(park(nothingParked, { url: story1, title: null, at: start }), shared).links;
+    assert.deepEqual([completed?.title, completed?.summary], ["Story 1", "What happened."]);
+    const [known] = park(park(nothingParked, shared), { ...shared, title: "Other", summary: "Other." }).links;
+    assert.deepEqual([known?.title, known?.summary], ["Story 1", "What happened."]);
+  });
+
+  it("is read from what the share button wrote, and refused with a reason when it is something else", () => {
+    assert.deepEqual(parseSharedPage(shared), { ok: true, page: shared });
+    const bare = { ...shared, title: null, summary: null };
+    assert.deepEqual(parseSharedPage(bare), { ok: true, page: bare });
+    for (const [json, reason] of [
+      ["", /is not an object/],
+      [{ ...shared, url: "file:///etc/hosts" }, /not a web address/],
+      [{ ...shared, title: 3 }, /shared.title/],
+    ] as const) {
+      const parsed = parseSharedPage(json);
       assert.ok(!parsed.ok);
       assert.match(parsed.reason, reason);
     }

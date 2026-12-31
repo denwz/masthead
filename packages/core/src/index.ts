@@ -68,7 +68,7 @@ export {
   toEditionBundle,
 } from "./Bundle.ts";
 export type { MoonDay, MoonPhase, YearDay } from "./Almanac.ts";
-export type { Parked, ParkedLink, ParsedParked } from "./Parked.ts";
+export type { PageToPark, Parked, ParkedLink, ParsedParked, ParsedSharedPage } from "./Parked.ts";
 export {
   keepLink,
   linksPrintedOn,
@@ -80,6 +80,7 @@ export {
   parkedSection,
   parkedVersion,
   parseParked,
+  parseSharedPage,
   pastLinks,
   printParked,
   printWaiting,
