@@ -2,8 +2,6 @@ import { decodeHTML } from "entities/decode";
 
 import { lettersOf } from "./Outline";
 
-const script = /<script\b[^<>]*\bapplication\/ld\+json\b[^<>]*>([^]*?)<\/script/gi;
-
 /** A name to sign in with, such as "jdevries", where the author's own name should stand. */
 const accountName = /^[a-z\d_.-]+$/;
 
@@ -36,9 +34,9 @@ export function isPublisher(name: string, publisher: string): boolean {
 }
 
 /** What a page tells search engines about its story: who wrote it, and often a copy of all its words. */
-export function pageData(html: string): { authors: string[]; copy: string } {
-  const things = [...html.matchAll(script)]
-    .flatMap(([, source = ""]) => listOf(parsed(source)))
+export function pageData(sources: readonly string[]): { authors: string[]; copy: string } {
+  const things = sources
+    .flatMap((source) => listOf(parsed(source)))
     .filter(isData)
     .flatMap((thing) => [thing, ...listOf(thing["@graph"]).filter(isData)]);
   const story = things.find((thing) => /(?:Article|Posting)$/.test(String(listOf(thing["@type"])[0])));

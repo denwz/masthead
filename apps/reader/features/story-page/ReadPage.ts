@@ -3,10 +3,11 @@ import JSDOMParser from "@mozilla/readability/JSDOMParser.js";
 import Readability from "@mozilla/readability/Readability.js";
 
 import { authorIn, besideOf, storyOnly, textOf, wordsIn } from "./BesideStory";
-import { isDoor } from "./Door";
-import { lettersOf, type NodeKind, outlineOf, partsWithin } from "./Outline";
+import { areDoor } from "./Door";
+import { hasNextPage, namesNextPage } from "./MorePages";
+import { holdsPicture, lettersOf, missingFrom, type NodeKind, outlineOf } from "./Outline";
 import { isPublisher, pageData } from "./PageData";
-import { pageInsideClass, tidyPage } from "./TidyPage";
+import { asksClass, pageInsideClass, type TidyPage, tidyPage } from "./TidyPage";
 
 /** A part of a page, in Readability's own small page model. */
 export type PageNode = {
@@ -24,13 +25,9 @@ export type PageStory =
   | { kind: "elsewhere"; reason: string };
 
 /** What a page tells search engines and apps when its story isn't free (docs/specs/024-read-it-here.md, item 3). */
-const notFree = [
-  /"isAccessibleForFree"\s*:\s*"?(?:https?:\/\/schema\.org\/)?false\b/i,
-  /<meta\b[^<>]*\bisAccessibleForFree\b[^<>]*\bcontent=["']?(?:https?:\/\/schema\.org\/)?false\b/i,
-  /<meta\b[^<>]*\bcontent=["']?(?:https?:\/\/schema\.org\/)?false\b[^<>]*\bisAccessibleForFree\b/i,
-  /<meta\b[^<>]*\barticle:content_tier\b[^<>]*\bcontent=["']?(?:locked|metered)\b/i,
-  /<meta\b[^<>]*\bcontent=["']?(?:locked|metered)\b[^<>]*\barticle:content_tier\b/i,
-];
+const freeInData = /"isAccessibleForFree"\s*:\s*"?(?:https?:\/\/schema\.org\/)?false\b/i;
+const falseWord = /^(?:https?:\/\/schema\.org\/)?false$/i;
+const paidTier = /^(?:locked|metered)$/i;
 
 const elementNode = 1;
 const textNode = 3;
@@ -46,6 +43,29 @@ function attributesOf(node: PageNode): Partial<Record<string, string>> {
 }
 
 const hiddenStyle = /\bdisplay\s*:\s*none\b/i;
+/** What a script fills with a live blog, a chart or a post. Until then it is an empty box. */
+const scriptBox =
+  /(?:^|[\s_-])(?:live-?(?:blog|updates)|flourish|datawrapper|infogram|chart|graphic|embed|poll|quiz|map|twitter|tweet|instagram|tiktok)/i;
+
+function saysNotFree(html: string, notes: TidyPage["notes"]): boolean {
+  return (
+    freeInData.test(html) ||
+    notes.some(({ content = "", ...note }) => {
+      const about = note.itemprop ?? note.property ?? note.name ?? "";
+      return (
+        (/^isAccessibleForFree$/i.test(about) && falseWord.test(content.trim())) ||
+        (/^article:content_tier$/i.test(about) && paidTier.test(content.trim()))
+      );
+    })
+  );
+}
+
+function isEmpty(node: PageNode): boolean {
+  if (node.nodeType !== elementNode) {
+    return node.textContent.trim() === "";
+  }
+  return node.localName !== "img" && node.childNodes.every(isEmpty);
+}
 
 function kindOf(node: PageNode): NodeKind | null {
   if (node.nodeType === textNode) {
@@ -54,11 +74,18 @@ function kindOf(node: PageNode): NodeKind | null {
   if (node.nodeType !== elementNode) {
     return null;
   }
-  const { class: classes = "", hidden, style = "" } = attributesOf(node);
+  const { class: classes = "", id = "", hidden, style = "" } = attributesOf(node);
   if (hidden !== undefined || hiddenStyle.test(style)) {
-    return null;
+    return "hidden";
   }
-  if (node.localName === "table" || classes.includes(pageInsideClass)) {
+  if (classes === asksClass) {
+    return "beside";
+  }
+  if (
+    node.localName === "table" ||
+    classes.includes(pageInsideClass) ||
+    (scriptBox.test(`${classes} ${id}`) && isEmpty(node))
+  ) {
     return "unprintable";
   }
   return node.localName === "img" ? "picture" : (besideOf(node, classes) ?? "element");
@@ -67,7 +94,8 @@ function kindOf(node: PageNode): NodeKind | null {
 /** Takes captions and what else stands beside a story off the page, before Readability changes elements and classes. */
 function takeOffBeside(nodes: readonly PageNode[]): void {
   for (const node of nodes.filter(({ nodeType }) => nodeType === elementNode)) {
-    if (besideOf(node, attributesOf(node).class ?? "") !== null) {
+    const { class: classes = "" } = attributesOf(node);
+    if (classes === asksClass || besideOf(node, classes) !== null) {
       node.remove();
     } else {
       takeOffBeside(node.childNodes);
@@ -97,14 +125,18 @@ function storyNodes(children: readonly PageNode[]): StoryNode[] {
  * (spec 024). The page is read as text: nothing on it runs, and nothing it names is asked for.
  */
 export async function readPage(html: string, url: string, excerpt: string | null): Promise<PageStory> {
-  if (notFree.some((mark) => mark.test(html))) {
-    return { kind: "elsewhere", reason: "the page says that it isn't free" };
-  }
   const tidy = await tidyPage(html);
   if (tidy === null) {
     return { kind: "elsewhere", reason: "the page is too large to read" };
   }
-  const page = new JSDOMParser().parse(tidy, url);
+  if (saysNotFree(html, tidy.notes)) {
+    return { kind: "elsewhere", reason: "the page says that it isn't free" };
+  }
+  const nextInHead = tidy.notes.filter(({ rel }) => rel?.toLowerCase() === "next").map(({ href = "" }) => href);
+  if (hasNextPage([...nextInHead, ...tidy.links], url)) {
+    return { kind: "elsewhere", reason: "the story has more pages" };
+  }
+  const page = new JSDOMParser().parse(tidy.html, url);
   const parts = outlineOf(page, kindOf);
   takeOffBeside(page.childNodes);
   const found = new Readability(page, { keepClasses: true, serializer: (node) => node }).parse();
@@ -125,13 +157,16 @@ export async function readPage(html: string, url: string, excerpt: string | null
     return { kind: "elsewhere", reason: "the story isn't whole, or holds something the paper can't show" };
   }
   const lines = blocks.map(textOf);
-  if (lines.some(isDoor)) {
+  if (areDoor(lines)) {
     return { kind: "elsewhere", reason: "the page asks for something before it shows the story" };
   }
-  const { authors, copy } = pageData(html);
-  const within = partsWithin(parts, { story: lines, title: found.title, copy });
-  if (within === null) {
-    return { kind: "elsewhere", reason: "a part of the page between the story's lines would be missing" };
+  if (lines.some(namesNextPage)) {
+    return { kind: "elsewhere", reason: "the story has more pages" };
+  }
+  const { authors, copy } = pageData(tidy.data);
+  const missing = missingFrom(parts, { story: lines, title: found.title, copy });
+  if (missing !== null) {
+    return { kind: "elsewhere", reason: missing };
   }
   const text = lines.join(" ");
   if (lettersOf(text).length < lettersOf(copy).length * leastOfOwnCopy) {
@@ -143,5 +178,5 @@ export async function readPage(html: string, url: string, excerpt: string | null
   const byline = authorIn(found.byline);
   const isAuthor = byline !== null && !isPublisher(byline, found.siteName ?? "");
   const author = authors.length > 0 ? authors.join(", ") : isAuthor ? byline : null;
-  return { kind: "whole", blocks, author, picturesLeftOut: within.hasPicture };
+  return { kind: "whole", blocks, author, picturesLeftOut: holdsPicture(parts, lines) };
 }

@@ -71,7 +71,8 @@ describe("readPage", () => {
   ])("notices that %s would be missing", async (_, part) => {
     const end = `<p>${sentence} It was over.</p>`;
     await expect(linesOf(page(`${story}${part}${end}`))).rejects.toThrow();
-    await expect(linesOf(page(`${story}${end}${part}`))).resolves.toContain(`${sentence} It was over.`);
+    const below = page(`${story}${end}`).replace("<footer>", `<div><a href="/share">Share</a></div>${part}<footer>`);
+    await expect(linesOf(below)).resolves.toContain(`${sentence} It was over.`);
   });
 
   it("leaves out links to other stories, the page's title and what the page's own copy lacks", async () => {
@@ -99,6 +100,80 @@ describe("readPage", () => {
       kind: "elsewhere",
       reason: "the page asks for something before it shows the story",
     });
+  });
+
+  it.each([
+    ["a last heading", "<h2>Subscribe to continue reading</h2>"],
+    ["a last heading in Dutch", "<h2>Verder lezen? Word abonnee</h2>"],
+    ["a box after the article", '</article><div class="paywall"><p>Subscribe to continue reading</p></div><article>'],
+    ["an aside", "<aside><p>Already a subscriber? Sign in.</p></aside>"],
+    ["a button", "<button>Subscribe to continue reading</button>"],
+    ["a form", "<form><label>Log in to read the rest</label><input></form>"],
+  ])("notices a door after the story's last line in %s", async (_, door) => {
+    await expect(readPage(page(`${story}${door}`), url, null)).resolves.toEqual({
+      kind: "elsewhere",
+      reason: "the page asks for something before it shows the rest",
+    });
+  });
+
+  it("doesn't mind a door in the page's menu or far below the story", async () => {
+    const menu = '<div class="menu"><a href="/in">Already a subscriber?</a></div>';
+    const below = "<div>Share</div><div>Print</div><div>Tides</div><div>Sea</div><div>Harbour</div><div>More</div>";
+    const html = page(story).replace("<article>", `${menu}<article>`);
+    await expect(linesOf(html.replace("<footer>", `${below}${menu}<footer>`))).resolves.toEqual(paragraphs);
+  });
+
+  it.each([
+    ['<div hidden=""', "hidden"],
+    ['<div style="display: none"', "not displayed"],
+  ])("notices the rest of the story in %s", async (box) => {
+    const rest = `${box}>${`<p>${sentence} And on it went.</p>`.repeat(8)}</div>`;
+    await expect(readPage(page(`${story}${rest}`), url, null)).resolves.toMatchObject({ kind: "elsewhere" });
+  });
+
+  it.each([
+    ["counts its pages", page(`${story}<p>Page 1 of 3</p>`)],
+    ["leads to the next page", page(`${story}<div><a href="/news/harbour?page=2">Next page</a></div>`)],
+    ["has numbers for its pages", page(`${story}<nav><a href="/news/harbour/2">2</a></nav>`)],
+    ["names the next page in its head", page(story, '<link rel="next" href="/news/harbour/2">')],
+  ])("leaves a story at its publisher when it %s", async (_, html) => {
+    await expect(readPage(html, url, null)).resolves.toMatchObject({ kind: "elsewhere" });
+  });
+
+  it("takes the next story for no next page", async () => {
+    const others = '<link rel="next" href="/news/storm"><link rel="next" href="/news/harbour-guide-2027">';
+    await expect(linesOf(page(`${story}<nav><a href="/news/2">2</a></nav>`, others))).resolves.toEqual(paragraphs);
+  });
+
+  const end = `<p>${sentence} It was over.</p>`;
+  it.each([
+    ["a live blog", `${story}<div id="wpcom-liveblog-container"></div>`],
+    ["a chart", `${story}<div class="flourish-embed" data-src="1"></div>${end}`],
+    ["a drawn chart", `${story}<svg><text>1950</text><text>2000</text><text>2050</text></svg>${end}`],
+    ["a drawing by a script", `${story}<div><canvas></canvas></div>${end}`],
+    ["a list of short lines", `${story}<aside>${"<div>Sand, rope, lamp</div>".repeat(4)}</aside>${end}`],
+    ["a short last line", `${story}<aside>Nobody was hurt.</aside>`],
+  ])("notices that %s would be missing", async (_, article) => {
+    await expect(readPage(page(article), url, null)).resolves.toMatchObject({ kind: "elsewhere" });
+  });
+
+  it("prints a story with a logo, an empty box for an advertisement and questions that open", async () => {
+    const parts =
+      '<svg><path d="M0 0"/></svg><div id="advertisement"></div><h3><button>How high was the water?</button></h3>';
+    await expect(linesOf(page(`${story}${parts}${end}`))).resolves.toEqual([
+      ...paragraphs,
+      "How high was the water?",
+      `${sentence} It was over.`,
+    ]);
+  });
+
+  it.each([
+    "Wij en onze partners slaan informatie op een apparaat op, zoals cookies, en verwerken persoonsgegevens. ",
+    "Wir speichern Informationen auf einem Gerät, zum Beispiel Cookies, und verarbeiten personenbezogene Daten. ",
+    "Biz ve ortaklarımız cihazınızda çerez gibi bilgileri saklar ve kişisel verileri işleriz. ",
+  ])("doesn't take a long question about cookies for a story: %s", async (line) => {
+    const question = `<p>${line.repeat(5)}</p>`.repeat(4);
+    await expect(readPage(page(question), url, null)).resolves.toMatchObject({ kind: "elsewhere" });
   });
 
   it("prints a story about signing in", async () => {
@@ -171,6 +246,11 @@ describe("readPage", () => {
     ["elements inside each other", "<div>".repeat(400_000)],
     ["elements", "<p>a".repeat(500_000)],
     ["unfinished tags", "<meta article:content_tier ".repeat(70_000)],
+    ["words in one tag", `<meta ${"article:content_tier ".repeat(95_000)}>`],
+    ["notes", '<meta property="article:content_tier" content="free">'.repeat(38_000)],
+    ["links with numbers", '<a href="/news/harbour-2027">2</a>'.repeat(58_000)],
+    ["words that mean something", `<p>${"page 1 log in to subscribe to ".repeat(66_000)}</p>`],
+    ["short lines", "<p>a b</p>".repeat(200_000)],
     ["unfinished data", '<script type="application/ld+json">'.repeat(60_000)],
     ["quotes", "<a href='".repeat(200_000)],
     ["comments", "<!--".repeat(500_000)],

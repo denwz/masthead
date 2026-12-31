@@ -2,6 +2,7 @@ import { wordsIn } from "./BesideStory";
 
 /** A longer line tells about signing in or cookies, instead of asking for it. */
 const mostWords = 40;
+const mostLetters = 600;
 
 /**
  * What a page says when it shows a door instead of its story: to sign in, to pay, to allow cookies, scripts or
@@ -32,6 +33,22 @@ const door = new RegExp(
   "iu",
 );
 
+/** Words that nearly every paragraph of a question about cookies has, and a story about them hasn't. */
+const consent =
+  /cookie|çerez|consent|toestemming|einwilligung|\bonay|personal data|persoonsgegevens|personenbezogen|kişisel veri/iu;
+const mostOfConsent = 1 / 3;
+
+/** Whether a line asks for something before the page shows its story, or the rest of it. */
 export function isDoor(line: string): boolean {
-  return door.test(line) && wordsIn(line) <= mostWords;
+  return line.length <= mostLetters && wordsIn(line) <= mostWords && door.test(line);
+}
+
+/** Whether these lines, found as a story, are a question about cookies or a sign-in instead. */
+export function areDoor(lines: readonly string[]): boolean {
+  const asking = lines.filter((line) => consent.test(line)).length;
+  return (
+    lines.some(isDoor) ||
+    (asking >= 2 && asking >= lines.length * mostOfConsent) ||
+    lines.filter((line) => door.test(line)).length >= 2
+  );
 }
