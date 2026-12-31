@@ -54,7 +54,7 @@ export function Colophon({
 }: ColophonProps): React.JSX.Element {
   return (
     <View style={styles.colophon} accessibilityRole="summary">
-      <Rule weight="heavy" tone="ink" />
+      <Rule weight="double" tone="ink" />
       <View style={styles.body}>
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {drawing}
