@@ -73,6 +73,7 @@ Accounts, a server that fetches for readers, notifications, parking from the pho
 - Engagement used for selection? No. Notification, badge or infinite surface? No. The button never shows a number.
 - Delays the first story? No. The button is offered at the end of the paper, not before it.
 - Respect the publisher? The same limits as on the phone. Until someone qualified has looked at ADR 0011, whole stories from pages run only on Deniz's own computer.
+- **Main risk: Chrome's store.** It [forbids](https://developer.chrome.com/docs/webstore/program-policies/malicious-and-prohibited) getting around paywalls or logins, and helping people to reach copyrighted content without permission. The button sends no cookies, so a site that gives a few free stories a month sees a new visitor each time, and a paywall that a page doesn't mark can be missed (spec 024). We read the rules in full and decide what a store version may show before anything is submitted. If whole stories can't stay, followed sites and parking still do. None of this applies to a copy on Deniz's own computer.
 - Performance risk? The first visit downloads about 0.5 MB of program and up to 1.3 MB of typefaces, then the browser keeps them.
 
 ## What needs its own yes later
