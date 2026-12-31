@@ -62,9 +62,19 @@ export function parkedStoreFrom(file: DocumentFile, log: Log): ParkedStore {
     }
   }
 
+  /** Another tab may have parked, printed or taken out a page: a change here must not undo that. */
+  function takeOver(): void {
+    if (file.otherTabs?.haveWritten() === true) {
+      parked = undefined;
+      listeners.forEach((listener) => listener());
+    }
+  }
+  file.otherTabs?.onWrite(takeOver);
+
   return {
     current: () => (parked ??= read()) ?? nothingParked,
     change: async (edit) => {
+      takeOver();
       const before = (parked ??= read());
       if (before === undefined) {
         throw new ParkedNotSaved("The stored pages could not be read, and are never written over");
