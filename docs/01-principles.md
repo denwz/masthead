@@ -11,7 +11,7 @@ These are tie-breakers. When two good options conflict, the higher tenet wins. E
 5. **Speed is a feature.** Every interaction responds in under 100 ms. Scrolling never drops a frame. A slow screen is a bug.
 6. **Typography is the interface.** Reading comfort comes first. Colour, drawings and small daily corners are welcome when they give the paper character, and never compete with a headline.
 7. **The best read.** Wherever a story is read, in the paper or on the publisher's page, we give the calmest reading we can: reader mode, no ads, pop-ups or clutter, within what the licence allows.
-8. **Respect the publisher.** We honour licences, credit the source and link to the publisher's own page. We never rewrite, copy beyond what a licence allows, or pass off others' work. Licences are a hard rule: no tenet outranks them (ADR 0006).
+8. **Respect the publisher.** We honour licences, credit the source and link to the publisher's own page. We never rewrite, copy beyond what a licence allows, or pass off others' work. Licences are a hard rule: no tenet outranks them (ADR 0006). One exception: the app may suggest well-known news sites per country without asking each publisher first. The reader's own phone fetches those, the paper shows only their headline, a short summary, the feed's own picture and a link, and a publisher who said no or asks us to stop is left out (ADR 0010).
 9. **Private by design.** We collect the minimum. Product analytics are aggregate and never feed ranking.
 
 ## Experience tenets
