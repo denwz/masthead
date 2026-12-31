@@ -210,6 +210,30 @@ describe("printing with sites we suggested (spec 022)", () => {
     assert.equal(itemsOf(edition).length, 2);
   });
 
+  it("takes no place from a feed the reader typed in, also when both are one publisher's", () => {
+    const [first, second, third] = sites as [(typeof sites)[number], (typeof sites)[number], (typeof sites)[number]];
+    const typedIn = ({ url, name, language }: (typeof sites)[number]) => ({ url, name, language });
+    const mixed = [typedIn(first), second, typedIn(third)].reduce(
+      (edited, feed) => editPaper(edited, { kind: "addFeed", sectionId: "world", feed }),
+      editPaper(own, { kind: "setBudget", sectionId: "world", budget: 4 }),
+    );
+    const twoFrom = (sourceId: string, host: string, publishedAt: number): Article[] =>
+      ["Alpha", "Bravo"].map((word) =>
+        told(`${sourceId}-${word}`, sourceId, `${word} ${sourceId}`, {
+          canonicalUrl: `https://${host}/${sourceId}-${word}`,
+          standfirst: null,
+          publishedAt,
+        }),
+      );
+    const articles = [
+      ...twoFrom(two, "news.example", start - hour),
+      ...twoFrom(one, "news.example", start - 5 * hour),
+      ...twoFrom(three, "other.example", start - 7 * hour),
+    ];
+    const { edition } = printOwnEdition(mixed, { ...pool, stories: [] }, null, [], { articles, missing: {} });
+    assert.equal(itemsOf(edition).filter((item) => item.article.sourceId === one).length, 2);
+  });
+
   it("shortens a suggested site's summary, and nothing of a site the reader typed in", () => {
     const long = `${"The ferry left at noon and never arrived. ".repeat(12)}`.trim();
     const story = [told("f1", one, "Ferry Halcyon sinks", { standfirst: long })];

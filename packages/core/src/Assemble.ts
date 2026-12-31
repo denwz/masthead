@@ -241,18 +241,18 @@ export function assembleEdition(
   };
   const isAdded = (article: Article): boolean => sources.get(article.sourceId)?.feed !== undefined;
   /**
-   * Whether two stories share one source's places: a capped publisher's added feeds count with its others, and so do
-   * all feeds of a publisher we suggested.
+   * Whether a placed story takes one of an article's places: a capped publisher's added feeds count with its others.
+   * For a site we suggested all its publisher's stories count, but it takes no place from a feed the reader typed in.
    */
-  const shareCap = (a: Article, b: Article): boolean => {
-    if (a.sourceId === b.sourceId) {
+  const takesPlaceOf = (item: Article, article: Article): boolean => {
+    if (item.sourceId === article.sourceId) {
       return true;
     }
-    if (isSuggested(a) || isSuggested(b)) {
-      return isSamePublisher(a, b);
+    if (isSuggested(article)) {
+      return isSamePublisher(item, article);
     }
-    const site = isAdded(a) || isAdded(b) ? cappedSiteOf(a.canonicalUrl) : undefined;
-    return site !== undefined && site === cappedSiteOf(b.canonicalUrl);
+    const site = isAdded(item) || isAdded(article) ? cappedSiteOf(article.canonicalUrl) : undefined;
+    return site !== undefined && site === cappedSiteOf(item.canonicalUrl);
   };
   const leftOver: Candidate[] = [];
   const inRank = candidates.sort(ranked);
@@ -261,7 +261,7 @@ export function assembleEdition(
     const isPlaced = place(
       candidate,
       (article, items) =>
-        items.filter((item) => shareCap(article, item.article)).length < constants.storiesPerSourcePerSection,
+        items.filter((item) => takesPlaceOf(item.article, article)).length < constants.storiesPerSourcePerSection,
     );
     if (!isPlaced) {
       leftOver.push(candidate);
