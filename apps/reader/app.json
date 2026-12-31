@@ -37,6 +37,7 @@
       "./plugins/withReleaseSourceMap",
       "./plugins/withoutFunctionNames",
       "./plugins/withoutHomeNetwork",
+      "./plugins/withShareButton",
       [
         "expo-splash-screen",
         {
