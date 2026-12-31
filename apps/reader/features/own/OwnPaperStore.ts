@@ -105,6 +105,15 @@ export function ownPaperStoreFrom(file: DocumentFile, log: Log): OwnPaperStore {
     return own ?? null;
   }
 
+  /** The reader may have edited their paper in another tab: an edit here goes on from there. */
+  function takeOver(): void {
+    if (file.otherTabs?.haveWritten() === true) {
+      own = undefined;
+      notify();
+    }
+  }
+  file.otherTabs?.onWrite(takeOver);
+
   function couldNotSave(cause: unknown): PaperNotSaved {
     log("Your paper could not be saved on the phone", cause);
     return new PaperNotSaved(cause);
@@ -112,6 +121,7 @@ export function ownPaperStoreFrom(file: DocumentFile, log: Log): OwnPaperStore {
 
   /** Puts what comes of the Paper as it stands in its place for this run, then on the phone. */
   async function replace(change: (base: OwnPaper | null) => OwnPaper): Promise<OwnPaper> {
+    takeOver();
     const wasLeftInPlace = isLeftInPlace;
     const base = current();
     if (wasLeftInPlace || isLeftInPlace) {
