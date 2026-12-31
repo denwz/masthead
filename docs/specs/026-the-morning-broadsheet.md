@@ -6,7 +6,7 @@ Design: Deniz chose this look on 31 Dec 2026 from five complete versions of the 
 
 ## Why
 
-Today's look felt "a bit bland and dull" to Deniz, and the blackletter S made people read "Glowpaper" (J2). That others feel this is **a guess**: ask the beta readers. The life comes from headlines, hierarchy and pictures, never from decoration.
+Today's look felt "a bit bland and dull" to Deniz, and Deniz read the blackletter name as "Glowpaper" (J2). That others feel this is **a guess**: ask the beta readers. The life comes from headlines, hierarchy and pictures, never from decoration.
 
 ## What to build
 
@@ -27,9 +27,9 @@ Today's look felt "a bit bland and dull" to Deniz, and the blackletter S made pe
 
 **Step 2: the pages,** after the open work on them (specs 021 to 024) is in.
 
-3. **Columns by width.** Two on an iPhone, three from 600 points, and on a tablet on its side or a computer also a side column for Your day and Parked. Pictures in columns are 4:3. A whole story is never wider than 660 points.
-4. **No small drawings** beside Sections or the opening line. One stays, at the paper's end.
-5. **A computer** gets a visible outline on what has the keyboard's focus, an underline under the pointer, Escape to leave a story, and Page Down.
+3. **Columns by width.** One or two on an iPhone, as now. Three from 600 points. Four from 1,000, as on a tablet on its side or a computer; the last one, beside the Front Page, holds Your day and Parked. Pictures in columns are 4:3. The longest line of text stays 620 points.
+4. **No small drawings** beside the nameplate, the opening line or Sections. One stays, at the paper's end.
+5. **Focus and pointer.** On a computer, what has the keyboard's focus gets an outline in the accent, and a link an underline under the pointer. The keys themselves are spec 025.
 
 ## Acceptance criteria
 
@@ -37,15 +37,20 @@ Today's look felt "a bit bland and dull" to Deniz, and the blackletter S made pe
 - [ ] **Largest text.** Columns become one as soon as a column is narrower than 144 points times the text size. The main headline grows 1.2 times at most, a whole story without limit. Nothing is cut.
 - [ ] **Long words.** Given Dutch, German and Turkish words of up to 33 letters, then such a story takes the full width; only if that isn't enough is its headline set smaller, and only then does the word break.
 - [ ] **Whole letters.** Tight lines cut no accent, dot or tail off, on the simulator: "Ağaç gölgesi", "Å", "İ", "Ş".
+- [ ] **First screen, measured again.** All five Front Page headlines on an 11-inch iPad on its side (spec 019), and the first headline's start on the smallest iPhone with seven appointments (spec 021). If the larger type breaks one, the main headline gets smaller, not the rule.
 - [ ] **As fast.** `pnpm budget` passes, and the first story comes no later than before.
 
 ## States
 
-Loading, empty, error and offline keep their words. VoiceOver order doesn't change.
+Loading, empty, error and offline keep their words. VoiceOver order stays, but beside the Front Page of a wide page Your day and Parked are read after its stories.
 
-## What it changes elsewhere
+## What it replaces
 
-It replaces the palette, blackletter, headline weights and most drawings of spec 016 (items 1, 5, 9 and 12, decisions 7 and 8). The columns, whole sentences and order of 016 and 019 stay. docs/04 changes with the code. The launch colour in `app.json` and the website's fonts and colours follow. No tenet changes: tenet 6 already asks for this.
+- **Spec 016:** items 1, 5, 9 and 12, their decisions 7, 8 and 9 (the last two were Deniz's), and the criteria "Quiet" (every headline is bold now) and "still blackletter" in "Whole names".
+- **Spec 019:** the number of columns in item 2, and the drawings in items 6 and 7.
+- **Spec 021:** where Your day and Parked stand on a wide page. The phone's page stays as it says.
+
+Everything else in them stays, such as columns that end together and whole sentences. docs/04 changes with the code. The launch colour in `app.json` and the website's fonts and colours follow. No tenet changes: tenet 6 already asks for this.
 
 ## Out of scope
 
@@ -60,4 +65,4 @@ A cover per day; the app icon, which Deniz chooses separately; a choice of looks
 ## Decisions
 
 1. 31 Dec 2026, Deniz: this look, on phone, tablet and in the browser on a computer.
-2. 31 Dec 2026, Claude: the sizes in points, the four font files, and doing the pages after the open pull requests.
+2. 31 Dec 2026, Claude: the sizes in points, the four font files, four columns at most, and doing the pages after the open pull requests.
