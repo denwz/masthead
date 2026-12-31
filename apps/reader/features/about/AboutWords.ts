@@ -24,7 +24,7 @@ export const privacyPolicy = { label: "Privacy policy", url: "https://slowpaper.
 export const termsOfUse = { label: "Terms of use", url: "https://slowpaper.app/terms" };
 export const pageFailed = "That page didn’t open. Try again in a moment.";
 
-export const typefaces = "Set in UnifrakturMaguntia, Newsreader, Source Serif and Libre Franklin.";
+export const typefaces = "Set in Libre Caslon Condensed and STIX Two Text.";
 export const versionLine = (appVersion: string): string => `Version ${appVersion}`;
 
 export const licencesWords = {

@@ -21,7 +21,7 @@ export type TypeProps = Pick<
 > & {
   role: TypeRoleName;
   tone?: PaletteTone;
-  /** Sets the role smaller, as a fraction of its size, such as a long Paper name shrinking to fit the masthead. */
+  /** Multiplies the role's size, such as for a Paper name that has to fit the masthead. */
   sizeScale?: number;
   /** Layout only (alignment, margins). Fonts, sizes and colours come from the role and tone. */
   style?: StyleProp<TextStyle>;
@@ -29,10 +29,31 @@ export type TypeProps = Pick<
 };
 
 function scaledSize(role: TypeRoleName, sizeScale: number): TextStyle {
-  const { size, lineHeight } = typeRoles[role];
+  const { size, lineHeight, letterSpacing } = typeRoles[role];
   return {
     fontSize: size * sizeScale,
     ...(lineHeight !== undefined && { lineHeight: lineHeight * sizeScale }),
+    ...(letterSpacing !== undefined && { letterSpacing: letterSpacing * sizeScale }),
+  };
+}
+
+type Side = "Top" | "Bottom";
+
+/** The space a screen asks for on one side of a text, in points, however it says so. */
+function askedFor(asked: TextStyle, kind: "margin" | "padding", side: Side): number {
+  return Number(asked[`${kind}${side}`] ?? asked[`${kind}Vertical`] ?? asked[kind] ?? 0);
+}
+
+/** The room a tight headline needs around it (TypeRoles.ts), added to the space its screen asks for. */
+function roomAndSpace(role: TextStyle, asked: TextStyle): TextStyle {
+  if (role.paddingTop === undefined) {
+    return {};
+  }
+  return {
+    paddingTop: Number(role.paddingTop) + askedFor(asked, "padding", "Top"),
+    marginTop: Number(role.marginTop) + askedFor(asked, "margin", "Top"),
+    paddingBottom: Number(role.paddingBottom) + askedFor(asked, "padding", "Bottom"),
+    marginBottom: Number(role.marginBottom) + askedFor(asked, "margin", "Bottom"),
   };
 }
 
@@ -51,6 +72,7 @@ export function Type({ role, tone = "ink", sizeScale, style, children, ...textPr
         { color: palette[tone] },
         reading.fromRight && styles.fromRight,
         style,
+        roomAndSpace(resolved.style, StyleSheet.flatten(style) ?? {}),
       ]}
     >
       {children}
