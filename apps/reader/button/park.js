@@ -3,6 +3,10 @@
 const parked = "Parked for your next paper.";
 const failed = "This page couldn’t be parked. Copy its address and paste it in Slowpaper, under Parked pages.";
 
+/** The longest address the app takes, and enough of a page's words: the app shortens those itself (SharedPage.swift). */
+const longestAddress = 2048;
+const mostLetters = 1000;
+
 /** Runs in the page, after SharedPage.js, which reads the page's own title and summary. */
 function wordsOfPage() {
   let words;
@@ -28,8 +32,13 @@ async function parkOpenPage() {
   if (!/^https?:/.test(tab?.url ?? "")) {
     return failed;
   }
+  const { url, title, summary } = await pageIn(tab);
+  if (url.length > longestAddress) {
+    return failed;
+  }
   const at = Date.now();
-  await chrome.storage.local.set({ [`page-${at}`]: { ...(await pageIn(tab)), at } });
+  const words = { title: title.slice(0, mostLetters), summary: summary?.slice(0, mostLetters) ?? null };
+  await chrome.storage.local.set({ [`page-${at}`]: { url, ...words, at } });
   return parked;
 }
 

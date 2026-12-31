@@ -49,6 +49,20 @@ describe("a click on the button", () => {
     expect(parked).toEqual([{ url: tab.url, title: tab.title, summary: null, at: expect.any(Number) }]);
   });
 
+  it("takes no more of a page's words than the iPhone's share button, and no address the app refuses", async () => {
+    const swift = readFileSync(join(__dirname, "../share-button/SharedPage.swift"), "utf8");
+    const limit = (name) => Number(new RegExp(`${name} = (\\d+)`).exec(swift)[1]);
+    const long = "x".repeat(6_000_000);
+    const { parked } = await click(tab, { url: tab.url, title: long, summary: long });
+    expect([parked[0].title.length, parked[0].summary.length]).toEqual([limit("mostLetters"), limit("mostLetters")]);
+    const { said } = await click(tab, {
+      url: tab.url.padEnd(limit("longestAddress") + 1, "x"),
+      title: "",
+      summary: "",
+    });
+    expect(said).toMatch(/^This page couldn’t be parked\./);
+  });
+
   it("says so when there is no web page to park", async () => {
     const { said, parked } = await click({ id: 7, url: "chrome://settings/", title: "Settings" }, {});
     expect(said).toMatch(/^This page couldn’t be parked\./);
@@ -56,19 +70,27 @@ describe("a click on the button", () => {
   });
 });
 
-it("hands parked pages to the app and keeps none itself", async () => {
-  const kept = { "page-1": { url: tab.url, title: "Tides", summary: null, at: 1 } };
+it("hands each parked page to the app, also when the browser has no room for one", async () => {
+  const page1 = { url: tab.url, title: "Tides", summary: null, at: 1 };
+  const kept = { "page-0": { ...page1, title: "No room", at: 0 }, "page-1": page1 };
   const remove = jest.fn(async () => undefined);
-  const setItem = jest.fn();
+  const setItem = jest.fn((_key, text) => {
+    if (text.includes("No room")) {
+      throw new Error("QuotaExceededError");
+    }
+  });
   const chrome = {
     runtime: { getManifest: () => manifest },
     storage: { local: { get: async () => kept, remove }, onChanged: { addListener: () => undefined } },
   };
   const page = { document: { documentElement: { dataset: {} } }, window: { addEventListener: () => undefined } };
-  runInContext(read("bridge.js"), createContext({ chrome, console, localStorage: { setItem }, ...page }));
+  runInContext(
+    read("bridge.js"),
+    createContext({ chrome, console: { error: () => undefined }, localStorage: { setItem }, ...page }),
+  );
   await untilSettled();
-  expect(setItem.mock.calls).toEqual([["slowpaper.shared.page-1", JSON.stringify(kept["page-1"])]]);
-  expect(remove).toHaveBeenCalledWith(["page-1"]);
+  expect(setItem).toHaveBeenLastCalledWith("slowpaper.shared.page-1", JSON.stringify(page1));
+  expect(remove.mock.calls).toEqual([["page-1"]]);
 });
 
 it("is put together with every file it names, and without its tests", () => {

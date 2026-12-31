@@ -17,15 +17,19 @@ window.addEventListener("message", (event) => {
 
 /** Hands the pages that were parked to the app, which looks for them in the page's own storage (SharedInbox.web.ts). */
 async function handOver() {
-  const pages = await chrome.storage.local.get();
-  for (const [name, page] of Object.entries(pages)) {
-    localStorage.setItem(`slowpaper.shared.${name}`, JSON.stringify(page));
+  for (const [name, page] of Object.entries(await chrome.storage.local.get())) {
+    try {
+      localStorage.setItem(`slowpaper.shared.${name}`, JSON.stringify(page));
+    } catch (cause) {
+      console.error("A parked page stays with the button until this page opens again", cause);
+      continue;
+    }
+    await chrome.storage.local.remove(name);
   }
-  await chrome.storage.local.remove(Object.keys(pages));
 }
 
 function handOverNow() {
-  handOver().catch((cause) => console.error("Parked pages stay with the button until this page opens again", cause));
+  handOver().catch((cause) => console.error("The button couldn't hand over the parked pages", cause));
 }
 
 handOverNow();
