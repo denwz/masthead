@@ -12,6 +12,7 @@ import {
 } from "./Columns.ts";
 import { readsFromRight } from "./Direction.ts";
 import type { Article, EditionItem } from "./Domain.ts";
+import { type ParkedLink, parkedSection } from "./Parked.ts";
 import { wholeSentences } from "./Sentences.ts";
 import { isUsableStandfirst } from "./Text.ts";
 import { rememberingMeasure } from "./TextFit.ts";
@@ -50,11 +51,19 @@ export type IndexedSection = {
   sectionId: string;
   name: string;
   page: number;
+  /** How many stories it holds, or pages in the reader's Parked. */
   storyCount: number;
 };
 
 /** What the paper holds today, and what the sentence about it needs. */
-export type Opening = { cutoff: number; timezone: string; storyCount: number; minutes: number };
+export type Opening = {
+  cutoff: number;
+  timezone: string;
+  storyCount: number;
+  minutes: number;
+  /** How many pages the reader parked for this paper (docs/specs/021-your-whole-morning.md, step 1). */
+  parkedCount: number;
+};
 
 type DailyCorner = { moon: MoonDay; yearDay: YearDay };
 
@@ -86,6 +95,8 @@ export type LayoutRow =
   | ({ kind: "foot"; key: "foot"; sections: IndexedSection[] } & DailyCorner)
   | { kind: "sectionHead"; key: string; sectionId: string; name: string; page: number; pageCount: number }
   | { kind: "sectionLead"; key: string; story: PrintedStory }
+  /** A page the reader parked, under the head of its own Section. */
+  | { kind: "parkedLink"; key: string; link: ParkedLink }
   /**
    * A later story in a single column, or one the columns had no room for, with its small picture beside the text or,
    * at large text, above it.
@@ -95,7 +106,7 @@ export type LayoutRow =
   | { kind: "briefs"; key: string; stories: PrintedStory[] }
   /** The names of the Sections that got no story today, on their own page or on the Front Page. */
   | { kind: "nothingToday"; key: "nothing"; sections: string[] }
-  | { kind: "quietEdition"; key: "quiet" }
+  | { kind: "quietEdition"; key: "quiet"; parkedCount: number }
   | {
       kind: "end";
       key: "end";
@@ -323,16 +334,22 @@ function minutesToLookThrough(stories: PrintedStory[]): number {
 
 /**
  * Turns an Edition into the rows the screen draws, from the masthead to the end. The same bundle and
- * options always give the same rows, so a printed Edition never reshuffles.
+ * options always give the same rows, so a printed Edition never reshuffles. `parked` are the pages the reader parked
+ * for this paper: they are on the page after the Front Page.
  */
-export function layoutEdition(bundle: EditionBundle, layout: LayoutOptions): LayoutRow[] {
+export function layoutEdition(
+  bundle: EditionBundle,
+  layout: LayoutOptions,
+  parked: readonly ParkedLink[] = [],
+): LayoutRow[] {
   const options: PageOptions = { ...layout, measureText: rememberingMeasure() };
   const { edition, paper } = bundle;
   const itemsBySection = new Map(edition.sections.map((section) => [section.sectionId, section.items]));
   const paged = paper.sections
     .map((section) => ({ ...section, items: itemsBySection.get(section.id) ?? [] }))
     .filter(({ items }) => items.length > 0);
-  const pageCount = paged.length + 1;
+  const firstSectionPage = parked.length === 0 ? 2 : 3;
+  const pageCount = firstSectionPage - 1 + paged.length;
   const allItems = [...edition.frontPage, ...edition.sections.flatMap((section) => section.items)];
   const sourceCount = new Set(allItems.map((item) => item.article.sourceId)).size;
   const masthead: Extract<LayoutRow, { kind: "masthead" }> = {
@@ -354,8 +371,16 @@ export function layoutEdition(bundle: EditionBundle, layout: LayoutOptions): Lay
     sourceCount,
     pageCount,
   };
+  const parkedPage = { sectionId: parkedSection.id, name: parkedSection.name, page: 2 };
+  const parkedRows: LayoutRow[] =
+    parked.length === 0
+      ? []
+      : [
+          { kind: "sectionHead", key: `head:${parkedSection.id}`, ...parkedPage, pageCount },
+          ...parked.map((link): LayoutRow => ({ kind: "parkedLink", key: `parked:${link.url}`, link })),
+        ];
   if (edition.storyCount === 0) {
-    return [masthead, { kind: "quietEdition", key: "quiet" }, end];
+    return [masthead, { kind: "quietEdition", key: "quiet", parkedCount: parked.length }, ...parkedRows, end];
   }
 
   const columns = columnsThatFit(options.width, options.columnGap, options.fontScale);
@@ -380,8 +405,16 @@ export function layoutEdition(bundle: EditionBundle, layout: LayoutOptions): Lay
   }
 
   const corner: DailyCorner = { moon: moonOn(bundle.date, paper.timezone), yearDay: dayOfYear(bundle.date) };
-  const sections = paged.map(({ id, name, items }, position) => ({ sectionId: id, name, page: position + 2, items }));
-  const indexed = sections.map(({ items, ...section }) => ({ ...section, storyCount: items.length }));
+  const sections = paged.map(({ id, name, items }, position) => ({
+    sectionId: id,
+    name,
+    page: firstSectionPage + position,
+    items,
+  }));
+  const indexed = [
+    ...(parked.length === 0 ? [] : [{ ...parkedPage, storyCount: parked.length }]),
+    ...sections.map(({ items, ...section }) => ({ ...section, storyCount: items.length })),
+  ];
   if (indexed.length > 0 && isWide(space, options)) {
     rows.push({ kind: "foot", key: "foot", sections: indexed, ...corner });
   } else {
@@ -390,6 +423,7 @@ export function layoutEdition(bundle: EditionBundle, layout: LayoutOptions): Lay
       rows.push({ kind: "sectionIndex", key: "index", sections: indexed });
     }
   }
+  rows.push(...parkedRows);
   for (const { items, ...section } of sections) {
     const stories = items.map((item) => printed(item, bundle)) as [PrintedStory, ...PrintedStory[]];
     rows.push({ kind: "sectionHead", key: `head:${section.sectionId}`, ...section, pageCount });
@@ -408,6 +442,7 @@ export function layoutEdition(bundle: EditionBundle, layout: LayoutOptions): Lay
     timezone: paper.timezone,
     storyCount: edition.storyCount,
     minutes: minutesToLookThrough(rows.flatMap(storiesIn)),
+    parkedCount: parked.length,
   };
   return options.wide !== undefined
     ? rows.toSpliced(0, 1, { ...masthead, opening })

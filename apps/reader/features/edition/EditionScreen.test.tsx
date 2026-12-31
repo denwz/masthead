@@ -4,12 +4,22 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import { AppState, type AppStateStatus, StyleSheet, useWindowDimensions } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { type EditionBundle, feedSourceId, findStarterPaper, ownPaperId, type PaperEdit } from "@slowpaper/core";
+import {
+  type EditionBundle,
+  feedSourceId,
+  findStarterPaper,
+  ownPaperId,
+  type PaperEdit,
+  park,
+  waitingLinks,
+} from "@slowpaper/core";
 import { articleMeasure, columnGap, paperMeasure, resolveTypeRole, space } from "@slowpaper/ui";
 
 import { router } from "../app-shell/Router";
 import { deliveryTimeFrom, phoneTimezone } from "../delivery/DeliveryTime";
 import { editingFrom } from "../edit/EditSession";
+import { storeInMemory } from "../parked/ParkedFixture";
+import type { ParkedStore } from "../parked/ParkedStore";
 import type { ReadPaper } from "../shelf/ChosenPaper";
 import { type OwnPaperStore, ownPaperStoreFrom } from "../own/OwnPaperStore";
 import { lastPrintedEdition } from "./CurrentEdition";
@@ -17,7 +27,7 @@ import { beingPrintedAfterMs, EditionScreen, endLinks } from "./EditionScreen";
 import { morningNotification } from "../notification/MorningNotification";
 import { fullTextOf } from "./FullTexts";
 import { firstEditionFrom } from "./FirstEdition";
-import type { FetchedJson } from "./EditionSource";
+import { editionSource, type FetchedJson } from "./EditionSource";
 import type { EditionDependencies } from "./OpenEdition";
 import { imageUrlsOf } from "./PrefetchImages";
 import { openTodaysEdition } from "./TodaysEdition";
@@ -34,6 +44,12 @@ jest.mock("../delivery/DeliveryTimeFile", () => ({
 
 jest.mock("../own/OwnPaperFile", () => ({
   ownPaperFile: { readSync: () => null, write: async () => undefined, keepAside: () => undefined },
+}));
+
+jest.mock("../app-shell/Network", () => ({ deviceHasNetwork: async () => true }));
+
+jest.mock("../parked/ParkedFile", () => ({
+  parkedFile: { readSync: () => null, write: async () => undefined, keepAside: () => undefined },
 }));
 
 jest.mock("./FirstEditionFile", () => ({
@@ -109,6 +125,7 @@ const today = source({ kind: "fetched", json: fixture });
 const offlineWithNothing = source({ kind: "offline", cause: new TypeError("Network request failed") });
 
 beforeEach(() => {
+  AppState.currentState = "active";
   windowDimensions.mockReturnValue(largeTextWindow);
 });
 
@@ -541,6 +558,7 @@ describe("EditionScreen", () => {
       screen.getByRole("link", { name: "Change the time" }),
       screen.getByRole("link", { name: "Read another paper" }),
       screen.getByRole("link", { name: "Edit this paper" }),
+      screen.getByRole("link", { name: "Parked pages" }),
       screen.getByRole("link", { name: "About Slowpaper" }),
     ]);
   });
@@ -889,14 +907,156 @@ describe("the delivery time at the end of the Edition (spec 010)", () => {
   });
 });
 
+describe("pages the reader parked (spec 021, step 1)", () => {
+  const quiet = {
+    ...fixture,
+    sources: {},
+    edition: { ...fixture.edition, frontPage: [], sections: [], storyCount: 0 },
+  };
+  const quietToday = source({ kind: "fetched", json: quiet });
+  const address = "https://click.letter.example/abc";
+
+  async function parkedBefore(title: string | null): Promise<ParkedStore> {
+    const store = storeInMemory();
+    await store.change((parked) => park(parked, { url: address, title, at: duringToday - dayMs }));
+    return store;
+  }
+
+  async function open(dependencies: () => EditionDependencies, parked: ParkedStore): Promise<void> {
+    await render(
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
+        <EditionScreen paper={morningBrief} dependencies={dependencies} parked={parked} />
+      </SafeAreaProvider>,
+    );
+  }
+
+  it("prints them on their own page, and the opening line says where", async () => {
+    await open(today, await parkedBefore("Tides"));
+    expect(await screen.findByText(/ Your parked page is on page two\.$/)).toBeOnTheScreen();
+    expect(screen.getByText("Page 1 of 6")).toBeOnTheScreen();
+  });
+
+  it("keeps one for the next paper, and lets it go again", async () => {
+    const parked = await parkedBefore("Tides");
+    await open(quietToday, parked);
+    expect(
+      await screen.findByText(/^Nothing new from your sources .* Your parked page is on page two\.$/),
+    ).toBeOnTheScreen();
+    expect(await screen.findByRole("header", { name: "Parked" })).toBeOnTheScreen();
+    expect(screen.getByRole("link", { name: /^Tides\. click\.letter\.example\. Parked on/ })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Keep for the next paper: Tides" }));
+    expect(waitingLinks(parked.current())).toHaveLength(1);
+    await fireEvent.press(screen.getByRole("button", { name: "In the next paper too: Tides" }));
+    expect(waitingLinks(parked.current())).toEqual([]);
+  });
+
+  it("prints them once: another Paper of that day has them too, what is parked later waits, and so does the next", async () => {
+    const parked = await parkedBefore("Tides");
+    await open(quietToday, parked);
+    await screen.findByText("Tides");
+    await act(() => parked.change((now) => park(now, { url: "https://b.example/", title: "Later", at: duringToday })));
+    expect(screen.queryByText("Later")).toBeNull();
+    await screen.unmount();
+    await open(quietToday, parked);
+    expect(await screen.findByText("Tides")).toBeOnTheScreen();
+    await screen.unmount();
+    const tomorrow = {
+      ...quiet,
+      date: "2026-12-15",
+      edition: { ...quiet.edition, cutoff: quiet.edition.cutoff + dayMs },
+    };
+    const deps = { ...source({ kind: "fetched", json: tomorrow })(), now: duringToday + dayMs };
+    await open(() => deps, parked);
+    expect(await screen.findByText("Later")).toBeOnTheScreen();
+    expect(screen.queryByText("Tides")).toBeNull();
+  });
+
+  it("counts none as printed while iOS runs the app in the background, until the reader is there", async () => {
+    const listening = AppState.addEventListener as jest.MockedFunction<typeof AppState.addEventListener>;
+    listening.mockClear();
+    const parked = await parkedBefore("Tides");
+    AppState.currentState = "background";
+    await open(quietToday, parked);
+    expect(await screen.findByText("Tides")).toBeOnTheScreen();
+    expect(parked.current().lastPrinted).toBeNull();
+    AppState.currentState = "active";
+    await act(async () =>
+      listening.mock.calls.forEach(([, handler]) => (handler as (state: string) => void)("active")),
+    );
+    expect(parked.current().lastPrinted).toBe("2026-12-14");
+  });
+
+  it("counts none as printed in a paper that nobody saw before the next one came", async () => {
+    const listening = AppState.addEventListener as jest.MockedFunction<typeof AppState.addEventListener>;
+    listening.mockClear();
+    const parked = await parkedBefore("Tides");
+    const tomorrow = {
+      ...quiet,
+      date: "2026-12-15",
+      edition: { ...quiet.edition, cutoff: quiet.edition.cutoff + dayMs },
+    };
+    let deps = quietToday();
+    AppState.currentState = "background";
+    await open(() => deps, parked);
+    await screen.findByText("Tides");
+    deps = { ...source({ kind: "fetched", json: tomorrow })(), now: duringToday + dayMs };
+    AppState.currentState = "active";
+    await act(async () =>
+      listening.mock.calls.forEach(([, handler]) => (handler as (state: string) => void)("active")),
+    );
+    expect(await screen.findByText("Tides")).toBeOnTheScreen();
+    expect(parked.current()).toMatchObject({ lastPrinted: "2026-12-15", links: [{ printedOn: "2026-12-15" }] });
+  });
+
+  it("puts none in yesterday's paper while today's is late, so today's has them", async () => {
+    const parked = await parkedBefore("Tides");
+    const deps = { ...source({ kind: "failed", reason: "late" }, JSON.stringify(quiet))(), now: duringToday + dayMs };
+    await open(() => deps, parked);
+    expect(await screen.findByText(/running late/)).toBeOnTheScreen();
+    expect(screen.queryByText("Tides")).toBeNull();
+    expect(waitingLinks(parked.current())).toHaveLength(1);
+  });
+
+  it("asks our server for the same as without them, and only the page itself for its title (Private criterion)", async () => {
+    const ours = "https://papers.example";
+    const requests = async (parked: ParkedStore): Promise<{ url: string; init: unknown }[]> => {
+      const asked: { url: string; init: unknown }[] = [];
+      const fetchSpy = jest.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
+        const { signal: _signal, ...rest } = init ?? {};
+        asked.push({ url: String(url), init: rest });
+        return String(url).startsWith(ours) ? Response.json(quiet) : new Response("<title>Tides</title>");
+      });
+      const deps = { ...quietToday(), fetchEdition: editionSource("morning-brief", ours) };
+      await open(() => deps, parked);
+      await screen.findByText("A quiet day.");
+      if (parked.current().links.length > 0) {
+        await screen.findByText("Tides");
+      }
+      await screen.unmount();
+      fetchSpy.mockRestore();
+      return asked;
+    };
+    const without = await requests(storeInMemory());
+    const asked = await requests(await parkedBefore(null));
+    expect(without).toHaveLength(1);
+    expect(asked.filter(({ url }) => url.startsWith(ours))).toEqual(without);
+    expect(asked.filter(({ url }) => !url.startsWith(ours)).map(({ url }) => url)).toEqual([address]);
+  });
+});
+
 describe("the links at the end of the Edition", () => {
   const labels = (paperId: string, hasOwnPaper: boolean): string[] | undefined =>
     endLinks(paperId, hasOwnPaper, false).actions?.map((link) => link.label);
 
   it("offer the editor on a Starter Paper until the reader has their own, and always on their own", () => {
-    expect(labels("morning-brief", false)).toEqual(["Read another paper", "Edit this paper", "About Slowpaper"]);
-    expect(labels("morning-brief", true)).toEqual(["Read another paper", "About Slowpaper"]);
-    expect(labels("yours", true)).toEqual(["Read another paper", "Edit this paper", "About Slowpaper"]);
+    expect(labels("morning-brief", false)).toEqual([
+      "Read another paper",
+      "Edit this paper",
+      "Parked pages",
+      "About Slowpaper",
+    ]);
+    expect(labels("morning-brief", true)).toEqual(["Read another paper", "Parked pages", "About Slowpaper"]);
+    expect(labels("yours", true)).toEqual(["Read another paper", "Edit this paper", "Parked pages", "About Slowpaper"]);
   });
 
   it("open the reader's own Paper in the editor, not a copy", () => {

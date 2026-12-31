@@ -1,4 +1,12 @@
-import type { IndexedSection, LayoutRow, MoonDay, MoonPhase, Opening, YearDay } from "@slowpaper/core";
+import {
+  type IndexedSection,
+  type LayoutRow,
+  type MoonDay,
+  type MoonPhase,
+  type Opening,
+  parkedSection,
+  type YearDay,
+} from "@slowpaper/core";
 
 type EndRow = Extract<LayoutRow, { kind: "end" }>;
 
@@ -92,11 +100,21 @@ export function partOfDay({ cutoff, timezone }: Pick<Opening, "cutoff" | "timezo
   return hour < 18 ? "afternoon" : "evening";
 }
 
+/** " Your three parked pages are on page two.", after what the paper holds; nothing without them (spec 021, step 1). */
+function parkedWhere(parkedCount: number): string {
+  if (parkedCount === 0) {
+    return "";
+  }
+  return parkedCount === 1
+    ? " Your parked page is on page two."
+    : ` Your ${inWords(parkedCount)} parked pages are on page two.`;
+}
+
 /** "Good morning. Forty stories today, about seven minutes to look through." (spec 016, item 10) */
 export function openingLine(row: Opening): string {
   const stories = `${capitalised(inWords(row.storyCount))} ${row.storyCount === 1 ? "story" : "stories"} today`;
   const minutes = row.minutes === 1 ? "a minute" : `${inWords(row.minutes)} minutes`;
-  return `Good ${partOfDay(row)}. ${stories}, about ${minutes} to look through.`;
+  return `Good ${partOfDay(row)}. ${stories}, about ${minutes} to look through.${parkedWhere(row.parkedCount)}`;
 }
 
 const moonPhases: Record<MoonPhase, { on: string; after: string; before: string }> = {
@@ -130,7 +148,8 @@ export const dailyCornerLabel = "The day in small";
 export const indexLabel = "In this edition";
 
 export function indexDetail(section: IndexedSection): string {
-  return `${count(section.storyCount, "story", "stories")}, page ${section.page}`;
+  const [one, many] = section.sectionId === parkedSection.id ? ["link", "links"] : ["story", "stories"];
+  return `${count(section.storyCount, one, many)}, page ${section.page}`;
 }
 
 /** Heads a Section's last stories (spec 016, item 3). */
@@ -152,7 +171,8 @@ export function colophon(row: EndRow): { line: string; nextLine: string; detail:
 
 export const quietEdition = {
   title: "A quiet day.",
-  body: "Nothing new from your sources since yesterday’s paper.",
+  body: (parkedCount: number): string =>
+    `Nothing new from your sources since yesterday’s paper.${parkedWhere(parkedCount)}`,
 };
 
 /** While a paper with sites the reader added is on its way, which takes longer than another paper (spec 017). */

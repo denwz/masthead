@@ -1,0 +1,25 @@
+appId: app.slowpaper.reader
+name: The reader parks a page by its address, and it waits for the next paper
+# Needs the reader on Metro started with EXPO_PUBLIC_EDITIONS_URL=http://localhost:8090, and pnpm edition:serve.
+# The paper of the day is open before the page is parked, so the page waits and isn't in it (spec 021, step 1).
+---
+- runFlow: ../subflows/open-morning-brief.yaml
+- scrollUntilVisible:
+    element: "Parked pages"
+    direction: DOWN
+    centerElement: true
+    speed: 80
+    timeout: 180000
+- waitForAnimationToEnd
+- tapOn: "Parked pages"
+- assertVisible: "Nothing is parked\\."
+- tapOn:
+    id: "editor-field"
+- inputText: "example.com"
+- pressKey: Enter
+- assertVisible: "Parked for your next paper\\."
+- assertVisible: "Example Domain.*"
+- tapOn: "Take out.*"
+- assertVisible: "Nothing is parked\\."
+- tapOn: "Done"
+- assertNotVisible: "Your parked page is on page two.*"
