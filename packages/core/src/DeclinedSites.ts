@@ -5,7 +5,19 @@
  */
 export const declinedSites: readonly string[] = [];
 
-/** Whether the publisher of this address asked us to stop. Something that isn't an address has no publisher. */
+/**
+ * Publishers whose headlines the paper prints, and whose stories open on their own site: the app doesn't ask for the
+ * page (docs/specs/024-read-it-here.md, item 4). Written like the list above. The story pool and every Edition carry
+ * it, so a change reaches every reader's next paper without a new version of the app.
+ */
+export const noWholeStories: readonly string[] = [
+  ...declinedSites,
+  "bianet.org",
+  "evrensel.net",
+  "theconversation.com",
+];
+
+/** Whether this address is on one of the lists above. Something that isn't an address has no publisher. */
 export function isDeclined(address: string, sites: readonly string[]): boolean {
   let url: URL;
   try {

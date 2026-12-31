@@ -7,6 +7,7 @@ import {
   type Edition,
   type EditionBundle,
   editionDate,
+  noWholeStories,
   indexStoriesBySource,
   paperOf,
   type StarterPaper,
@@ -126,5 +127,6 @@ export async function buildStoryPool(db: Database, cutoff: number, timezone: str
     stories: clusterArticles(articles, []),
     textsPath: null,
     declinedSites,
+    noWholeStories,
   };
 }

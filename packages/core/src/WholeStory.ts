@@ -136,12 +136,17 @@ class Blocks {
 
   add(text: string, style: Style): void {
     const last = this.runs.at(-1);
-    if (last?.url !== undefined && style.url !== undefined && last.url !== style.url && !/\s$/.test(last.text)) {
+    if (
+      last?.url !== undefined &&
+      style.url !== undefined &&
+      last.url !== style.url &&
+      !/\s/.test(last.text.slice(-1))
+    ) {
       // Two links that touch are lines of their own on the publisher's page, as in the National Archives' credits.
       last.text += /^\s/.test(text) ? "" : "\n";
     }
     const collapsed = text.replace(/[^\S\u00a0]+/g, " ");
-    const words = last === undefined || /[ \n]$/.test(last.text) ? collapsed.replace(/^ /, "") : collapsed;
+    const words = last === undefined || /[ \n]/.test(last.text.slice(-1)) ? collapsed.replace(/^ /, "") : collapsed;
     if (words === "") {
       return;
     }
