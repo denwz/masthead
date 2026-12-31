@@ -68,8 +68,13 @@ async function comeBack(): Promise<void> {
 }
 
 describe("the reader's day in the paper (spec 021, step 2)", () => {
-  async function print(calendar: PhoneCalendar, store: YourDayStore, now = () => morning): Promise<void> {
-    await render(<YourDayInPaper bundle={bundle} store={store} calendar={calendar} now={now} />);
+  async function print(
+    calendar: PhoneCalendar,
+    store: YourDayStore,
+    now = () => morning,
+    timezone = () => "Europe/London",
+  ): Promise<void> {
+    await render(<YourDayInPaper bundle={bundle} store={store} calendar={calendar} now={now} timezone={timezone} />);
   }
 
   it("prints five and offers the rest where they stand, two on a low screen", async () => {
@@ -109,6 +114,34 @@ describe("the reader's day in the paper (spec 021, step 2)", () => {
     calendar.phone.appointments = [at("Dentist", "11:15")];
     await comeBack();
     expect(screen.getByLabelText("11:15, Dentist")).toBeOnTheScreen();
+  });
+
+  it("asks for the day where the phone is after a trip, though the paper is from before it", async () => {
+    window(874);
+    jest.mocked(AppState.addEventListener).mockClear();
+    const calendar = calendarWith([]);
+    let phone = { now: morning, timezone: "Europe/London" };
+    await print(
+      calendar,
+      await storeWith(),
+      () => phone.now,
+      () => phone.timezone,
+    );
+    phone = { now: Date.parse(`${bundle.date}T00:00:00Z`) + 26 * 60 * 60 * 1000, timezone: "America/New_York" };
+    await comeBack();
+    expect(calendar.appointments).toHaveBeenLastCalledWith(bundle.date, []);
+    expect(screen.getByRole("header", { name: "Your day" })).toBeOnTheScreen();
+  });
+
+  it("gives its two lines on a low screen to what is still to come", async () => {
+    window(667);
+    const noon = Date.parse(`${bundle.date}T12:00:00Z`);
+    const day = seven.map((one, index) => ({ ...one, ends: `${String(index + 8).padStart(2, "0")}:30` }));
+    await print(calendarWith(day), await storeWith(), () => noon);
+    expect(screen.getAllByText(/^Meeting at/).map((line) => line.props.children)).toEqual([
+      "Meeting at 12",
+      "Meeting at 13",
+    ]);
   });
 
   it("leaves the paper as it was when permission is taken back, and says so when the calendar fails", async () => {

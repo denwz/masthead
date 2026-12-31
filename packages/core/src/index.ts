@@ -125,4 +125,4 @@ export { fullTextsVersion, parseFullTexts, printedStory } from "./FullText.ts";
 export { editionWithout, poolWithout } from "./Withdraw.ts";
 export { withdrawnSources } from "./WithdrawnLicences.ts";
 export type { Appointment, CalendarName, DayShown, ParsedYourDay, YourDay } from "./YourDay.ts";
-export { dayShown, inOrder, leftOutNow, parseYourDay, yourDayOff, yourDayVersion } from "./YourDay.ts";
+export { dayShown, firstLines, inOrder, leftOutNow, parseYourDay, yourDayOff, yourDayVersion } from "./YourDay.ts";

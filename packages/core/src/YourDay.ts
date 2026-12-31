@@ -28,10 +28,14 @@ const eveningPaperFrom = "15:00";
 
 /**
  * Today by the phone's date, or tomorrow in a paper that was delivered today at 15:00 or later. A paper of another day
- * always speaks of today.
+ * always speaks of today. The phone's timezone is the one of this moment: the paper may be from before a trip.
  */
-export function dayShown(paper: { date: string; cutoff: number; timezone: string }, now: number): DayShown {
-  const today = editionDate(now, paper.timezone);
+export function dayShown(
+  paper: { date: string; cutoff: number; timezone: string },
+  now: number,
+  phoneTimezone: string,
+): DayShown {
+  const today = editionDate(now, phoneTimezone);
   const delivered = wallClock(paper.cutoff + hourMs, paper.timezone);
   return paper.date === today && delivered >= `${today}T${eveningPaperFrom}`
     ? { date: new Date(Date.parse(today) + dayMs).toISOString().slice(0, 10), is: "tomorrow" }
@@ -62,6 +66,20 @@ export function inOrder(appointments: readonly Appointment[]): Appointment[] {
 /** A calendar and its account may have no name. */
 function nameAt(fields: Fields, key: string, path: string): string {
   return fields[key] === "" ? "" : text(fields, key, path);
+}
+
+/**
+ * The appointments that get a line when there is no room for all, in their order: those still to come before those
+ * that are over at `clock`, "HH:MM", which is null for another day.
+ */
+export function firstLines(appointments: readonly Appointment[], most: number, clock: string | null): Appointment[] {
+  const isOver = ({ isAllDay, ends }: Appointment): boolean =>
+    clock !== null && !isAllDay && ends !== null && ends <= clock;
+  const chosen = [...appointments.filter((one) => !isOver(one)), ...appointments.filter(isOver).reverse()].slice(
+    0,
+    most,
+  );
+  return appointments.filter((one) => chosen.includes(one));
 }
 
 export type ParsedYourDay = { ok: true; yourDay: YourDay } | { ok: false; reason: string };
