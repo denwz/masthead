@@ -16,7 +16,7 @@ export type SectionHeadProps = {
 export function SectionHead({ name, pageLine, drawing }: SectionHeadProps): React.JSX.Element {
   return (
     <View style={styles.head}>
-      <Rule weight="thin" tone="ink" />
+      <Rule weight="double" tone="ink" />
       <WithDrawing drawing={drawing} stackedAlign="flex-start">
         <Type role="credit" tone="muted">
           {pageLine}

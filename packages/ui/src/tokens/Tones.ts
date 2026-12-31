@@ -5,31 +5,31 @@ export type Palette = {
   rule: string;
   accent: string;
   imageWash: string;
-  /** The amber of the drawings (docs/specs/016-a-warmer-paper.md, item 1). */
+  /** The second tone of the drawings. */
   spot: string;
 };
 
-/** What a text or a line may be printed in: every tone but the drawings' amber, which is too light to read. */
+/** What a text or a line may be printed in: every tone but the drawings' second one, which is too light to read. */
 export type PaletteTone = Exclude<keyof Palette, "spot">;
 
-/** Warm paper: light cream-grey, brown-black ink and one green accent (docs/specs/016-a-warmer-paper.md, item 1). */
+/** Newsprint, black ink and a wine red for what the reader can tap (docs/specs/026-the-morning-broadsheet.md). */
 export const dayEdition: Palette = {
-  paper: "#F1E9D9",
-  ink: "#221E17",
-  muted: "#615A4B",
-  rule: "#C5BAA3",
-  accent: "#1D5A45",
-  imageWash: "#DFD5C0",
-  spot: "#EDA156",
+  paper: "#EFEEE8",
+  ink: "#141413",
+  muted: "#55544E",
+  rule: "#B5B3AA",
+  accent: "#7A1C2A",
+  imageWash: "#E4E2D9",
+  spot: "#C9C5B6",
 };
 
-/** The night edition: the same tones for reading in the dark, on warm charcoal. */
+/** The night edition: the same tones for reading in the dark. */
 export const nightEdition: Palette = {
-  paper: "#1B1A16",
-  ink: "#EEE4CD",
-  muted: "#AFA287",
-  rule: "#474132",
-  accent: "#8CC5A8",
-  imageWash: "#2B2820",
-  spot: "#A9602A",
+  paper: "#131312",
+  ink: "#EBE8DF",
+  muted: "#A9A69B",
+  rule: "#45433D",
+  accent: "#EBA0AA",
+  imageWash: "#201F1D",
+  spot: "#5C594F",
 };

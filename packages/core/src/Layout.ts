@@ -190,7 +190,7 @@ function sectionOf(item: EditionItem): string | null {
 /** A headline that goes across the page, set smaller only when it has a word wider than the page. */
 function acrossPage(story: PrintedStory, headline: HeadlineSize, options: PageOptions): PrintedStory {
   const { width, fontScale, measureText } = options;
-  return { ...story, headlineScale: headlineScale(measureText(story.headline), headline, fontScale, width) };
+  return { ...story, headlineScale: headlineScale(measureText(story.headline, headline), headline, fontScale, width) };
 }
 
 /** Later stories in one column, each with its small picture beside the text, or above it when that needs the width. */
@@ -200,7 +200,8 @@ function oneByOne(stories: PrintedStory[], options: PageOptions): LayoutRow[] {
   const largeText = fontScale >= smallPicture.aboveFrom;
   return stories.map((story) => {
     const besideWidth = width - smallPicture.width;
-    const beside = !largeText && headlineScale(measureText(story.headline), headline, fontScale, besideWidth) === 1;
+    const beside =
+      !largeText && headlineScale(measureText(story.headline, headline), headline, fontScale, besideWidth) === 1;
     const textWidth = beside && story.imageUrl !== null ? besideWidth : width;
     const standfirst = largeText
       ? story.standfirst

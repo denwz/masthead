@@ -2,6 +2,7 @@ import { describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet, useWindowDimensions } from "react-native";
 
+import { typeRoles } from "../../tokens/TypeRoles";
 import { singleColumnFontScale } from "../../tokens/Layout";
 import { TextLink } from "../TextLink";
 import { EditorField, EditorHeading, EditorRow, Stepper, WordChoice } from "./Editor";
@@ -127,7 +128,7 @@ describe("EditorField", () => {
   it("gives its line the height of the font, so iOS shows whole letters at the largest text", async () => {
     await render(<EditorField label="Section name" value="" onChangeText={jest.fn()} onSubmit={jest.fn()} />);
     const style = StyleSheet.flatten(screen.getByLabelText("Section name").props.style);
-    expect(style.fontSize).toBe(17);
+    expect(style.fontSize).toBe(typeRoles.body.size);
     expect(style.lineHeight).toBeUndefined();
   });
 });

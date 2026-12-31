@@ -129,7 +129,7 @@ export function CrosswordView({
   const rows = Array.from({ length: squares.length / columns }, (_, row) => row);
   return (
     <View style={styles.crossword} testID="crossword">
-      <Rule weight="heavy" tone="ink" />
+      <Rule weight="double" tone="ink" />
       <Type role="sectionTitle" accessibilityRole="header">
         {title}
       </Type>
