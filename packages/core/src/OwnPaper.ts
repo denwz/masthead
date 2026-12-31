@@ -246,11 +246,12 @@ function knownSection(sectionIds: ReadonlySet<string>, sectionId: string, path: 
 
 function parseFeed(value: unknown, path: string): ReaderFeed {
   const fields = objectAt(value, path);
-  return {
+  const feed: ReaderFeed = {
     url: text(fields, "url", path),
     name: text(fields, "name", path),
     language: nullableText(fields, "language", path),
   };
+  return fields.suggested === true ? { ...feed, suggested: true } : feed;
 }
 
 function parseSource(value: unknown, path: string, sectionIds: ReadonlySet<string>): PaperSource {

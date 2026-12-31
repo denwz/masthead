@@ -1,14 +1,14 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { ownPaperFrom, findStarterPaper, type StarterPaper } from "@slowpaper/core";
 
-import type { OwnPaperFile } from "./OwnPaperFile";
+import type { DocumentFile } from "../app-shell/DocumentFile";
 import { ownPaperStoreFrom, PaperNotSaved } from "./OwnPaperStore";
 
 jest.mock("./OwnPaperFile", () => ({
   ownPaperFile: { readSync: () => null, write: async () => undefined, keepAside: () => undefined },
 }));
 
-function fileHolding(text: string | null): OwnPaperFile & { written: string[]; keptAside: number } {
+function fileHolding(text: string | null): DocumentFile & { written: string[]; keptAside: number } {
   const file = {
     written: [] as string[],
     keptAside: 0,
@@ -141,7 +141,7 @@ describe("the reader's own Paper", () => {
 
   it("logs a file it cannot read, keep aside or save, and undoes an edit it cannot save", async () => {
     const log = jest.fn();
-    const failing: OwnPaperFile = {
+    const failing: DocumentFile = {
       readSync: () => {
         throw new Error("No access");
       },
@@ -157,7 +157,7 @@ describe("the reader's own Paper", () => {
     );
     expect(store.current()).toBeNull();
 
-    const stuck: OwnPaperFile = {
+    const stuck: DocumentFile = {
       readSync: () => "{",
       write: async () => undefined,
       keepAside: () => {
