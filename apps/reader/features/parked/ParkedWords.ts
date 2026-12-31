@@ -36,6 +36,7 @@ export const parkAddressLabel = "The address of a page";
 export const parkLabel = "Park it";
 export const titleReading =
   "This device opens the page once, only to read its title and the line the site gives with it. The site sees that visit as it sees any other.";
+export const shareInstead = "You can also share a page to Slowpaper from Safari and most other apps.";
 export const parkedNow = "Parked for your next paper.";
 export const notAnAddress =
   "That isn’t the address of one web page. Copy it from your browser and paste it here, one at a time.";
