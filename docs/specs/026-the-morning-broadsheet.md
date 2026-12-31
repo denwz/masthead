@@ -54,7 +54,7 @@ Everything else in them stays, such as columns that end together and whole sente
 
 ## Out of scope
 
-A cover per day; the app icon, which Deniz chooses separately; a choice of looks for the reader.
+A cover per day; the app icon (spec 012, decision 3); a choice of looks for the reader.
 
 ## Tenet check
 
