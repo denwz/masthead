@@ -23,6 +23,8 @@ export const constants = {
     /** Two groups join when this share of the pairs between them are at least this similar. */
     groupShare: 0.6,
     groupSimilarity: 0.075,
+    /** Shorter words don't count. */
+    minLetters: 3,
     minSharedWords: 4,
     /** Of those, words from a headline that at most `tellingShare` of the stories hold, or `tellingStories`. */
     minTellingWords: 3,
@@ -32,6 +34,12 @@ export const constants = {
     wordLetters: 7,
     /** Some feeds hold whole stories: only the beginning is compared. */
     textCharacters: 400,
+    /** From this share of capitals on a word is a name, and a headline is one that gives every word a capital. */
+    nameCapitals: 0.8,
+    /** A German word is a thing and no place when this share of its uses has an article: "in einem Wohnhaus". */
+    thingArticles: 0.4,
+    /** A headline with fewer long words doesn't show how it is written. */
+    minLongWords: 3,
   },
   /** An event leads the paper only when a publisher wrote about it this recently (spec 022, item 7). */
   mainStoryMaxAgeMs: 24 * hour,
