@@ -65,7 +65,7 @@ const tallestPicture = 1.3;
 /** Columns may end this many summary lines apart. */
 const largestHoleLines = 3;
 /** Widths are estimates, so a word counts as this much wider before it is trusted to a column. */
-const wordMargin = 1.06;
+const wordMargin = 1.09;
 /** The smallest a headline is set to keep a long word whole, as a multiple of the text under it. */
 const smallestHeadline = 1.05;
 
@@ -112,10 +112,14 @@ export function widthOf(span: number, space: ColumnSpace): number {
 /** How many columns a story needs for its longest word to stay whole at full size, or all of them. */
 export function spanOf(story: PrintedStory, space: ColumnSpace): number {
   const { column, across } = space.measures;
-  const text = space.measureText(story.headline);
-  if (headlineScale(text, column.headline, space.fontScale, space.columnWidth) === 1) {
+  const { measureText } = space;
+  if (
+    headlineScale(measureText(story.headline, column.headline), column.headline, space.fontScale, space.columnWidth) ===
+    1
+  ) {
     return 1;
   }
+  const text = measureText(story.headline, across.headline);
   let span = 2;
   while (span < space.columns && headlineScale(text, across.headline, space.fontScale, widthOf(span, space)) < 1) {
     span += 1;
@@ -134,7 +138,7 @@ export function heightOf(
   const scale = Math.min(fontScale, headline.above.maxScale);
   const headlineScaled = Math.min(fontScale, headline.maxScale);
   const linesOf = (text: string, type: TypeSize, typeScale = scale, share = 1): number =>
-    lineCount(measureText(text), type.size * typeScale * share, width);
+    lineCount(measureText(text, type), type.size * typeScale * share, width);
   const parts = [
     picture,
     story.section === null ? 0 : credit.lineHeight * scale,
@@ -154,7 +158,7 @@ function summaryLineCount(
   { headline, summary }: StoryMeasures,
   { fontScale, measureText }: TextSpace,
 ): number {
-  return lineCount(measureText(text), summary.size * Math.min(fontScale, headline.maxScale), width);
+  return lineCount(measureText(text, summary), summary.size * Math.min(fontScale, headline.above.maxScale), width);
 }
 
 /** The first sentences of a summary that fit in so many lines, by default those a long sentence gets. */
@@ -194,7 +198,7 @@ export function columnHeight(
 }
 
 function summaryLineHeight({ measures: { column }, fontScale }: ColumnSpace): number {
-  return column.summary.lineHeight * Math.min(fontScale, column.headline.maxScale);
+  return column.summary.lineHeight * Math.min(fontScale, column.headline.above.maxScale);
 }
 
 /** How far apart columns may end, in points. */
@@ -278,7 +282,12 @@ function acrossBlock(story: PrintedStory, span: number, next: PrintedStory[], sp
   const printed = {
     ...story,
     standfirst: sentencesIn(story.standfirst, width, across, space),
-    headlineScale: headlineScale(space.measureText(story.headline), across.headline, space.fontScale, width),
+    headlineScale: headlineScale(
+      space.measureText(story.headline, across.headline),
+      across.headline,
+      space.fontScale,
+      width,
+    ),
   };
   const height = heightOf(printed, story.imageUrl === null ? 0 : width / pictureProportion, width, across, space);
   const columns: ColumnStory[][] = [];
