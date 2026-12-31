@@ -401,6 +401,10 @@ function FrontWithSide({
     key: link.url,
     page: <ParkedInPaper link={link} store={context.parked} />,
   }));
+  const story =
+    side.story === null
+      ? []
+      : [{ key: side.story.key, content: <StoryInColumn story={side.story} reduceMotion={context.reduceMotion} /> }];
   const parked =
     pages.length === 0 ? [] : [{ key: "parked", content: <OwnPages heading={parkedSection.name} pages={pages} /> }];
   return (
@@ -409,7 +413,7 @@ function FrontWithSide({
         <WideStories key={row.key} row={row} context={context} />
       ))}
       newsWidth={width}
-      own={[...yourDay, ...parked]}
+      own={[...yourDay, ...story, ...parked]}
       ownWidth={side.width}
       gap={context.page.columnGap}
     />

@@ -1110,6 +1110,28 @@ describe("the reader's day (spec 021, step 2)", () => {
     clock.mockRestore();
   });
 
+  it("has the Front Page's last story under it in four columns when no page is parked", async () => {
+    windowDimensions.mockReturnValue({ width: 1210, height: 834, scale: 2, fontScale: 1 });
+    const store = yourDayStoreFrom(fileInMemory());
+    await store.change((current) => ({ ...current, isOn: true }));
+    await render(
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
+        <EditionScreen
+          paper={morningBrief}
+          dependencies={today}
+          parked={storeInMemory()}
+          yourDay={{ store, calendar }}
+        />
+      </SafeAreaProvider>,
+    );
+    await screen.findByText("Dentist");
+    const texts = screen.getAllByText(/./).map((text) => text.props.children);
+    const front = fixture.edition.frontPage.map(({ article }) => texts.indexOf(article.title));
+    const day = texts.indexOf("Dentist");
+    expect(front.every((at) => at > 0)).toBe(true);
+    expect(front.filter((at) => at > day)).toEqual([front.at(-1)]);
+  });
+
   it("has no place without permission, not even a column", async () => {
     windowDimensions.mockReturnValue({ width: 1210, height: 834, scale: 2, fontScale: 1 });
     const store = yourDayStoreFrom(fileInMemory());

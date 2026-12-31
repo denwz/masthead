@@ -329,6 +329,7 @@ describe("a Front Page in four columns", () => {
     const bare = { ...short, article: { ...short.article, imageUrl: null } };
     // An iPad's status bar takes 24 points of its window. Above the stories are the nameplate and the date.
     const windows = [
+      [1180, 820 - 24],
       [1194, 834 - 24],
       [1210, 834 - 24],
       [1376, 1032 - 24],
@@ -344,7 +345,9 @@ describe("a Front Page in four columns", () => {
             options,
           );
           assert.equal(ends.length, 5);
-          assert.ok(Math.max(...ends) <= height - 232, `${width}, ${parkedCount} parked: ${ends.map(Math.round)}`);
+          // Without the reader's own column the estimate is up to 8 points short of what an iPad shows.
+          const room = height - 232 - (parkedCount === 0 ? 8 : 0);
+          assert.ok(Math.max(...ends) <= room, `${width}, ${parkedCount} parked: ${ends.map(Math.round)}`);
         }
       }
     }
@@ -392,6 +395,24 @@ describe("a Front Page in four columns", () => {
     assert.equal(rows.filter(({ kind }) => kind === "parkedLink").length, 4);
     assert.equal(only(front(4, false), "frontWithSide").side.parked.length, 4);
     assert.ok(!front(5, false).some(({ kind }) => kind === "frontWithSide"));
+  });
+
+  it("puts the last story under the reader's day when no parked page stands there, if two others stay beside it", () => {
+    for (const parkedCount of [0, 4]) {
+      const { side, rows } = only(front(parkedCount, true), "frontWithSide");
+      assert.deepEqual([side.story?.key, side.story?.pictureHeight], ["5", Math.round((side.width * 9) / 16)]);
+      assert.deepEqual(
+        rows
+          .flatMap(storiesIn)
+          .map(({ key }) => key)
+          .toSorted(),
+        ["1", "2", "3", "4"],
+      );
+    }
+    assert.equal(only(front(1, true), "frontWithSide").side.story, null);
+    assert.equal(only(front(1, false), "frontWithSide").side.story, null);
+    const few = layoutEdition(bundleOf(five.slice(0, 3), []), pageIn(1194), [], true);
+    assert.equal(only(few, "frontWithSide").side.story, null);
   });
 
   it("gives the news all four columns when the reader has nothing beside it", () => {

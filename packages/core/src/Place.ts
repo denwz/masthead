@@ -74,7 +74,12 @@ function anchorsIn(row: LayoutRow, layout: LayoutOptions): Anchor[] {
       ];
     }
     case "frontWithSide":
-      return [...inRows(row.rows, 0, layout), ...row.side.parked.map(({ url }) => ({ key: `parked:${url}`, top: 0 }))];
+      // How long the reader's day is isn't known here, so what stands under it counts from the top of the column.
+      return [
+        ...inRows(row.rows, 0, layout),
+        ...(row.side.story === null ? [] : [{ key: row.side.story.key, top: 0 }]),
+        ...row.side.parked.map(({ url }) => ({ key: `parked:${url}`, top: 0 })),
+      ];
     default:
       return [];
   }

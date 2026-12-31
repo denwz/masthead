@@ -3,6 +3,8 @@ import type { EditionBundle } from "./Bundle.ts";
 import {
   columnPictures,
   type ColumnSpace,
+  type ColumnStory,
+  columnStory,
   columnsThatFit,
   headlineScale,
   type HeadlineSize,
@@ -70,8 +72,11 @@ export type Opening = {
 
 type DailyCorner = { moon: MoonDay; yearDay: YearDay };
 
-/** What is the reader's own beside the Front Page: their day, and the pages they parked. */
-export type SideColumn = { width: number; hasYourDay: boolean; parked: ParkedLink[] };
+/**
+ * What is the reader's own beside the Front Page: their day, and the pages they parked. Under a day alone stands the
+ * last story of the Front Page, so that the column isn't left empty.
+ */
+export type SideColumn = { width: number; hasYourDay: boolean; parked: ParkedLink[]; story: ColumnStory | null };
 
 /** Dates are the bundle's "YYYY-MM-DD" and times epoch milliseconds: the app writes the words. */
 export type LayoutRow =
@@ -161,6 +166,10 @@ const mostParkedBeside = { alone: 4, withYourDay: 3 };
 
 /** On a Front Page this wide the pictures in columns are low, so that every headline is on the first screen. */
 const lowPictures = { proportion: 16 / 9, tallest: 1 };
+/** Lower still where its stories are set in three columns, whose pictures are wider. */
+const lowPicturesInThree = { proportion: 2, tallest: 1.125 };
+/** So many stories stay beside the main one before the last of them goes under the reader's day. */
+const fewestBesideMain = 2;
 
 /** An unhurried reader. */
 const wordsPerMinute = 200;
@@ -259,7 +268,7 @@ function isWide(space: ColumnSpace, { wide }: PageOptions): boolean {
  */
 function besideOwnColumn(
   [lead, ...secondaries]: [PrintedStory, ...PrintedStory[]],
-  own: Omit<SideColumn, "width">,
+  own: Pick<SideColumn, "hasYourDay" | "parked">,
   wide: NonNullable<LayoutOptions["wide"]>,
   space: ColumnSpace,
   options: PageOptions,
@@ -270,9 +279,12 @@ function besideOwnColumn(
     sentencesIn(lead.standfirst, textWidth, wide.main.front, space, lines);
   const standfirst = summaryIn(2) ?? summaryIn(3);
   const words: PrintedStory = { ...lead, imageUrl: null, standfirst, template: standfirst === null ? "brief" : "text" };
-  const rows = wideRows("front", [words, ...secondaries], newsSpace, options) as WideRow[];
+  const last = own.parked.length === 0 && secondaries.length > fewestBesideMain ? secondaries.at(-1) : undefined;
+  const news = last === undefined ? secondaries : secondaries.slice(0, -1);
+  const rows = wideRows("front", [words, ...news], newsSpace, options) as WideRow[];
   const width = widthOf(newsSpace.columns, space);
-  return { kind: "frontWithSide", key: "front", rows, width, side: { width: space.columnWidth, ...own } };
+  const story = last === undefined ? null : columnStory(last, { ...space, pictures: lowPictures });
+  return { kind: "frontWithSide", key: "front", rows, width, side: { width: space.columnWidth, ...own, story } };
 }
 
 /**
@@ -290,11 +302,13 @@ function wideRows(
     return null;
   }
   const isLowFront = page === "front" && columnsThatFit(width, space.columnGap, space.fontScale) === mostColumns;
+  const picturesOf = ({ columnWidth }: ColumnSpace): ColumnSpace["pictures"] =>
+    columnWidth > space.columnWidth ? lowPicturesInThree : lowPictures;
   const spaceOf = (columns: ColumnSpace): WideSpace => ({
     ...columns,
     longestLine: wide.longestLine,
     picturesFirst: isLowFront,
-    pictures: isLowFront ? lowPictures : columns.pictures,
+    pictures: isLowFront ? picturesOf(columns) : columns.pictures,
   });
   const inFour = wideBlocks(main, later, wide.main[page], spaceOf(space));
   const isBare = space.columns === mostColumns && main.imageUrl === null && inFour.main.beside.length === 0;
@@ -379,7 +393,7 @@ export function storiesIn(row: LayoutRow): PrintedStory[] {
     case "briefs":
       return row.stories;
     case "frontWithSide":
-      return row.rows.flatMap(storiesIn);
+      return [...row.rows.flatMap(storiesIn), ...(row.side.story === null ? [] : [row.side.story])];
     default:
       return [];
   }
