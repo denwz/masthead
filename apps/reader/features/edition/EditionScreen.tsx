@@ -324,7 +324,7 @@ function DayInSmall({ moon, yearDay }: { moon: MoonDay; yearDay: YearDay }): Rea
 }
 
 /** Paper widths, in points at the default text size, from which two things fit side by side at the top and the foot. */
-const openingBesideDateFrom = 760;
+const openingBesideDateFrom = 860;
 const footBesideFrom = 600;
 
 /** The top of a wide page: the name as large as the paper allows, between the sun and the moon. */
@@ -334,7 +334,7 @@ function wideMasthead(page: Page, opening?: string): MastheadProps["wide"] {
   }
   const width = Math.min(drawingWidth.section, page.width / 9);
   return {
-    nameScale: Math.min(Math.max(page.width / 610, 1), 1.8),
+    nameScale: Math.min(Math.max(page.width / 390, 1), 2.1),
     before: <Drawing name="sun" width={width} />,
     after: <Drawing name="moon" width={width} />,
     ...(opening !== undefined && {
@@ -444,7 +444,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
       return (
         <Column>
           <View style={styles.foot}>
-            <Rule weight="heavy" tone="ink" />
+            <Rule weight="double" tone="ink" />
             <View style={[styles.footRow, beside && styles.footBeside]}>
               {/* Native views of their own, so that VoiceOver reads the whole index before the day in small. */}
               <View collapsable={false} style={{ width: indexWidth }}>

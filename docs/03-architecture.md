@@ -40,7 +40,7 @@ The arrow that is **missing** matters most: the edition service has no route to 
 | Local data | expo-sqlite + a thin repository layer | Editions are stored locally and read offline. Until Back Issues need more than one, the last Edition is a single JSON file (expo-file-system, `features/edition/SavedEdition.ts`, spec 004). |
 | Server state | TanStack Query | Caching, retries, background refresh. |
 | UI state | Zustand (small, explicit stores) | Minimal ceremony. |
-| Typography | Licensed / open serif families (e.g. Newsreader, Source Serif 4, a display face for the masthead) | The newspaper identity rests on type. |
+| Typography | Open serif families: Libre Caslon Condensed and STIX Two Text (spec 026) | The newspaper identity rests on type. |
 | Testing | Jest + React Native Testing Library for the app and `packages/ui`; Maestro for end-to-end flows on simulator | Maestro flows are readable YAML that agents can write and run. |
 | Builds/releases | EAS Build + EAS Submit → TestFlight; EAS Update for JS-only fixes | |
 
