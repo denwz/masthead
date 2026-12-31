@@ -1,6 +1,6 @@
 # 023 — The back page
 
-Status: Draft. Nothing is built until Deniz says yes.
+Status: Step A is being built.
 Milestone: before the first public beta
 Design: a private page with samples to play, in English, Dutch and Turkish. The look follows the one Deniz chooses for the whole app.
 
@@ -21,23 +21,23 @@ A printed paper ended with something to do and something to tell at the table. O
 - **True.** Each fact is written from an opened source, in our own words. A second check, by someone or a Claude that didn't write it, looks up every claim in that source. What the source doesn't say goes out. No health advice, no living private people, nothing cruel. Deniz reads the first 50 before any are printed, and a sample of each later batch.
 - **When one is wrong:** "Something wrong?" opens an email. A short list of withdrawn facts, the same for every phone, comes with the paper.
 
-**2. Games, picked under Edit.** Sudoku is on from the start, and a paper prints two at most, before Did you know.
+**2. Games, picked under Edit.** The crossword is on from the start, on Saturdays. A paper prints two games at most, before Did you know.
 
 | Game | Where a year comes from | When |
 |---|---|---|
-| Sudoku | A script. Each has one answer and needs no guessing | First |
-| Codeword: a crossword without clues, each number is a letter | A script, from one cleaned word list per language | First |
-| Word search | The phone makes it from the words in today's headlines | First |
-| Small crossword, on Saturdays | A script for the grid. Every clue is written and read: 520 per language a year | After the first three |
+| Small crossword, on Saturdays | A script for the grid. Every clue is written and read: about 520 per language a year | First |
+| Sudoku | A script. Each has one answer and needs no guessing | Second |
+| Codeword: a crossword without clues, each number is a letter | A script, from one cleaned word list per language | Third |
+| Word search | The phone makes it from the words in today's headlines | Third |
 | Chess problem, mate in two | [Lichess](https://github.com/lichess-org/database/blob/master/web/index.html.tpl), free for any use (CC0) | If beta readers ask |
 
-Tap a square, then a letter on our own keys. "Check" marks what's wrong, "Show the answer" gives up. What was filled in stays on the phone until the next paper. Yesterday's answers stand under today's game.
+Tap a square, then a letter on our own keys. "Check" marks what's wrong, "Show the answer" gives up. What was filled in stays on the phone until the next paper. The answers of the last one stand under the new one.
 
 **Look and feel:** a page to linger on, large squares, nothing that moves or hurries. The fact is set large, like a quote.
 
 ## Order
 
-A. Sudoku, the choice under Edit, and Did you know with the first 50 facts, for Deniz to try. B. All facts in English. C. Codeword and word search. D. Saturday crossword. Other languages follow the app's own. No step needs money, an account, a database change or a news source.
+A. The Saturday crossword, and beside it Did you know with the first 50 facts, each in its own pull request. B. Sudoku, and the choice of games. C. Codeword and word search. All the facts are written and checked meanwhile. Other languages follow the app's own. No step needs money, an account, a database change or a news source.
 
 ## Acceptance criteria
 
@@ -64,8 +64,9 @@ Timers, scores, streaks, levels, playing against others, a game archive, a news 
 - Delays the first story? No, it's the last page.
 - Performance risk? Little: the files are read when the end of the paper comes near.
 
-## Open, for Deniz
+## Decisions
 
-- Yes to this plan, and to starting with A?
-- Is a sudoku on from the start right, or should the reader add it?
-- Who reads the Dutch and Turkish before readers see it?
+- **Deniz, 31 Dec 2026, on a card: "Crossword first".** The card said that it takes the most work: 520 clues per language for one a week, all to be written and read.
+- Ours, for Deniz to change: the fact is built alongside, English comes first, and the crossword is on until the reader takes it out.
+
+**Open, for Deniz:** whether a sudoku is on from the start too, and who reads the Dutch and Turkish before readers see it.
