@@ -29,3 +29,14 @@ export function isSamePublisher(a: Article, b: Article): boolean {
   const other = siteOf(b);
   return site.endsWith(other) || other.endsWith(site);
 }
+
+/** The first article of each publisher among these. */
+export function onePerPublisher(articles: readonly Article[]): Article[] {
+  const firsts: Article[] = [];
+  for (const article of articles) {
+    if (!firsts.some((first) => isSamePublisher(first, article))) {
+      firsts.push(article);
+    }
+  }
+  return firsts;
+}
