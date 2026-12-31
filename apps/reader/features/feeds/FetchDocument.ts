@@ -15,8 +15,8 @@ export type FetchLimits = {
 export const documentLimits = { maxBytes: 2 * 1024 * 1024, maxRedirects: 5 };
 
 export type FetchedDocument =
-  /** `url` is where the document was found, after any redirects. */
-  | { kind: "fetched"; url: string; body: string }
+  /** `url` is where the document was found, and `through` the addresses that led there, if any did. */
+  | { kind: "fetched"; url: string; body: string; through?: string[] }
   /** The site says there is nothing at this address, or no longer. */
   | { kind: "gone"; reason: string }
   /** The address, or one it leads to, is not one the phone may ask. */
@@ -117,6 +117,7 @@ async function askOnce(
 async function request(address: string, options: FetchOptions, signal: AbortSignal): Promise<FetchedDocument> {
   const { limits, declinedSites } = options;
   let url = askableUrl(address);
+  const through: string[] = [];
   for (let redirects = 0; redirects <= limits.maxRedirects; redirects += 1) {
     if (url === null) {
       return { kind: "refused", reason: "leads to an address that is not https, or not on the open internet" };
@@ -140,8 +141,9 @@ async function request(address: string, options: FetchOptions, signal: AbortSign
       signal.removeEventListener("abort", letGo);
     }
     if (answer.kind !== "redirect") {
-      return answer;
+      return answer.kind === "fetched" && through.length > 0 ? { ...answer, through } : answer;
     }
+    through.push(url);
     url = askableUrl(answer.to, url);
   }
   return { kind: "unusable", reason: `redirects more than ${limits.maxRedirects} times` };

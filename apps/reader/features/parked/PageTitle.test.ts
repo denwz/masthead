@@ -2,7 +2,7 @@ import { describe, expect, it, jest } from "@jest/globals";
 import { park } from "@slowpaper/core";
 
 import type { FetchedDocument } from "../feeds/FetchDocument";
-import { readTitles, type TitleDependencies, wordsIn } from "./PageTitle";
+import { endedAtDoor, readTitles, type TitleDependencies, wordsIn } from "./PageTitle";
 import { storeInMemory } from "./ParkedFixture";
 
 jest.mock("./ParkedFile", () => ({ parkedFile: {} }));
@@ -59,7 +59,43 @@ describe("the summary of a page", () => {
   });
 });
 
+describe("a door in front of the page", () => {
+  const letter = "https://click.letter.example/abc";
+  const story = "https://www.courier.example/tides";
+  const consent = (back: string): string => `https://privacy.owner.example/consent?back=${encodeURIComponent(back)}`;
+
+  it.each([
+    ["a question about cookies on another site", consent(`${story}/accept?to=%2Ftides`), [story]],
+    ["one behind a newsletter's address", consent(story), [letter, story]],
+    ["one that forgot the way back in its last step", "https://ask.owner.example/?id=1", [story, consent(story)]],
+    ["a way back that is written in code twice", consent(encodeURIComponent(story)), [story]],
+  ])("is %s", (_what, end, through) => {
+    expect(endedAtDoor(end, through)).toBe(true);
+  });
+
+  it.each([
+    ["a page that was found at once", story, []],
+    ["a newsletter's address that led to its story", story, [`${letter}?url=${encodeURIComponent(story)}`]],
+    ["a sign-in that led back to the page", `${story}?from=sign-in`, [story, consent(story)]],
+    ["an address with a broken code in it", `${story}?by=100%`, [letter]],
+  ])("is not %s", (_what, end, through) => {
+    expect(endedAtDoor(end, through)).toBe(false);
+  });
+});
+
 describe("reading the titles that are missing", () => {
+  it("keeps the reader's address and site when a door answered", async () => {
+    const door = `https://privacy.owner.example/consent?back=${encodeURIComponent(link)}`;
+    const { store, read } = await reading(async () => ({
+      kind: "fetched",
+      url: door,
+      through: [link],
+      body: "<title>Privacy Gate</title>",
+    }));
+    await read();
+    expect(store.current().links).toMatchObject([{ title: null, site: "click.letter.example", needsTitle: false }]);
+  });
+
   it("opens each page once, and names the site it led to", async () => {
     const ask = jest.fn<Ask>(async () =>
       page('<title>Tides</title><meta name="description" content="Why they turn.">'),

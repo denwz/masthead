@@ -90,7 +90,7 @@ import { Drawing } from "./Drawing";
 import { sectionDrawing } from "./Drawings";
 import { firstEdition, type FirstEdition } from "./FirstEdition";
 import { liveDependencies } from "./LiveDependencies";
-import type { EditionDependencies, EditionNotice } from "./OpenEdition";
+import { type EditionDependencies, type EditionNotice, isOutOfDate } from "./OpenEdition";
 import { useEdition } from "./useEdition";
 import { useKeptPlace } from "./useKeptPlace";
 import { useScrollsToTop } from "./useScrollsToTop";
@@ -581,6 +581,7 @@ function PrintedEdition({
   delivery,
   first,
   parked,
+  isOver,
 }: {
   bundle: EditionBundle;
   notice: EditionNotice;
@@ -589,6 +590,8 @@ function PrintedEdition({
   delivery: DeliveryTime;
   first: FirstEdition;
   parked: ParkedStore;
+  /** Whether the next paper has come since this one, which is then about to take its place. */
+  isOver: () => boolean;
 }): React.JSX.Element {
   // A new delivery time or timezone moves "Next edition" at once; the Edition itself stays (spec 010, item 6).
   const time = useDeliveryTime(delivery);
@@ -641,7 +644,7 @@ function PrintedEdition({
   useEffect(() => first.printed(bundle.date), [first, bundle.date]);
   useWhenActive(() => {
     void readTitles(parked);
-    if (!fillsIn) {
+    if (!fillsIn && !isOver()) {
       parked
         .change((current) => printParked(current, bundle.date))
         .catch((cause: unknown) => {
@@ -790,7 +793,8 @@ export function EditionScreen({
   parked?: ParkedStore;
 }): React.JSX.Element {
   const live = useCallback(() => liveDependencies(paper.id), [paper.id]);
-  const { state, today, retry } = useEdition(dependencies ?? live);
+  const current = dependencies ?? live;
+  const { state, today, retry } = useEdition(current);
   useEffect(() => {
     if (state.kind !== "loading") {
       morningNotification?.editionSettled();
@@ -815,6 +819,7 @@ export function EditionScreen({
           delivery={delivery}
           first={first}
           parked={parked}
+          isOver={() => isOutOfDate(state.bundle, current())}
         />
       );
     case "error":

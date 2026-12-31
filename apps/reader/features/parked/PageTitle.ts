@@ -53,6 +53,33 @@ export async function wordsIn(html: string): Promise<PageWords> {
   };
 }
 
+/** Whether an address carries another one of this site, as a page does that sends its visitor back afterwards. */
+function names(address: string, site: string): boolean {
+  let query = new URL(address).search;
+  // An address inside an address is written in code, once for each time it was put into another.
+  for (let depth = 0; depth < 3; depth += 1) {
+    try {
+      query = decodeURIComponent(query);
+    } catch {
+      break;
+    }
+  }
+  return query.includes(`://${site}`);
+}
+
+/**
+ * Whether the phone ended at a door instead of at the page: a site that sent it on to a question about cookies or a
+ * sign-in elsewhere, with the way back in the address. That door's title says nothing about the page.
+ */
+export function endedAtDoor(url: string, through: readonly string[]): boolean {
+  const end = new URL(url).hostname;
+  const addresses = [...through, url];
+  return through.some((address, index) => {
+    const site = new URL(address).hostname;
+    return site !== end && addresses.slice(index + 1).some((later) => names(later, site));
+  });
+}
+
 export type TitleDependencies = {
   ask: typeof askPageStart;
   hasNetwork: NetworkCheck;
@@ -78,7 +105,7 @@ async function readAll(store: ParkedStore, { ask, hasNetwork, declinedSites }: T
     // Saved before the page is asked: whatever comes of it, also when the app stops here, it is never opened again.
     await store.change((parked) => titleLink(parked, url, null));
     const page = await ask(url, declined);
-    if (page.kind === "fetched") {
+    if (page.kind === "fetched" && !endedAtDoor(page.url, page.through ?? [])) {
       const words = await oneAtATime(() => wordsIn(page.body));
       await store.change((parked) => titleLink(parked, url, { ...words, site: siteOf(page.url) }));
     }

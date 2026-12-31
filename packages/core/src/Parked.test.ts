@@ -40,6 +40,7 @@ describe("an address the reader parks", () => {
     assert.equal(parkedAddress("medium.example/@name/post"), "https://medium.example/@name/post");
     assert.equal(parkedAddress("Worth a read: https://example.com/a. Tell me!"), "https://example.com/a");
     assert.equal(parkedAddress("(http://example.com/a)"), "http://example.com/a");
+    assert.equal(parkedAddress("https://example.com/a\nhttps://example.com/a"), "https://example.com/a");
     assert.equal(
       parkedAddress("https://en.wikipedia.org/wiki/Mercury_(planet)"),
       "https://en.wikipedia.org/wiki/Mercury_(planet)",
@@ -55,6 +56,7 @@ describe("an address the reader parks", () => {
       "nos[.nl",
       "mailto:me@example.com",
       "https://",
+      "https://a.example/story and https://a.example/unsubscribe",
       `https://a.nl/${"a".repeat(2_100)}`,
     ]) {
       assert.equal(parkedAddress(text), null, text);
@@ -82,8 +84,9 @@ describe("parking", () => {
   it("asks for a title when none came with it, and cuts one that would fill the screen", () => {
     assert.equal(park(nothingParked, { url: story1, title: " ", at: start }).links[0]?.needsTitle, true);
     const long = park(nothingParked, { url: story1, title: "🌙".repeat(400), at: start }).links[0]?.title;
-    assert.equal([...(long ?? "")].length, 200);
-    assert.ok(long?.isWellFormed());
+    assert.equal(long, `${"🌙".repeat(200)}…`);
+    const words = park(nothingParked, { url: story1, title: "word ".repeat(60), at: start }).links[0]?.title;
+    assert.equal(words, `${"word ".repeat(40).trimEnd()}…`);
   });
 
   it("holds a page once, whatever counts its clicks", () => {
@@ -112,6 +115,13 @@ describe("a title that was read later", () => {
   it("may be missing from a page that still says where the address led to, and what it is about", () => {
     const [link] = titleLink(untitled, story1, { title: null, summary: "About it.", site: "real.example" }).links;
     assert.deepEqual([link?.title, link?.summary, link?.site], [null, "About it.", "real.example"]);
+  });
+
+  it("leaves a title and summary that came meanwhile, also when it found none", () => {
+    const known = titleLink(untitled, story1, { title: "First", summary: "Known.", site: "real.example" });
+    for (const found of [null, { title: "Second", summary: "Other.", site: "real.example" }]) {
+      assert.deepEqual(titleLink(known, story1, found), known);
+    }
   });
 
   it("comes with the publisher's line about the page, unless that repeats the title", () => {
