@@ -1,0 +1,71 @@
+# 023 — The back page
+
+Status: Draft. Nothing is built until Deniz says yes.
+Milestone: before the first public beta
+Design: a private page with samples to play, in English, Dutch and Turkish. The look follows the one Deniz chooses for the whole app.
+
+This replaces step 5 of spec 021, which was one sudoku.
+
+## Why
+
+A printed paper ended with something to do and something to tell at the table. Ours ends with the last story (J2).
+
+**Who has it, and how we know:** Deniz, 31 Dec 2026, asked for games "traditionally on papers like crossword etc. for the reader to choose from", and for an interesting fact, new every day and linked to the reader's interests and place. In the UK 46% of adults did a crossword in a year, 41% a word search and 37% a sudoku ([Ipsos for Aviva, 2022](https://www.aviva.com/newsroom/news-releases/2022/12/a-nation-of-puzzlers-63-percent-of-uk-adults-do-puzzles-at-least-once-a-week/)). **That it brings readers back is a guess.** The cheapest check is the page with samples, then asking the beta readers. We don't measure it in the app.
+
+## What to build
+
+**1. Did you know.** The last thing in the paper: a title, two or three sentences (240 characters at most), the source with its link, and why it's here: "Because you follow Nature."
+- **Choosing.** The reader's countries and subjects take turns. A fact that belongs to today's date goes first. None comes back until all that fit the reader have been printed.
+- **Private.** Every phone has the whole collection and chooses by itself, so our server never learns subjects or places.
+- **Stock for a year:** 310 for everybody, 60 for each of the 27 subjects, 30 for each of the first 20 countries: 2,530. A reader with one subject and no country we have facts for still gets 370.
+- **True.** Each fact is written from an opened source, in our own words. A second check, by someone or a Claude that didn't write it, looks up every claim in that source. What the source doesn't say goes out. No health advice, no living private people, nothing cruel. Deniz reads the first 50 before any are printed, and a sample of each later batch.
+- **When one is wrong:** "Something wrong?" opens an email. A short list of withdrawn facts, the same for every phone, comes with the paper.
+
+**2. Games, picked under Edit.** Sudoku is on from the start, and a paper prints two at most, before Did you know.
+
+| Game | Where a year comes from | When |
+|---|---|---|
+| Sudoku | A script. Each has one answer and needs no guessing | First |
+| Codeword: a crossword without clues, each number is a letter | A script, from one cleaned word list per language | First |
+| Word search | The phone makes it from the words in today's headlines | First |
+| Small crossword, on Saturdays | A script for the grid. Every clue is written and read: 520 per language a year | After the first three |
+| Chess problem, mate in two | [Lichess](https://github.com/lichess-org/database/blob/master/web/index.html.tpl), free for any use (CC0) | If beta readers ask |
+
+Tap a square, then a letter on our own keys. "Check" marks what's wrong, "Show the answer" gives up. What was filled in stays on the phone until the next paper. Yesterday's answers stand under today's game.
+
+**Look and feel:** a page to linger on, large squares, nothing that moves or hurries. The fact is set large, like a quote.
+
+## Order
+
+A. Sudoku, the choice under Edit, and Did you know with the first 50 facts, for Deniz to try. B. All facts in English. C. Codeword and word search. D. Saturday crossword. Other languages follow the app's own. No step needs money, an account, a database change or a news source.
+
+## Acceptance criteria
+
+- [ ] Given any choice of subjects and countries, then 366 days in a row bring no fact twice, and each shows its source and its reason.
+- [ ] Given a withdrawn fact, then the phone doesn't print it again.
+- [ ] Given any choice, then our server gets the same requests as without it, checked by a test.
+- [ ] Given the year's stock, then a test proves that each sudoku and codeword has one answer.
+- [ ] Given the words the paper hides or asks for, then none is on the list of rude or grim words, and a day with fewer than six good headline words prints no word search.
+- [ ] Given a 375 x 667 screen, then every square is at least 32 points wide and every key 44 high.
+- [ ] The first story comes as fast as before, every tap answers within 100 ms, and `pnpm budget` passes: the stock ships as files beside the code, about 1 MB of facts and 0.1 MB of games.
+
+## States
+
+Loading: the page prints with the paper. Empty: all switched off, no back page. Error: a file that can't be read leaves its piece out. Offline: everything works. Largest text: squares keep their size, clues and facts grow. Dark: the night palette. VoiceOver: name, row and column, number, letter; the word search lists its words. Tablets: two games side by side.
+
+## Out of scope
+
+Timers, scores, streaks, levels, playing against others, a game archive, a news quiz (new work every day), horoscopes, poems and cartoons (new ones cost money, old ones are mostly English), "this day in history" as a piece of its own (a third of Wikipedia's list for 1 January is war or death; the pleasant ones go into Did you know).
+
+## Tenet check
+
+- Engagement used for selection? No. The reader's subjects and countries choose, and the fact says so. What was printed is kept on the phone only to avoid repeats.
+- Notification, badge or infinite surface? No. One fact and two games at most, and no "next".
+- Delays the first story? No, it's the last page.
+- Performance risk? Little: the files are read when the end of the paper comes near.
+
+## Open, for Deniz
+
+- Yes to this plan, and to starting with A?
+- Is a sudoku on from the start right, or should the reader add it?
+- Who reads the Dutch and Turkish before readers see it?
