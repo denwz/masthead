@@ -249,16 +249,7 @@ describe("layoutEdition", () => {
   it("sets the wide page from a window of 600 points up, with what it holds beside the date and one row at the foot", () => {
     const wide = layoutEdition(fullBundle(), pageIn(1210));
     const opening = { cutoff: start, timezone: "Europe/London", storyCount: 7, minutes: 1, parkedCount: 0 };
-    assert.deepEqual(kinds(wide), [
-      "masthead",
-      "main",
-      "columns",
-      "foot",
-      "sectionHead",
-      "main",
-      "nothingToday",
-      "end",
-    ]);
+    assert.deepEqual(kinds(wide), ["masthead", "main", "foot", "sectionHead", "main", "nothingToday", "end"]);
     assert.deepEqual(rowsOf(wide, "masthead")[0]?.opening, opening);
     assert.deepEqual(rowsOf(wide, "foot")[0], {
       kind: "foot",

@@ -318,6 +318,7 @@ describe("a Front Page in four columns", () => {
       ["When it comes to new bridges, some say the river looks tame. Others see a much wilder water", [108, 26]],
       ["Meeting the Tide and Building the Ferry Port in 2027", [142, 148]],
     ] as const;
+    const longest = "The harbour’s wind energy ambition collides with the island’s endangered white dolphins";
     const sentence = (length: number): string =>
       `It ${"says what happened and where ".repeat(9).slice(0, length - 5)}so.`;
     const morning = five.map((item, index) => {
@@ -327,8 +328,10 @@ describe("a Front Page in four columns", () => {
     });
     const [short, ...others] = morning as [EditionItem, ...EditionItem[]];
     const bare = { ...short, article: { ...short.article, imageUrl: null } };
+    const long = { ...short, article: { ...short.article, title: longest } };
     // An iPad's status bar takes 24 points of its window. Above the stories are the nameplate and the date.
     const windows = [
+      [1080, 810 - 24],
       [1180, 820 - 24],
       [1194, 834 - 24],
       [1210, 834 - 24],
@@ -336,7 +339,7 @@ describe("a Front Page in four columns", () => {
       [1440, 900],
     ] as const;
     for (const [width, height] of windows) {
-      for (const main of [short, bare]) {
+      for (const main of [short, bare, long]) {
         for (const parkedCount of [0, 3]) {
           const options = pageIn(width);
           const stories = bundleOf([main, ...others], []);
@@ -345,12 +348,28 @@ describe("a Front Page in four columns", () => {
             options,
           );
           assert.equal(ends.length, 5);
-          // Without the reader's own column the estimate is up to 8 points short of what an iPad shows.
-          const room = height - 232 - (parkedCount === 0 ? 8 : 0);
+          // The estimate is up to 8 points short of what an iPad shows.
+          const room = height - 232 - 8;
           assert.ok(Math.max(...ends) <= room, `${width}, ${parkedCount} parked: ${ends.map(Math.round)}`);
         }
       }
     }
+  });
+
+  it("gives up pictures in columns before the main one, and those before its headlines leave the first screen", () => {
+    const long = "The harbour’s wind energy ambition collides with the island’s endangered white dolphins";
+    const pictures = (title: string): [boolean, number] => {
+      const titled = five.map((item) => ({ ...item, article: { ...item.article, title } }));
+      const main = layoutEdition(bundleOf(titled, []), pageIn(1180))[1] as Row<"main">;
+      return [main.picture !== null, main.beside.flat().filter(({ pictureHeight }) => pictureHeight !== null).length];
+    };
+    assert.deepEqual(
+      [pictures("Ferries"), pictures(long)],
+      [
+        [true, 2],
+        [true, 1],
+      ],
+    );
   });
 
   it("holds the reader's day and up to three parked pages beside the news, which then has three columns", () => {
@@ -428,22 +447,22 @@ describe("a Front Page in four columns", () => {
     assert.deepEqual([main.kind, main.story.key, main.picture === null], ["main", "1", false]);
   });
 
-  it("sets a main story without a picture in three columns when those after it leave a hole beside it in four", () => {
-    const mainOf = (stories: EditionItem[]): Row<"main"> =>
-      layoutEdition(bundleOf(stories, []), pageIn(1194))[1] as Row<"main">;
+  it("sets a Section's main story without a picture in three columns when those after it leave a hole beside it in four", () => {
+    const options = pageIn(1100);
+    const mainOf = (stories: EditionItem[]): Row<"main"> => only(section(stories, options), "main");
     const tall = five.map((item, index) => ({
       ...item,
       article: {
         ...item.article,
-        title: headlines[2] as string,
-        standfirst: summary.trim(),
+        title: headlines[0] as string,
+        standfirst: summary.repeat(3).trim(),
         imageUrl: index === 0 ? null : "https://pictures.example/a.jpg",
       },
     }));
     const main = mainOf(tall);
-    assert.equal(main.columnWidth, (pageIn(1194).width - 2 * 22) / 3);
+    assert.equal(main.columnWidth, (options.width - 2 * 22) / 3);
     assert.deepEqual([keysOf(main.beside), keysOf(main.under)], [[["2", "3"]], [["4"], ["5"]]]);
-    assert.equal(mainOf(tall.slice(0, 1)).columnWidth, columnsIn(pageIn(1194)).width);
+    assert.equal(mainOf(tall.slice(0, 1)).columnWidth, columnsIn(options).width);
   });
 
   it("speaks of a second page only for the parked pages that are on it", () => {

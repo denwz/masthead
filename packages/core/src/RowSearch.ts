@@ -20,6 +20,8 @@ export type ToPlace = {
   tooWide: boolean[];
   /** How far apart columns may end. */
   largestHole: number;
+  /** Whether every story belongs in the first row, where that is possible. */
+  inOneRow: boolean;
 };
 
 /** Stories side by side: which of the later ones, by their place in the ranking, stand in each column. */
@@ -37,9 +39,10 @@ type Priced<W> = W & { cost: number };
 
 /**
  * What a way to set the page costs beyond the holes it leaves, in points: each column more for the main story, any
- * story across the whole page because the columns had no room for it, and every place a story moves from its rank.
+ * story across the whole page because the columns had no room for it, stories left over when all belong in the first
+ * row, and every place a story moves from its rank.
  */
-const costs = { widerMain: 20, acrossPage: 60, shareOfSmallHole: 0.1, movedStory: 2 };
+const costs = { widerMain: 20, acrossPage: 60, leftOver: 1000, shareOfSmallHole: 0.1, movedStory: 2 };
 /** Of the ways to set a row, how many are tried with stories changing columns. */
 const waysToEven = 12;
 
@@ -267,12 +270,13 @@ export function findRows(page: ToPlace): { main: MainRow; later: Row[] } {
         if (!canStand(page, 0, inColumns) || count > page.later.length) {
           continue;
         }
+        const left = page.inOneRow && count < page.later.length ? costs.leftOver : 0;
         const row = { span, count, besideCount: besideCounts.length, acrossUnder: across ? inColumns : null };
         const deal = (): MainRow => ({
           ...row,
           columns: [...dealt(0, besideCounts), ...dealt(besideStories, counts)],
         });
-        promising.add(ofSpan + (after[count] as Priced<Row>).cost, deal, { ...row, main: height }, page);
+        promising.add(ofSpan + left + (after[count] as Priced<Row>).cost, deal, { ...row, main: height }, page);
       }
     }
   }

@@ -22,7 +22,14 @@ import { type ParkedLink, parkedSection } from "./Parked.ts";
 import { wholeSentences } from "./Sentences.ts";
 import { isUsableStandfirst } from "./Text.ts";
 import { rememberingMeasure } from "./TextFit.ts";
-import { type AcrossStory, type MainBlock, wideBlocks, type WideSpace } from "./WidePage.ts";
+import {
+  type AcrossStory,
+  type FrontWay,
+  lowestHeadline,
+  type MainBlock,
+  wideBlocks,
+  type WideSpace,
+} from "./WidePage.ts";
 
 /** How a story is printed, from what it has: an image, a usable standfirst, or neither. */
 export type StoryTemplate = "picture" | "text" | "brief";
@@ -167,8 +174,18 @@ const mostParkedBeside = { alone: 4, withYourDay: 3 };
 
 /** On a Front Page this wide the pictures in columns are low, so that every headline is on the first screen. */
 const lowPictures = { proportion: 16 / 9, tallest: 1 };
-/** Lower still where its stories are set in three columns, whose pictures are wider. */
-const lowPicturesInThree = { proportion: 2, tallest: 1.125 };
+/**
+ * The ways to set it, the liveliest first. The first that has every headline on the first screen is taken. Summaries go
+ * only to keep the last picture beside the main story's, or where no picture is left.
+ */
+const frontWays: FrontWay[] = [
+  { mostPictures: Infinity, isBrief: false },
+  { mostPictures: 2, isBrief: false },
+  { mostPictures: 1, isBrief: false },
+  { mostPictures: 1, isBrief: true },
+  { mostPictures: 0, isBrief: false },
+  { mostPictures: 0, isBrief: true },
+].flatMap((way) => [false, true].map((hasLowMainPicture) => ({ ...way, hasLowMainPicture })));
 /** So many stories stay beside the main one before the last of them goes under the reader's day. */
 const fewestBesideMain = 2;
 
@@ -290,10 +307,62 @@ function besideOwnColumn(
   return { kind: "frontWithSide", key: "front", rows, width, side: { width: space.columnWidth, ...own, story } };
 }
 
+type Blocks = ReturnType<typeof wideBlocks> & { space: WideSpace };
+
 /**
- * A main story and those after it on a wide page, or null on any other. One without a picture has nothing to put
- * beside its words: where too few stories follow to fill four columns around it, they are set in three.
+ * A main story without a picture has nothing to put beside its words: where too few stories follow to fill four columns
+ * around it, they are set in three.
  */
+function blocksIn(
+  main: PrintedStory,
+  later: PrintedStory[],
+  measures: StoryMeasures,
+  space: WideSpace,
+  options: PageOptions,
+): Blocks {
+  const inFour = { ...wideBlocks(main, later, measures, space), space };
+  if (space.columns < mostColumns || main.imageUrl !== null || inFour.main.beside.length > 0) {
+    return inFour;
+  }
+  const { columns, columnWidth } = columnSpace(mostColumns - 1, options);
+  const three = { ...space, columns, columnWidth };
+  const inThree = { ...wideBlocks(main, later, measures, three), space: three };
+  return inThree.main.beside.length > 0 ? inThree : inFour;
+}
+
+/**
+ * How much of the first screen is left for the Front Page under the nameplate, in points: about half the paper's width
+ * on an 11-inch iPad on its side, less on an iPad mini, and as much as a computer's screen of 900 points has.
+ */
+function firstScreen(width: number): number {
+  return Math.min(width * (width < 1100 ? 0.45 : 0.495), 656);
+}
+
+/** The Front Page set in the liveliest way that has all its headlines on the first screen, or most nearly has them. */
+function firstScreenBlocks(
+  main: PrintedStory,
+  later: PrintedStory[],
+  wide: NonNullable<LayoutOptions["wide"]>,
+  space: ColumnSpace,
+  options: PageOptions,
+): Blocks {
+  const measures = wide.main.front;
+  let best: { blocks: Blocks; end: number } | null = null;
+  for (const front of frontWays) {
+    const set = { ...space, pictures: lowPictures, longestLine: wide.longestLine, front };
+    const blocks = blocksIn(main, later, measures, set, options);
+    const end = blocks.later.length > 0 ? Infinity : lowestHeadline(blocks.main, measures, blocks.space);
+    if (best === null || end < best.end) {
+      best = { blocks, end };
+    }
+    if (best.end <= firstScreen(options.width)) {
+      break;
+    }
+  }
+  return (best as { blocks: Blocks }).blocks;
+}
+
+/** A main story and those after it on a wide page, or null on any other. */
 function wideRows(
   page: "front" | "section",
   [main, ...later]: [PrintedStory, ...PrintedStory[]],
@@ -304,21 +373,10 @@ function wideRows(
   if (wide === undefined || space.columns === 1) {
     return null;
   }
-  const isLowFront = page === "front" && columnsThatFit(width, space.columnGap, space.fontScale) === mostColumns;
-  const picturesOf = ({ columnWidth }: ColumnSpace): ColumnSpace["pictures"] =>
-    columnWidth > space.columnWidth ? lowPicturesInThree : lowPictures;
-  const spaceOf = (columns: ColumnSpace): WideSpace => ({
-    ...columns,
-    longestLine: wide.longestLine,
-    picturesFirst: isLowFront,
-    pictures: isLowFront ? picturesOf(columns) : columns.pictures,
-  });
-  const inFour = wideBlocks(main, later, wide.main[page], spaceOf(space));
-  const isBare = space.columns === mostColumns && main.imageUrl === null && inFour.main.beside.length === 0;
-  const inThree = isBare
-    ? wideBlocks(main, later, wide.main[page], spaceOf(columnSpace(mostColumns - 1, options)))
-    : inFour;
-  const blocks = inThree.main.beside.length > 0 ? inThree : inFour;
+  const blocks =
+    page === "front" && columnsThatFit(width, space.columnGap, space.fontScale) === mostColumns
+      ? firstScreenBlocks(main, later, wide, space, options)
+      : blocksIn(main, later, wide.main[page], { ...space, longestLine: wide.longestLine, front: null }, options);
   return [
     { kind: "main", key: `${page === "front" ? "lead" : "story"}:${main.key}`, page, ...blocks.main },
     ...blocks.later.map((block): WideRow => {

@@ -18,12 +18,20 @@ import {
 import type { PrintedStory } from "./Layout.ts";
 import { findRows, type Height } from "./RowSearch.ts";
 
-/** The page of a wide window (docs/specs/019-one-wide-page.md): its columns, and the longest line of text on it. */
-export type WideSpace = ColumnSpace & {
-  longestLine: number;
-  /** Only the first story of a column has its picture, so that the headline under it is on the first screen. */
-  picturesFirst: boolean;
+/**
+ * One way to set a Front Page so that all its headlines are on the first screen. Its stories stand in one row, and only
+ * the first of a column has its picture.
+ */
+export type FrontWay = {
+  /** How many of the stories after the main one may have their picture, best first. */
+  mostPictures: number;
+  hasLowMainPicture: boolean;
+  /** Whether summaries are left out, but for those that make the columns end together. */
+  isBrief: boolean;
 };
+
+/** The page of a wide window (docs/specs/019-one-wide-page.md): its columns, and the longest line of text on it. */
+export type WideSpace = ColumnSpace & { longestLine: number; front: FrontWay | null };
 
 /** A story that goes across several columns, with its words under its picture or beside it. */
 export type AcrossStory = {
@@ -53,6 +61,12 @@ export type LaterBlock =
 const mainSpan = 2;
 /** How much lower and taller than 3:2 the main picture may be, to end with the columns beside it: from 16:9. */
 const mainPicture = { lowest: 0.85, tallest: 1.3 };
+/** The same where the headline under it has to come up: from 5:2. */
+const lowMainPicture = { lowest: 0.6, tallest: 0.85 };
+
+function mainPictureIn({ front }: WideSpace): typeof mainPicture {
+  return front?.hasLowMainPicture === true ? lowMainPicture : mainPicture;
+}
 
 /** Words stay under a picture this much wider than the longest line, as on the widest page of four columns. */
 const widerThanLine = 1.1;
@@ -112,8 +126,49 @@ function mainEndingAt(end: number, main: AcrossStory, measures: StoryMeasures, s
   const room = picture.wordsBeside
     ? end - 2 * measures.padding
     : picture.height + end - heightAcross(main, 1, measures, space);
-  const height = Math.min(Math.max(room, picture.height * mainPicture.lowest), picture.height * mainPicture.tallest);
+  const { lowest, tallest } = mainPictureIn(space);
+  const height = Math.min(Math.max(room, picture.height * lowest), picture.height * tallest);
   return { ...main, picture: { ...picture, height: Math.round(height) } };
+}
+
+/** How far down its place a story's headline ends. */
+function headlineEnd(
+  story: PrintedStory,
+  picture: number,
+  width: number,
+  measures: StoryMeasures,
+  space: TextSpace,
+): number {
+  return heightOf({ ...story, standfirst: null, source: "" }, picture, width, measures, space) - measures.padding;
+}
+
+function headlineEndAcross(
+  { story, picture, textWidth }: AcrossStory,
+  measures: StoryMeasures,
+  space: TextSpace,
+): number {
+  return headlineEnd(story, picture?.wordsBeside === false ? picture.height : 0, textWidth, measures, space);
+}
+
+/** How far down the page the lowest headline of a main story and those around it ends. */
+export function lowestHeadline(block: MainBlock, measures: StoryMeasures, space: WideSpace): number {
+  const { beside, under, acrossUnder } = block;
+  const { column, across } = space.measures;
+  const inColumns = (columns: ColumnStory[][]): number[] =>
+    columns.flatMap((stories) =>
+      stories.map(
+        (story, index) =>
+          columnHeight(stories.slice(0, index), space) +
+          headlineEnd(story, story.pictureHeight ?? 0, space.columnWidth, column, space),
+      ),
+    );
+  const underMain = acrossUnder === null ? inColumns(under) : [headlineEndAcross(acrossUnder, across, space)];
+  const height = heightAcross(block, 1, measures, space);
+  return Math.max(
+    headlineEndAcross(block, measures, space),
+    ...inColumns(beside),
+    ...underMain.map((end) => height + end),
+  );
 }
 
 /** Works out the page of a wide window for a main story and those that follow it, best first. */
@@ -123,14 +178,24 @@ export function wideBlocks(
   measures: StoryMeasures,
   space: WideSpace,
 ): { main: MainBlock; later: LaterBlock[] } {
-  const placed = later.map((story) => columnStory(story, space));
-  const lower = space.picturesFirst ? placed.map((story) => ({ ...story, pictureHeight: null })) : placed;
+  const { front } = space;
+  const mostPictures = front?.mostPictures ?? Infinity;
+  const placed = later.map((story, index) => {
+    const { pictureHeight, standfirst, ...rest } = columnStory(story, space);
+    return {
+      ...rest,
+      standfirst: front?.isBrief === true ? null : standfirst,
+      pictureHeight: index < mostPictures ? pictureHeight : null,
+    };
+  });
+  const lower = front === null ? placed : placed.map((story) => ({ ...story, pictureHeight: null }));
+  const { lowest, tallest } = mainPictureIn(space);
   const heightsOf = (stories: ColumnStory[]): Height[] =>
     stories.map((story) => ({ least: columnHeight([story], space), ...growthOf(story, space) }));
   const mainWays = Array.from({ length: space.columns - mainSpan + 1 }, (_, index) => {
     const across = acrossColumns(main, mainSpan + index, mainSpan, measures, space);
-    const least = heightAcross(across, mainPicture.lowest, measures, space);
-    const picture = heightAcross(across, mainPicture.tallest, measures, space) - least;
+    const least = heightAcross(across, lowest, measures, space);
+    const picture = heightAcross(across, tallest, measures, space) - least;
     const height = { least, summaries: [], picture };
     return { span: mainSpan + index, across, height };
   });
@@ -147,6 +212,7 @@ export function wideBlocks(
     })),
     tooWide: later.map((story) => spanOf(story, space) > 1),
     largestHole: largestHole(space),
+    inOneRow: front !== null,
   });
   const storiesIn = (columns: number[][]): ColumnStory[][] =>
     columns.map((column) => column.map((index, place) => (place === 0 ? placed : lower)[index] as ColumnStory));
@@ -181,15 +247,17 @@ function mainBlock(block: MainBlock, measures: StoryMeasures, space: WideSpace):
   const heightWith = (times: number): number => heightAcross(block, times, measures, space);
   const heightUnder = (columns: ColumnStory[][]): number =>
     acrossUnder === null ? heightOfTallest(columns, space) : heightAcross(acrossUnder, 1, space.measures.across, space);
+  const { lowest, tallest } = mainPictureIn(space);
+  const usual = heightWith(Math.min(1, tallest));
   const end = Math.max(
-    heightWith(mainPicture.lowest) + heightUnder(under),
+    heightWith(lowest) + heightUnder(under),
     heightOfTallest(beside, space),
     Math.min(
-      heightWith(1) + heightUnder(under),
+      usual + heightUnder(under),
       ...beside.map((column) => columnHeight(filledTo(Infinity, column, space), space)),
     ),
   );
-  const roomUnder = end - Math.min(heightWith(1), end - heightUnder(under));
+  const roomUnder = end - Math.min(usual, end - heightUnder(under));
   const filledUnder = under.map((column) => filledTo(roomUnder, column, space));
   return {
     ...block,
