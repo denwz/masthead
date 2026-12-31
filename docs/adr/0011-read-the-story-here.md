@@ -8,12 +8,12 @@ ADR 0006 keeps the full text on the publisher's page unless a licence allows mor
 On 31 December 2026 Deniz asked to show the news inside the app, so that a reader doesn't leave it to read. For most sources no licence covers that. Several publishers allow only personal, non-commercial use, and most live from ads and counted visits.
 
 ## Decision
-1. **When a reader opens a story, their own phone may fetch its page and show its text in the paper's type,** for that reader only. It is credited, linked, unchanged, not saved, and never sent to our server.
-2. **Not for** a story marked as not free, a publisher to whom we promised otherwise, or one who asks us to stop.
+1. **When a reader opens a story, their own phone may show its whole text in the paper's type,** from the feed it already fetched or from the story's page, for that reader only. The words are unchanged, without the page's pictures and ads. The text is credited, linked, not saved, and never sent to our server.
+2. **Not for** a page marked as not free, a publisher to whom we promised otherwise, or one who said no or asks us to stop.
 3. **Our own server keeps its rule** (spec 002): it takes and publishes full text only under a licence or an agreement.
 4. **Before the App Store,** someone qualified looks at this, together with specs 017 and 022.
 
-This replaces the last two consequences of ADR 0006 on our own reader mode and on ads, and widens ADR 0010 for the page behind a tap. What the paper itself prints stays as ADR 0010 says.
+This replaces what ADR 0006 says about our own reader mode and about ads, under Consequences, and widens ADR 0010 for the page behind a tap. What the paper itself prints stays as ADR 0010 says.
 
 ## Alternatives considered
 - **Safari Reader, one tap sooner.** The publisher's visit counts. But Safari decides whether Reader fits, it loads the page with its ads first, and it still looks like another app.

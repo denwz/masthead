@@ -14,30 +14,30 @@ Most stories stop after a few lines, and a button opens the publisher's page (J2
 
 ## What to build
 
-1. **Tap a story and read on.** The whole text follows the standfirst, in the paper's own type, for every source: ours, suggested sites, the reader's own and parked pages.
+1. **Tap a story and read on.** The whole text follows the standfirst, in the paper's own type, for every source: ours, suggested sites, the reader's own and parked pages. A parked link that works only once keeps the button.
 2. **The text comes from** our own file where the licence allows it (spec 014), else from the feed on the phone when it holds the whole story, else from the story's page. The phone asks for that page once, when the reader opens the story, with the limits of spec 017: no cookie, no login, no scripts.
-3. **Whole or not at all.** For a video, a table, a refusal, too little text or a story marked as not free, today's button stays and Safari opens inside the app. We never go around a paywall.
-4. **The publisher keeps a say.** Where we promised that stories open on the publisher's site, they do, until it agrees to this. One who asks us to stop gets the button back by the next morning, through the list that comes with the story pool.
+3. **Whole or not at all.** For a video, a table, a refusal, a text that is shorter than the feed's or breaks off, or a page marked as not free, today's button stays and Safari opens inside the app. A paywall that a page doesn't mark can be missed; such a site goes on the list of item 4.
+4. **The publisher keeps a say.** Where we promised that stories open on the publisher's site, they do, until it agrees to this. One who asks us to stop gets the button back by the next morning, through the list that comes with the story pool, which every Edition then carries too.
 5. **An honest end:** the author, where the story first appeared, that the phone fetched it, that pictures are left out, and "See it at …".
-6. **For this reader, now.** The text isn't saved and never reaches our server.
+6. **For this reader, now.** Text from a feed or a page isn't saved and never reaches our server.
 
 **Look and feel:** you keep scrolling, and the story is there. While it comes, one line says "Getting the rest from Global Voices…". Nothing above it moves.
 
-**What it costs publishers:** they see a visit from the phone, but their ads and visit counters don't run. So [ADR 0011](../adr/0011-read-the-story-here.md) and tenet 8 change with this spec. Specs 006, 014, 017, 021 and 022, `docs/SECURITY.md` and the website's legal texts, in words Deniz approves, change with the code.
+**What it costs publishers:** they see a visit from the phone, but their ads and visit counters don't run. So [ADR 0011](../adr/0011-read-the-story-here.md) and tenet 8 change with this spec. Specs 006, 014, 017, 021 and 022, docs/02 §5, `docs/SECURITY.md` and the website's legal texts, in words Deniz approves, change with the code.
 
 ## Acceptance criteria
 
 - [ ] **Read here.** Given 60 saved pages of at least 20 sites, checked by hand, then at least 50 are printed, none of them cut short, and at most 5 with a line that isn't the story's.
 - [ ] **Not here.** Given a story marked as not free, a login page, a refusal or a publisher on the list, then none of its page is printed and the button is there. A listed publisher's page isn't even asked for.
-- [ ] **Private.** Given any story opened, then our server gets no request, the site gets one without a cookie, and no text is in a saved file or a log.
-- [ ] **Hostile.** Given a page that is huge, slow, redirecting for ever or full of scripts, then nothing runs, nothing reaches the home network, and the button is there within five seconds.
-- [ ] **Fast.** Tap-to-article stays within 100 ms. On a real iPhone, half of the texts are there within a second. `pnpm budget` passes.
+- [ ] **Private.** Given any story opened, then our server gets no request, the site gets one at most, without a cookie, and no text from a feed or a page is in a saved file or a log.
+- [ ] **Hostile.** Given a page that is huge, slow, redirecting for ever or full of scripts, then nothing runs, no address in the home network is asked, and the button is there within five seconds.
+- [ ] **Fast.** Tap-to-article stays within 100 ms. On a real iPhone on Wi-Fi, 10 of 20 saved links have their text within a second. `pnpm budget` passes.
 
 **How we'll know it worked:** Deniz reads the paper for a few days and hardly needs the button. The app counts nothing.
 
 ## States
 
-Loading: the line above. Error: the button. Offline: stories from our own file or the feed are whole, others as today. Largest text, dark and VoiceOver: as in spec 014.
+Loading: the line above. Error: the button. Offline: stories from our own file are whole, others as today. Web: the button. Largest text, dark and VoiceOver: as in spec 014.
 
 ## Out of scope
 
