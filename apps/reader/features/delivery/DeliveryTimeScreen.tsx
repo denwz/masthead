@@ -1,6 +1,6 @@
-import { DeliveryTimeView, space, TextLink, Type, usePalette } from "@slowpaper/ui";
+import { DeliveryTimeView, space, TextLink, Type, usePalette, WordTicks } from "@slowpaper/ui";
 import { useState } from "react";
-import { ScrollView, StyleSheet } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { router } from "../app-shell/Router";
@@ -8,8 +8,18 @@ import { shownEdition } from "../edition/CurrentEdition";
 import { doneLabel } from "../edit/EditWords";
 import { type MorningNotification, morningNotification } from "../notification/MorningNotification";
 import { NotificationSwitch } from "../notification/NotificationSwitch";
-import { type DeliveryTime, deliveryTime, phoneTimezone, readerClock, useDeliveryTime } from "./DeliveryTime";
 import {
+  type DeliveryTime,
+  deliveryTime,
+  phoneTimezone,
+  readerClock,
+  useDeliveryDays,
+  useDeliveryTime,
+  weekdays,
+} from "./DeliveryTime";
+import {
+  deliveryDayOptions,
+  deliveryDaysTitle,
   deliveryTimeLabel,
   deliveryTimeNote,
   deliveryTimeShortcuts,
@@ -46,6 +56,7 @@ export function DeliveryTimeScreen({
   const palette = usePalette();
   const insets = useSafeAreaInsets();
   const time = useDeliveryTime(store);
+  const days = useDeliveryDays(store);
   const [now] = useState(() => givenNow ?? Date.now());
   // A form sheet collapses a flex View at its root, so the scroll view is the root.
   return (
@@ -69,8 +80,18 @@ export function DeliveryTimeScreen({
         shortcuts={deliveryTimeShortcuts.map((shortcut) => ({ time: shortcut, current: shortcut === time }))}
         shortcutLabel={shortcutLabel}
         onChoose={store.choose}
-        footLine={footLine(readerClock(time, timezone), shownDate, now)}
+        footLine={footLine(readerClock(time, days, timezone), shownDate, now)}
       />
+      <View style={styles.days}>
+        <Type role="headlineBrief" accessibilityRole="header">
+          {deliveryDaysTitle}
+        </Type>
+        <WordTicks
+          options={deliveryDayOptions}
+          ticked={days.map(String)}
+          onChange={(ticked) => store.chooseDays(weekdays.filter((day) => ticked.includes(String(day))))}
+        />
+      </View>
       {notification === null ? null : <NotificationSwitch notification={notification} />}
     </ScrollView>
   );
@@ -78,5 +99,6 @@ export function DeliveryTimeScreen({
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: space.l, paddingTop: space.m },
+  days: { marginVertical: space.l, gap: space.s },
   note: { marginTop: space.xs, marginBottom: space.l },
 });

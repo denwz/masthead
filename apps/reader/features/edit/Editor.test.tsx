@@ -66,7 +66,7 @@ describe("the Paper page", () => {
   it("shows the name, each Section with its budget and sources, and what is left out", async () => {
     await show(<PaperEditor paper={paper} names={names} edit={jest.fn()} />);
     expect(screen.getByRole("header", { name: "The Morning Brief, yours" })).toBeOnTheScreen();
-    expect(screen.getByText("Changes print in tomorrow’s paper.")).toBeOnTheScreen();
+    expect(screen.getByText("Changes print in your next paper.")).toBeOnTheScreen();
     const sectionRow = screen.getByRole("button", { name: /^Science and technology\. Up to 6 stories\. / });
     expect(sectionRow.props.accessibilityLabel).toContain("Futurity");
     expect(screen.getByText("Stories that mention “transfer rumours”")).toBeOnTheScreen();

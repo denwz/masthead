@@ -1,6 +1,6 @@
 # 021 — Your whole morning in one paper
 
-Status: Steps 1, 2 and 6 are being built. Steps 3 and 4 wait for answers of Deniz's (see Decisions). Step 5 became spec 023.
+Status: Steps 1, 2 and 6 are being built. Of step 3, the days (3a) are being built; "Print a paper now" (3b) comes after. Step 4 waits for WeatherKit in our Apple account. Step 5 became spec 023.
 Milestone: before the first public beta
 Design: private sample pages of the whole, and a clickable version that is being made. Until Deniz has chosen from it, the place and look of steps 1 and 2 can change.
 
@@ -35,7 +35,15 @@ Six steps. Each can be merged alone and is off, or empty, until the reader uses 
 - Appointments are read when the paper opens and each time the reader comes back to the app. They are not saved in the paper, not logged and never leave the phone.
 - **Room:** where five entries would push the first headline off the first screen, there are two, then "and 5 more". That line shows the rest where it stands.
 
-**3. A paper when you want it.** The Delivery time page gets the days of the week. Today's setting, every day at one time, stays the start. In the reader's own Paper, "Print a paper now" at the end makes one at once, from the stories and links that came since the last. The next regular paper repeats none of them. After a gap the paper reaches back three days at most, because that is what our story pool holds.
+**3. A paper when you want it.** Built in two parts: the days (3a), then "Print a paper now" (3b).
+
+The Delivery time page gets the days of the week. Today's setting, every day at one time, stays the start. One day always stays ticked.
+
+- **Between two of those days** the last paper stays, and its end names the day of the next: "Next edition Friday 06:30." The notification comes on those days alone, at most a week ahead. Parked pages wait for the next paper.
+- **A paper covers what it did:** a finished paper the 24 hours before it, the reader's own everything since the last one, as far back as our story pool holds.
+- **Coming back late:** our hourly files are kept for two days (the story pool) or seven (finished papers). When the file of the reader's last delivery is gone, the newest takes its place, dated the day it was cut off, or the day before when a paper is still due that day. The next paper still comes on its own day.
+
+In the reader's own Paper, "Print a paper now" at the end makes one at once, from the stories and links that came since the last. The next regular paper repeats none of them. After a gap the paper reaches back three days at most, because that is what our story pool holds.
 
 **4. The weather.** One line in Your day: today's high and low and the chance of rain, for where the phone is, unless the reader chooses a town. iOS asks for the location once, when the weather is first printed. After a no, the line stays out until the reader chooses a town. Our code asks for an approximate place, only while the app is open, and never sends it to our server. It comes from [Apple's WeatherKit](https://developer.apple.com/weatherkit/get-started/): 500,000 requests a month are included in the Apple membership we have, enough for about 16,000 daily papers. Apple's mark and its link to sources must stand beside it.
 
@@ -78,7 +86,8 @@ Six steps. Each can be merged alone and is off, or empty, until the reader uses 
 - [ ] **Never lost.** Given links parked while the app is closed, offline or restarted, then they are in the next paper, with or without a title.
 - [ ] **Your day.** Given two ticked calendars and one that isn't, then only the two show, also after a change in the calendar while the app was in memory, and across time zones. Given a paper delivered at 18:00, then that evening it shows tomorrow. Given yesterday's paper, then it shows today, with the date. Given permission refused or taken back, then the paper prints without them and the setting says why.
 - [ ] **Private.** Given any parked link or appointment, then our server gets the same requests as without it, checked by a test. No appointment is in a saved file or a log.
-- [ ] **When you want.** Given Mondays and Fridays, then papers and notifications come only then. Given a paper printed at noon, then tomorrow's repeats none of its stories.
+- [ ] **Your days.** Given Mondays and Fridays, then papers and notifications come only then, and the end of Monday's names Friday. Given that reader back on a Thursday without Monday's paper, then the newest is printed with Thursday's date, and Friday's still comes. Given a reader from before this step, then their paper comes every day.
+- [ ] **When you want.** Given a paper printed at noon, then tomorrow's repeats none of its stories.
 - [ ] **Weather.** Given no answer from Apple within a second, then the paper opens without the line.
 - [ ] **Unchanged.** Given a reader who uses none of it, then the paper is the same as before.
 - [ ] **Room.** Given a 375 x 667 and a 402 x 874 screen, the default text size, a main story with a picture and seven appointments, then the first headline begins on the first screen.
@@ -112,5 +121,6 @@ With step 1: "Parked link" in docs/02 §1, next to Clipping, which is an article
 - **Deniz, 31 Dec 2026,** asked whether the weather may come from a town the reader types, without ever asking for the location: "Lets keep the asking the user to minimal."
 - **Deniz, 31 Dec 2026,** after trying a clickable version: "Weather should by default use the location, unless the user decides to change it". And: "Sudoku is just one thing, can we offer other games and interesting things that are traditionally on papers like crossword etc. for the reader to choose from ?"
 - Ours, for Deniz to change: an approximate location is enough for the weather, and a no to it leaves the line out; parked pages are printed once, with "Keep for the next paper"; the reader ticks the calendars; a refused permission leaves a complete paper; the nine subjects, the three that are ticked, and "Slowpaper" as the paper's name.
+- **Deniz, 31 Dec 2026,** leaving for the evening: "go ahead autonomously as much as you can". We started step 3 on it. Its words and its place on the Delivery time page are ours, for Deniz to change.
 
-**Open, for Deniz, before steps 3 and 4, as far as the answers above don't settle them:** how many stories a paper should hold and whether the reader can go on to more, how we know that the news is relevant, local news, which controls the reader gets, whether the whole app should change to fit this paper, and which games and other old newspaper things it offers.
+**Open, for Deniz, as far as the answers above don't settle them:** how many stories a paper should hold and whether the reader can go on to more, how we know that the news is relevant, local news, which controls the reader gets, whether the whole app should change to fit this paper, and which games and other old newspaper things it offers.

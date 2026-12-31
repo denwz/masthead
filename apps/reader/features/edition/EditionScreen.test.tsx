@@ -243,7 +243,7 @@ describe("EditionScreen", () => {
     const offline = offlineWithNothing();
     const clock = { deliveryTime: "06:30", timezone: phoneTimezone() };
     await print(() => ({ ...offline, clock, now: Date.now() }));
-    expect(await screen.findByText("Today’s paper hasn’t arrived.")).toBeOnTheScreen();
+    expect(await screen.findByText("Your paper hasn’t arrived.")).toBeOnTheScreen();
     expect(screen.getByText("Friday, 25 December 2026")).toBeOnTheScreen();
     await act(() => jest.advanceTimersByTimeAsync(notArrivedRetryMs));
     expect(screen.getByText("Saturday, 26 December 2026")).toBeOnTheScreen();
@@ -266,7 +266,7 @@ describe("EditionScreen", () => {
 
   it("says today's paper has not arrived when offline with nothing saved", async () => {
     await print(offlineWithNothing);
-    expect(await screen.findByText("Today’s paper hasn’t arrived.")).toBeOnTheScreen();
+    expect(await screen.findByText("Your paper hasn’t arrived.")).toBeOnTheScreen();
   });
 
   it("brings today's paper in once the reader is back online, without being asked", async () => {
@@ -276,7 +276,7 @@ describe("EditionScreen", () => {
       { kind: "fetched", json: fixture },
     ];
     await print(source(async () => answers.shift() ?? { kind: "fetched", json: fixture }));
-    expect(await screen.findByText("Today’s paper hasn’t arrived.")).toBeOnTheScreen();
+    expect(await screen.findByText("Your paper hasn’t arrived.")).toBeOnTheScreen();
     await act(() => jest.advanceTimersByTimeAsync(notArrivedRetryMs));
     expect(await screen.findByText("Page 1 of 5")).toBeOnTheScreen();
   });
@@ -336,7 +336,7 @@ describe("EditionScreen", () => {
     const answers: FetchedJson[] = [{ kind: "fetched", json: yesterday }];
     await print(source(async () => answers.shift() ?? { kind: "fetched", json: fixture }));
     expect(
-      await screen.findByText("Today’s paper is running late. This is the paper for Sunday, 13 December."),
+      await screen.findByText("Your paper is running late. This is the paper for Sunday, 13 December."),
     ).toBeOnTheScreen();
     expect(screen.queryByText(/stories today/)).toBeNull();
     await act(() => jest.advanceTimersByTimeAsync(notArrivedRetryMs));
@@ -511,9 +511,9 @@ describe("EditionScreen", () => {
     it("keeps its messages to a reading width under the wide masthead", async () => {
       openWindow(1210, 834);
       await print(offlineWithNothing);
-      const { width } = await columnOf("Today’s paper hasn’t arrived.");
+      const { width } = await columnOf("Your paper hasn’t arrived.");
       expect(width).toBe("100%");
-      let view = screen.getByText("Today’s paper hasn’t arrived.").parent;
+      let view = screen.getByText("Your paper hasn’t arrived.").parent;
       while (view !== null && StyleSheet.flatten(view.props.style)?.maxWidth === undefined) {
         view = view.parent;
       }

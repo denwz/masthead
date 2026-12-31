@@ -11,7 +11,7 @@ export const firstLaunch = {
 /** The shelf opened from the end of an Edition (item 6). */
 export const switching = {
   heading: "Read another paper",
-  line: "Today’s other papers. Pick one to switch to it; going back keeps your place.",
+  line: "The other papers. Pick one to switch to it; going back keeps your place.",
 };
 
 /** In place of the heading's line when the front pages cannot be fetched for want of a network (decision 9). */

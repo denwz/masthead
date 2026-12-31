@@ -51,7 +51,7 @@ export const mailFailedNotice = "No app on this device can write that email.";
 export const pageFailedNotice = "The publisher’s page didn’t open. Try again in a moment.";
 
 export const notInPaper = {
-  title: "Not in today’s paper",
-  body: "The story this link points to isn’t in today’s Edition.",
-  back: (paperName: string | null): string => (paperName === null ? "Open today’s paper" : `Back to ${paperName}`),
+  title: "Not in your latest paper",
+  body: "The story this link points to isn’t in your latest Edition.",
+  back: (paperName: string | null): string => (paperName === null ? "Open your latest paper" : `Back to ${paperName}`),
 };

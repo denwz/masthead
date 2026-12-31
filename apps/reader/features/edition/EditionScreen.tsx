@@ -69,7 +69,13 @@ import { aboutSlowpaper } from "../about/AboutWords";
 import { type Href, Link, router } from "../app-shell/Router";
 import { useReduceMotion } from "../app-shell/useReduceMotion";
 import { useWhenActive } from "../app-shell/useWhenActive";
-import { type DeliveryTime, deliveryTime, readerClock, useDeliveryTime } from "../delivery/DeliveryTime";
+import {
+  type DeliveryTime,
+  deliveryTime,
+  readerClock,
+  useDeliveryDays,
+  useDeliveryTime,
+} from "../delivery/DeliveryTime";
 import { changeTheTime } from "../delivery/DeliveryWords";
 import { diagnosticsEnabled } from "../diagnostics/Diagnostics";
 import { startTapTiming } from "../diagnostics/TapTimer";
@@ -595,7 +601,8 @@ function PrintedEdition({
 }): React.JSX.Element {
   // A new delivery time or timezone moves "Next edition" at once; the Edition itself stays (spec 010, item 6).
   const time = useDeliveryTime(delivery);
-  const bundle = useMemo(() => retime(printed, readerClock(time)), [printed, time]);
+  const days = useDeliveryDays(delivery);
+  const bundle = useMemo(() => retime(printed, readerClock(time, days)), [printed, time, days]);
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const list = useRef<FlashListRef<LayoutRow>>(null);
@@ -693,7 +700,7 @@ function Notice({
   /** A quiet link under the message. */
   after?: { label: string; onPress: () => void };
 }): React.JSX.Element {
-  const [date] = useState(() => dateOfThePaper(readerClock(delivery.current()), Date.now()));
+  const [date] = useState(() => dateOfThePaper(readerClock(delivery.current(), delivery.days()), Date.now()));
   const page = usePage();
   return (
     <PaperScreen>

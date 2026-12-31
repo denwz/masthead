@@ -338,6 +338,50 @@ describe("a missed hour (spec 010, item 4)", () => {
   });
 });
 
+describe("papers on Mondays and Fridays (spec 021, step 3)", () => {
+  const dayMs = 86_400_000;
+  const clock = { ...london, days: [1, 5] as const };
+  const cutOffOnDay = (days: number): EditionBundle => ({
+    ...today,
+    edition: { ...today.edition, cutoff: today.edition.cutoff + days * dayMs },
+  });
+
+  it("keep Monday's paper until Friday's, and ask for that one", async () => {
+    const wednesday = dependencies(today, failed);
+    expect((await openEdition({ ...wednesday.deps, clock, now: duringToday + 2 * dayMs })).state).toMatchObject({
+      kind: "ready",
+      notice: null,
+      bundle: { date: "2026-12-14", edition: { nextDelivery: duringToday + 4 * dayMs } },
+    });
+    expect(wednesday.asked).toEqual([]);
+
+    const friday = dependencies(today, { kind: "fetched", json: cutOffOnDay(4) });
+    expect((await openEdition({ ...friday.deps, clock, now: duringToday + 4 * dayMs })).state).toMatchObject({
+      kind: "ready",
+      notice: null,
+      bundle: { date: "2026-12-18" },
+    });
+    expect(friday.asked).toEqual([duringToday + 4 * dayMs]);
+  });
+
+  it("print the newest for a reader who comes back when Monday's is gone, and Friday's still comes", async () => {
+    const { deps, asked } = dependencies(null, { kind: "fetched", json: cutOffOnDay(3) });
+    expect((await openEdition({ ...deps, clock, now: duringToday + 3 * dayMs })).state).toMatchObject({
+      kind: "ready",
+      notice: null,
+      bundle: { date: "2026-12-17", edition: { nextDelivery: duringToday + 4 * dayMs } },
+    });
+    expect(asked).toEqual([duringToday]);
+  });
+
+  it("don't change for the newest once the reader has theirs", async () => {
+    const { deps, written } = dependencies(today, { kind: "fetched", json: cutOffOnDay(3) });
+    const reader = { ...deps, clock, now: duringToday + 3 * dayMs };
+    expect(await refreshSaved(reader, today)).toEqual({ network: "online", saved: null });
+    expect(written).toEqual([]);
+  });
+});
+
 describe("refreshSaved", () => {
   it("saves a newer build for the next open, without touching the one on screen", async () => {
     const { deps, written } = dependencies(yesterday, fetchedToday);
