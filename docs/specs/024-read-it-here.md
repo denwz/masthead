@@ -1,6 +1,6 @@
 # 024 — Read every story here
 
-Status: Draft. Merging this spec is Deniz's OK to build it.
+Status: Approved by Deniz, 31 Dec 2026, for every source.
 Milestone: before the first public beta
 Design: the page of spec 014, already approved. A private drawing shows a story fetched this way in it.
 
@@ -17,7 +17,7 @@ Most stories stop after a few lines, and a button opens the publisher's page (J2
 1. **Tap a story and read on.** The whole text follows the standfirst, in the paper's own type, for every source: ours, suggested sites, the reader's own and parked pages. A parked link that works only once keeps the button.
 2. **The text comes from** our own file where the licence allows it (spec 014), else from the feed on the phone when it holds the whole story, else from the story's page. The phone asks for that page once, when the reader opens the story, with the limits of spec 017: no cookie, no login, no scripts.
 3. **Whole or not at all.** For a video, a table, a refusal, a text that is shorter than the feed's or breaks off, or a page marked as not free, today's button stays and Safari opens inside the app. A paywall that a page doesn't mark can be missed; such a site goes on the list of item 4.
-4. **The publisher keeps a say.** Where we promised that stories open on the publisher's site, they do, until it agrees to this. One who asks us to stop gets the button back by the next morning, through the list that comes with the story pool, which every Edition then carries too.
+4. **The publisher keeps a say.** We promised three publishers that their stories open on their own site and that we print no full text. Theirs keep the button until they agree to this, also when a reader added the feed. The same goes for anyone we promise it to later. One who asks us to stop gets the button back by the next morning, through the list that comes with the story pool, which every Edition then carries too.
 5. **An honest end:** the author, where the story first appeared, that the phone fetched it, that pictures are left out, and "See it at …".
 6. **For this reader, now.** Text from a feed or a page isn't saved and never reaches our server.
 
@@ -50,9 +50,10 @@ Reading offline, pictures inside stories, signing in to a newspaper, translating
 - Respects the publisher? Credit, link, no paywall, out on request; but no ads and no counted visit (ADR 0011).
 - Performance risk? Yes, reading a big page on the phone. Step 1 tests it.
 
-## Open question for Deniz
+## Decisions
 
-**Every source, or only some? Proposed:** every source, but only in the simulator and on Deniz's own devices until someone qualified has looked at it. Apple reviews the first build for outside testers too, and asks that an app is specifically permitted to show what it takes from others (guidelines 5.2.1 and 5.2.2). The careful choice keeps the button for sites that we suggest, as ADR 0010 has it.
+- **Deniz, 31 Dec 2026, by card:** build it, for every source. The other choices were to keep the button for sites that we suggest, and to leave everything as it is.
+- **Ours, told to Deniz the same day:** it runs only in the simulator and on Deniz's own devices until someone qualified has looked at it, with the questions of specs 017 and 022. Apple reviews the first build for outside testers too, and asks that an app is specifically permitted to show what it takes from others (guidelines 5.2.1 and 5.2.2).
 
 ## Building order
 

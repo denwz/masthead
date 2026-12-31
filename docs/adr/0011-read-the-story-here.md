@@ -13,7 +13,7 @@ On 31 December 2026 Deniz asked to show the news inside the app, so that a reade
 3. **Our own server keeps its rule** (spec 002): it takes and publishes full text only under a licence or an agreement.
 4. **Until someone qualified has looked at this,** it runs only in the simulator and on Deniz's own devices. No outside tester gets it before then.
 
-This replaces what ADR 0006 says about our own reader mode and about ads, under Consequences, and widens ADR 0010 for the page behind a tap. What the paper itself prints stays as ADR 0010 says.
+This replaces what ADR 0006 says about our own reader mode and about ads, under Consequences, and widens ADR 0010 for the page behind a tap: a suggested site's story then shows its whole text, where ADR 0010 stops at headline, summary, picture and link. What the paper itself prints stays as ADR 0010 says.
 
 ## Alternatives considered
 - **Safari Reader, one tap sooner.** The publisher's visit counts. But Safari decides whether Reader fits, it loads the page with its ads first, and it still looks like another app.
