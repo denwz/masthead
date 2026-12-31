@@ -221,6 +221,13 @@ describe("parseOwnPaper", () => {
     assert.deepEqual(parseOwnPaper(written), { ok: true, own: { from: "morning-brief", paper: edited } });
   });
 
+  it("remembers which feeds we suggested", () => {
+    const feed = { url: "https://daily.example/rss", name: "Daily", language: "en", suggested: true as const };
+    const own = editPaper(stored.paper, { kind: "addFeed", sectionId: "technology", feed });
+    const parsed = parseOwnPaper(JSON.parse(JSON.stringify({ ...stored, version: 1, paper: own })));
+    assert.deepEqual(parsed.ok ? parsed.own.paper.sources.at(-1)?.feed : parsed.reason, feed);
+  });
+
   it("reads the feeds the reader added back, and refuses one without an address", () => {
     const feed = { url: "https://letter.example/rss/ai", name: "Letter", language: null };
     const added = editPaper(stored.paper, { kind: "addFeed", sectionId: "technology", feed });

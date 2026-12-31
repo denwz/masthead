@@ -56,6 +56,7 @@ const sectionDrawings = new Map<string, DrawingName>([
   ["digital rights and security", "padlock"],
   ["arts", "book"],
   ["archives", "drawers"],
+  ["parked", "drawers"],
 ]);
 
 /** The drawing for a Section's name in a Starter Paper; any other name gets the plain ornament (spec 016, item 9). */

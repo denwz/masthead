@@ -19,6 +19,7 @@ function anchorsIn(row: LayoutRow, layout: LayoutOptions): Anchor[] {
     case "sectionHead":
     case "crossword":
     case "didYouKnow":
+    case "parkedLink":
       return [{ key: row.key, top: 0 }];
     case "lead":
     case "sectionLead":
