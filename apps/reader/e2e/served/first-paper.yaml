@@ -1,7 +1,8 @@
 appId: app.slowpaper.reader
 name: A fresh install prints a paper of the reader's own with one tap, and opens on it from then on
-# Needs a development build with no EXPO_PUBLIC_EDITIONS_URL, so the paper is printed from the fixture's stories
-# (spec 021, step 6).
+# Needs the reader on Metro started with EXPO_PUBLIC_EDITIONS_URL=http://localhost:8090, and
+# pnpm edition:serve with a story pool from pnpm edition:deliver (spec 021, step 6). The fixture Edition's sources
+# are not the catalogue's, so a paper of subjects printed from the fixture is empty.
 ---
 - launchApp:
     clearState: true
