@@ -14,12 +14,6 @@ export const answersShownLine = "These are the answers.";
 export const answersBeforeTitle = "Last Saturday’s answers";
 export const directionTitle: Record<WordDirection, string> = { across: "Across", down: "Down" };
 
-/** In the editor. */
-export const crosswordHeading = "Crossword";
-export const crosswordSwitch = "Print a crossword on Saturdays";
-export const crosswordSwitchWords = { on: "On", off: "Off" };
-export const crosswordSwitchLine = "At the end of every paper. Its clues are written by Claude, an AI.";
-
 export function clueLine({ number, clue }: CrosswordWord): string {
   return `${number}. ${clue}`;
 }

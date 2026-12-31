@@ -8,7 +8,7 @@ import { type EditionBundle, feedSourceId, findStarterPaper, ownPaperId, type Pa
 import { articleMeasure, columnGap, paperMeasure, resolveTypeRole, space } from "@slowpaper/ui";
 
 import { router } from "../app-shell/Router";
-import { crosswordStoreFrom } from "../crossword/CrosswordStore";
+import { backPageStoreFrom } from "../back-page/BackPageStore";
 import { deliveryTimeFrom, phoneTimezone } from "../delivery/DeliveryTime";
 import { editingFrom } from "../edit/EditSession";
 import type { ReadPaper } from "../shelf/ChosenPaper";
@@ -33,8 +33,8 @@ jest.mock("../delivery/DeliveryTimeFile", () => ({
   deliveryTimeFile: { readSync: () => null, write: async () => undefined },
 }));
 
-jest.mock("../crossword/CrosswordFile", () => ({
-  crosswordFile: { readSync: () => null, write: async () => undefined },
+jest.mock("../back-page/BackPageFile", () => ({
+  backPageFile: { readSync: () => null, write: async () => undefined },
 }));
 
 jest.mock("../own/OwnPaperFile", () => ({
@@ -310,7 +310,7 @@ describe("EditionScreen", () => {
     expect(screen.getByText("Day 348 of the year. Seventeen to go.")).toBeOnTheScreen();
   });
 
-  it("prints the crossword before the end of a Saturday's paper, until the reader leaves it out", async () => {
+  it("prints the crossword and the fact before the end of a Saturday's paper, until the reader leaves them out", async () => {
     const days = 19;
     const { cutoff, nextDelivery } = fixture.edition;
     const saturdays = {
@@ -318,24 +318,29 @@ describe("EditionScreen", () => {
       date: "2027-01-02",
       edition: { ...fixture.edition, cutoff: cutoff + days * dayMs, nextDelivery: nextDelivery + days * dayMs },
     };
-    const crossword = crosswordStoreFrom({ readSync: () => null, write: async () => undefined }, jest.fn());
+    const backPage = backPageStoreFrom({ readSync: () => null, write: async () => undefined }, jest.fn());
     const deps = { ...source({ kind: "fetched", json: saturdays })(), now: duringToday + days * dayMs };
     await render(
       <SafeAreaProvider initialMetrics={phoneMetrics}>
-        <EditionScreen paper={morningBrief} dependencies={() => deps} crossword={crossword} />
+        <EditionScreen paper={morningBrief} dependencies={() => deps} backPage={backPage} />
       </SafeAreaProvider>,
     );
     expect(await screen.findByRole("header", { name: "The Saturday crossword" })).toBeOnTheScreen();
     const page = JSON.stringify(screen.toJSON());
-    expect(page.indexOf("The Saturday crossword")).toBeLessThan(page.indexOf("That’s the paper for Saturday"));
-    await act(() => crossword.turn(false));
+    expect(page.indexOf("The Saturday crossword")).toBeLessThan(page.indexOf("Did you know"));
+    expect(page.indexOf("Did you know")).toBeLessThan(page.indexOf("That’s the paper for Saturday"));
+    await act(() => backPage.turn("crossword", false));
     expect(screen.queryByText("The Saturday crossword")).toBeNull();
+    expect(screen.getByRole("header", { name: "Did you know" })).toBeOnTheScreen();
+    await act(() => backPage.turn("didYouKnow", false));
+    expect(screen.queryByText("Did you know")).toBeNull();
     expect(screen.getByText("That’s the paper for Saturday, 2 January.")).toBeOnTheScreen();
   });
 
-  it("prints no crossword on another day", async () => {
+  it("prints the fact and no crossword on another day", async () => {
     await print(today);
     expect(await screen.findByText("That’s the paper for Monday, 14 December.")).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Did you know" })).toBeOnTheScreen();
     expect(screen.queryByText("The Saturday crossword")).toBeNull();
   });
 
@@ -570,8 +575,10 @@ describe("EditionScreen", () => {
     await print(source({ kind: "fetched", json: quiet }));
     expect(await screen.findByText("A quiet day.")).toBeOnTheScreen();
     expect(screen.getByText("That’s the paper for Monday, 14 December.")).toBeOnTheScreen();
-    // The only links on a quiet day are the ones after the colophon: there are no stories to open.
+    // The only links on a quiet day are those of the fact and the ones after the colophon: there are no stories to open.
     expect(screen.getAllByRole("link")).toEqual([
+      screen.getByRole("link", { name: /, (Wikipedia|NASA)$/ }),
+      screen.getByRole("link", { name: "Something wrong?" }),
       screen.getByRole("link", { name: "Change the time" }),
       screen.getByRole("link", { name: "Read another paper" }),
       screen.getByRole("link", { name: "Edit this paper" }),

@@ -2,9 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { toEditionBundle } from "./Bundle.ts";
-import { withCrossword } from "./Crossword.ts";
 import type { EditionItem } from "./Domain.ts";
-import { layoutEdition, type LayoutRow } from "./Layout.ts";
+import { layoutEdition, type LayoutRow, withBackPage } from "./Layout.ts";
 import { findPlace, type LaidOut, placeAt } from "./Place.ts";
 import { article, hour, paper, start } from "./testing/Builders.ts";
 import { pageIn } from "./testing/Page.ts";
@@ -105,12 +104,14 @@ describe("the reader's place", () => {
     assert.equal(placeAt(page, inView), "head:world");
   });
 
-  it("is the crossword for a reader who is at it", () => {
+  it("is the crossword or the fact for a reader who is at it", () => {
     const page = laidOut(834);
-    const saturday = { ...page, rows: withCrossword(page.rows) };
+    const saturday = { ...page, rows: withBackPage(page.rows, ["crossword", "didYouKnow"]) };
     const index = indexOf(saturday, "crossword");
     assert.equal(placeAt(saturday, [{ index, top: -20 }]), "crossword");
     assert.deepEqual(findPlace(saturday, "crossword"), { index, down: 0 });
+    assert.equal(placeAt(saturday, [{ index: index + 1, top: 0 }]), "didYouKnow");
+    assert.equal(saturday.rows[index + 2]?.kind, "end");
   });
 
   it("is nowhere past the last story, and for a story that isn't in the paper", () => {

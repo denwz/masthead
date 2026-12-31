@@ -14,7 +14,7 @@ import {
   paperWidth,
   type PrintedStory,
   retime,
-  withCrossword,
+  withBackPage,
   type YearDay,
 } from "@slowpaper/core";
 import {
@@ -69,7 +69,8 @@ import { aboutSlowpaper } from "../about/AboutWords";
 import { type Href, Link, router } from "../app-shell/Router";
 import { useReduceMotion } from "../app-shell/useReduceMotion";
 import { CrosswordInPaper, hasCrossword } from "../crossword/CrosswordInPaper";
-import { type CrosswordStore, crosswordStore, useCrossword } from "../crossword/CrosswordStore";
+import { type BackPageStore, backPageStore, useBackPage } from "../back-page/BackPageStore";
+import { DidYouKnowInPaper } from "../did-you-know/DidYouKnowInPaper";
 import { type DeliveryTime, deliveryTime, readerClock, useDeliveryTime } from "../delivery/DeliveryTime";
 import { changeTheTime } from "../delivery/DeliveryWords";
 import { diagnosticsEnabled } from "../diagnostics/Diagnostics";
@@ -282,9 +283,9 @@ type RowContext = {
   /** The reader's own sources that this paper went without, and why (spec 017, item 7). */
   missing: string[];
   reduceMotion: boolean;
-  /** The date of this paper, which decides its crossword (spec 023). */
+  /** The date of this paper, which decides its crossword and its fact (spec 023). */
   date: string;
-  crossword: CrosswordStore;
+  backPage: BackPageStore;
   onOpenSection: (sectionId: string) => void;
 };
 
@@ -546,7 +547,13 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
     case "crossword":
       return (
         <Column>
-          <CrosswordInPaper date={context.date} width={context.page.width} store={context.crossword} />
+          <CrosswordInPaper date={context.date} width={context.page.width} store={context.backPage} />
+        </Column>
+      );
+    case "didYouKnow":
+      return (
+        <Column>
+          <DidYouKnowInPaper date={context.date} />
         </Column>
       );
     case "end": {
@@ -576,7 +583,7 @@ function PrintedEdition({
   own,
   delivery,
   first,
-  crossword,
+  backPage,
 }: {
   bundle: EditionBundle;
   notice: EditionNotice;
@@ -584,7 +591,7 @@ function PrintedEdition({
   own: OwnPaperStore;
   delivery: DeliveryTime;
   first: FirstEdition;
-  crossword: CrosswordStore;
+  backPage: BackPageStore;
 }): React.JSX.Element {
   // A new delivery time or timezone moves "Next edition" at once; the Edition itself stays (spec 010, item 6).
   const time = useDeliveryTime(delivery);
@@ -604,7 +611,11 @@ function PrintedEdition({
     ...(page.isWide && { wide: wideMeasures }),
   };
   const laidOut = layoutEdition(bundle, layout);
-  const rows = hasCrossword(bundle.date, useCrossword(crossword).isOn) ? withCrossword(laidOut) : laidOut;
+  const { prints } = useBackPage(backPage);
+  const rows = withBackPage(laidOut, [
+    ...(prints.crossword && hasCrossword(bundle.date) ? (["crossword"] as const) : []),
+    ...(prints.didYouKnow ? (["didYouKnow"] as const) : []),
+  ]);
 
   const { onScroll, letGo } = useKeptPlace(list, { rows, layout }, width, insets.top);
 
@@ -627,7 +638,7 @@ function PrintedEdition({
     missing: missingLines(bundle.paper.rules?.sources ?? []),
     reduceMotion,
     date: bundle.date,
-    crossword,
+    backPage,
     onOpenSection,
   };
 
@@ -761,7 +772,7 @@ export function EditionScreen({
   own = ownPaperStore,
   delivery = deliveryTime,
   first = firstEdition,
-  crossword = crosswordStore,
+  backPage = backPageStore,
 }: {
   paper: ReadPaper;
   /** Where the Edition comes from; tests pass their own. */
@@ -772,8 +783,8 @@ export function EditionScreen({
   delivery?: DeliveryTime;
   /** Which day was the reader's first; tests pass their own. */
   first?: FirstEdition;
-  /** The crossword's switch and the reader's letters; tests pass their own. */
-  crossword?: CrosswordStore;
+  /** What the back page prints and the reader's letters; tests pass their own. */
+  backPage?: BackPageStore;
 }): React.JSX.Element {
   const live = useCallback(() => liveDependencies(paper.id), [paper.id]);
   const { state, today, retry } = useEdition(dependencies ?? live);
@@ -800,7 +811,7 @@ export function EditionScreen({
           own={own}
           delivery={delivery}
           first={first}
-          crossword={crossword}
+          backPage={backPage}
         />
       );
     case "error":

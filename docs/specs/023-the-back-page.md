@@ -1,6 +1,6 @@
 # 023 — The back page
 
-Status: Step A is being built. The Saturday crossword is built.
+Status: Step A is being built. The Saturday crossword is built, and Did you know with the first 50 facts.
 Milestone: before the first public beta
 Design: a private page with samples to play, in English, Dutch and Turkish. The look follows the one Deniz chooses for the whole app.
 
@@ -15,12 +15,12 @@ A printed paper ended with something to do and something to tell at the table. O
 ## What to build
 
 **1. Did you know.** The last thing in the paper: a title, two or three sentences (240 characters at most), the source with its link, and why it's here: "Because you follow Nature."
-- **Choosing.** The reader's countries and subjects take turns. A fact that belongs to today's date goes first. None comes back until all that fit the reader have been printed.
+- **Choosing.** The reader's countries and subjects take turns. A fact that belongs to today's date goes first. None comes back until all that fit the reader have been printed. The first batch has 40 that take turns and 10 for a date, so it repeats after 40 days. While everybody gets the same facts, the date alone decides and nothing is kept.
 - **Private.** Every phone has the whole collection and chooses by itself, so our server never learns subjects or places.
 - **Stock for a year:** 370 for everybody, 60 for each of the 27 subjects, 30 for each of the first 20 countries: 2,590. The subjects are a proposal that Deniz hasn't confirmed: each one added is 60 more facts. So a reader who chose nothing also has a new one every day. Until the app lets readers choose subjects and countries (specs 018 and 022), only general and dated facts print, and the line says "For everybody, today".
 - **True.** Each fact is written from an opened source, in our own words. A second check, by someone or a Claude that didn't write it, looks up every claim in that source. What the source doesn't say goes out. No health advice, no living private people, nothing cruel. Deniz reads the first 50 before any are printed. No more are made until Deniz has chosen who reads the rest (see Decisions).
-- **Said openly.** Under each fact: "Written by Claude, an AI, from this source." One switch under Edit takes the facts out (docs/02 §5).
-- **When one is wrong:** "Something wrong?" opens an email. A short list of withdrawn facts, the same for every phone, comes with the paper.
+- **Said openly.** Under each fact: "Written by Claude, an AI, from this page:" and the link. One switch under Edit takes the facts out (docs/02 §5).
+- **When one is wrong:** "Something wrong?" opens an email. A short list of withdrawn facts, the same for every phone, comes with the paper. The list isn't built yet, and is needed before the public beta.
 
 **2. Games, picked under Edit.** The crossword is on from the start, on Saturdays. A paper prints two games at most, before Did you know.
 

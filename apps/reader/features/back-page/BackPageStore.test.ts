@@ -1,16 +1,16 @@
 import { describe, expect, it, jest } from "@jest/globals";
 
-import type { CrosswordFile } from "./CrosswordFile";
-import { crosswordStoreFrom, type FilledCrossword } from "./CrosswordStore";
+import type { BackPageFile } from "./BackPageFile";
+import { backPageStoreFrom, type FilledCrossword } from "./BackPageStore";
 
 const filled: FilledCrossword = { date: "2027-01-02", letters: " PA  ", showsAnswers: false };
 
 /** Lets the writes that wait for each other finish. */
 const settled = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
-function file(text: string | null, write: CrosswordFile["write"] = async () => undefined) {
+function file(text: string | null, write: BackPageFile["write"] = async () => undefined) {
   const written: string[] = [];
-  const stored: CrosswordFile = {
+  const stored: BackPageFile = {
     readSync: () => text,
     write: async (next) => {
       await write(next);
@@ -20,23 +20,25 @@ function file(text: string | null, write: CrosswordFile["write"] = async () => u
   return { stored, written };
 }
 
-describe("the crossword on the phone", () => {
-  it("is printed until the reader turns it off, and holds no letters at first", () => {
-    expect(crosswordStoreFrom(file(null).stored, jest.fn()).current()).toEqual({ isOn: true, filled: null });
+const untouched = { prints: { crossword: true, didYouKnow: true }, filled: null };
+
+describe("the back page on the phone", () => {
+  it("is printed whole until the reader takes a piece out, and holds no letters at first", () => {
+    expect(backPageStoreFrom(file(null).stored, jest.fn()).current()).toEqual(untouched);
   });
 
   it("keeps the switch and the letters at once and on the phone, so they survive a restart", async () => {
     const { stored, written } = file(null);
-    const store = crosswordStoreFrom(stored, jest.fn());
+    const store = backPageStoreFrom(stored, jest.fn());
     const listener = jest.fn();
     store.subscribe(listener);
     store.fill(filled);
-    store.turn(false);
-    expect(store.current()).toEqual({ isOn: false, filled });
+    store.turn("crossword", false);
+    expect(store.current()).toEqual({ prints: { crossword: false, didYouKnow: true }, filled });
     expect(listener).toHaveBeenCalledTimes(2);
     await settled();
-    expect(crosswordStoreFrom(file(written.at(-1) as string).stored, jest.fn()).current()).toEqual({
-      isOn: false,
+    expect(backPageStoreFrom(file(written.at(-1) as string).stored, jest.fn()).current()).toEqual({
+      prints: { crossword: false, didYouKnow: true },
       filled,
     });
   });
@@ -50,7 +52,7 @@ describe("the crossword on the phone", () => {
         throw new Error("disk full");
       }
     });
-    const store = crosswordStoreFrom(stored, log);
+    const store = backPageStoreFrom(stored, log);
     for (const letters of ["FIRST", "SECOND", "THIRD"]) {
       store.fill({ ...filled, letters });
     }
@@ -59,30 +61,33 @@ describe("the crossword on the phone", () => {
       "FIRST",
       "THIRD",
     ]);
-    expect(log).toHaveBeenCalledWith("The crossword could not be kept on the phone", expect.any(Error));
+    expect(log).toHaveBeenCalledWith("The back page could not be kept on the phone", expect.any(Error));
   });
 
   it("starts afresh when the file can't be read or used, and says why", () => {
     const log = jest.fn();
-    const unreadable: CrosswordFile = {
+    const unreadable: BackPageFile = {
       readSync: () => {
         throw new Error("disk error");
       },
       write: async () => undefined,
     };
-    for (const stored of [unreadable, file("{").stored, file("[]").stored, file('{"isOn":"no"}').stored]) {
-      expect(crosswordStoreFrom(stored, log).current()).toEqual({ isOn: true, filled: null });
+    for (const stored of [unreadable, file("{").stored, file("[]").stored, file('{"prints":"no"}').stored]) {
+      expect(backPageStoreFrom(stored, log).current()).toEqual(untouched);
     }
     expect(log.mock.calls.map((call) => call[0])).toEqual([
-      "The crossword could not be read",
-      "The crossword could not be read",
-      "The crossword on the phone is unusable",
-      "The crossword on the phone is unusable",
+      "The back page could not be read",
+      "The back page could not be read",
+      "The back page on the phone is unusable",
+      "The back page on the phone is unusable",
     ]);
   });
 
-  it("keeps the switch when only the letters are unusable", () => {
-    const text = JSON.stringify({ isOn: false, filled: { ...filled, letters: "pa?" } });
-    expect(crosswordStoreFrom(file(text).stored, jest.fn()).current()).toEqual({ isOn: false, filled: null });
+  it("keeps the switch when only the letters are unusable, and prints a piece it doesn't know of yet", () => {
+    const text = JSON.stringify({ prints: { crossword: false }, filled: { ...filled, letters: "pa?" } });
+    expect(backPageStoreFrom(file(text).stored, jest.fn()).current()).toEqual({
+      prints: { crossword: false, didYouKnow: true },
+      filled: null,
+    });
   });
 });

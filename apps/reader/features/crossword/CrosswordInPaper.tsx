@@ -16,7 +16,7 @@ import { CrosswordView } from "@slowpaper/ui";
 import { useMemo, useState } from "react";
 
 import { crosswords, firstCrosswordDate } from "./Crosswords";
-import { type CrosswordStore, crosswordStore, type FilledCrossword, useCrossword } from "./CrosswordStore";
+import { type BackPageStore, backPageStore, type FilledCrossword, useBackPage } from "../back-page/BackPageStore";
 import {
   answersBeforeTitle,
   answersLine,
@@ -36,9 +36,9 @@ import {
   writtenByLine,
 } from "./CrosswordWords";
 
-/** Whether the paper of this date has a crossword for a reader who wants one. */
-export function hasCrossword(date: string, isOn: boolean): boolean {
-  return isOn && crosswordOn(date, crosswords, firstCrosswordDate) !== null;
+/** Whether the paper of this date has a crossword. */
+export function hasCrossword(date: string): boolean {
+  return crosswordOn(date, crosswords, firstCrosswordDate) !== null;
 }
 
 function answersBeforeOf(before: Crossword | null): { title: string; lines: string[] } | null {
@@ -53,12 +53,12 @@ function answersBeforeOf(before: Crossword | null): { title: string; lines: stri
 export function CrosswordInPaper({
   date,
   width,
-  store = crosswordStore,
+  store = backPageStore,
 }: {
   date: string;
   width: number;
   /** The reader's letters; tests pass their own. */
-  store?: CrosswordStore;
+  store?: BackPageStore;
 }): React.JSX.Element | null {
   const printed = useMemo(() => crosswordOn(date, crosswords, firstCrosswordDate), [date]);
   return printed === null ? null : (
@@ -84,10 +84,10 @@ function PlayedCrossword({
   width: number;
   crossword: Crossword;
   before: Crossword | null;
-  store: CrosswordStore;
+  store: BackPageStore;
 }): React.JSX.Element {
   const words = useMemo(() => crosswordWords(crossword), [crossword]);
-  const { filled: kept } = useCrossword(store);
+  const { filled: kept } = useBackPage(store);
   const [cursor, setCursor] = useState<CrosswordCursor | null>(null);
   /** The letters that checking marked, until the reader changes them. Null before the first check. */
   const [marked, setMarked] = useState<number[] | null>(null);
