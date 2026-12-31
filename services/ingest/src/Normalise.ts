@@ -1,9 +1,9 @@
-import { canonicalUrl, type FullText, truncationMark } from "@slowpaper/core";
+import { canonicalUrl, type FullText, truncationMark, stopsShort } from "@slowpaper/core";
 import { decodeHTML } from "entities";
 
 import { withoutFilingLines } from "./ArchiveRecord.ts";
 import type { FullTextTerms } from "./Catalogue.ts";
-import { stopsShort, wholeText } from "./FullText.ts";
+import { wholeText } from "./FullText.ts";
 import { namesOtherTerms } from "./OtherTerms.ts";
 import type { FeedImage, FeedItem } from "./ParseFeed.ts";
 import { withoutNul } from "./Text.ts";
