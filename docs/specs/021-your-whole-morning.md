@@ -27,13 +27,15 @@ Six steps. Each can be merged alone and is off, or empty, until the reader uses 
 - **When:** right after a link is pasted in the app, and for shared links the next time the app runs. With no network it waits for one. Once a page was asked it is never asked again, also when no answer came. Only a page the reader takes out and parks anew counts as a new one. A link never waits for its title: until that is known, or when there is none, the paper prints the address. A title that comes while the paper is open takes the address's place. A tap opens the address the reader gave.
 - **What this tells others:** the site sees a visit from the phone. A newsletter's counting address is often made for one subscriber, so the newsletter learns that this reader followed the link, even if they never tap it in the paper. A link that works only once, such as "sign in" or "unsubscribe", can be used up. The page where links are pasted says that the page is opened.
 
-**2. Your day.** At the top of page one, under the date: today's appointments, time and title only, at most five, then "and 2 more". All-day entries such as birthdays come first.
+**2. Your day.** At the top of page one, under the date and the opening line: today's appointments, time and title only, at most five, then "and 2 more". All-day entries such as birthdays come first.
 
-- The reader turns it on, then ticks the calendars to use. None is ticked for them, so a work calendar stays out unless chosen.
+- The reader turns it on under "Your day", linked at the end of the paper. All their calendars are shown from then on, also ones added later, and each can be left out on that page. So there is one switch and iOS's own question, and nothing else to answer. A work calendar shows until it is left out.
 - iOS has no permission for reading alone: it asks for [full access](https://developer.apple.com/documentation/eventkit/accessing-the-event-store). Our code only reads, and the page says so before iOS asks.
-- **Which day:** today by the phone's date. A paper that is delivered at 15:00 or later shows tomorrow, under "Tomorrow", until midnight, and the new today after that. Yesterday's paper, shown before the next delivery or because today's is late, also shows today, and says "Today" with the date, because the date above it is another one.
-- Appointments are read when the paper opens and each time the reader comes back to the app. They are not saved in the paper, not logged and never leave the phone.
-- **Room:** where five entries would push the first headline off the first screen, there are two, then "and 5 more". That line shows the rest where it stands.
+- **Which day:** today by the phone's date, where the phone is now. A paper that is delivered at 15:00 or later shows tomorrow, under "Tomorrow", until midnight, and the new today after that. Yesterday's paper, shown before the next delivery or because today's is late, also shows today, and says "Today" with the date, because the date above it is another one.
+- Appointments are read as the paper is printed, so nothing below them moves later, and again each time the reader comes back to the app. They are not saved in the paper, not logged and never leave the phone. What is kept is whether Your day is on and which calendars are left out, by identifier, name and account: iOS gives a calendar [a new identifier](https://developer.apple.com/documentation/eventkit/ekcalendar/calendaridentifier) after a full sync, and a work calendar must not come back by that.
+- On a new phone the choice can come along without iOS's permission. Then Your day is off until the reader turns it on there and iOS asks.
+- Appointments that were cancelled, or that the reader declined, stay out. One that began on an earlier day says "Until 10:00".
+- **Room:** where five entries would push the first headline off the first screen, there are two, then "and 5 more". Those still to come go before those that are over. That line shows the rest where it stands. For now that is every window lower than 750 points at the default text size, and higher ones as the text grows.
 
 **3. A paper when you want it.** The Delivery time page gets the days of the week. Today's setting, every day at one time, stays the start. In the reader's own Paper, "Print a paper now" at the end makes one at once, from the stories and links that came since the last. The next regular paper repeats none of them. After a gap the paper reaches back three days at most, because that is what our story pool holds.
 
@@ -69,7 +71,7 @@ Six steps. Each can be merged alone and is off, or empty, until the reader uses 
 
 - [ ] **Parked.** Given a link shared from Safari, one from an app that hands over only an address, and one pasted, then the next paper prints each once, with its title or else its address, and its site, and later papers only what was kept. Given twelve, then ten are printed and two wait. Given another Paper opened on the same day, then it holds the same links.
 - [ ] **Never lost.** Given links parked while the app is closed, offline or restarted, then they are in the next paper, with or without a title.
-- [ ] **Your day.** Given two ticked calendars and one that isn't, then only the two show, also after a change in the calendar while the app was in memory, and across time zones. Given a paper delivered at 18:00, then that evening it shows tomorrow. Given yesterday's paper, then it shows today, with the date. Given permission refused or taken back, then the paper prints without them and the setting says why.
+- [ ] **Your day.** Given three calendars and one of them left out, then only the other two show, also after a change in the calendar while the app was in memory, and across time zones. Given a paper delivered at 18:00, then that evening it shows tomorrow. Given yesterday's paper, then it shows today, with the date. Given permission refused or taken back, then the paper prints without them and the setting says why. Given a calendar that can't be read, then the paper says so in one line.
 - [ ] **Private.** Given any parked link or appointment, then our server gets the same requests as without it, checked by a test. No appointment is in a saved file or a log.
 - [ ] **When you want.** Given Mondays and Fridays, then papers and notifications come only then. Given a paper printed at noon, then tomorrow's repeats none of its stories.
 - [ ] **Weather.** Given no answer from Apple within a second, then the paper opens without the line.
@@ -79,7 +81,7 @@ Six steps. Each can be merged alone and is off, or empty, until the reader uses 
 
 ## States
 
-Loading: the paper never waits for a title, the calendar or the weather. A late title takes the address's place, and late appointments their own; late weather stays out. Empty: no links, no Parked; no appointments, "Nothing in your calendar today." Error: as in the criteria. Offline: everything but the weather and pages that weren't opened. Largest text: the parts stand under each other. Dark: the night palette. VoiceOver: date, your day, news, Parked, puzzle. Tablets: your day beside the nameplate's row where it fits. Web: no share button, calendar or weather.
+Loading: the paper never waits for a title or the weather; the phone's calendar is read as the paper is printed. A late title takes the address's place; late weather stays out. Empty: no links, no Parked; no appointments, "Nothing in your calendar today." Error: as in the criteria. Offline: everything but the weather and pages that weren't opened. Largest text: the parts stand under each other. Dark: the night palette. VoiceOver: date, opening line, your day, news, Parked, puzzle. Tablets: your day under the nameplate, across the page. Web: no share button, calendar or weather.
 
 ## Out of scope
 
@@ -93,7 +95,7 @@ With step 1: "Parked link" in docs/02 §1, next to Clipping, which is an article
 
 - Engagement used for selection? No. Whether a link was opened changes nothing.
 - Notification, badge or infinite surface? No. A paper prints ten parked links at most, once.
-- Delays the first story? No, see "As fast". Your day takes a few lines above it.
+- Delays the first story? No, see "As fast". Your day takes a few lines above it, and is read from the phone in the moment the paper is printed.
 - Respect the publisher? Title, site, link and the publisher's own line, never rewritten.
 - Performance risk? Little: a small file for the puzzles, and short reads on the phone.
 
@@ -103,6 +105,6 @@ With step 1: "Parked link" in docs/02 §1, next to Clipping, which is an article
 - **Deniz, 31 Dec 2026, yes:** a parked link may print the page's own one-line summary as well as its title, and the app opens on the reader's own paper instead of the shelf with four papers.
 - **Deniz, 31 Dec 2026,** asked whether the weather may come from a town the reader types, without ever asking for the location: "Lets keep the asking the user to minimal."
 - **Deniz, 31 Dec 2026,** after trying a clickable version: "Weather should by default use the location, unless the user decides to change it". And: "Sudoku is just one thing, can we offer other games and interesting things that are traditionally on papers like crossword etc. for the reader to choose from ?"
-- Ours, for Deniz to change: an approximate location is enough for the weather, and a no to it leaves the line out; parked pages are printed once, with "Keep for the next paper"; the reader ticks the calendars; a refused permission leaves a complete paper.
+- Ours, for Deniz to change: an approximate location is enough for the weather, and a no to it leaves the line out; parked pages are printed once, with "Keep for the next paper"; all calendars are shown until the reader leaves one out, to ask as little as possible; a refused permission leaves a complete paper.
 
 **Open, for Deniz, before steps 3 to 5, as far as the answers above don't settle them:** how many stories a paper should hold and whether the reader can go on to more, how we know that the news is relevant, local news, which controls the reader gets, whether the whole app should change to fit this paper, and which games and other old newspaper things it offers.
