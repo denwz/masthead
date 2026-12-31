@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { ownPaperVersion, paperOfSubjects } from "@slowpaper/core";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { AppState } from "react-native";
+import { AppState, StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { router } from "../app-shell/Router";
@@ -71,6 +71,19 @@ describe("a new reader's first page (spec 021, step 6)", () => {
     expect(screen.getByRole("checkbox", { name: "Space", checked: true })).toBeOnTheScreen();
     await print();
     await waitFor(() => expect(phone.own.current()?.paper.sections.map((section) => section.id)).toEqual(["space"]));
+  });
+
+  it("keeps the name on one line where the page is too narrow for its full size", async () => {
+    await open(phoneWith());
+    const name = screen.getByRole("header", { name: "Slowpaper" });
+    const copies = screen.getAllByText("Slowpaper", { includeHiddenElements: true });
+    const full = StyleSheet.flatten(name.props.style).fontSize as number;
+    const wide = (width: number): object => ({ nativeEvent: { layout: { x: 0, y: 0, width, height: 0 } } });
+    await fireEvent(copies[0] as typeof name, "layout", wide(320));
+    await fireEvent(name.parent?.parent as typeof name, "layout", wide(280));
+    const fitted = screen.getByRole("header", { name: "Slowpaper" });
+    expect(fitted.props.numberOfLines).toBe(1);
+    expect(StyleSheet.flatten(fitted.props.style).fontSize).toBeCloseTo((full * 0.98 * 280) / 320);
   });
 
   it("says so when the phone can't save it, and prints on another try", async () => {
