@@ -75,6 +75,7 @@ export default function RootLayout(): React.JSX.Element | null {
         />
         <Stack.Screen name="edit" options={{ presentation: "modal" }} />
         <Stack.Screen name="parked" options={{ presentation: "modal" }} />
+        <Stack.Screen name="your-day" options={{ presentation: "modal" }} />
         <Stack.Screen name="about" options={{ presentation: "modal" }} />
         <Stack.Screen name="licences" options={{ presentation: "modal" }} />
       </Stack>
