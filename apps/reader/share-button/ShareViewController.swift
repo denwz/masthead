@@ -4,10 +4,10 @@ import UniformTypeIdentifiers
 
 /// The colours and words of the app, compared with it in features/parked/ShareButton.test.ts.
 private enum Look {
-  static let paper = colour(day: 0xF1E9D9, night: 0x1B1A16)
-  static let ink = colour(day: 0x221E17, night: 0xEEE4CD)
-  static let muted = colour(day: 0x615A4B, night: 0xAFA287)
-  static let accent = colour(day: 0x1D5A45, night: 0x8CC5A8)
+  static let paper = colour(day: 0xEFEEE8, night: 0x131312)
+  static let ink = colour(day: 0x141413, night: 0xEBE8DF)
+  static let muted = colour(day: 0x55544E, night: 0xA9A69B)
+  static let accent = colour(day: 0x7A1C2A, night: 0xEBA0AA)
   static let shade = UIColor(red: 0, green: 0, blue: 0, alpha: 0.25)
 
   static let parked = "Parked for your next paper."
