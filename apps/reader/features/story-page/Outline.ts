@@ -30,6 +30,9 @@ const fewestLetters = 20;
 const nearby = 2_000;
 /** A page asks to pay, or to go to the next page, in the first lines after what it shows of a story. */
 const linesAfter = 6;
+/** The words of a share button or a subject, of which there can be many before those lines. */
+const mostWordsInButton = 2;
+const mostButtons = 30;
 
 const sentenceEnd = /[.!?…]["”’»)]*$/;
 
@@ -164,11 +167,12 @@ function missingAfter(parts: readonly PagePart[]): string | null {
   if (hidden !== undefined) {
     return "the page hides more of the story";
   }
-  const next = lines.filter(({ place }) => place !== "hidden").slice(0, linesAfter);
+  const shown = lines.filter(({ place }) => place !== "hidden").slice(0, linesAfter + mostButtons);
+  const next = shown.filter(({ words }) => words > mostWordsInButton).slice(0, linesAfter);
   if (next.some(({ text }) => isDoor(text))) {
     return "the page asks for something before it shows the rest";
   }
-  if (next.some(({ text }) => namesNextPage(text))) {
+  if (shown.some(({ text }) => namesNextPage(text))) {
     return "the story has more pages";
   }
   const [first] = lines;

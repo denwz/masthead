@@ -94,6 +94,13 @@ describe("readPage", () => {
     "Log in of maak een account aan om verder te lezen.",
     "Dit artikel is alleen voor abonnees.",
     "Bitte einloggen, um den Artikel zu lesen.",
+    "Create a free account to continue reading",
+    "Unlock this article",
+    "This article is for members",
+    "You’ve reached your limit of free articles",
+    "Lees verder met een abonnement",
+    "Lesen Sie diesen Artikel mit einem Abo weiter",
+    "Aboneliğinizle okumaya devam etmek için giriş yapın",
     "Haberin devamını okumak için giriş yapın.",
   ])("doesn't take a page that says %j for a whole story", async (door) => {
     await expect(readPage(page(`${story}<p>${door}</p>`), url, null)).resolves.toEqual({
@@ -108,6 +115,10 @@ describe("readPage", () => {
     ["a box after the article", '</article><div class="paywall"><p>Subscribe to continue reading</p></div><article>'],
     ["an aside", "<aside><p>Already a subscriber? Sign in.</p></aside>"],
     ["a button", "<button>Subscribe to continue reading</button>"],
+    [
+      "a box below the share links",
+      `${"<div><a>Share</a></div>".repeat(8)}<aside>Subscribe to continue reading</aside>`,
+    ],
     ["a form", "<form><label>Log in to read the rest</label><input></form>"],
   ])("notices a door after the story's last line in %s", async (_, door) => {
     await expect(readPage(page(`${story}${door}`), url, null)).resolves.toEqual({
@@ -118,7 +129,7 @@ describe("readPage", () => {
 
   it("doesn't mind a door in the page's menu or far below the story", async () => {
     const menu = '<div class="menu"><a href="/in">Already a subscriber?</a></div>';
-    const below = "<div>Share</div><div>Print</div><div>Tides</div><div>Sea</div><div>Harbour</div><div>More</div>";
+    const below = "<div>More about the sea</div>".repeat(6);
     const html = page(story).replace("<article>", `${menu}<article>`);
     await expect(linesOf(html.replace("<footer>", `${below}${menu}<footer>`))).resolves.toEqual(paragraphs);
   });
@@ -133,6 +144,7 @@ describe("readPage", () => {
 
   it.each([
     ["counts its pages", page(`${story}<p>Page 1 of 3</p>`)],
+    ["names a next page below it", page(`${story}<aside><a href="/b">Next page</a></aside>`)],
     ["leads to the next page", page(`${story}<div><a href="/news/harbour?page=2">Next page</a></div>`)],
     ["has numbers for its pages", page(`${story}<nav><a href="/news/harbour/2">2</a></nav>`)],
     ["names the next page in its head", page(story, '<link rel="next" href="/news/harbour/2">')],

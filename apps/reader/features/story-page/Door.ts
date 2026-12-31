@@ -13,20 +13,26 @@ const door = new RegExp(
     // English
     "(?:log|sign) ?in (?:to|or)\\b.{0,40}\\b(?:continue|read|view|access|subscribe|register)",
     "(?:subscribe|register|sign up)\\b.{0,30}\\bto (?:continue|keep reading|read|unlock)",
-    "(?:for|available to) subscribers only|subscriber[- ]only|already (?:a subscriber|a member|have an account)",
+    "create (?:a|an|your) (?:free )?account to\\b|unlock (?:this (?:article|story)|the (?:full|rest))",
+    "this (?:article|story|content|page) is (?:only )?(?:for|available to) (?:our )?(?:paying )?(?:members|subscribers)",
+    "you(?:['’]ve| have) (?:reached|used)\\b.{0,30}\\b(?:limit|free (?:articles|stories))|free (?:articles|stories) (?:left|remaining)",
+    "(?:for|available to) (?:members|subscribers) only|subscriber[- ]only|already (?:a subscriber|a member|have an account)",
     "(?:enable|turn on|requires|without) javascript|javascript (?:is|to be) (?:disabled|enabled|required)",
     "(?:disable|turn off|using an) ad ?-?blocker",
     "we (?:and|with) our (?:\\d+ )?(?:\\w+ )?partners|accept (?:all )?cookies",
     "(?:verify|confirm)(?: that)? you(?:['’]re| are) (?:a )?(?:human|not a (?:ro)?bot)|unusual traffic",
     // Dutch
     "(?:log in|inloggen|registreer|word lid|abonneer(?: je)?)\\b.{0,30}\\bom\\b.{0,30}\\b(?:lezen|verder)",
+    "(?:lees|lezen)\\b.{0,30}\\bmet een (?:gratis )?(?:abonnement|account)|(?:limiet|maximum)\\b.{0,30}\\bgratis",
     "(?:alleen|exclusief) voor (?:abonnees|leden)|(?:al|nog geen) abonnee|word abonnee",
     "(?:schakel|zet) javascript|wij en onze (?:\\d+ )?partners|cookies accepteren",
     // German
     "(?:jetzt|bitte) (?:anmelden|einloggen|registrieren)|(?:bereits|schon) (?:abonnent|registriert)",
+    "\\bmit (?:einem |ihrem )?(?:probe)?(?:abo|abonnement)\\b.{0,30}\\b(?:lesen|weiter)|(?:diesen|den) (?:ganzen )?artikel freischalten",
     "(?:nur|exklusiv) für abonnenten|(?:abo|abonnement) (?:abschließen|testen)|weiterlesen mit",
     "javascript (?:aktivieren|zu aktivieren|ist deaktiviert)|werbeblocker|wir und unsere (?:\\d+ )?partner",
     // Turkish
+    "ücretsiz (?:haber|makale|okuma)\\b.{0,30}\\b(?:hakkınız|sınır)|abonelik(?:le|\\s+ile)\\b.{0,30}\\boku",
     "(?:okumak|devam etmek) için (?:giriş|üye|abone)|(?:sadece|yalnızca) (?:abone|üye)|abonelere özel",
     "javascript['’]?i? (?:etkinleştir|aç)|reklam engelleyici|çerezleri kabul",
   ].join("|"),
