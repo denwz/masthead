@@ -54,10 +54,11 @@ export function deliveredDate(
  * stories it would hold itself, it is that paper.
  */
 export function printedNow(
-  bundle: EditionBundle,
+  assembled: EditionBundle,
   clock: DeliveryClock,
   { now, last }: { now: number; last: string },
 ): EditionBundle {
+  const bundle = { ...assembled, printedAt: now };
   const printed = onDayOf(bundle, clock, now);
   const delivered = deliveredDate(printed, clock);
   if (delivered !== printed.date) {

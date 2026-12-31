@@ -412,6 +412,7 @@ describe("printPaperNow (spec 021, step 3)", () => {
     });
     expect(JSON.parse(written[0] as string)).toMatchObject({
       date: "2026-12-14",
+      printedAt: noon,
       edition: { cutoff: noon - 55 * 60_000, nextDelivery: Date.UTC(2026, 11, 15, 6, 30) },
     });
   });

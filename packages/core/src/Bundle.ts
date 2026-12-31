@@ -42,6 +42,8 @@ export type EditionBundle = {
    * come, it is kept under the day before (docs/specs/021-your-whole-morning.md, step 3).
    */
   printedOn?: string;
+  /** When the reader printed it themselves (step 3). Other Editions arrive at the delivery time. */
+  printedAt?: number;
   paper: {
     id: string;
     name: string;
@@ -317,6 +319,7 @@ function parseBundle(value: unknown, unknown: UnknownKinds): EditionBundle {
   }
   const date = dateAt(fields.date, "bundle.date");
   const printedOn = fields.printedOn === undefined ? {} : { printedOn: dateAt(fields.printedOn, "bundle.printedOn") };
+  const printedAt = fields.printedAt === undefined ? {} : { printedAt: number(fields, "printedAt", "bundle") };
   const paperFields = objectAt(fields.paper, "bundle.paper");
   const paperSections = listAt(paperFields.sections, "bundle.paper.sections").map((section, index) => {
     const sectionPath = `bundle.paper.sections[${index}]`;
@@ -371,7 +374,7 @@ function parseBundle(value: unknown, unknown: UnknownKinds): EditionBundle {
     );
   }
   const textsPath = parseTextsPath(fields, "bundle");
-  return { version: editionBundleVersion, date, ...printedOn, paper, sources, edition, textsPath };
+  return { version: editionBundleVersion, date, ...printedOn, ...printedAt, paper, sources, edition, textsPath };
 }
 
 /** Checks a bundle without throwing: the bundle it describes, or the reason it cannot be used. */

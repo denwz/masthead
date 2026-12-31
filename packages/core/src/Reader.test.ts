@@ -68,6 +68,13 @@ describe("printedNow", () => {
     });
   });
 
+  it("knows when it was printed, also after a new delivery time", () => {
+    for (const now of [at(4, 0), at(5, 45), at(12, 0)]) {
+      const printed = printedNow(cutOffAt(at(3, 5)), london, { now, last: "2026-12-22" });
+      assert.equal(retime(printed, sydney).printedAt, now);
+    }
+  });
+
   it("goes by the time of printing, not by when its stories were gathered", () => {
     assert.deepEqual(print(at(6, 5), at(7, 15), "2026-12-21"), {
       day: "2026-12-21",

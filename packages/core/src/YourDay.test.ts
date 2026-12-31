@@ -45,9 +45,12 @@ describe("the day a paper speaks of", () => {
     assert.equal(dayShown(at1500, Date.UTC(2026, 11, 14, 14), amsterdam).is, "tomorrow");
   });
 
-  it("is still today in a paper printed at 14:40, though the regular one of 15:00 holds the same stories", () => {
-    const printed = { ...morning, cutoff: Date.UTC(2026, 11, 14, 13, 5) };
+  it("goes by the time of printing in one the reader printed, whenever they read it", () => {
+    const printed = { ...morning, cutoff: Date.UTC(2026, 11, 14, 13, 5), printedAt: Date.UTC(2026, 11, 14, 13, 40) };
     assert.equal(dayShown(printed, Date.UTC(2026, 11, 14, 13, 40), amsterdam).is, "today");
+    assert.equal(dayShown(printed, Date.UTC(2026, 11, 14, 14, 4), amsterdam).is, "today");
+    const later = { ...printed, printedAt: Date.UTC(2026, 11, 14, 14, 1) };
+    assert.equal(dayShown(later, Date.UTC(2026, 11, 14, 14, 4), amsterdam).is, "tomorrow");
   });
 
   it("is tomorrow for one just before midnight and today for one just after", () => {
