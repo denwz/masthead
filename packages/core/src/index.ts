@@ -130,3 +130,5 @@ export type { StoryElement, StoryNode } from "./WholeStory.ts";
 export { stopsShort, wholeStory } from "./WholeStory.ts";
 export { editionWithout, poolWithout } from "./Withdraw.ts";
 export { withdrawnSources } from "./WithdrawnLicences.ts";
+export type { Appointment, CalendarName, DayShown, ParsedYourDay, YourDay } from "./YourDay.ts";
+export { dayShown, firstLines, inOrder, leftOutNow, parseYourDay, yourDayOff, yourDayVersion } from "./YourDay.ts";

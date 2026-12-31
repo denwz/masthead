@@ -81,6 +81,8 @@ export type LayoutRow =
     }
   /** Says what the paper holds, right under the masthead. */
   | ({ kind: "opening"; key: "opening" } & Opening)
+  /** The reader's appointments, which the app reads from the phone as it prints them (spec 021, step 2). */
+  | { kind: "yourDay"; key: "yourDay" }
   | { kind: "lead"; key: string; story: PrintedStory }
   /** Stories side by side, below the main one of the Front Page or of a Section. */
   | ({ kind: "columns"; key: string } & StoryBlock)
@@ -335,12 +337,13 @@ function minutesToLookThrough(stories: PrintedStory[]): number {
 /**
  * Turns an Edition into the rows the screen draws, from the masthead to the end. The same bundle and
  * options always give the same rows, so a printed Edition never reshuffles. `parked` are the pages the reader parked
- * for this paper: they are on the page after the Front Page.
+ * for this paper: they are on the page after the Front Page. With `hasYourDay` there is a place for the reader's day.
  */
 export function layoutEdition(
   bundle: EditionBundle,
   layout: LayoutOptions,
   parked: readonly ParkedLink[] = [],
+  hasYourDay = false,
 ): LayoutRow[] {
   const options: PageOptions = { ...layout, measureText: rememberingMeasure() };
   const { edition, paper } = bundle;
@@ -380,8 +383,15 @@ export function layoutEdition(
           { kind: "sectionHead", key: `head:${parkedSection.id}`, ...parkedPage, pageCount },
           ...parked.map((link): LayoutRow => ({ kind: "parkedLink", key: `parked:${link.url}`, link })),
         ];
+  const yourDay: LayoutRow[] = hasYourDay ? [{ kind: "yourDay", key: "yourDay" }] : [];
   if (edition.storyCount === 0) {
-    return [masthead, { kind: "quietEdition", key: "quiet", parkedCount: parked.length }, ...parkedRows, end];
+    return [
+      masthead,
+      ...yourDay,
+      { kind: "quietEdition", key: "quiet", parkedCount: parked.length },
+      ...parkedRows,
+      end,
+    ];
   }
 
   const columns = columnsThatFit(options.width, options.columnGap, options.fontScale);
@@ -446,6 +456,6 @@ export function layoutEdition(
     parkedCount: parked.length,
   };
   return options.wide !== undefined
-    ? rows.toSpliced(0, 1, { ...masthead, opening })
-    : rows.toSpliced(1, 0, { kind: "opening", key: "opening", ...opening });
+    ? rows.toSpliced(0, 1, { ...masthead, opening }, ...yourDay)
+    : rows.toSpliced(1, 0, { kind: "opening", key: "opening", ...opening }, ...yourDay);
 }

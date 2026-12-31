@@ -18,7 +18,9 @@ import { articleMeasure, columnGap, paperMeasure, resolveTypeRole, space } from 
 import { router } from "../app-shell/Router";
 import { deliveryTimeFrom, phoneTimezone } from "../delivery/DeliveryTime";
 import { editingFrom } from "../edit/EditSession";
-import { storeInMemory } from "../parked/ParkedFixture";
+import { fileInMemory, storeInMemory } from "../parked/ParkedFixture";
+import type { PhoneCalendar } from "../your-day/PhoneCalendar";
+import { yourDayStoreFrom } from "../your-day/YourDayStore";
 import type { ParkedStore } from "../parked/ParkedStore";
 import type { ReadPaper } from "../shelf/ChosenPaper";
 import { type OwnPaperStore, ownPaperStoreFrom } from "../own/OwnPaperStore";
@@ -48,6 +50,7 @@ jest.mock("../own/OwnPaperFile", () => ({
 
 jest.mock("../app-shell/Network", () => ({ deviceHasNetwork: async () => true }));
 
+jest.mock("../your-day/YourDayFile", () => ({ yourDayFile: { readSync: () => null } }));
 jest.mock("../parked/ParkedFile", () => ({
   parkedFile: { readSync: () => null, write: async () => undefined, keepAside: () => undefined },
 }));
@@ -1157,10 +1160,65 @@ describe("pages the reader parked (spec 021, step 1)", () => {
   });
 });
 
+describe("the reader's day (spec 021, step 2)", () => {
+  const calendar: PhoneCalendar = {
+    permission: () => "allowed",
+    askPermission: async () => "allowed",
+    calendars: () => [],
+    appointments: () => [{ title: "Dentist", isAllDay: false, starts: "09:30", ends: "10:00" }],
+  };
+
+  async function open(dependencies: () => EditionDependencies, isOn: boolean): Promise<void> {
+    const store = yourDayStoreFrom(fileInMemory());
+    await store.change((current) => ({ ...current, isOn }));
+    await render(
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
+        <EditionScreen
+          paper={morningBrief}
+          dependencies={dependencies}
+          parked={storeInMemory()}
+          yourDay={{ store, calendar }}
+        />
+      </SafeAreaProvider>,
+    );
+    await screen.findByText(/^Good morning\./);
+  }
+
+  it("stands on page one once it is turned on", async () => {
+    const clock = jest.spyOn(Date, "now").mockReturnValue(duringToday);
+    await open(today, false);
+    expect(screen.queryByText("Dentist")).toBeNull();
+    await screen.unmount();
+    await open(today, true);
+    expect(screen.getByRole("header", { name: "Your day" })).toBeOnTheScreen();
+    expect(screen.getByLabelText("09:30, Dentist")).toBeOnTheScreen();
+    clock.mockRestore();
+  });
+
+  it("tells our server nothing (Private criterion)", async () => {
+    const asked: string[][] = [];
+    for (const isOn of [false, true]) {
+      const requests: string[] = [];
+      const fetchSpy = jest.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
+        const { signal: _signal, ...rest } = init ?? {};
+        requests.push(JSON.stringify([String(url), rest]));
+        return Response.json(fixture);
+      });
+      const deps = { ...today(), fetchEdition: editionSource("morning-brief", "https://papers.example") };
+      await open(() => deps, isOn);
+      await screen.unmount();
+      fetchSpy.mockRestore();
+      asked.push(requests);
+    }
+    expect(asked[0]?.length).toBeGreaterThan(0);
+    expect(asked[1]).toEqual(asked[0]);
+  });
+});
+
 describe("the links at the end of the Edition", () => {
   const printNow = { label: "Print a paper now", onPress: () => undefined };
-  const labels = (paperId: string, hasOwnPaper: boolean): string[] | undefined =>
-    endLinks(paperId, hasOwnPaper, false, printNow).actions?.map((link) => link.label);
+  const labels = (paperId: string, hasOwnPaper: boolean, hasCalendar = false): string[] | undefined =>
+    endLinks(paperId, hasOwnPaper, false, printNow, hasCalendar).actions?.map((link) => link.label);
 
   it("offer the editor on a Starter Paper until the reader has their own, and always on their own", () => {
     expect(labels("morning-brief", false)).toEqual([
@@ -1177,16 +1235,22 @@ describe("the links at the end of the Edition", () => {
       "Parked pages",
       "About Slowpaper",
     ]);
+    expect(labels("morning-brief", true, true)).toEqual([
+      "Read another paper",
+      "Parked pages",
+      "Your day",
+      "About Slowpaper",
+    ]);
   });
 
   it("open the reader's own Paper in the editor, not a copy", () => {
-    endLinks("yours", true, false, printNow).actions?.[2]?.onPress();
+    endLinks("yours", true, false, printNow, false).actions?.[2]?.onPress();
     expect(editingFrom()).toBeUndefined();
   });
 
   it("leave Make it yours out on the reader's own Paper, or a Starter Paper once they have one", () => {
-    expect(endLinks("yours", true, true, printNow).invitation).toBeUndefined();
-    expect(endLinks("morning-brief", true, true, printNow).invitation).toBeUndefined();
+    expect(endLinks("yours", true, true, printNow, false).invitation).toBeUndefined();
+    expect(endLinks("morning-brief", true, true, printNow, false).invitation).toBeUndefined();
   });
 });
 

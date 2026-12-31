@@ -1,8 +1,9 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { keepLink, park, printParked, waitingLinks } from "@slowpaper/core";
 
+import { NotSaved } from "../app-shell/KeptStore";
 import { fileInMemory } from "./ParkedFixture";
-import { parkedFor, ParkedNotSaved, parkedStoreFrom } from "./ParkedStore";
+import { parkedFor, parkedStoreFrom } from "./ParkedStore";
 
 jest.mock("./ParkedFile", () => ({ parkedFile: {} }));
 
@@ -40,7 +41,7 @@ describe("the parked pages on the phone", () => {
   it("undo a change that the phone couldn't save", async () => {
     const file = { ...fileInMemory(), write: async () => Promise.reject(new Error("Full")) };
     const store = parkedStoreFrom(file, jest.fn());
-    await expect(store.change(parkOne)).rejects.toBeInstanceOf(ParkedNotSaved);
+    await expect(store.change(parkOne)).rejects.toBeInstanceOf(NotSaved);
     expect(store.current().links).toEqual([]);
   });
 
