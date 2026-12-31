@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { articleMeasure, buttonCornerRadius, pressedOpacity, space, touchTarget } from "../../tokens/Layout";
+import { articleMeasure, pressedOpacity, space, touchTarget } from "../../tokens/Layout";
 import { usePalette } from "../../tokens/Palette";
 import { ImageWell } from "../edition/ImageWell";
 import { Rule } from "../Rule";
@@ -122,7 +122,6 @@ const styles = StyleSheet.create({
   action: {
     marginTop: space.xl,
     minHeight: touchTarget,
-    borderRadius: buttonCornerRadius,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: space.l,

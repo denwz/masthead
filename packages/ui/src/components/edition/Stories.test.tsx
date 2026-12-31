@@ -5,7 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { printNightEdition } from "../../testing/NightEdition";
 import { smallPictureSize } from "../../tokens/Layout";
 import { dayEdition, nightEdition } from "../../tokens/Palette";
-import { resolveTypeRole, type TypeRoleName } from "../../tokens/TypeRoles";
+import { resolveTypeRole, type TypeRoleName, typeRoles } from "../../tokens/TypeRoles";
 import { AcrossStory, type AcrossStorySize } from "./AcrossStory";
 import { Brief } from "./Brief";
 import { ColumnStory } from "./ColumnStory";
@@ -282,7 +282,7 @@ describe("a headline with a very long word", () => {
 
   it("is set smaller under a picture too", async () => {
     await render(<PictureStory headline={headline} headlineScale={0.5} source={source} renderImage={picture} />);
-    expect(StyleSheet.flatten(screen.getByText(headline).props.style).fontSize).toBe(10.5);
+    expect(StyleSheet.flatten(screen.getByText(headline).props.style).fontSize).toBe(typeRoles.headline.size / 2);
   });
 });
 

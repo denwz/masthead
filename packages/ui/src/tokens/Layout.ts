@@ -45,8 +45,5 @@ export const touchTarget = 44;
 /** Opacity of a story, Section or button while it is held down. */
 export const pressedOpacity = 0.6;
 
-/** Corner radius of a button: square enough to read as print. */
-export const buttonCornerRadius = 2;
-
 /** Width of the label column in the "Why is this here?" ledger: room for "Reported by" in the byline face. */
 export const ledgerLabelWidth = 84;
