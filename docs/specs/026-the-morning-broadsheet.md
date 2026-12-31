@@ -14,7 +14,7 @@ Today's look felt "a bit bland and dull" to Deniz, and Deniz read the blacklette
 
 | | Day | Night | | Type (points) | Size / line |
 | --- | --- | --- | --- | --- | --- |
-| paper | `#EFEEE8` | `#131312` | | Nameplate | fills the width, 30 to 80 |
+| paper | `#EFEEE8` | `#131312` | | Nameplate | fills the width, 26 to 80 |
 | ink | `#141413` | `#EBE8DF` | | Front Page's main headline | 48 / 52 |
 | muted | `#55544E` | `#A9A69B` | | Section's main headline | 32 / 34 |
 | rule | `#B5B3AA` | `#45433D` | | Headline in a column | 24 / 25 |
@@ -66,4 +66,4 @@ A cover per day; the app icon, which Deniz chooses separately; a choice of looks
 
 1. 31 Dec 2026, Deniz: this look, on phone, tablet and in the browser on a computer.
 2. 31 Dec 2026, Claude: the sizes in points, the four font files, four columns at most, and doing the pages after the open pull requests.
-3. 31 Dec 2026, Claude: after the simulator check, the two largest headlines get a little more space between lines (48 / 52 and 32 / 34): the tail of a "g" touched the line under it. A long Paper name shrinks to 26 points before it is cut short, so that "The Technology Ledger of Europe" is whole on an iPhone.
+3. 31 Dec 2026, Claude: after the simulator check, the two largest headlines get a little more space between lines (48 / 52 and 32 / 34): the tail of a "g" touched the line under it. A long Paper name shrinks to 26 points before it is cut short, so that "The Technology Ledger of Europe" is whole on an iPhone from 390 points wide.
