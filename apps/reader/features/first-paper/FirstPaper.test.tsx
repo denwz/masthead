@@ -56,14 +56,14 @@ describe("a new reader's first page (spec 021, step 6)", () => {
     await open(phone);
     await print();
     await waitFor(() => expect(phone.chosen.current()).toEqual({ id: "yours", name: "Slowpaper" }));
-    expect(phone.own.current()?.paper.sections.map((section) => section.name)).toEqual(["World", "Science", "Arts"]);
+    expect(phone.own.current()?.paper.sections.map((section) => section.name)).toEqual(["World", "Arts", "History"]);
     expect(phone.write).toHaveBeenCalledTimes(1);
   });
 
   it("prints the subjects the reader ticked, and waits for one", async () => {
     const phone = phoneWith();
     await open(phone);
-    for (const subject of ["World", "Science", "Arts"]) {
+    for (const subject of ["World", "Arts", "History"]) {
       await tap(subject);
     }
     expect(screen.getByRole("button", { name: "Print my paper" })).toBeDisabled();

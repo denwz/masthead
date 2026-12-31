@@ -43,10 +43,10 @@ Six steps. Each can be merged alone and is off, or empty, until the reader uses 
 
 **6. Open on your own paper.** A new reader gets a paper of their own instead of the shelf with four papers.
 
-- **The first page** asks one thing: "What do you like to read about?" World, Science and Arts are ticked, so one tap on "Print my paper" is enough. There is nothing else to answer, and no account.
-- **The subjects** are World, Politics, Science, Space, AI, Rights online, Nature, Arts and History. On 30 and 31 December our sources had one to six stories for each of them in nearly every paper we tried. Sport had one at most, so it isn't offered yet. A subject becomes a Section, in the order of the list. A source feeds one subject.
+- **The first page** asks one thing: "What do you like to read about?" World, Arts and History are ticked, so one tap on "Print my paper" is enough. There is nothing else to answer, and no account.
+- **The subjects** are World, Politics, Science, Space, AI, Rights online, Nature, Arts and History. On 30 and 31 December our sources filled eight of them, with two to six stories, at each of the seven hours we tried. Science had none at three of those hours, so it is offered but not ticked. Sport had one at most, so it isn't offered yet. A subject becomes a Section, in the order of the list. A source feeds one subject.
 - **The paper is called "Slowpaper"** and is the reader's own from the start: "Edit this paper" changes everything in it, its name too. It is printed on the phone, as in spec 009.
-- **The finished papers stay,** behind "Or read a finished paper" on the first page, and behind "Read another paper" at the end of a paper.
+- **The finished papers stay,** behind "Or read a finished paper" on the first page, and behind "Read another paper" at the end of a paper. Someone who picks one of those first isn't asked the question later: "Edit this paper" makes it their own.
 - **From then on** the app opens on the paper the reader read last. A phone that has a paper of the reader's own but doesn't know which was read last opens on their own.
 - **Later:** countries join the first page with spec 022, more subjects as sources for them come, and the new look with its own change.
 

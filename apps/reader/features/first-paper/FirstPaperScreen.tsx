@@ -1,5 +1,5 @@
 import { ownPaperId, paperOfSubjects, subjects, subjectsAtFirst } from "@slowpaper/core";
-import { Nameplate, PaperScreen, PrimaryButton, space, TextLink, Type, WordTicks } from "@slowpaper/ui";
+import { articleMeasure, Nameplate, PaperScreen, PrimaryButton, space, TextLink, Type, WordTicks } from "@slowpaper/ui";
 import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 
@@ -87,7 +87,15 @@ export function FirstPaperScreen({
 }
 
 const styles = StyleSheet.create({
-  content: { paddingTop: space.xl, paddingBottom: space.xxl, paddingHorizontal: space.l, gap: space.l },
+  content: {
+    width: "100%",
+    maxWidth: articleMeasure,
+    alignSelf: "center",
+    paddingTop: space.xl,
+    paddingBottom: space.xxl,
+    paddingHorizontal: space.l,
+    gap: space.l,
+  },
   centred: { textAlign: "center" },
   question: { marginTop: space.l, gap: space.xs },
 });

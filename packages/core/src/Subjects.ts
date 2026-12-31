@@ -37,8 +37,8 @@ export const subjects: readonly StarterSection[] = [
   },
 ];
 
-/** Ticked for a new reader, so that one tap prints a good paper. */
-export const subjectsAtFirst: readonly string[] = ["world", "science", "arts"];
+/** Ticked for a new reader, so that one tap prints a good paper: the ones our sources fill on every day. */
+export const subjectsAtFirst: readonly string[] = ["world", "arts", "history"];
 
 /** The reader's own Paper with a Section for each of these subjects, in the order of the list. */
 export function paperOfSubjects(subjectIds: readonly string[]): OwnPaper {
