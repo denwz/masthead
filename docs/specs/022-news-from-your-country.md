@@ -10,7 +10,7 @@ The paper misses the day's main news (J1). None of our sources is a daily news d
 
 **Who has it, and how we know:** Deniz, who wants the daily news in the paper and proposed on 31 December 2026 that readers choose countries. That others miss it is a guess.
 
-**What Deniz decided** (31 December 2026): the app may suggest well-known news sites per country without asking each publisher first. The reader's phone fetches them, the paper shows headline, short summary and link, and a publisher who asks is taken out ([ADR 0010](../adr/0010-suggested-news-sites.md)). Everything else here is a proposal.
+**What Deniz decided** (31 December 2026): the app may suggest well-known news sites per country without asking each publisher first. The reader's phone fetches them, the paper shows headline, short summary and link, and a publisher who asks is taken out. Later that day Deniz chose to build this plan with pictures ([ADR 0010](../adr/0010-suggested-news-sites.md)). The open questions below still wait.
 
 ## What to build
 
@@ -19,14 +19,14 @@ The paper misses the day's main news (J1). None of our sources is a daily news d
 3. **It becomes a Section** with the country's name, like any other: rename, move, remove, trust, words. "Add a site" (spec 017) stays below the list.
 4. **The phone fetches the feeds,** as in spec 017, with the same limits and waiting times. Our server never does. Suggested sites count towards the 20 a reader can have.
 5. **What the paper shows:** the site's own headline, its summary up to the last whole sentence within 300 characters, its name and a link. When the first sentence is longer, it prints without a summary, as in spec 016, item 13. Where a publisher agreed to an unchanged summary, it stays whole. Never the full text, also when the feed holds it. At most two stories a day from one publisher in a Section, also in empty places. A site that the reader typed in keeps spec 017's rules, also when it is on a list and also in papers made before this version: there the reader chose, here we suggest. Limits that we agreed with a publisher hold either way (`CappedSites.ts`).
-6. **No pictures from suggested sites,** unless the publisher allowed them (question 1).
+6. **With the picture that the feed gives for a story,** as for any other source. The phone loads it straight from the publisher, and we never look for one on the article page. A publisher whose terms or answer rule out pictures, or who asks us to stop showing them, prints without. We can switch pictures off for one site by the next morning, as in item 8.
 7. **The main story is the one most of the reader's sites carry.** Today it is mostly the newest, whatever it is about. For these Sections, stories about the same event become one Story, within one language, and it names the other sites that have it. That includes our own sources when they are in the reader's Paper, so an event isn't printed twice. We count publishers, not feeds: BBC News and BBC Scotland are one. The Front Page leads with the event that most publishers in the reader's Paper carry, and between equals with the highest score of spec 003, so with trust and time. An event that only one publisher has gets no head start: then spec 003 decides as today. "Why is this here?" says so: "Three publishers in your paper have this."
 8. **The lists come with the story pool,** which every phone that prints its own Paper downloads whole. So we can correct a list or take a site out by the next morning, without a new app, and our server can't see which country a reader chose. A publisher who asks us to stop also goes on spec 017's list of sites the phone doesn't ask.
 9. **Who isn't suggested:** a publisher who said no, whose terms rule out apps by name or forbid quoting even with credit, or whom we asked and who hasn't answered.
 
 **Look and feel:** pick a country, see the sites, add. Two taps for the ticked ones. No flags, no map.
 
-**What changes elsewhere:** spec 020 said that we don't suggest sites that haven't agreed. This spec replaces that. The rest of spec 020 waits. Item 7 changes specs 003 and 015 and docs/02, §4 (what leads the Front Page) and spec 017, item 6 (stories join only by address). Items 5 and 6 differ from spec 017, items 3 and 4, for sites that the reader ticked. Their texts change with the code. The website's terms and privacy texts need new words, approved by Deniz, before readers get this.
+**What changes elsewhere:** spec 020 said that we don't suggest sites that haven't agreed. This spec replaces that. The rest of spec 020 waits. Item 7 changes specs 003 and 015 and docs/02, §4 (what leads the Front Page) and spec 017, item 6 (stories join only by address). Item 5 differs from spec 017, items 3 and 4, for sites that the reader ticked. Their texts change with the code. The website's terms and privacy texts need new words, approved by Deniz, before readers get this.
 
 ## Acceptance criteria
 
@@ -34,7 +34,7 @@ The paper misses the day's main news (J1). None of our sources is a daily news d
 - [ ] **The rule.** Given an event that two or more publishers carry, then the one with most publishers leads the Front Page, ties go by spec 003's score, two feeds of one publisher count once, and the event is printed once.
 - [ ] **Main news.** Given the first ticks and the saved feeds of at least five moments per country, with the main events of each picked by hand beforehand, then one of those events leads in at least four of five.
 - [ ] **Joined well.** Given hand-labelled headlines in Dutch, Turkish, English and German, then no two different events become one Story, and at least 70% of the pairs about one event are found, as in spec 003.
-- [ ] **Limits.** Given a feed with full stories and pictures, then a ticked site shows whole sentences of at most 300 characters together (the whole summary where that was agreed), no picture unless allowed, and two stories per publisher in a Section.
+- [ ] **Limits.** Given a feed with full stories and pictures, then a ticked site shows whole sentences of at most 300 characters together (the whole summary where that was agreed), and two stories per publisher in a Section. A picture comes from the feed, and a site whose pictures are switched off shows none.
 - [ ] **Private.** Given any choice, then our server gets the same requests as without it, checked by a test.
 - [ ] **Out.** Given a publisher who asked us to stop, then the next Edition doesn't print it, also for readers who had added it, the Section says so, and the phone doesn't ask that site again. It may ask once more on the morning the new list arrives.
 - [ ] **Already there.** Given a ticked site that feeds another Section, or a Paper with 20 sites, then nothing breaks, nothing moves, and the page says why.
@@ -65,7 +65,7 @@ Loading: the lists are usually on the phone with the pool. Error and offline wit
 
 ## Open questions for Deniz
 
-1. **Pictures from suggested sites?** **Proposed:** none, unless the publisher allowed them. Many belong to news agencies, and your yes was about headline, summary and link. With pictures, tenet 8 and ADR 0010 are reworded before this is merged. The cost: country Sections are plainer, while the other Sections keep their pictures.
+1. **Pictures from suggested sites?** Answered by Deniz, 31 December 2026: yes. Known then: many belong to news agencies, whose terms we can't see. Question 4 covers them too.
 2. **The five lists,** with their ticks, come to you for one yes, all at once, before they reach the app.
 3. **Who decides what a site's neutral line says,** above all "Run by the state"? **Proposed:** we use it only where an independent source says so, such as the State Media Monitor, and the page names that source. You see every line together with the lists.
 4. **Before the App Store,** someone qualified looks at this together with spec 017's question about readers' own feeds. **Proposed:** the beta may start before that.

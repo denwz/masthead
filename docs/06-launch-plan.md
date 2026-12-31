@@ -79,7 +79,7 @@ In this order. Each item is a spec with a design round where readers see somethi
 
 ## Risks
 
-- **App Review on content rights** (App Store Review Guideline 5.2). Slowpaper shows headlines, excerpts and pictures from publishers' feeds and links to their pages. Every source that our server fetches has licence evidence in the catalogue (spec 002), and the review notes will point to it. News sites that the app suggests (spec 022) don't have that, so they need advice before the App Store (ADR 0010).
+- **App Review on content rights** (App Store Review Guideline 5.2). Slowpaper shows headlines, excerpts and pictures from publishers' feeds and links to their pages. Every source that our server fetches has licence evidence in the catalogue (spec 002), and the review notes will point to it. News sites that the app suggests (spec 022), and their pictures, don't have that, so they need advice before the App Store (ADR 0010).
 - **The age rating.** Publishers' pages open in Safari inside the app, which the questionnaire may count as web access and rate higher. Answer it honestly once the questions are in front of us.
 - **Delivery around the world** changes how Editions are built and stored, and every timezone adds runs. Spec 010 has to keep the hosted costs and the on-time target.
 - **Thin papers.** Spec 015 fills most Sections, from a small number of publishers. Its counts come from Christmas week and are checked again in January. Sport stays thin, and there is no Sports Pages until a permitted source of sport news is found (spec 007, decision 2).
