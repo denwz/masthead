@@ -124,3 +124,5 @@ export type { FullText, FullTexts, Licence, ParsedFullTexts, TextBlock, TextBloc
 export { fullTextsVersion, parseFullTexts, printedStory } from "./FullText.ts";
 export { editionWithout, poolWithout } from "./Withdraw.ts";
 export { withdrawnSources } from "./WithdrawnLicences.ts";
+export type { Appointment, CalendarName, DayShown, ParsedYourDay, YourDay } from "./YourDay.ts";
+export { dayShown, inOrder, leftOutNow, parseYourDay, yourDayOff, yourDayVersion } from "./YourDay.ts";
