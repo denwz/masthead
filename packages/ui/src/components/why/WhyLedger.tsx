@@ -35,7 +35,7 @@ export function WhyLedger({ heading, headline, lines, closing, rulesLink }: WhyL
       <Type role="headlineBrief" tone="muted" style={styles.headline}>
         {headline}
       </Type>
-      <Rule weight="heavy" tone="ink" />
+      <Rule weight="double" tone="ink" />
       {lines.map((line) => {
         const words = (
           <>

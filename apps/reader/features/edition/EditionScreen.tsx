@@ -68,6 +68,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { aboutSlowpaper } from "../about/AboutWords";
 import { type Href, Link, router } from "../app-shell/Router";
 import { useReduceMotion } from "../app-shell/useReduceMotion";
+import { useKept } from "../app-shell/KeptStore";
 import { useWhenActive } from "../app-shell/useWhenActive";
 import { type DeliveryTime, deliveryTime, readerClock, useDeliveryTime } from "../delivery/DeliveryTime";
 import { changeTheTime } from "../delivery/DeliveryWords";
@@ -83,6 +84,10 @@ import { ParkedInPaper } from "../parked/ParkedInPaper";
 import { readTitles } from "../parked/PageTitle";
 import { parkedFor, type ParkedStore, parkedStore, useParked } from "../parked/ParkedStore";
 import { parkedPages } from "../parked/ParkedWords";
+import { type PhoneCalendar, phoneCalendar } from "../your-day/PhoneCalendar";
+import { YourDayInPaper } from "../your-day/YourDayInPaper";
+import { type YourDayStore, yourDayStore } from "../your-day/YourDayStore";
+import { yourDayTitle } from "../your-day/YourDayWords";
 import type { ReadPaper } from "../shelf/ChosenPaper";
 import { ownPaperKeptAside, readAnotherPaper } from "../shelf/ShelfWords";
 import { rememberEdition } from "./CurrentEdition";
@@ -271,6 +276,9 @@ function DiagnosticsDoor({ children }: { children: ReactNode }): React.JSX.Eleme
 
 type EndLinks = Pick<ColophonProps, "actions" | "invitation">;
 
+/** Where the reader's own appointments come from: what they chose, and the phone's calendar if it has one for us. */
+type Appointments = { store: YourDayStore; calendar: PhoneCalendar | null };
+
 type RowContext = {
   page: Page;
   notice: EditionNotice;
@@ -286,6 +294,9 @@ type RowContext = {
   missing: string[];
   reduceMotion: boolean;
   parked: ParkedStore;
+  yourDay: Appointments;
+  /** The paper these rows are of. */
+  bundle: EditionBundle;
   onOpenSection: (sectionId: string) => void;
 };
 
@@ -308,7 +319,7 @@ function DayInSmall({ moon, yearDay }: { moon: MoonDay; yearDay: YearDay }): Rea
 }
 
 /** Paper widths, in points at the default text size, from which two things fit side by side at the top and the foot. */
-const openingBesideDateFrom = 760;
+const openingBesideDateFrom = 860;
 const footBesideFrom = 600;
 
 /** The top of a wide page: the name as large as the paper allows, between the sun and the moon. */
@@ -318,7 +329,7 @@ function wideMasthead(page: Page, opening?: string): MastheadProps["wide"] {
   }
   const width = Math.min(drawingWidth.section, page.width / 9);
   return {
-    nameScale: Math.min(Math.max(page.width / 610, 1), 1.8),
+    nameScale: Math.min(Math.max(page.width / 390, 1), 2.1),
     before: <Drawing name="sun" width={width} />,
     after: <Drawing name="moon" width={width} />,
     ...(opening !== undefined && {
@@ -368,6 +379,16 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
           />
         </Column>
       );
+    case "yourDay": {
+      const { store, calendar } = context.yourDay;
+      return calendar === null ? (
+        <></>
+      ) : (
+        <Column>
+          <YourDayInPaper bundle={context.bundle} store={store} calendar={calendar} />
+        </Column>
+      );
+    }
     case "main":
       return (
         <Column>
@@ -418,7 +439,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
       return (
         <Column>
           <View style={styles.foot}>
-            <Rule weight="heavy" tone="ink" />
+            <Rule weight="double" tone="ink" />
             <View style={[styles.footRow, beside && styles.footBeside]}>
               {/* Native views of their own, so that VoiceOver reads the whole index before the day in small. */}
               <View collapsable={false} style={{ width: indexWidth }}>
@@ -581,6 +602,7 @@ function PrintedEdition({
   delivery,
   first,
   parked,
+  yourDay,
   isOver,
 }: {
   bundle: EditionBundle;
@@ -590,6 +612,7 @@ function PrintedEdition({
   delivery: DeliveryTime;
   first: FirstEdition;
   parked: ParkedStore;
+  yourDay: Appointments;
   /** Whether the next paper has come since this one, which is then about to take its place. */
   isOver: () => boolean;
 }): React.JSX.Element {
@@ -612,7 +635,8 @@ function PrintedEdition({
   };
   // A paper that fills in for today's takes nothing new: what waits is for today's.
   const fillsIn = notice === "late" || notice === "offlineOlder";
-  const rows = layoutEdition(bundle, layout, parkedFor(useParked(parked), bundle.date, fillsIn));
+  const hasYourDay = useKept(yourDay.store).isOn && yourDay.calendar !== null;
+  const rows = layoutEdition(bundle, layout, parkedFor(useParked(parked), bundle.date, fillsIn), hasYourDay);
 
   const { onScroll, letGo } = useKeptPlace(list, { rows, layout }, width, insets.top);
 
@@ -629,12 +653,14 @@ function PrintedEdition({
     page,
     notice,
     isTodays,
-    endLinks: endLinks(bundle.paper.id, ownPaper !== null, first.isFirst(bundle.date)),
+    endLinks: endLinks(bundle.paper.id, ownPaper !== null, first.isFirst(bundle.date), yourDay.calendar !== null),
     nextAction: { label: changeTheTime, onPress: openDeliveryTime },
     keptAside: own.keptAside()?.from === bundle.paper.id ? ownPaperKeptAside(bundle.paper.name) : null,
     missing: missingLines(bundle.paper.rules?.sources ?? []),
     reduceMotion,
     parked,
+    yourDay,
+    bundle,
     onOpenSection,
   };
 
@@ -738,20 +764,27 @@ function OnItsWay({
 
 /**
  * The links at the end of the Edition: another paper (spec 007, item 6), the editor (spec 009, item 1), the parked
- * pages (spec 021, step 1) and About Slowpaper (spec 012, item 2). A Starter Paper is copied on the first edit, so it
+ * pages and, on a phone with a calendar for us, Your day (spec 021, steps 1 and 2) and About Slowpaper (spec 012, item 2). A Starter Paper is copied on the first edit, so it
  * offers the editor only until the reader has a Paper of their own (decision 11). On the reader's first day the editor comes first, under "Make it yours" (spec 012, item 4).
  */
-export function endLinks(paperId: string, hasOwnPaper: boolean, isFirstEdition: boolean): EndLinks {
+export function endLinks(
+  paperId: string,
+  hasOwnPaper: boolean,
+  isFirstEdition: boolean,
+  hasCalendar: boolean,
+): EndLinks {
   const another = { label: readAnotherPaper, onPress: openShelf };
   const parked = { label: parkedPages, onPress: () => router.push("/parked") };
+  const day = { label: yourDayTitle, onPress: () => router.push("/your-day") };
+  const yours = hasCalendar ? [parked, day] : [parked];
   if (paperId !== ownPaperId && hasOwnPaper) {
-    return { actions: [another, parked, about] };
+    return { actions: [another, ...yours, about] };
   }
   const from = paperId === ownPaperId ? undefined : paperId;
   const edit = { label: editThisPaper, onPress: () => openEditor(from) };
   return isFirstEdition && paperId !== ownPaperId
-    ? { invitation: { ...makeItYours, action: edit }, actions: [another, parked, about] }
-    : { actions: [another, edit, parked, about] };
+    ? { invitation: { ...makeItYours, action: edit }, actions: [another, ...yours, about] }
+    : { actions: [another, edit, ...yours, about] };
 }
 
 /** About Slowpaper, with the way to write to the editor (spec 012, item 2). */
@@ -771,6 +804,8 @@ function openShelf(): void {
   router.push({ pathname: "/shelf", params: { from: "edition" } });
 }
 
+const appointments: Appointments = { store: yourDayStore, calendar: phoneCalendar };
+
 /** Today's Edition of the chosen Paper from its masthead to its end, or the calm message that stands in for it. */
 export function EditionScreen({
   paper,
@@ -779,6 +814,7 @@ export function EditionScreen({
   delivery = deliveryTime,
   first = firstEdition,
   parked = parkedStore,
+  yourDay = appointments,
 }: {
   paper: ReadPaper;
   /** Where the Edition comes from; tests pass their own. */
@@ -791,6 +827,8 @@ export function EditionScreen({
   first?: FirstEdition;
   /** The pages the reader parked; tests pass their own. */
   parked?: ParkedStore;
+  /** The reader's appointments; tests pass their own. */
+  yourDay?: Appointments;
 }): React.JSX.Element {
   const live = useCallback(() => liveDependencies(paper.id), [paper.id]);
   const current = dependencies ?? live;
@@ -819,6 +857,7 @@ export function EditionScreen({
           delivery={delivery}
           first={first}
           parked={parked}
+          yourDay={yourDay}
           isOver={() => isOutOfDate(state.bundle, current())}
         />
       );

@@ -39,7 +39,7 @@ async function setName(widths: { available?: number; name?: number }): Promise<N
 }
 
 describe("Masthead", () => {
-  it("sets the Paper's name as the page header in blackletter, on one line", async () => {
+  it("sets the Paper's name as the page header on one line", async () => {
     await render(<Masthead paperName={paperName} dateLine="Monday, 14 December 2026" />);
     const name = screen.getByRole("header", { name: paperName });
 
@@ -47,39 +47,32 @@ describe("Masthead", () => {
     expect(StyleSheet.flatten(name.props.style).fontFamily).toBe(resolveTypeRole("masthead").style.fontFamily);
   });
 
-  it("sets a name that blackletter can't write whole in the headline face", async () => {
-    await render(<Masthead paperName="Işığın Şehri" dateLine="Monday, 14 December 2026" />);
-    const faces = screen
-      .getAllByText("Işığın Şehri", { includeHiddenElements: true })
-      .map((name) => StyleSheet.flatten(name.props.style).fontFamily);
-    expect(new Set(faces)).toEqual(new Set([resolveTypeRole("headlineLead").style.fontFamily]));
-  });
-
-  it("lets the name shrink to fit until it has measured it, so a late measurement never cuts it short", async () => {
+  it("lets iOS shrink the name to fit until it is measured, so a late measurement never cuts it short", async () => {
     expect(await setName({})).toMatchObject({ fontSize: mastheadSize, shrinksToFit: true });
     expect(await setName({ available: 360 })).toMatchObject({ fontSize: mastheadSize, shrinksToFit: true });
   });
 
-  it("lets a name that fits at 0.65 of its size or more shrink to fit", async () => {
+  it("sets a measured name as large as the paper is wide, and no larger than its role", async () => {
     expect(await setName({ available: 360, name: 300 })).toMatchObject({ fontSize: mastheadSize, shrinksToFit: true });
-    expect(await setName({ available: 360, name: 553 })).toMatchObject({ fontSize: mastheadSize, shrinksToFit: true });
+    const setting = await setName({ available: 360, name: 600 });
+    expect(setting.fontSize).toBeCloseTo(mastheadSize * 0.6 * 0.98);
+    expect(setting.shrinksToFit).toBe(true);
   });
 
-  it("sets a longer name at 0.65 of its size and cuts it short with an ellipsis", async () => {
-    const setting = await setName({ available: 360, name: 900 });
+  it("sets a longer name at 26 points and cuts it short with an ellipsis", async () => {
+    const setting = await setName({ available: 360, name: 1400 });
 
-    expect(setting.fontSize).toBeCloseTo(mastheadSize * 0.65);
+    expect(setting.fontSize).toBeCloseTo(26);
     expect(setting.shrinksToFit).toBe(false);
     expect(setting.ellipsizeMode).toBe("tail");
   });
 
-  it("lets a name shrink as far at the largest text as at the default size", async () => {
+  it("cuts the same names short at the largest text as at the default size", async () => {
     setLargestText();
-    // "The Technology Ledger" at the largest size of a nameplate, on the narrowest iPhone.
-    expect(await setName({ available: 288, name: 506 })).toMatchObject({ shrinksToFit: true });
-    const setting = await setName({ available: 288, name: 900 });
+    expect(await setName({ available: 360, name: 1000 })).toMatchObject({ shrinksToFit: true });
+    const setting = await setName({ available: 360, name: 1400 });
     expect(setting.shrinksToFit).toBe(false);
-    expect((setting.fontSize ?? 0) * (typeRoles.masthead.maxScale ?? 1)).toBeCloseTo(mastheadSize * 0.65);
+    expect(setting.fontSize).toBeCloseTo(26);
   });
 
   it("keeps the measuring copy of the name away from VoiceOver", async () => {
@@ -122,17 +115,14 @@ describe("Masthead", () => {
       expect(screen.getByTestId("moon", { includeHiddenElements: true })).toBeOnTheScreen();
     });
 
-    it("cuts a name short only when the larger name can't shrink enough", async () => {
+    it("sets a name that doesn't fit at that size as large as there is room", async () => {
       await render(<Masthead paperName={paperName} dateLine={date} wide={{ nameScale: 1.8, ...drawings }} />);
       const [measuring, name] = screen.getAllByText(paperName, { includeHiddenElements: true });
       await fireEvent(measuring as NonNullable<typeof measuring>, "layout", layout(400));
       const box = name?.parent?.parent as NonNullable<typeof name>;
       await fireEvent(box, "layout", layout(500));
-      expect(screen.getByRole("header", { name: paperName }).props.adjustsFontSizeToFit).toBe(true);
-      await fireEvent(box, "layout", layout(400));
       const header = screen.getByRole("header", { name: paperName });
-      expect(header.props.adjustsFontSizeToFit).toBe(false);
-      expect(StyleSheet.flatten(header.props.style).fontSize).toBeCloseTo(mastheadSize * 1.8 * 0.65);
+      expect(StyleSheet.flatten(header.props.style).fontSize).toBeCloseTo(mastheadSize * 1.25 * 0.98);
     });
 
     it("says what the paper holds in the row of the date, or in a row of its own", async () => {

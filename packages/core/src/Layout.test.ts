@@ -281,6 +281,19 @@ describe("layoutEdition", () => {
     assert.equal(rowsOf(rows, "masthead")[0]?.pageCount, null);
   });
 
+  it("keeps a place for the reader's day under what the paper holds, and nothing else changes", () => {
+    for (const width of [375, 1210]) {
+      const [plain, withDay] = [false, true].map((hasYourDay) =>
+        layoutEdition(fullBundle(), pageIn(width), [], hasYourDay),
+      ) as [LayoutRow[], LayoutRow[]];
+      const place = width === 375 ? 2 : 1;
+      assert.deepEqual(withDay[place], { kind: "yourDay", key: "yourDay" });
+      assert.deepEqual(withDay.toSpliced(place, 1), plain);
+    }
+    const quiet = layoutEdition(bundle([], {}), pageIn(375), [], true);
+    assert.deepEqual(kinds(quiet), ["masthead", "yourDay", "quietEdition", "end"]);
+  });
+
   describe("with pages the reader parked", () => {
     const links = printParked(
       ["one", "two"].reduce(
@@ -516,7 +529,7 @@ describe("a very long word", () => {
             const under = headline.above.size * Math.min(fontScale, headline.above.maxScale);
             const where = `${title} at ${width} points and ${fontScale} times`;
             assert.ok(size > under, `${where}: ${size} above ${under}`);
-            assert.ok(widestWord(measure(title), size) <= width || size < under * 1.06, where);
+            assert.ok(widestWord(measure(title, headline), size) <= width || size < under * 1.06, where);
           }
         }
       }
@@ -529,7 +542,12 @@ describe("a very long word", () => {
       const [lead] = layoutEdition(bundle([item("lead", "world", { title })], {}), { ...phone, width: 343 }).flatMap(
         storiesIn,
       );
-      assert.ok(widestWord(measure(title), phone.measures.lead.size * (lead as PrintedStory).headlineScale) <= 343);
+      assert.ok(
+        widestWord(
+          measure(title, phone.measures.lead),
+          phone.measures.lead.size * (lead as PrintedStory).headlineScale,
+        ) <= 343,
+      );
     }
   });
 });

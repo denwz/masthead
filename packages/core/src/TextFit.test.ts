@@ -5,12 +5,12 @@ import { lineCount, namesPerLine, rememberingMeasure, textWidth, widestWord } fr
 
 const measure = rememberingMeasure();
 
-/** Measured in Newsreader 500, the headline face, with fontTools: the font's own widths, as a share of the size. */
+/** Measured in Libre Caslon Condensed 700, the headline face, with fontTools: the font's own widths, as a share of the size. */
 const measured = {
-  "Coastal towns agree a shared plan to hold back winter storms": 26.44,
-  Kindercarnavalsoptochtvoorbereiding: 16.71,
-  Rechtsschutzversicherungsgesellschaften: 17.83,
-  "İstanbul Boğazı’nda balıkçılık yasağı kalktı": 18.47,
+  "Coastal towns agree a shared plan to hold back winter storms": 25.11,
+  Kindercarnavalsoptochtvoorbereiding: 15.85,
+  Rechtsschutzversicherungsgesellschaften: 17.09,
+  "İstanbul Boğazı’nda balıkçılık yasağı kalktı": 17.53,
 };
 
 describe("textWidth", () => {
@@ -31,6 +31,13 @@ describe("widestWord", () => {
     assert.equal(widestWord(measure("A windmolenvergunning for the bay"), 18), textWidth("windmolenvergunning", 18));
     assert.equal(widestWord(measure("The Kellam-to-Saltmere line"), 18), textWidth("Saltmere", 18));
     assert.equal(widestWord(measure(""), 18), 0);
+  });
+
+  it("counts the space a tight headline takes from every letter", () => {
+    const headline = { size: 48, letterSpacing: -1.2 };
+    const tight = widestWord(measure("The windmolenvergunning", headline), headline.size);
+    assert.ok(Math.abs(tight - (textWidth("windmolenvergunning", 48) - 19 * 1.2)) < 0.001);
+    assert.equal(widestWord(measure("The windmolenvergunning"), 48), textWidth("windmolenvergunning", 48));
   });
 
   it("knows that Chinese and Thai lines can break after any character", () => {
