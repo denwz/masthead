@@ -56,10 +56,7 @@ function weighed(entries: Entry[], holders: ReadonlyMap<string, Entry[]>): void 
 }
 
 /** How alike two stories are: not at all when their headlines name different places or people. */
-function similarity(a: Entry, b: Entry, language: string): number {
-  if (nameOthers(a, b, language)) {
-    return 0;
-  }
+function similarity(a: Entry, b: Entry): number {
   let sum = 0;
   for (const [word, weight] of a.weights) {
     sum += weight * (b.weights.get(word) ?? 0);
@@ -89,9 +86,10 @@ function likelyPairs(entries: readonly Entry[], holders: ReadonlyMap<string, Ent
         count >= event.minTellingWords &&
         compareText(a.story.key, b.story.key) < 0 &&
         [...a.words].filter((word) => b.words.has(word)).length >= event.minSharedWords &&
-        Math.abs(a.first.publishedAt - b.first.publishedAt) <= constants.clusterWindowMs
+        Math.abs(a.first.publishedAt - b.first.publishedAt) <= constants.clusterWindowMs &&
+        !nameOthers(a, b, language)
       ) {
-        pairs.push({ a, b, similarity: similarity(a, b, language), samePublisher: isSamePublisher(a.first, b.first) });
+        pairs.push({ a, b, similarity: similarity(a, b), samePublisher: isSamePublisher(a.first, b.first) });
       }
     }
   }
@@ -124,7 +122,10 @@ function grouped(entries: readonly Entry[], pairs: readonly Pair[], language: st
     if (group === other || (samePublisher && !isShared(group) && !isShared(other))) {
       continue;
     }
-    const between = group.flatMap((one) => other.map((two) => similarity(one, two, language)));
+    if (group.some((one) => other.some((two) => nameOthers(one, two, language)))) {
+      continue;
+    }
+    const between = group.flatMap((one) => other.map((two) => similarity(one, two)));
     const alike = between.filter((value) => value >= event.groupSimilarity);
     if (alike.length >= event.groupShare * between.length) {
       group.push(...other);

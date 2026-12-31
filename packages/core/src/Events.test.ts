@@ -223,6 +223,20 @@ describe("joinEvents", () => {
       });
     }
 
+    it("stay apart when headlines without a place are like both", () => {
+      const [one, other] = (pairs.nl as readonly (readonly [string, string])[])[1] as readonly [string, string];
+      const nameless = ["Ramen moeten dicht door grote brand in loods", "Ramen moeten dicht door grote brand in flat"];
+      const elsewhere = Array.from({ length: 30 }, (_, index) => `verhaal${index} onderwerp${index}`);
+      const told = [one, other, ...nameless, ...elsewhere].map((title, index) =>
+        story(`t${index}`, [article({ id: `t${index}`, sourceId: `nl-t${index}`, title })]),
+      );
+      const events = joinEvents(told, languageOf, 0).map(({ articles }) => articles.map(({ id }) => id).sort());
+      assert.deepEqual(
+        events.filter(({ length }) => length > 1),
+        [["t0", "t2", "t3"]],
+      );
+    });
+
     it("stay apart when the place stands before a colon", () => {
       const dutch = ["Tielburg: fietser geschept door vrachtwagen", "Eikhoven: fietser geschept door vrachtwagen"];
       assert.equal(joinedWith("nl", dutch), 1);
