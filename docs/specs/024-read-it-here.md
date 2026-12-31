@@ -57,6 +57,6 @@ Reading offline, pictures inside stories, signing in to a newspaper, translating
 
 ## Building order
 
-1. A trial on the simulator: the phone's own web engine reads the page and loads nothing from it. It needs a new native package and a new build. In our own JavaScript it took 512 KB, too much for the app.
+1. Reading a page in the app's own JavaScript, as text, so nothing on it can run. Mozilla's Readability finds the story. With the small page model that comes with it and spec 017's tag reader, a trial took about 56 KB and gave practically the same text as a browser's page model on 58 of 67 pages. It needs one new JavaScript package and no native code. How long it holds up a tap is measured in the phone's engine first.
 2. Stories from feeds, then from pages, then parked pages.
 3. The website's words, before anyone but Deniz gets a build with this.
