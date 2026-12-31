@@ -3,6 +3,8 @@ name: A fresh install prints a paper of the reader's own with one tap, and opens
 # Needs the reader on Metro started with EXPO_PUBLIC_EDITIONS_URL=http://localhost:8090, and
 # pnpm edition:serve with a story pool from pnpm edition:deliver (spec 021, step 6). The fixture Edition's sources
 # are not the catalogue's, so a paper of subjects printed from the fixture is empty.
+# The pool has to be the one of the last full hour before 06:30, the first delivery time, and hold stories. A
+# database that was filled only later has none for that hour, and the screen says "The presses jammed."
 ---
 - launchApp:
     clearState: true
