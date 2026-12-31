@@ -8,6 +8,7 @@ private enum Look {
   static let ink = colour(day: 0x221E17, night: 0xEEE4CD)
   static let muted = colour(day: 0x615A4B, night: 0xAFA287)
   static let accent = colour(day: 0x1D5A45, night: 0x8CC5A8)
+  static let shade = UIColor(red: 0, green: 0, blue: 0, alpha: 0.25)
 
   static let parked = "Parked for your next paper."
   static let failed = "This page couldn’t be parked. Copy its address and paste it in Slowpaper, under Parked pages."
@@ -32,13 +33,19 @@ private struct NothingToPark: Error {}
 
 /// The sheet of the share button: it saves the page for the app, says so and closes itself. It asks no question,
 /// and never opens the page or the app (docs/specs/021-your-whole-morning.md, step 1).
+///
+/// iOS puts a share button's view in a white sheet as high as the screen. Info.plist asks for the whole screen instead,
+/// where a clear view lets the shared page show. Apple describes that key only for its sibling, the action extension.
 final class ShareViewController: UIViewController {
   private static let timeShown: Duration = .seconds(2)
+  private static let timeToFade: TimeInterval = 0.2
   private let log = Logger(subsystem: "app.slowpaper.reader.share", category: "Parked")
 
   override func viewDidLoad() {
     super.viewDidLoad()
     view.backgroundColor = .clear
+    view.alpha = 0
+    addShade()
     Task {
       do {
         let page = try await sharedPage()
@@ -50,6 +57,20 @@ final class ShareViewController: UIViewController {
         show(Look.failed, about: nil)
       }
     }
+  }
+
+  override func viewDidAppear(_ animated: Bool) {
+    super.viewDidAppear(animated)
+    UIView.animate(withDuration: Self.timeToFade) { self.view.alpha = 1 }
+  }
+
+  /// Between the card and the shared page. A tap on it closes the sheet, as beside any sheet.
+  private func addShade() {
+    let shade = UIControl(frame: view.bounds)
+    shade.addAction(UIAction { [weak self] _ in self?.close() }, for: .touchUpInside)
+    shade.backgroundColor = Look.shade
+    shade.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    view.addSubview(shade)
   }
 
   private func storage() throws -> URL {
@@ -160,6 +181,10 @@ final class ShareViewController: UIViewController {
   }
 
   private func close() {
-    extensionContext?.completeRequest(returningItems: nil)
+    UIView.animate(withDuration: Self.timeToFade) {
+      self.view.alpha = 0
+    } completion: { _ in
+      self.extensionContext?.completeRequest(returningItems: nil)
+    }
   }
 }
