@@ -3,6 +3,7 @@ import { constants } from "./Constants.ts";
 import type { Article, Story } from "./Domain.ts";
 import { byFirstSeen, compareText } from "./Order.ts";
 import { isSamePublisher } from "./Publishers.ts";
+import { printedCopiesOf } from "./SuggestedSites.ts";
 import { tokens } from "./Text.ts";
 
 const { event } = constants;
@@ -119,11 +120,11 @@ function grouped(entries: readonly Entry[], pairs: readonly Pair[]): Set<Entry[]
  * One Story for a group, or none when the last Editions told the event and nothing is new. When something is, only the
  * new articles stay, so the paper doesn't show yesterday's.
  */
-function toldAgain(group: readonly Entry[], printed: ReadonlySet<string>, newAfter: number): Story[] {
+function toldAgain(group: readonly Entry[], wasPrinted: (article: Article) => boolean, newAfter: number): Story[] {
   const [first] = group as [Entry];
   const articles = group.flatMap((entry) => entry.story.articles).sort(byFirstSeen);
-  const fresh = articles.filter((article) => article.firstSeenAt > newAfter && !printed.has(article.id));
-  if (fresh.length === 0 && articles.some((article) => printed.has(article.id))) {
+  const fresh = articles.filter((article) => article.firstSeenAt > newAfter && !wasPrinted(article));
+  if (fresh.length === 0 && articles.some(wasPrinted)) {
     return [];
   }
   const told = fresh.length > 0 ? fresh : articles;
@@ -143,7 +144,7 @@ export function joinEvents(
   newAfter: number,
   printed: readonly Article[] = [],
 ): Story[] {
-  const printedIds = new Set(printed.map((article) => article.id));
+  const wasPrinted = printedCopiesOf(printed);
   const known = new Set(stories.flatMap((story) => story.articles.map((article) => article.id)));
   const before = printed.filter((article) => !known.has(article.id));
   const joined: Story[] = [];
@@ -160,7 +161,7 @@ export function joinEvents(
     };
     const language = languageOf(first)?.toLowerCase().split("-")[0];
     if (language === undefined) {
-      joined.push(...toldAgain([entry], printedIds, newAfter));
+      joined.push(...toldAgain([entry], wasPrinted, newAfter));
     } else {
       listUnder(byLanguage, language, entry);
     }
@@ -174,7 +175,7 @@ export function joinEvents(
     }
     weighed(entries, holders);
     for (const group of grouped(entries, likelyPairs(entries, holders))) {
-      joined.push(...toldAgain(group, printedIds, newAfter));
+      joined.push(...toldAgain(group, wasPrinted, newAfter));
     }
   }
   return joined;

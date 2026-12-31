@@ -1,6 +1,7 @@
 import { cappedSiteOf } from "./CappedSites.ts";
 import { constants } from "./Constants.ts";
 import type { Article, Edition, EditionItem, Paper } from "./Domain.ts";
+import { copiesOf } from "./Duplicates.ts";
 import { mutedIn } from "./Rules.ts";
 import { wholeSentences } from "./Sentences.ts";
 import { withoutTruncationMark } from "./Text.ts";
@@ -24,6 +25,12 @@ export function withShortSummary(article: Article): Article {
     (part) => part.length <= constants.suggestedSummaryCharacters && (isWhole || part.length < text.length),
   );
   return { ...article, standfirst: short, excerptTruncated: false };
+}
+
+/** Tells whether an article is one of these printed ones or a copy, also when it was printed with a shorter summary. */
+export function printedCopiesOf(printed: readonly Article[]): (article: Article) => boolean {
+  const isCopy = copiesOf(printed);
+  return (article) => isCopy(article) || isCopy(withShortSummary(article));
 }
 
 /** The sites we suggested that this Paper prints: those its reader ticked and hasn't left out since. */

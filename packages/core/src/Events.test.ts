@@ -211,12 +211,17 @@ describe("joinEvents", () => {
   it("doesn't tell a printed event again until there is something new, whichever publisher printed it", () => {
     const [printed] = storm("printed", { firstSeenAt: start - 24 * hour }).articles as [Article];
     const old = storm("old", { firstSeenAt: start - 24 * hour });
-    const fresh = storm("fresh", {});
+    const copy = storm("copy", {});
+    const fresh = storm("fresh", {
+      standfirst:
+        "Storm Hilda cut the power of Norwick homes; engineers found a broken line under the old harbour bridge.",
+    });
     const told = (stories: Story[], language: string | null = "en"): Story[] =>
       joinEvents(stories, () => language, start - hour, [printed]);
     assert.deepEqual(told([old]), []);
     assert.deepEqual(told([story("printed", [printed]), old]), []);
+    assert.deepEqual(told([old, copy]), []);
     assert.deepEqual(told([old, fresh]), [fresh]);
-    assert.deepEqual(told([old], null), [old]);
+    assert.deepEqual(told([fresh], null), [fresh]);
   });
 });

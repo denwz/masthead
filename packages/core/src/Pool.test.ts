@@ -234,6 +234,19 @@ describe("printing with sites we suggested (spec 022)", () => {
     assert.equal(itemsOf(edition).filter((item) => item.article.sourceId === one).length, 2);
   });
 
+  it("holds a publisher to the limits we agreed, also when its stories open at two hosts", () => {
+    const many = [one, two].flatMap((sourceId, index) =>
+      ["Alpha", "Bravo"].map((word) =>
+        told(`${sourceId}-${word}`, sourceId, `${word} ${sourceId}`, {
+          standfirst: null,
+          canonicalUrl: `https://${["uk", "nl"][index]}.theconversation.com/${sourceId}-${word}`,
+        }),
+      ),
+    );
+    const { edition } = printOwnEdition(ticked, { ...pool, stories: [] }, null, [], { articles: many, missing: {} });
+    assert.equal(itemsOf(edition).length, 2);
+  });
+
   it("shortens a suggested site's summary, and nothing of a site the reader typed in", () => {
     const long = `${"The ferry left at noon and never arrived. ".repeat(12)}`.trim();
     const story = [told("f1", one, "Ferry Halcyon sinks", { standfirst: long })];
@@ -275,6 +288,20 @@ describe("printing with sites we suggested (spec 022)", () => {
       itemsOf(print([old], yesterday).edition).some((item) => item.article.id === "f2"),
       false,
     );
+  });
+
+  it("knows a later copy of a story it shortened, from another publisher or address", () => {
+    const long = `${"The ferry left at noon and never arrived. ".repeat(12)}`.trim();
+    const cut = "The harbour master closed the port. The ferry company said on Thursday that it would…";
+    for (const summary of [{ standfirst: long }, { standfirst: cut, excerptTruncated: true }]) {
+      const first = told("f1", two, "Ferry Halcyon sinks outside Norwick harbour", summary);
+      const yesterday = { ...print([first]).edition, cutoff: start - 12 * hour };
+      const copy = told("f2", three, first.title, { ...summary, firstSeenAt: start - hour });
+      assert.equal(
+        itemsOf(print([copy], yesterday).edition).some((item) => item.article.id === "f2"),
+        false,
+      );
+    }
   });
 
   it("prints after the reader took out a site that the last Edition printed", () => {

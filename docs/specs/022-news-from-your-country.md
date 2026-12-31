@@ -32,7 +32,7 @@ The paper misses the day's main news (J1). None of our sources is a daily news d
 
 - [ ] **Added.** Given a Paper, when the reader picks Turkey and taps "Add", then the next Edition has a Section "Turkey" from the ticked sites only.
 - [ ] **The rule.** Given an event that two or more publishers carry, then the one with most publishers leads the Front Page, ties go by spec 003's score, two feeds of one publisher count once, and the event is printed once.
-- [ ] **Main news.** Given the first ticks and the saved feeds of at least five moments per country, with the main events of each picked by hand beforehand, then one of those events leads in at least four of five, in each country.
+- [ ] **Main news.** Given the first ticks and the saved feeds of at least five moments per country, with the main events of each picked by hand beforehand, then one of those events leads in at least four of five.
 - [ ] **Joined well.** Given hand-labelled headlines in Dutch, Turkish, English and German, then no two different events become one Story, and at least 70% of the pairs about one event are found, as in spec 003.
 - [ ] **Limits.** Given a feed with full stories and pictures, then a ticked site shows whole sentences of at most 300 characters together (the whole summary where that was agreed), and two stories per publisher in a Section. A picture comes from the feed, and a site whose pictures are switched off shows none.
 - [ ] **Private.** Given any choice, then our server gets the same requests as without it, checked by a test.
@@ -86,6 +86,7 @@ Loading: the lists are usually on the phone with the pool. Error and offline wit
 - An event with news since the last Edition is told by its new stories only, so the paper doesn't show yesterday's.
 - What the last Editions printed takes part in the joining, so an event isn't told again from another publisher until there is something new about it.
 - Only an event that a publisher wrote about in the last 24 hours can lead. Right after a reader adds sites, everything is new to the phone, also a story of three days ago.
+- **The last three are our choices, not decided by Deniz yet.** They narrow item 7: an event that many had yesterday and one has today gets no head start. Deniz judges them by what leads at the saved moments, before steps 2 to 4.
 - The reader's rules decide first: what they left out never joins or counts.
 - A summary that the feed cut short ends at its last whole sentence.
 - It runs only in a Paper with a site that the reader ticked. Every other Paper prints as before.

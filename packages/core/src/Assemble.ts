@@ -12,7 +12,7 @@ import { ownPaperId } from "./OwnPaper.ts";
 import { isSamePublisher, onePerPublisher } from "./Publishers.ts";
 import { mutedIn } from "./Rules.ts";
 import { type StoryFactors, scoreStory } from "./Scoring.ts";
-import { suggestedIn } from "./SuggestedSites.ts";
+import { printedCopiesOf, suggestedIn } from "./SuggestedSites.ts";
 import { holdsPhrase, isUsableStandfirst, phraseWords } from "./Text.ts";
 
 type SectionReason = Extract<Reason, { kind: "section" }>;
@@ -128,7 +128,7 @@ export function assembleEdition(
   const fillStart = cutoff - constants.fillLookbackMs;
   const printed = [...(previousEdition === null ? [] : [previousEdition]), ...earlierEditions].flatMap(itemsOf);
   const printedKeys = new Set(printed.map((item) => item.storyKey));
-  const wasPrinted = copiesOf(printed.map((item) => item.article));
+  const wasPrinted = (hasSuggested ? printedCopiesOf : copiesOf)(printed.map((item) => item.article));
 
   const feeds =
     (section: Section) =>
@@ -248,8 +248,8 @@ export function assembleEdition(
     if (item.sourceId === article.sourceId) {
       return true;
     }
-    if (isSuggested(article)) {
-      return isSamePublisher(item, article);
+    if (isSuggested(article) && isSamePublisher(item, article)) {
+      return true;
     }
     const site = isAdded(item) || isAdded(article) ? cappedSiteOf(article.canonicalUrl) : undefined;
     return site !== undefined && site === cappedSiteOf(item.canonicalUrl);
