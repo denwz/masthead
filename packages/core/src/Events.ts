@@ -56,8 +56,8 @@ function weighed(entries: Entry[], holders: ReadonlyMap<string, Entry[]>): void 
 }
 
 /** How alike two stories are: not at all when their headlines name different places or people. */
-function similarity(a: Entry, b: Entry, language: string): number {
-  if (nameOthers(a, b, language)) {
+function similarity(a: Entry, b: Entry): number {
+  if (nameOthers(a, b)) {
     return 0;
   }
   let sum = 0;
@@ -68,7 +68,7 @@ function similarity(a: Entry, b: Entry, language: string): number {
 }
 
 /** Every two stories that look like one event: those of different publishers first, then the most alike. */
-function likelyPairs(entries: readonly Entry[], holders: ReadonlyMap<string, Entry[]>, language: string): Pair[] {
+function likelyPairs(entries: readonly Entry[], holders: ReadonlyMap<string, Entry[]>): Pair[] {
   const mostHolders = Math.max(event.tellingStories, event.tellingShare * entries.length);
   const pairs: Pair[] = [];
   for (const a of entries) {
@@ -91,7 +91,7 @@ function likelyPairs(entries: readonly Entry[], holders: ReadonlyMap<string, Ent
         [...a.words].filter((word) => b.words.has(word)).length >= event.minSharedWords &&
         Math.abs(a.first.publishedAt - b.first.publishedAt) <= constants.clusterWindowMs
       ) {
-        pairs.push({ a, b, similarity: similarity(a, b, language), samePublisher: isSamePublisher(a.first, b.first) });
+        pairs.push({ a, b, similarity: similarity(a, b), samePublisher: isSamePublisher(a.first, b.first) });
       }
     }
   }
@@ -116,7 +116,7 @@ function isShared(group: readonly Entry[]): boolean {
  * Two stories of one publisher join only around an event that another publisher has too: by themselves they may share
  * a template, such as twelve horoscopes.
  */
-function grouped(entries: readonly Entry[], pairs: readonly Pair[], language: string): Set<Entry[]> {
+function grouped(entries: readonly Entry[], pairs: readonly Pair[]): Set<Entry[]> {
   const groupOf = new Map(entries.map((entry) => [entry, [entry]]));
   for (const { a, b, samePublisher } of pairs) {
     const group = groupOf.get(a) as Entry[];
@@ -124,7 +124,7 @@ function grouped(entries: readonly Entry[], pairs: readonly Pair[], language: st
     if (group === other || (samePublisher && !isShared(group) && !isShared(other))) {
       continue;
     }
-    const between = group.flatMap((one) => other.map((two) => similarity(one, two, language)));
+    const between = group.flatMap((one) => other.map((two) => similarity(one, two)));
     const alike = between.filter((value) => value >= event.groupSimilarity);
     if (alike.length >= event.groupShare * between.length) {
       group.push(...other);
@@ -200,7 +200,7 @@ export function joinEvents(
     namesInHeadlines(texts, language, startOf).forEach((names, index) => {
       (entries[index] as Entry).names = names;
     });
-    for (const group of grouped(entries, likelyPairs(entries, holders, language), language)) {
+    for (const group of grouped(entries, likelyPairs(entries, holders))) {
       joined.push(...toldAgain(group, wasPrinted, newAfter));
     }
   }

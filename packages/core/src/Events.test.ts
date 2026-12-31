@@ -190,7 +190,7 @@ describe("joinEvents", () => {
         ["Police name man killed in Halford crash", "Police name woman killed in Derwick crash"],
       ],
       de: [
-        ["Zwei Tote bei Unfall mit Reisebus in Altenfurt", "Ein Toter bei Unfall mit Reisebus in Neuenburg"],
+        ["Zwei Tote bei Unfall mit Reisebus in Kasselt", "Ein Toter bei Unfall mit Reisebus in Neuenburg"],
         ["Bombe im Allgau entschärft, Tausende evakuiert", "Bombe in Hannheim entschärft, Tausende evakuiert"],
       ],
       tr: [
@@ -236,6 +236,26 @@ describe("joinEvents", () => {
       const [fire] = (pairs.nl as readonly (readonly [string, string])[])[1] as readonly [string, string];
       assert.equal(joinedWith("nl", [fire, "Brand in loods Tielburg: ramen moeten dicht door grote brand"]), 2);
       assert.equal(joinedWith("nl", [fire, "Ramen moeten dicht door grote brand in loods"]), 2);
+    });
+
+    it("join when they name the same place beside different nouns (de)", () => {
+      const crash = [
+        "Zwei Tote bei Unfall mit Reisebus in Kasselt",
+        "Zwei Tote nach Kollision mit Reisebus in Kasselt",
+      ];
+      assert.equal(joinedWith("de", crash), 2);
+      const fire = [
+        "Brand in Wohnhaus in Kasselt aus, Mieter gerettet",
+        "Brand in Hochhaus in Kasselt aus, Mieter gerettet",
+      ];
+      assert.equal(joinedWith("de", fire), 2);
+    });
+
+    it("join when they name the same short place with an ending (tr)", () => {
+      const crash = ["Konya'da trafik kazası: 2 ölü, 3 yaralı", "Trafik kazası Konya’yı yasa boğdu: 2 ölü, 3 yaralı"];
+      assert.equal(joinedWith("tr", crash), 2);
+      const fire = ["İzmir'de fabrika yangını: ekipler geldi", "Fabrika yangını İzmir'i sardı: ekipler geldi"];
+      assert.equal(joinedWith("tr", fire), 2);
     });
 
     it("join when the only name they share is a short one", () => {
