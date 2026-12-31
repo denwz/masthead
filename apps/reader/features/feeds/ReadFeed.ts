@@ -35,13 +35,29 @@ function textOf(parent: XmlElement, name: string): string | undefined {
   return text === "" ? undefined : text;
 }
 
+const cdataStart = "<![CDATA[";
+const cdataEnd = "]]>";
+
+/** Some feeds escape a whole CDATA section, so that its marks arrive as part of the text. */
+function withoutCdataMarks(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed.startsWith(cdataStart)) {
+    return text;
+  }
+  const end = trimmed.indexOf(cdataEnd);
+  if (end === -1) {
+    return trimmed.slice(cdataStart.length);
+  }
+  return end + cdataEnd.length === trimmed.length ? trimmed.slice(cdataStart.length, end) : text;
+}
+
 /** An Atom text: escaped HTML and plain text come as text, XHTML as elements. */
 function atomText(entry: XmlElement, name: string): string | undefined {
   const element = all(entry, name)[0];
   if (element === undefined) {
     return undefined;
   }
-  return attributesOf(element.attributes).type === "xhtml" ? element.inside() : element.text;
+  return attributesOf(element.attributes).type === "xhtml" ? element.inside() : withoutCdataMarks(element.text);
 }
 
 function width(value: string | undefined): number | undefined {
@@ -95,6 +111,13 @@ function rssItem(item: XmlElement): FeedItem {
   };
 }
 
+/** When a story appeared or, without that, changed: in Atom, in the older Atom 0.3, or in Dublin Core. */
+function atomDate(entry: XmlElement): string | undefined {
+  return ["published", "updated", "issued", "modified", "dc:date"]
+    .map((name) => textOf(entry, name))
+    .find((date) => date !== undefined);
+}
+
 function atomEntry(entry: XmlElement): FeedItem {
   const links = filesIn(entry, "link");
   const page = links.find(({ rel }) => rel === undefined || rel === "alternate");
@@ -106,7 +129,7 @@ function atomEntry(entry: XmlElement): FeedItem {
     summaryHtml: atomText(entry, "summary"),
     contentHtml: atomText(entry, "content"),
     authors: all(entry, "author").map((author) => textOf(author, "name") ?? ""),
-    published: textOf(entry, "published") ?? textOf(entry, "updated"),
+    published: atomDate(entry),
     images: [...mediaImages(entry), ...attachedImages(enclosures, "href")],
   };
 }
@@ -177,7 +200,7 @@ async function xmlFeed(body: string): Promise<ParsedFeed> {
   if (root.name === "feed") {
     return {
       title: atomText(root, "title") ?? null,
-      language: attributesOf(root.attributes)["xml:lang"] ?? null,
+      language: attributesOf(root.attributes)["xml:lang"] ?? textOf(root, "dc:language") ?? null,
       items: await storiesIn(all(root, "entry"), atomEntry),
     };
   }
