@@ -172,10 +172,16 @@ export function linksPrintedOn({ links }: Parked, date: string): ParkedLink[] {
  * again, the paper holds the same, so what was parked meanwhile waits for the next one.
  */
 export function printParked(parked: Parked, date: string): Parked {
-  if (parked.lastPrinted !== null && date <= parked.lastPrinted) {
-    return parked;
-  }
-  const printing = new Set(waitingLinks(parked).slice(0, mostParkedPrinted));
+  return parked.lastPrinted !== null && date <= parked.lastPrinted ? parked : printWaiting(parked, date);
+}
+
+/**
+ * Prints what waits in the paper of this date, also when an earlier one of that date was printed: the reader asked for
+ * another (step 3). What that one held stays in, because the new paper takes its place. It holds ten in all as well.
+ */
+export function printWaiting(parked: Parked, date: string): Parked {
+  const room = Math.max(0, mostParkedPrinted - linksPrintedOn(parked, date).length);
+  const printing = new Set(waitingLinks(parked).slice(0, room));
   const oldest = Date.parse(date) - parkedKeptDays * dayMs;
   return {
     lastPrinted: date,

@@ -140,6 +140,16 @@ export async function fetchForDelivery(
   };
 }
 
+/** The newest file of a Paper, or of the story pool, whatever the reader's delivery time. */
+export function fetchLatest(
+  base: string,
+  paperId: string,
+  fetchImpl: Fetcher = fetch,
+  hasNetwork: NetworkCheck = deviceHasNetwork,
+): Promise<FetchedJson> {
+  return fetchJson(`${base}/papers/${paperId}/latest.json`, fetchImpl, hasNetwork);
+}
+
 /** Full texts come after the paper and nobody waits for them, so a slow connection gets time to bring them. */
 export const textsFetchTimeoutMs = 60_000;
 

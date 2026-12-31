@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { type EditionBundle, parseEditionBundle } from "./Bundle.ts";
-import { forReader, readerDate, retime } from "./Reader.ts";
+import { type EditionBundle, paperDay, parseEditionBundle } from "./Bundle.ts";
+import type { DeliveryClock } from "./Delivery.ts";
+import { forReader, printedNow, readerDate, retime } from "./Reader.ts";
 
 function cutOffAt(cutoff: number): EditionBundle {
   const parsed = parseEditionBundle(
@@ -36,6 +37,7 @@ describe("forReader", () => {
   it("leaves the paper due later on the day a stand-in is printed", () => {
     const evenings = { deliveryTime: "18:00", timezone: "Europe/London", days: [1, 5] as const };
     const read = forReader(cutOffAt(Date.UTC(2026, 11, 18, 12, 0)), evenings, Date.UTC(2026, 11, 14, 18, 0));
+    assert.equal(paperDay(read), "2026-12-18");
     assert.equal(read.date, "2026-12-17");
     assert.equal(read.edition.nextDelivery, Date.UTC(2026, 11, 18, 18, 0));
   });
@@ -46,6 +48,67 @@ describe("forReader", () => {
       forReader(cutOffAt(Date.UTC(2026, 11, 21, 10, 5)), newYork, Date.UTC(2026, 11, 21, 11, 30)).date,
       "2026-12-21",
     );
+  });
+});
+
+describe("printedNow", () => {
+  const print = (cutoff: number, now: number, last: string, clock: DeliveryClock = london) => {
+    const bundle = printedNow(cutOffAt(cutoff), clock, { now, last });
+    return { day: paperDay(bundle), date: bundle.date, next: bundle.edition.nextDelivery };
+  };
+  const mondays = Date.UTC(2026, 11, 21);
+  const at = (hour: number, minute: number): number => mondays + (hour * 60 + minute) * 60_000;
+  const tuesdays = at(24 + 6, 30);
+
+  it("has the day's date after the day's own paper, and tomorrow's still comes", () => {
+    assert.deepEqual(print(at(11, 5), at(12, 0), "2026-12-21"), {
+      day: "2026-12-21",
+      date: "2026-12-21",
+      next: tuesdays,
+    });
+  });
+
+  it("goes by the time of printing, not by when its stories were gathered", () => {
+    assert.deepEqual(print(at(6, 5), at(7, 15), "2026-12-21"), {
+      day: "2026-12-21",
+      date: "2026-12-21",
+      next: tuesdays,
+    });
+  });
+
+  it("is for the day when that day's own paper is still due, and that one still comes", () => {
+    const early = print(at(3, 5), at(4, 0), "2026-12-20");
+    assert.deepEqual(early, { day: "2026-12-21", date: "2026-12-20", next: at(6, 30) });
+    const evenings = { deliveryTime: "18:00", timezone: "Europe/London" };
+    const noon = print(at(11, 5), at(12, 0), "2026-12-20", evenings);
+    assert.deepEqual(noon, { day: "2026-12-21", date: "2026-12-20", next: at(18, 0) });
+  });
+
+  it("is the day's own paper when it is printed from the same stories, just before it was due", () => {
+    assert.deepEqual(print(at(5, 5), at(5, 45), "2026-12-20"), {
+      day: "2026-12-21",
+      date: "2026-12-21",
+      next: tuesdays,
+    });
+    const justAfterMidnight = { deliveryTime: "00:15", timezone: "Europe/London" };
+    assert.deepEqual(print(at(23, 5), at(23, 45), "2026-12-21", justAfterMidnight), {
+      day: "2026-12-22",
+      date: "2026-12-22",
+      next: at(48, 15),
+    });
+  });
+
+  it("comes between the days the reader chose", () => {
+    const fridays = { ...london, days: [5] as const };
+    assert.deepEqual(print(at(11, 5), at(12, 0), "2026-12-18", fridays), {
+      day: "2026-12-21",
+      date: "2026-12-21",
+      next: at(4 * 24 + 6, 30),
+    });
+  });
+
+  it("is never dated before the last paper, also after a flight west", () => {
+    assert.equal(print(at(11, 5), at(12, 0), "2026-12-22").day, "2026-12-22");
   });
 });
 

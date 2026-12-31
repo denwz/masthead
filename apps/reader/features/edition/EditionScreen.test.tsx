@@ -907,6 +907,112 @@ describe("the delivery time at the end of the Edition (spec 010)", () => {
   });
 });
 
+describe("Print a paper now (spec 021, step 3)", () => {
+  const mine = {
+    ...fixture,
+    paper: { ...fixture.paper, id: ownPaperId },
+    sources: {},
+    edition: { ...fixture.edition, paperId: ownPaperId, frontPage: [], sections: [], storyCount: 0 },
+  };
+  const later = { ...fixture.edition, paperId: ownPaperId, cutoff: duringToday - 1 };
+  const news = {
+    ...fixture,
+    paper: mine.paper,
+    edition: {
+      ...later,
+      frontPage: later.frontPage.map((item) => ({ ...item, article: { ...item.article, firstSeenAt: later.cutoff } })),
+    },
+  };
+
+  /** A phone that has printed the reader's own quiet paper, and what the newest stories bring. */
+  function phoneWith(fetchNow: () => Promise<FetchedJson>): () => EditionDependencies {
+    let saved = JSON.stringify(mine);
+    const store = { read: async () => saved, write: async (json: string) => void (saved = json) };
+    const dependencies = { ...source({ kind: "fetched", json: mine })(), store, fetchNow };
+    return () => dependencies;
+  }
+
+  async function open(dependencies: () => EditionDependencies, parked: ParkedStore = storeInMemory()): Promise<void> {
+    await render(
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
+        <EditionScreen paper={{ id: ownPaperId, name: "Mine" }} dependencies={dependencies} parked={parked} />
+      </SafeAreaProvider>,
+    );
+  }
+  const tapPrint = async (): Promise<void> => {
+    await fireEvent.press(await screen.findByRole("link", { name: "Print a paper now" }));
+  };
+
+  it("says that it is printing, then shows the new paper with the pages parked since", async () => {
+    let arrive: (fetched: FetchedJson) => void = () => undefined;
+    const parked = storeInMemory();
+    await open(
+      phoneWith(() => new Promise((resolve) => (arrive = resolve))),
+      parked,
+    );
+    await screen.findByText("A quiet day.");
+    await act(() =>
+      parked.change((now) => park(now, { url: "https://example.org/tides", title: "Tides", at: duringToday })),
+    );
+    await tapPrint();
+    expect(screen.getByRole("link", { name: "Printing your paper…" })).toBeOnTheScreen();
+    await act(async () => arrive({ kind: "fetched", json: news }));
+    expect(await screen.findByText(/ Your parked page is on page two\.$/)).toBeOnTheScreen();
+    expect(screen.queryByText("A quiet day.")).toBeNull();
+    expect(screen.getByText("Monday, 14 December 2026")).toBeOnTheScreen();
+  });
+
+  it.each<[string, FetchedJson, string]>([
+    [
+      "nothing new came",
+      { kind: "fetched", json: mine },
+      "Nothing new has come in since this paper. We look for stories every hour.",
+    ],
+    ["the phone is offline", { kind: "offline", cause: "none" }, "You’re offline. A new paper needs a connection."],
+    [
+      "our server fails",
+      { kind: "failed", reason: "answered 503" },
+      "Your new paper didn’t come through. Try again in a moment.",
+    ],
+  ])("keeps the paper and says why when %s", async (_, fetched, line) => {
+    await open(phoneWith(async () => fetched));
+    await tapPrint();
+    expect(await screen.findByText(line)).toBeOnTheScreen();
+    expect(screen.getByText("A quiet day.")).toBeOnTheScreen();
+    expect(screen.getByRole("link", { name: "Print a paper now" })).toBeOnTheScreen();
+  });
+
+  it("says that a parked page waits when no new story has come in", async () => {
+    const parked = storeInMemory();
+    await open(
+      phoneWith(async () => ({ kind: "fetched", json: mine })),
+      parked,
+    );
+    await screen.findByText("A quiet day.");
+    await act(() => parked.change((now) => park(now, { url: "https://example.org/a", title: "A", at: duringToday })));
+    await tapPrint();
+    expect(
+      await screen.findByText(/^No new stories yet, so what you parked waits for the next paper\./),
+    ).toBeOnTheScreen();
+  });
+
+  it("is for the day itself before that day's own paper is due, which still comes", async () => {
+    const evenings = { deliveryTime: "18:00", timezone: "Europe/London" };
+    const dependencies = phoneWith(async () => ({ kind: "fetched", json: news }))();
+    const sundays = { ...mine, date: "2026-12-13", edition: { ...mine.edition, cutoff: duringToday - dayMs } };
+    await dependencies.store.write(JSON.stringify(sundays));
+    await open(() => ({ ...dependencies, clock: evenings }));
+    expect(await screen.findByText("Sunday, 13 December 2026")).toBeOnTheScreen();
+    await tapPrint();
+    expect(await screen.findByText("Monday, 14 December 2026")).toBeOnTheScreen();
+    expect(screen.getByText(/stories today/)).toBeOnTheScreen();
+    expect(JSON.parse((await dependencies.store.read()) as string)).toMatchObject({
+      date: "2026-12-13",
+      edition: { nextDelivery: Date.UTC(2026, 11, 14, 18, 0) },
+    });
+  });
+});
+
 describe("pages the reader parked (spec 021, step 1)", () => {
   const quiet = {
     ...fixture,
@@ -1045,8 +1151,9 @@ describe("pages the reader parked (spec 021, step 1)", () => {
 });
 
 describe("the links at the end of the Edition", () => {
+  const printNow = { label: "Print a paper now", onPress: () => undefined };
   const labels = (paperId: string, hasOwnPaper: boolean): string[] | undefined =>
-    endLinks(paperId, hasOwnPaper, false).actions?.map((link) => link.label);
+    endLinks(paperId, hasOwnPaper, false, printNow).actions?.map((link) => link.label);
 
   it("offer the editor on a Starter Paper until the reader has their own, and always on their own", () => {
     expect(labels("morning-brief", false)).toEqual([
@@ -1056,17 +1163,23 @@ describe("the links at the end of the Edition", () => {
       "About Slowpaper",
     ]);
     expect(labels("morning-brief", true)).toEqual(["Read another paper", "Parked pages", "About Slowpaper"]);
-    expect(labels("yours", true)).toEqual(["Read another paper", "Edit this paper", "Parked pages", "About Slowpaper"]);
+    expect(labels("yours", true)).toEqual([
+      "Print a paper now",
+      "Read another paper",
+      "Edit this paper",
+      "Parked pages",
+      "About Slowpaper",
+    ]);
   });
 
   it("open the reader's own Paper in the editor, not a copy", () => {
-    endLinks("yours", true, false).actions?.[1]?.onPress();
+    endLinks("yours", true, false, printNow).actions?.[2]?.onPress();
     expect(editingFrom()).toBeUndefined();
   });
 
   it("leave Make it yours out on the reader's own Paper, or a Starter Paper once they have one", () => {
-    expect(endLinks("yours", true, true).invitation).toBeUndefined();
-    expect(endLinks("morning-brief", true, true).invitation).toBeUndefined();
+    expect(endLinks("yours", true, true, printNow).invitation).toBeUndefined();
+    expect(endLinks("morning-brief", true, true, printNow).invitation).toBeUndefined();
   });
 });
 

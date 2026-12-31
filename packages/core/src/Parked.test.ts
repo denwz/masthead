@@ -13,6 +13,7 @@ import {
   parseParked,
   pastLinks,
   printParked,
+  printWaiting,
   takeOutLink,
   titleLink,
   waitingLinks,
@@ -161,6 +162,27 @@ describe("printing what is parked", () => {
     assert.equal(printParked(later, "2026-12-14"), later);
     assert.equal(printParked(later, "2026-12-13"), later);
     assert.deepEqual(titles(linksPrintedOn(printParked(later, "2026-12-15"), "2026-12-15")), ["Later"]);
+  });
+
+  it("holds ten in all in the papers of one day, so that no pile grows", () => {
+    const morning = printParked(parkedWith(8), "2026-12-14");
+    const more = [1, 2, 3].reduce(
+      (parked, n) => park(parked, { url: `https://example.org/later${n}`, title: `Later ${n}`, at: 20 + n }),
+      morning,
+    );
+    const noon = printWaiting(more, "2026-12-14");
+    assert.equal(linksPrintedOn(noon, "2026-12-14").length, 10);
+    assert.deepEqual(titles(waitingLinks(noon)), ["Later 3"]);
+    assert.deepEqual(titles(waitingLinks(printWaiting(noon, "2026-12-14"))), ["Later 3"]);
+  });
+
+  it("adds what waits to a second paper of the day, when the reader asks for one", () => {
+    const first = printParked(parkedWith(1), "2026-12-14");
+    const more = park(first, { url: "https://example.org/later", title: "Later", at: 9 });
+    const second = printWaiting(more, "2026-12-14");
+    assert.equal(linksPrintedOn(second, "2026-12-14").length, 2);
+    assert.deepEqual(waitingLinks(second), []);
+    assert.equal(second.lastPrinted, "2026-12-14");
   });
 
   it("prints a kept page once more, and in today's paper it stays", () => {

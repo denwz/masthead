@@ -50,6 +50,13 @@ describe("Colophon", () => {
     expect(screen.queryByText(/stories from/)).toBeNull();
   });
 
+  it("puts what came of a link under it", async () => {
+    const action = { label: "Print a paper now", onPress: () => undefined, note: "Nothing new has come in." };
+    await render(<Colophon {...props} actions={[action]} />);
+    expect(screen.getByRole("link", { name: "Print a paper now" })).toBeOnTheScreen();
+    expect(screen.getByText("Nothing new has come in.")).toBeOnTheScreen();
+  });
+
   it("ends with a quiet link in the accent when given one, after the colophon", async () => {
     const onPress = jest.fn();
     await render(<Colophon {...props} actions={[{ label: "Read another paper", onPress }]} />);

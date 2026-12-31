@@ -53,7 +53,7 @@ export {
   stepDeliveryTime,
   wallClock,
 } from "./Delivery.ts";
-export { forReader, readerDate, retime } from "./Reader.ts";
+export { forReader, printedNow, readerDate, retime } from "./Reader.ts";
 export type { StoryFactors } from "./Scoring.ts";
 export { scoreStory } from "./Scoring.ts";
 export { indexStoriesBySource, storiesForPaper } from "./StoryIndex.ts";
@@ -61,6 +61,7 @@ export type { EditionBundle, ParsedEditionBundle, PrintedFeed, PrintedRules } fr
 export {
   editionBundleVersion,
   editionDate,
+  paperDay,
   findEditionItem,
   itemsOf,
   parseEditionBundle,
@@ -81,6 +82,7 @@ export {
   parseParked,
   pastLinks,
   printParked,
+  printWaiting,
   siteOf,
   takeOutLink,
   titleLink,

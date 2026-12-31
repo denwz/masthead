@@ -28,6 +28,16 @@ export async function earlierEditions(earlierStore: SavedEditionStore, note: Not
   }
 }
 
+/**
+ * Those whose stories may not fill a place in a paper cut off then, newest first: the last few, and all that are as new
+ * as the stories that can. A reader who prints several papers a day has more than those few (spec 021, step 3).
+ */
+export function notRepeated(kept: readonly EditionBundle[], cutoff: number): EditionBundle[] {
+  return kept.filter(
+    ({ edition }, index) => index < constants.editionsNotRepeated || edition.cutoff > cutoff - constants.fillLookbackMs,
+  );
+}
+
 /** Keeps an Edition a new one is about to replace, so the reader's own Paper doesn't fill a place with its stories. */
 export async function keepReplaced(
   earlierStore: SavedEditionStore,
@@ -39,7 +49,7 @@ export async function keepReplaced(
     (kept) => kept.edition.cutoff < replaced.edition.cutoff,
   );
   try {
-    await earlierStore.write(JSON.stringify([replaced, ...before].slice(0, constants.editionsNotRepeated)));
+    await earlierStore.write(JSON.stringify(notRepeated([replaced, ...before], replaced.edition.cutoff)));
   } catch (cause) {
     note("The last paper could not be kept for later ones", cause);
   }

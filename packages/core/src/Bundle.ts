@@ -37,6 +37,11 @@ export type EditionBundle = {
   version: typeof editionBundleVersion;
   /** The Edition's date in the Paper's timezone, "YYYY-MM-DD". */
   date: string;
+  /**
+   * The day the reader reads on it, when that isn't `date`: printed before that day's own paper, which still has to
+   * come, it is kept under the day before (docs/specs/021-your-whole-morning.md, step 3).
+   */
+  printedOn?: string;
   paper: {
     id: string;
     name: string;
@@ -55,6 +60,11 @@ export type EditionBundle = {
 /** A usable bundle names the kinds of reason it left out, so a newer reason never makes an Edition unreadable. */
 export type ParsedEditionBundle =
   { ok: true; bundle: EditionBundle; unknownReasons: string[] } | { ok: false; reason: string };
+
+/** The day a paper says it is for. */
+export function paperDay({ date, printedOn = date }: Pick<EditionBundle, "date" | "printedOn">): string {
+  return printedOn;
+}
 
 /** The cutoff's calendar date where the Paper is read. */
 export function editionDate(cutoff: number, timezone: string): string {
@@ -296,15 +306,17 @@ function parseEdition(value: unknown, path: string, unknown: UnknownKinds): Edit
   };
 }
 
+function dateAt(value: unknown, path: string): string {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : fail(path, "is not a date");
+}
+
 function parseBundle(value: unknown, unknown: UnknownKinds): EditionBundle {
   const fields = objectAt(value, "bundle");
   if (fields.version !== editionBundleVersion) {
     return fail(`bundle.version ${String(fields.version)}`, "is not a version this app reads");
   }
-  const date = fields.date;
-  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    return fail("bundle.date", "is not a date");
-  }
+  const date = dateAt(fields.date, "bundle.date");
+  const printedOn = fields.printedOn === undefined ? {} : { printedOn: dateAt(fields.printedOn, "bundle.printedOn") };
   const paperFields = objectAt(fields.paper, "bundle.paper");
   const paperSections = listAt(paperFields.sections, "bundle.paper.sections").map((section, index) => {
     const sectionPath = `bundle.paper.sections[${index}]`;
@@ -358,7 +370,8 @@ function parseBundle(value: unknown, unknown: UnknownKinds): EditionBundle {
       `is not the ${located.length} stories in the Edition`,
     );
   }
-  return { version: editionBundleVersion, date, paper, sources, edition, textsPath: parseTextsPath(fields, "bundle") };
+  const textsPath = parseTextsPath(fields, "bundle");
+  return { version: editionBundleVersion, date, ...printedOn, paper, sources, edition, textsPath };
 }
 
 /** Checks a bundle without throwing: the bundle it describes, or the reason it cannot be used. */
