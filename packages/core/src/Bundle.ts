@@ -158,6 +158,13 @@ function parseReason(value: unknown, path: string): Reason | string {
       return { kind, sourceId: text(fields, "sourceId", path), tier: trustTierAt(fields.tier, `${path}.tier`) };
     case "coverage":
       return { kind, sources: number(fields, "sources", path) };
+    case "event":
+      return {
+        kind,
+        alsoIn: listAt(fields.alsoIn, `${path}.alsoIn`).map((entry, index) =>
+          textAt(entry, `${path}.alsoIn[${index}]`),
+        ),
+      };
     case "recency":
       return { kind, newestPublishedAt: number(fields, "newestPublishedAt", path) };
     case "source_cap":
