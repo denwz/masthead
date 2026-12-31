@@ -281,7 +281,7 @@ describe("a Front Page in four columns", () => {
       hasYourDay,
     );
 
-  /** How far down the page's stories a headline ends, by the same estimate that sets them. */
+  /** How far down the page's first row of stories a headline ends, by the same estimate that sets them. */
   function headlineEnds(rows: LayoutRow[], options: LayoutOptions): number[] {
     const { column } = options.measures;
     const page = { rows, layout: options };
@@ -290,7 +290,10 @@ describe("a Front Page in four columns", () => {
       .flatMap(storiesIn)
       .slice(0, 5)
       .map((story, index) => {
-        const { down } = findPlace(page, story.key) as { down: number };
+        const { index: row, down } = findPlace(page, story.key) as { index: number; down: number };
+        if (row !== 1) {
+          return Infinity;
+        }
         const measures = index === 0 ? options.wide?.main.front : column;
         const { headline, credit, gap, padding } = measures as typeof column;
         const main = rows.flatMap((row) => (row.kind === "frontWithSide" ? row.rows : [row]))[1];
@@ -306,33 +309,51 @@ describe("a Front Page in four columns", () => {
       });
   }
 
-  it("has all five headlines on the first screen of an 11-inch iPad on its side", () => {
-    // What the window's 834 points have left under the status bar, the nameplate and the date.
-    const room = 834 - 24 - 236;
-    // A main story without a picture, and four long headlines after it.
-    const long = five.map((item, index) => ({
-      ...item,
-      article: {
-        ...item.article,
-        title: "When it comes to AI in health care, some say the future looks utopian",
-        imageUrl: index === 0 ? null : item.article.imageUrl,
-      },
-    }));
-    const short = { ...long[0], article: { ...long[0]?.article, title: headlines[0] } } as EditionItem;
-    const bare = [true, false].map((hasYourDay) =>
-      layoutEdition(bundleOf([short, ...long.slice(1)], []), pageIn(1194), [], hasYourDay),
-    );
-    for (const rows of [front(0, false), front(3, true), ...bare]) {
-      const ends = headlineEnds(rows, pageIn(1194));
-      assert.equal(ends.length, 5);
-      assert.ok(Math.max(...ends) <= room, `${ends.map(Math.round)}`);
+  it("has all five headlines on the first screen of a tablet on its side and of a computer", () => {
+    // As long as the headlines and summaries of a real morning.
+    const texts = [
+      ["Harbour minister: 2027 Will Deliver for the Coast", [124]],
+      ["A village fighting over a new mine in the hills is using old letters to win its neighbours over", [158]],
+      ["Team finds ‘maps’ in unexpected places in the archive", [137]],
+      ["When it comes to new bridges, some say the river looks tame. Others see a much wilder water", [108, 26]],
+      ["Meeting the Tide and Building the Ferry Port in 2027", [142, 148]],
+    ] as const;
+    const sentence = (length: number): string =>
+      `It ${"says what happened and where ".repeat(9).slice(0, length - 5)}so.`;
+    const morning = five.map((item, index) => {
+      const [title, lengths] = texts[index] as (typeof texts)[number];
+      const standfirst = lengths.map(sentence).join(" ");
+      return { ...item, article: { ...item.article, title, standfirst } };
+    });
+    const [short, ...others] = morning as [EditionItem, ...EditionItem[]];
+    const bare = { ...short, article: { ...short.article, imageUrl: null } };
+    // An iPad's status bar takes 24 points of its window. Above the stories are the nameplate and the date.
+    const windows = [
+      [1194, 834 - 24],
+      [1210, 834 - 24],
+      [1376, 1032 - 24],
+      [1440, 900],
+    ] as const;
+    for (const [width, height] of windows) {
+      for (const main of [short, bare]) {
+        for (const parkedCount of [0, 3]) {
+          const options = pageIn(width);
+          const stories = bundleOf([main, ...others], []);
+          const ends = headlineEnds(
+            layoutEdition(stories, options, waiting.slice(0, parkedCount), parkedCount > 0),
+            options,
+          );
+          assert.equal(ends.length, 5);
+          assert.ok(Math.max(...ends) <= height - 232, `${width}, ${parkedCount} parked: ${ends.map(Math.round)}`);
+        }
+      }
     }
   });
 
-  it("holds the reader's day and up to four parked pages beside the news, which then has three columns", () => {
-    const { side, rows, width } = only(front(4, true), "frontWithSide");
+  it("holds the reader's day and up to three parked pages beside the news, which then has three columns", () => {
+    const { side, rows, width } = only(front(3, true), "frontWithSide");
     const column = columnsIn(pageIn(1194)).width;
-    assert.deepEqual([side.width, side.hasYourDay, side.parked.length], [column, true, 4]);
+    assert.deepEqual([side.width, side.hasYourDay, side.parked.length], [column, true, 3]);
     assert.equal(width, 3 * column + 2 * 22);
     assert.deepEqual(
       rows
@@ -342,10 +363,10 @@ describe("a Front Page in four columns", () => {
       ["1", "2", "3", "4", "5"],
     );
     assert.equal(rows.flatMap(storiesIn)[0]?.imageUrl, null);
-    const kinds = front(4, true).map(({ kind }) => kind);
+    const kinds = front(3, true).map(({ kind }) => kind);
     assert.ok(!kinds.includes("yourDay") && !kinds.includes("parkedLink"));
     assert.deepEqual(
-      only(front(4, true), "foot").sections.map(({ name, page }) => [name, page]),
+      only(front(3, true), "foot").sections.map(({ name, page }) => [name, page]),
       [["World", 2]],
     );
   });
@@ -366,9 +387,10 @@ describe("a Front Page in four columns", () => {
   });
 
   it("gives more parked pages than that a page of their own", () => {
-    const rows = front(5, true);
+    const rows = front(4, true);
     assert.deepEqual(only(rows, "frontWithSide").side.parked, []);
-    assert.equal(rows.filter(({ kind }) => kind === "parkedLink").length, 5);
+    assert.equal(rows.filter(({ kind }) => kind === "parkedLink").length, 4);
+    assert.equal(only(front(4, false), "frontWithSide").side.parked.length, 4);
     assert.ok(!front(5, false).some(({ kind }) => kind === "frontWithSide"));
   });
 

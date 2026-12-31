@@ -321,7 +321,7 @@ function wideMasthead(page: Page, opening?: string): MastheadProps["wide"] {
     return undefined;
   }
   return {
-    nameScale: Math.min(Math.max(page.width / 390, 1), 1.7),
+    nameScale: Math.min(Math.max(page.width / 390, 1), 1.65),
     ...(opening !== undefined && {
       opening: { text: opening, besideDate: page.width >= openingBesideDateFrom * page.fontScale },
     }),

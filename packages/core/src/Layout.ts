@@ -157,7 +157,7 @@ type PageOptions = LayoutOptions & Pick<ColumnSpace, "measureText">;
 const inBrief = { fromStories: 6, afterStories: 4, atMost: 4 };
 
 /** So many parked pages stand beside the Front Page; more would make that column longer than the news, and get a page. */
-const mostParkedBeside = 4;
+const mostParkedBeside = { alone: 4, withYourDay: 3 };
 
 /** On a Front Page this wide the pictures in columns are low, so that every headline is on the first screen. */
 const lowPictures = { proportion: 16 / 9, tallest: 1 };
@@ -419,7 +419,10 @@ export function layoutEdition(
   const columns = columnsThatFit(options.width, options.columnGap, options.fontScale);
   const space = columnSpace(columns, options);
   const withRoomBeside = columns === mostColumns && edition.frontPage.length > 0 ? options.wide : undefined;
-  const parkedBeside = withRoomBeside !== undefined && parked.length <= mostParkedBeside ? [...parked] : [];
+  const parkedBeside =
+    withRoomBeside !== undefined && parked.length <= mostParkedBeside[hasYourDay ? "withYourDay" : "alone"]
+      ? [...parked]
+      : [];
   const hasParkedPage = parked.length > parkedBeside.length;
   const besideNews = hasYourDay || parkedBeside.length > 0 ? withRoomBeside : undefined;
 

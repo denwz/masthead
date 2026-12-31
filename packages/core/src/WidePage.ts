@@ -54,6 +54,9 @@ const mainSpan = 2;
 /** How much lower and taller than 3:2 the main picture may be, to end with the columns beside it: from 16:9. */
 const mainPicture = { lowest: 0.85, tallest: 1.3 };
 
+/** Words stay under a picture this much wider than the longest line, as on the widest page of four columns. */
+const widerThanLine = 1.1;
+
 /** A story across so many columns. Its picture is never wider than `pictureSpan` of them. */
 function acrossColumns(
   story: PrintedStory,
@@ -64,7 +67,7 @@ function acrossColumns(
 ): AcrossStory {
   const width = widthOf(span, space);
   const pictured = story.imageUrl !== null;
-  const wordsBeside = pictured && (span > pictureSpan || width > space.longestLine);
+  const wordsBeside = pictured && (span > pictureSpan || width > space.longestLine * widerThanLine);
   const proportion = pictureSpan === 1 ? pictureProportion.column : pictureProportion.wide;
   const pictureWidth = wordsBeside ? widthOf(Math.min(pictureSpan, span - 1), space) : width;
   const textWidth = Math.min(wordsBeside ? width - pictureWidth - space.columnGap : width, space.longestLine);
