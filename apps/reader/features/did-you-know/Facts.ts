@@ -69,12 +69,9 @@ export const facts: Fact[] = [
     day: "12-21",
   },
   {
-    title: "Older than the Aztec capital",
-    text: "People were teaching in Oxford by 1096. Tenochtitlan, the capital of the Aztecs, was founded in 1325. By then Oxford had been at it for more than two hundred years.",
-    source: {
-      name: "University of Oxford and Tenochtitlan, Wikipedia",
-      url: "https://en.wikipedia.org/wiki/University_of_Oxford",
-    },
+    title: "Cambridge began with a quarrel",
+    text: "Nobody knows when the University of Oxford began, only that there was teaching as early as 1096. In 1209, after disputes with the townspeople, some of its scholars fled to Cambridge and founded a university there.",
+    source: { name: "University of Oxford, Wikipedia", url: "https://en.wikipedia.org/wiki/University_of_Oxford" },
   },
   {
     title: "Thanks to the dog",
@@ -87,7 +84,7 @@ export const facts: Fact[] = [
     source: { name: "Octopus, Wikipedia", url: "https://en.wikipedia.org/wiki/Octopus" },
   },
   {
-    title: "Monopoly was meant as a warning",
+    title: "The warning behind Monopoly",
     text: "In 1904 Elizabeth Magie got a patent for The Landlord’s Game. It came with two sets of rules: one that rewarded everybody, and one for building monopolies. Monopoly grew out of it.",
     source: { name: "The Landlord’s Game, Wikipedia", url: "https://en.wikipedia.org/wiki/The_Landlord%27s_Game" },
   },
@@ -98,7 +95,7 @@ export const facts: Fact[] = [
   },
   {
     title: "No hurry",
-    text: "The Greenland shark gets older than any other animal with a backbone: the oldest one studied was at least 272. It is grown up at about 150. It swims at about 30 centimetres a second.",
+    text: "The Greenland shark gets older than any other animal with a backbone: the oldest one studied was at least 272. It is grown up at about 150. It swims at about 34 centimetres a second.",
     source: { name: "Greenland shark, Wikipedia", url: "https://en.wikipedia.org/wiki/Greenland_shark" },
   },
   {
@@ -128,12 +125,12 @@ export const facts: Fact[] = [
   },
   {
     title: "Asleep on low",
-    text: "A hummingbird can turn itself down at night, and when there is little to eat. Its body then runs at a fifteenth of the normal rate, a bit like a bear in winter that wakes up every morning.",
+    text: "A hummingbird can turn itself down at night, and when there is little to eat. Its body then runs at a fifteenth of the normal rate, a bit like hibernation, but for one night.",
     source: { name: "Hummingbird, Wikipedia", url: "https://en.wikipedia.org/wiki/Hummingbird" },
   },
   {
     title: "The croissant is from Vienna",
-    text: "The croissant comes from the Austrian kipferl, a crescent that is at least 700 years old. It came to Paris in about 1838, when an Austrian artillery officer, August Zang, opened a Viennese bakery there.",
+    text: "The croissant comes from the Austrian kipferl, a crescent that is at least 700 years old. It came to Paris around 1839, when an Austrian artillery officer, August Zang, opened a Viennese bakery there.",
     source: { name: "Croissant, Wikipedia", url: "https://en.wikipedia.org/wiki/Croissant" },
   },
   {
@@ -158,7 +155,7 @@ export const facts: Fact[] = [
   },
   {
     title: "The animal that makes cubes",
-    text: "A wombat leaves 80 to 100 droppings a night, and they are cubes. Its gut stretches more in some places than in others, which presses the corners in. A cube doesn’t roll away, which probably helps if you mark your ground with it.",
+    text: "A wombat leaves 80 to 100 droppings a night, and they are cubes. Its gut stretches more in some places than in others, which presses the corners in. A cube rolls away less easily, which probably helps to mark its ground.",
     source: { name: "Wombat, Wikipedia", url: "https://en.wikipedia.org/wiki/Wombat" },
   },
   {
@@ -203,7 +200,7 @@ export const facts: Fact[] = [
   },
   {
     title: "His Honour the cat",
-    text: "From 1997 to 2017 the honorary mayor of Talkeetna, in Alaska, was a cat called Stubbs. In the afternoon he went to a restaurant nearby for water with catnip, from a wine glass.",
+    text: "From 1997 to 2017 the honorary mayor of Talkeetna, in Alaska, was a cat called Stubbs. The town has no real mayor. In the afternoon he went to a restaurant nearby for water with catnip, from a wine or margarita glass.",
     source: { name: "Stubbs, Wikipedia", url: "https://en.wikipedia.org/wiki/Stubbs_(cat)" },
   },
   {
@@ -221,12 +218,12 @@ export const facts: Fact[] = [
   },
   {
     title: "The largest heart",
-    text: "The largest heart known of any animal weighed 180 kilos, more than two grown people. It belonged to a blue whale that had stranded on the shore of the North Atlantic.",
+    text: "The largest heart known of any animal weighed 180 kilos, more than two grown people. It belonged to a stranded blue whale from the North Atlantic.",
     source: { name: "Blue whale, Wikipedia", url: "https://en.wikipedia.org/wiki/Blue_whale" },
   },
   {
     title: "Wallpaper that went pop",
-    text: "Bubble wrap was meant for the wall. In 1957 two inventors tried to make plastic wallpaper with a relief, and failed. In 1960 it turned out to be just right for packing a new computer, the IBM 1401.",
+    text: "Bubble wrap was meant for the wall. In 1957 two inventors tried to make plastic wallpaper with a relief, and failed. One of its first big jobs, in 1960, was to pack a new computer, the IBM 1401.",
     source: { name: "Bubble wrap, Wikipedia", url: "https://en.wikipedia.org/wiki/Bubble_wrap" },
   },
   {
@@ -264,7 +261,7 @@ export const facts: Fact[] = [
   },
   {
     title: "There’s no lead in a pencil",
-    text: "There never was. It is graphite, which chemists once took for a kind of lead. Many American pencils are yellow because one very good brand was, in 1890, and the others copied it.",
+    text: "There never was. It is graphite, which people once took for a kind of lead. Many American pencils are yellow because one very good brand was, in 1890, and the others copied it.",
     source: { name: "Pencil, Wikipedia", url: "https://en.wikipedia.org/wiki/Pencil" },
   },
   {
