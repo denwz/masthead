@@ -10,7 +10,7 @@ Most stories stop after a few lines, and a button opens the publisher's page (J2
 
 **Who has it, and how we know:** Deniz, 31 Dec 2026: "lets not get the user out the app to read stuff". That others mind is a guess.
 
-**What we tried** that day: 67 story pages of 22 sites, fetched as a phone would, without running their scripts. Spec 014's converter took 42, though one lacked half its text and some held a stray line such as "Read also". It refused 25: 20 over a picture's caption, which we can solve, 3 over an audio player and 2 over a table. Another 30 were refused, gone or out of reach of the test machine, the BBC's and The New York Times's among them.
+**What we tried** that day: 67 story pages of 22 sites, fetched as a phone would, without running their scripts. Spec 014's converter took 42, though one lacked half its text and some held a stray line such as "Read also". It refused 25: 20 over a picture's caption, which we can solve, 3 over an audio player and 2 over a table. Another 30 were refused, gone or out of reach of the test machine, the BBC's and The New York Times's among them. No page was marked as not free, so that rule is untested.
 
 ## What to build
 
@@ -52,10 +52,10 @@ Reading offline, pictures inside stories, signing in to a newspaper, translating
 
 ## Open question for Deniz
 
-**Every source, or only some? Proposed:** every source in the beta, and someone qualified looks at it before the App Store, with the questions of specs 017 and 022. The careful choice keeps the button for sites that we suggest (spec 022).
+**Every source, or only some? Proposed:** every source, but only in the simulator and on Deniz's own devices until someone qualified has looked at it. Apple reviews the first build for outside testers too, and asks that an app is specifically permitted to show what it takes from others (guidelines 5.2.1 and 5.2.2). The careful choice keeps the button for sites that we suggest, as ADR 0010 has it.
 
 ## Building order
 
 1. A trial on the simulator: the phone's own web engine reads the page and loads nothing from it. It needs a new native package and a new build. In our own JavaScript it took 512 KB, too much for the app.
 2. Stories from feeds, then from pages, then parked pages.
-3. The website's words.
+3. The website's words, before anyone but Deniz gets a build with this.

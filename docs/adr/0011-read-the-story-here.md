@@ -11,7 +11,7 @@ On 31 December 2026 Deniz asked to show the news inside the app, so that a reade
 1. **When a reader opens a story, their own phone may show its whole text in the paper's type,** from the feed it already fetched or from the story's page, for that reader only. The words are unchanged, without the page's pictures and ads. The text is credited, linked, not saved, and never sent to our server.
 2. **Not for** a page marked as not free, a publisher to whom we promised otherwise, or one who said no or asks us to stop.
 3. **Our own server keeps its rule** (spec 002): it takes and publishes full text only under a licence or an agreement.
-4. **Before the App Store,** someone qualified looks at this, together with specs 017 and 022.
+4. **Until someone qualified has looked at this,** it runs only in the simulator and on Deniz's own devices. No outside tester gets it before then.
 
 This replaces what ADR 0006 says about our own reader mode and about ads, under Consequences, and widens ADR 0010 for the page behind a tap. What the paper itself prints stays as ADR 0010 says.
 
@@ -23,6 +23,6 @@ This replaces what ADR 0006 says about our own reader mode and about ads, under 
 - **Let our server make the readable page.** It would learn who reads what, and it would copy and publish others' work.
 
 ## Consequences
-- Publishers lose the ad and the counted visit for a story read here, and may object. We can switch one off by the next morning, but can't show a licence for each. Apple may ask for that (App Store Review Guideline 5.2.2).
+- Publishers lose the ad and the counted visit for a story read here, and may object. We can switch one off by the next morning, but can't show a licence for each. Apple's App Store Review Guidelines forbid copyrighted works without permission (5.2.1) and ask that an app is specifically permitted under a service's terms to show its content, with proof on request (5.2.2). Apple also reviews the first build for outside testers.
 - Sites change their pages, so some stories will fall back to the button until we repair the reader.
 - A paid Slowpaper would make this harder. Decide again before any paid plan.
