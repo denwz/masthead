@@ -113,7 +113,7 @@ export function AboutScreen({
       >
         {appName}
       </Type>
-      <Rule weight="heavy" tone="ink" />
+      <Rule weight="double" tone="ink" />
       <Type role="standfirst" style={[styles.centred, styles.tagline]}>
         {tagline}
       </Type>

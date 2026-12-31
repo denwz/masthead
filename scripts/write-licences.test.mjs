@@ -22,9 +22,9 @@ describe("apps/reader/assets/licences.txt", () => {
   });
 
   it("holds the licence of each typeface", () => {
-    for (const typeface of ["libre-franklin", "newsreader", "source-serif-4", "unifrakturmaguntia"]) {
+    for (const typeface of ["libre-caslon-condensed", "stix-two-text"]) {
       assert.ok(named.includes(`@expo-google-fonts/${typeface}`), typeface);
     }
-    assert.equal(text.match(/SIL OPEN FONT LICENSE Version 1\.1/g).length, 4);
+    assert.equal(text.match(/SIL OPEN FONT LICENSE Version 1\.1/g).length, 2);
   });
 });
