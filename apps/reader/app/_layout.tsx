@@ -8,10 +8,12 @@ import { PaperTheme } from "../features/app-shell/PaperTheme";
 import { Stack } from "../features/app-shell/Router";
 import { useReduceMotion } from "../features/app-shell/useReduceMotion";
 import { useSplashScreen } from "../features/app-shell/useSplashScreen";
+import { useWhenActive } from "../features/app-shell/useWhenActive";
 import { diagnosticsEnabled } from "../features/diagnostics/Diagnostics";
 import { registerEditionDownload } from "../features/edition/BackgroundDownload";
 import { removeRetiredSavedEdition } from "../features/edition/SavedEdition";
 import { useMorningNotification } from "../features/notification/useMorningNotification";
+import { takeInShared } from "../features/parked/SharedPages";
 import { startCollecting } from "../modules/slowpaper-metrics";
 
 SplashScreen.preventAutoHideAsync();
@@ -23,6 +25,8 @@ export default function RootLayout(): React.JSX.Element | null {
   const isSettled = fonts.ready || fonts.error !== null;
   useSplashScreen(isSettled, palette.paper);
   useMorningNotification(isSettled && fonts.error === null);
+  // Here, so that shared pages are in before a paper opens and prints what waits.
+  useWhenActive(() => void takeInShared());
 
   useEffect(() => {
     registerEditionDownload();

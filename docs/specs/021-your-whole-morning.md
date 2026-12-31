@@ -16,7 +16,7 @@ A printed paper held more than news: the weather, the day's dates, a puzzle, a p
 
 Six steps. Each can be merged alone and is off, or empty, until the reader uses it. All of them work in every paper, ready-made or the reader's own, except "Print a paper now".
 
-**1. Parked.** In Safari or another app: Share, then Slowpaper. A small sheet says "Parked for your next paper", and you stay where you were. In the app you can also paste a link.
+**1. Parked.** In Safari or another app: Share, then Slowpaper. A small sheet says "Parked for your next paper", asks nothing and closes itself after two seconds, and you stay where you were. With VoiceOver or Switch Control it waits for "Done". In the app you can also paste a link.
 
 - The next paper prints them in a Section called Parked, after the front page, at most ten, oldest first. A line at the top of the paper says how many.
 - Each is a title, the page's own one-line summary when the phone could read it, the site's name and the day you parked it. A tap opens the page as other stories open, in Safari's reader where Safari offers it.

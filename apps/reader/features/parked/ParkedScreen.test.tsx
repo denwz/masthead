@@ -52,6 +52,19 @@ describe("the parked pages", () => {
     expect(router.back).toHaveBeenCalledTimes(1);
   });
 
+  it("tell about the share button only where there is one", async () => {
+    const line = "You can also share a page to Slowpaper from Safari and most other apps.";
+    await render(
+      <SafeAreaProvider initialMetrics={phone}>
+        <ParkedScreen store={storeInMemory()} hasShareButton />
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByText(line)).toBeOnTheScreen();
+    await screen.unmount();
+    await show(storeInMemory());
+    expect(screen.queryByText(line)).toBeNull();
+  });
+
   it("take a pasted address for the next paper, and then look for its title", async () => {
     const store = storeInMemory();
     const readNewTitles = await show(store);
