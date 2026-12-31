@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 
-import { ownPaperFile } from "./OwnPaperFile";
+import { documentFile } from "./DocumentFile";
 
 const mockFiles = new Map<string, string>();
 /** Stops the phone in the middle of the next step of this kind, as a crash would. */
@@ -47,10 +47,12 @@ jest.mock("expo-file-system", () => {
   return { Paths: { document: "documents" }, File };
 });
 
+const ownPaperFile = documentFile("own-paper");
+
 const first = '{"paper":"the first"}';
 const second = '{"paper":"the second"}';
 
-describe("the file of the reader's own Paper", () => {
+describe("a file the reader's own things are kept in", () => {
   beforeEach(() => {
     mockFiles.clear();
     mockCrash = null;
