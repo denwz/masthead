@@ -173,6 +173,142 @@ describe("joinEvents", () => {
     assert.deepEqual(idsOf(joinEvents([...own, other], () => "en", 0)), [["a", "b", "c"]]);
   });
 
+  describe("two events with the same kind of headline", () => {
+    const pairs: Record<string, readonly (readonly [string, string])[]> = {
+      nl: [
+        [
+          "Dode en twee gewonden bij ongeluk op A28 bij Zaltdam",
+          "Dode en drie gewonden bij ongeluk op A2 bij Eikhoven",
+        ],
+        [
+          "Grote brand in loods in Tielburg, ramen moeten dicht",
+          "Grote brand in flat in Rotterveen, ramen moeten dicht",
+        ],
+      ],
+      en: [
+        ["Man arrested after fatal stabbing in Norwick centre", "Man arrested after fatal stabbing in Eastmoor centre"],
+        ["Police name man killed in Halford crash", "Police name woman killed in Derwick crash"],
+      ],
+      de: [
+        ["Zwei Tote bei Unfall mit Reisebus in Kasselt", "Ein Toter bei Unfall mit Reisebus in Neuenburg"],
+        [
+          "Zwei Verletzte in Kasselt nach Explosion in Wohnhaus",
+          "Zwei Verletzte in Neuenburg nach Explosion in Wohnhaus",
+        ],
+        ["Drei Tote in Kasselt nach Brand", "Drei Tote in Neuenburg nach Brand"],
+        ["Polizist in Kasselt bei Einsatz verletzt", "Polizist in Neuenburg bei Einsatz verletzt"],
+        ["Schwerer Unfall bei Kasselt: zwei Tote", "Schwerer Unfall bei Neuenburg: zwei Tote"],
+        ["Bombe im Allgau entschärft, Tausende evakuiert", "Bombe in Hannheim entschärft, Tausende evakuiert"],
+      ],
+      tr: [
+        ["Karaova'da trafik kazası: 2 ölü, 3 yaralı", "Samsunlu'da trafik kazası: 1 ölü, 4 yaralı"],
+        ["İzmirli’de fabrika yangını: ekipler müdahale ediyor", "Bursalı’da fabrika yangını: ekipler müdahale ediyor"],
+      ],
+    };
+    const joinedWith = (language: string, titles: readonly string[], summaries: readonly string[] = []): number => {
+      const told = titles.map((title, index) =>
+        story(`t${index}`, [
+          article({ id: `t${index}`, sourceId: `${language}-t${index}`, title, standfirst: summaries[index] ?? null }),
+        ]),
+      );
+      const others = storiesOf(language, morning[language] as readonly Labelled[]);
+      return joinEvents([...told, ...others], languageOf, 0).find(({ articles }) => articles[0]?.id === "t0")?.articles
+        .length as number;
+    };
+    for (const [language, headlines] of Object.entries(pairs)) {
+      it(`stay apart when they name different places (${language})`, () => {
+        for (const titles of headlines) {
+          assert.equal(joinedWith(language, titles), 1, titles.join(" | "));
+        }
+      });
+    }
+
+    it("stay apart when headlines without a place are like both", () => {
+      const [one, other] = (pairs.nl as readonly (readonly [string, string])[])[1] as readonly [string, string];
+      const nameless = ["Ramen moeten dicht door grote brand in loods", "Ramen moeten dicht door grote brand in flat"];
+      const elsewhere = Array.from({ length: 30 }, (_, index) => `verhaal${index} onderwerp${index}`);
+      const told = [one, other, ...nameless, ...elsewhere].map((title, index) =>
+        story(`t${index}`, [article({ id: `t${index}`, sourceId: `nl-t${index}`, title })]),
+      );
+      const events = joinEvents(told, languageOf, 0).map(({ articles }) => articles.map(({ id }) => id).sort());
+      assert.deepEqual(
+        events.filter(({ length }) => length > 1),
+        [["t0", "t2", "t3"]],
+      );
+    });
+
+    it("stay apart when the place stands before a colon", () => {
+      const dutch = ["Tielburg: fietser geschept door vrachtwagen", "Eikhoven: fietser geschept door vrachtwagen"];
+      assert.equal(joinedWith("nl", dutch), 1);
+      const german = ["Hannheim: Radfahrer stirbt unter Lastwagen", "Neuenburg: Radfahrer stirbt unter Lastwagen"];
+      const summaries = ["In Hannheim ist ein Mann gestorben.", "Der Unfall geschah am Morgen in Neuenburg."];
+      assert.equal(joinedWith("de", german, summaries), 1);
+    });
+
+    it("stay apart when the day also has a longer word or an event named after the place (de)", () => {
+      const fires = ["Drei Tote in Kasselt nach Brand", "Drei Tote in Neuenburg nach Brand"];
+      assert.equal(joinedWith("de", fires, ["Der Kasselt-Marathon fällt aus.", "Die Neuenburg-Wahl ist vorbei."]), 1);
+      const summaries = [
+        "In Kasselt brannte es. In Kasselt trauern viele. Der Kasselt Marathon fällt aus.",
+        "Es war spät.",
+      ];
+      assert.equal(joinedWith("de", fires, summaries), 1);
+    });
+
+    it("join when a subject and not a place stands before the colon", () => {
+      const titles = [
+        "Parteispenden: Großspenden an Verbände gehen zurück",
+        "Parteifinanzen: Großspenden an Verbände gehen stark zurück",
+      ];
+      assert.equal(joinedWith("de", titles), 2);
+    });
+
+    it("join when they name the same place, or one of them names none", () => {
+      const [fire] = (pairs.nl as readonly (readonly [string, string])[])[1] as readonly [string, string];
+      assert.equal(joinedWith("nl", [fire, "Brand in loods Tielburg: ramen moeten dicht door grote brand"]), 2);
+      assert.equal(joinedWith("nl", [fire, "Ramen moeten dicht door grote brand in loods"]), 2);
+    });
+
+    it("join when they name the same place beside different nouns (de)", () => {
+      const crash = [
+        "Zwei Tote bei Unfall mit Reisebus in Kasselt",
+        "Zwei Tote nach Kollision mit Reisebus in Kasselt",
+      ];
+      assert.equal(joinedWith("de", crash), 2);
+      const order = [
+        "Zwei Tote in Kasselt nach Unfall mit Reisebus",
+        "Zwei Tote bei Kollision mit Reisebus in Kasselt",
+      ];
+      assert.equal(joinedWith("de", order), 2);
+      const fire = [
+        "Brand in Wohnhaus in Kasselt aus, Mieter gerettet",
+        "Brand in Hochhaus in Kasselt aus, Mieter gerettet",
+      ];
+      const summaries = ["In einem Wohnhaus hat es gebrannt.", "Das Hochhaus ist nicht mehr bewohnbar."];
+      assert.equal(joinedWith("de", fire, summaries), 2);
+    });
+
+    it("join when they name the same short place with an ending (tr)", () => {
+      const crash = ["Konya'da trafik kazası: 2 ölü, 3 yaralı", "Trafik kazası Konya’yı yasa boğdu: 2 ölü, 3 yaralı"];
+      assert.equal(joinedWith("tr", crash), 2);
+      const fire = ["İzmir'de fabrika yangını: ekipler geldi", "Fabrika yangını İzmir'i sardı: ekipler geldi"];
+      assert.equal(joinedWith("tr", fire), 2);
+    });
+
+    it("join when the only name they share is a short one", () => {
+      const titles = ["Zware storm in UK: vluchten vallen uit", "Vluchten vallen uit door zware storm in UK"];
+      assert.equal(joinedWith("nl", titles), 2);
+    });
+
+    it("tell nothing by their capitals when every word has one", () => {
+      const titles = [
+        "Wildfire Forces Thousands To Evacuate Overnight",
+        "Overnight Wildfire Forces Hundreds To Evacuate",
+      ];
+      assert.equal(joinedWith("en", titles), 2);
+    });
+  });
+
   it("doesn't chain two events through a story about both", () => {
     const pair = (id: string, title: string): Story => story(id, [article({ id, sourceId: `en-${id}`, title })]);
     const stories = [

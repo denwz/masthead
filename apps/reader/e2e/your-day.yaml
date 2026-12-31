@@ -1,0 +1,30 @@
+appId: app.slowpaper.reader
+name: The reader turns on Your day, and it stands at the top of the paper
+# It adds no appointment, so it holds for any calendar on the simulator (spec 021, step 2).
+---
+- runFlow: subflows/open-morning-brief.yaml
+- scrollUntilVisible:
+    element:
+      text: "Your day"
+    direction: DOWN
+    centerElement: true
+    speed: 80
+    timeout: 180000
+- waitForAnimationToEnd
+- tapOn: "Your day"
+- assertVisible: "Show my appointments"
+- tapOn: "Show my appointments"
+# Maestro gives an app its permissions as it starts it, so iOS asks only where that was not possible.
+- runFlow:
+    when:
+      visible: "Allow Full Access"
+    commands:
+      - tapOn: "Allow Full Access"
+- assertVisible: "From these calendars"
+- tapOn: "Done"
+- scrollUntilVisible:
+    element: "Page 1 of .*"
+    direction: UP
+    speed: 80
+    timeout: 180000
+- assertVisible: "Your day|Tomorrow|Today, .*"
