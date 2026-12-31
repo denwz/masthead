@@ -5,6 +5,7 @@ import { StyleSheet } from "react-native";
 import { setLargestText } from "../../testing/LargeText";
 import { printNightEdition } from "../../testing/NightEdition";
 import { dayEdition, nightEdition } from "../../tokens/Palette";
+import { typeRoles } from "../../tokens/TypeRoles";
 import { DeliveryTimeView, type DeliveryTimeViewProps } from "./DeliveryTimeView";
 
 function props(overrides: Partial<DeliveryTimeViewProps> = {}): DeliveryTimeViewProps {
@@ -67,7 +68,7 @@ describe("DeliveryTimeView", () => {
     const onChoose = jest.fn();
     await render(<DeliveryTimeView {...props({ onChoose })} />);
 
-    expect(StyleSheet.flatten(screen.getAllByText("06:30")[0]?.props.style).fontSize).toBe(32);
+    expect(StyleSheet.flatten(screen.getAllByText("06:30")[0]?.props.style).fontSize).toBe(typeRoles.headlineLead.size);
     const shortcuts = screen.getAllByRole("button");
     expect(shortcuts.map((shortcut) => shortcut.props.accessibilityLabel)).toEqual([
       "Set 05:30",

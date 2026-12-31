@@ -5,10 +5,8 @@ import { compress } from "wawoff2";
 import type { EditionFontName } from "@slowpaper/ui/src/fonts/EditionFonts.ts";
 
 const families: Record<string, { folder: string; fallback: string }> = {
-  UnifrakturMaguntia: { folder: "unifrakturmaguntia", fallback: "serif" },
-  Newsreader: { folder: "newsreader", fallback: "Georgia, serif" },
-  SourceSerif4: { folder: "source-serif-4", fallback: "Georgia, serif" },
-  LibreFranklin: { folder: "libre-franklin", fallback: "sans-serif" },
+  LibreCaslonCondensed: { folder: "libre-caslon-condensed", fallback: "Georgia, serif" },
+  STIXTwoText: { folder: "stix-two-text", fallback: "Georgia, serif" },
 };
 
 const fromUi = createRequire(import.meta.resolve("@slowpaper/ui/package.json"));

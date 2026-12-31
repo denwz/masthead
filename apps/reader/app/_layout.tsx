@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { FontLoadError } from "../features/app-shell/FontLoadError";
 import { PaperTheme } from "../features/app-shell/PaperTheme";
 import { Stack } from "../features/app-shell/Router";
+import { useKeyboard } from "../features/app-shell/useKeyboard";
 import { useReduceMotion } from "../features/app-shell/useReduceMotion";
 import { useSplashScreen } from "../features/app-shell/useSplashScreen";
 import { useWhenActive } from "../features/app-shell/useWhenActive";
@@ -24,6 +25,7 @@ export default function RootLayout(): React.JSX.Element | null {
   const reduceMotion = useReduceMotion();
   const isSettled = fonts.ready || fonts.error !== null;
   useSplashScreen(isSettled, palette.paper);
+  useKeyboard();
   useMorningNotification(isSettled && fonts.error === null);
   // Here, so that shared pages are in before a paper opens and prints what waits.
   useWhenActive(() => void takeInShared());
