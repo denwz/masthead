@@ -14,7 +14,7 @@ export function EditorHeading({ title }: { title: string }): React.JSX.Element {
       <Type role="headline" accessibilityRole="header">
         {title}
       </Type>
-      <Rule weight="heavy" tone="ink" />
+      <Rule weight="double" tone="ink" />
     </View>
   );
 }
