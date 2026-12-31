@@ -1,0 +1,61 @@
+# 024 — Read every story here
+
+Status: Draft. Merging this spec is Deniz's OK to build it.
+Milestone: before the first public beta
+Design: the page of spec 014, already approved. A private drawing shows a story fetched this way in it.
+
+## Why
+
+Most stories stop after a few lines, and a button opens the publisher's page (J2). That is Safari inside Slowpaper, but it feels like leaving, often with ads, a cookie question or a request for money.
+
+**Who has it, and how we know:** Deniz, 31 Dec 2026: "lets not get the user out the app to read stuff". That others mind is a guess.
+
+**What we tried** that day: 67 story pages of 22 sites, fetched as a phone would, without running their scripts. Spec 014's converter took 42, though one lacked half its text and some held a stray line such as "Read also". It refused 25: 20 over a picture's caption, which we can solve, 3 over an audio player and 2 over a table. Another 30 were refused, gone or out of reach of the test machine, the BBC's and The New York Times's among them.
+
+## What to build
+
+1. **Tap a story and read on.** The whole text follows the standfirst, in the paper's own type, for every source: ours, suggested sites, the reader's own and parked pages.
+2. **The text comes from** our own file where the licence allows it (spec 014), else from the feed on the phone when it holds the whole story, else from the story's page. The phone asks for that page once, when the reader opens the story, with the limits of spec 017: no cookie, no login, no scripts.
+3. **Whole or not at all.** For a video, a table, a refusal, too little text or a story marked as not free, today's button stays and Safari opens inside the app. We never go around a paywall.
+4. **The publisher keeps a say.** Where we promised that stories open on the publisher's site, they do, until it agrees to this. One who asks us to stop gets the button back by the next morning, through the list that comes with the story pool.
+5. **An honest end:** the author, where the story first appeared, that the phone fetched it, that pictures are left out, and "See it at …".
+6. **For this reader, now.** The text isn't saved and never reaches our server.
+
+**Look and feel:** you keep scrolling, and the story is there. While it comes, one line says "Getting the rest from Global Voices…". Nothing above it moves.
+
+**What it costs publishers:** they see a visit from the phone, but their ads and visit counters don't run. So [ADR 0011](../adr/0011-read-the-story-here.md) and tenet 8 change with this spec. Specs 006, 014, 017, 021 and 022, `docs/SECURITY.md` and the website's legal texts, in words Deniz approves, change with the code.
+
+## Acceptance criteria
+
+- [ ] **Read here.** Given 60 saved pages of at least 20 sites, checked by hand, then at least 50 are printed, none of them cut short, and at most 5 with a line that isn't the story's.
+- [ ] **Not here.** Given a story marked as not free, a login page, a refusal or a publisher on the list, then none of its page is printed and the button is there. A listed publisher's page isn't even asked for.
+- [ ] **Private.** Given any story opened, then our server gets no request, the site gets one without a cookie, and no text is in a saved file or a log.
+- [ ] **Hostile.** Given a page that is huge, slow, redirecting for ever or full of scripts, then nothing runs, nothing reaches the home network, and the button is there within five seconds.
+- [ ] **Fast.** Tap-to-article stays within 100 ms. On a real iPhone, half of the texts are there within a second. `pnpm budget` passes.
+
+**How we'll know it worked:** Deniz reads the paper for a few days and hardly needs the button. The app counts nothing.
+
+## States
+
+Loading: the line above. Error: the button. Offline: stories from our own file or the feed are whole, others as today. Largest text, dark and VoiceOver: as in spec 014.
+
+## Out of scope
+
+Reading offline, pictures inside stories, signing in to a newspaper, translating, summarising, and reading pages on our server.
+
+## Tenet check
+
+- Engagement used for selection? No. Notification, badge or infinite surface? No.
+- Delays the first story? No, a page is asked for only after a tap.
+- Respects the publisher? Credit, link, no paywall, out on request; but no ads and no counted visit (ADR 0011).
+- Performance risk? Yes, reading a big page on the phone. Step 1 tests it.
+
+## Open question for Deniz
+
+**Every source, or only some? Proposed:** every source in the beta, and someone qualified looks at it before the App Store, with the questions of specs 017 and 022. The careful choice keeps the button for sites that we suggest (spec 022).
+
+## Building order
+
+1. A trial on the simulator: the phone's own web engine reads the page and loads nothing from it. It needs a new native package and a new build. In our own JavaScript it took 512 KB, too much for the app.
+2. Stories from feeds, then from pages, then parked pages.
+3. The website's words.
