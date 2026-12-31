@@ -28,6 +28,12 @@ describe("the share button (spec 021, step 1)", () => {
     }
   });
 
+  it("lets the shared page show around its sheet", () => {
+    expect(read("share-button/Info.plist")).toMatch(
+      /<key>NSExtensionShareWantsFullScreenPresentation<\/key>\s*<true\/>/,
+    );
+  });
+
   it("is printed in the app's colours", () => {
     for (const tone of ["paper", "ink", "muted", "accent"] as const) {
       const [day, night] = [dayEdition[tone], nightEdition[tone]].map((colour) => colour.replace("#", "0x"));
