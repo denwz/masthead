@@ -1,6 +1,6 @@
 # 025 — The paper in a browser
 
-Status: Draft. Merging this spec is Deniz's OK to build steps 1 and 2, for Deniz's own computer only.
+Status: Approved by Deniz, 31 Dec 2026: steps 1 and 2, for Deniz's own computer only. Step 3 waits.
 Milestone: after "Parked" and "Your day" on the iPhone (spec 021). It doesn't hold up the iPhone beta
 Design: "Morning broadsheet", drawn for iPhone, tablet and computer by the thread that owns the look. This spec says what can work, not how it looks
 
@@ -80,6 +80,6 @@ Accounts, a server that fetches for readers, notifications, parking from the pho
 
 The address and putting it online; the extension store's account and fee; new words in the privacy policy; anything in Apple's account.
 
-## Open question for Deniz
+## Decisions
 
-**Build steps 1 and 2 as described?** **Proposed:** yes, both tried on Deniz's own computer first, and step 3 after that.
+- **Deniz, 31 Dec 2026, by card:** a website and a button, both on Deniz's own computer only. The other choices were the website alone, and a website with a server part of ours.
