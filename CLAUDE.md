@@ -10,7 +10,7 @@ A calm, finite, daily newspaper the reader edits themselves. Mobile/tablet first
 5. Speed is a feature: < 100 ms response, no dropped frames.
 6. Typography is the interface: colour and drawings may give character, never compete with a headline.
 7. The best read: reader mode where allowed, no ads or clutter, within the licence.
-8. Respect the publisher: honour licences (a hard rule; the one exception, for sites suggested per country or subject, is exactly what ADR 0010 allows), credit and link the source, never rewrite.
+8. Respect the publisher: honour licences (a hard rule; the two exceptions, for sites suggested per country or subject and for a story the reader opens, are exactly what ADR 0010 and ADR 0011 allow), credit and link the source, never rewrite.
 9. Private by design: analytics never reach the edition builder.
 
 ## Product name
