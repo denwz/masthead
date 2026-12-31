@@ -113,7 +113,10 @@ export function widthOf(span: number, space: ColumnSpace): number {
 export function spanOf(story: PrintedStory, space: ColumnSpace): number {
   const { column, across } = space.measures;
   const { measureText } = space;
-  if (headlineScale(measureText(story.headline, column.headline), column.headline, space.fontScale, space.columnWidth) === 1) {
+  if (
+    headlineScale(measureText(story.headline, column.headline), column.headline, space.fontScale, space.columnWidth) ===
+    1
+  ) {
     return 1;
   }
   const text = measureText(story.headline, across.headline);
@@ -279,7 +282,12 @@ function acrossBlock(story: PrintedStory, span: number, next: PrintedStory[], sp
   const printed = {
     ...story,
     standfirst: sentencesIn(story.standfirst, width, across, space),
-    headlineScale: headlineScale(space.measureText(story.headline), across.headline, space.fontScale, width),
+    headlineScale: headlineScale(
+      space.measureText(story.headline, across.headline),
+      across.headline,
+      space.fontScale,
+      width,
+    ),
   };
   const height = heightOf(printed, story.imageUrl === null ? 0 : width / pictureProportion, width, across, space);
   const columns: ColumnStory[][] = [];

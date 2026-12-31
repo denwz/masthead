@@ -187,7 +187,10 @@ describe("a wide page", () => {
           const widest = pictureColumns * column.width + (pictureColumns - 1) * options.columnGap;
           assert.ok((picture?.width ?? 0) <= widest + 0.01, where);
           assert.ok(textWidth <= longestLine, where);
-          assert.ok(widestWord(measure(story.headline, headline), headline.size * story.headlineScale) <= textWidth, where);
+          assert.ok(
+            widestWord(measure(story.headline, headline), headline.size * story.headlineScale) <= textWidth,
+            where,
+          );
         }
         for (const row of rows) {
           if (row.kind === "main" || row.kind === "columns") {

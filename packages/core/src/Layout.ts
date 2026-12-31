@@ -196,7 +196,8 @@ function oneByOne(stories: PrintedStory[], options: PageOptions): LayoutRow[] {
   const largeText = fontScale >= smallPicture.aboveFrom;
   return stories.map((story) => {
     const besideWidth = width - smallPicture.width;
-    const beside = !largeText && headlineScale(measureText(story.headline, headline), headline, fontScale, besideWidth) === 1;
+    const beside =
+      !largeText && headlineScale(measureText(story.headline, headline), headline, fontScale, besideWidth) === 1;
     const textWidth = beside && story.imageUrl !== null ? besideWidth : width;
     const standfirst = largeText
       ? story.standfirst

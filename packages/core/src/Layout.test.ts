@@ -529,7 +529,12 @@ describe("a very long word", () => {
       const [lead] = layoutEdition(bundle([item("lead", "world", { title })], {}), { ...phone, width: 343 }).flatMap(
         storiesIn,
       );
-      assert.ok(widestWord(measure(title, phone.measures.lead), phone.measures.lead.size * (lead as PrintedStory).headlineScale) <= 343);
+      assert.ok(
+        widestWord(
+          measure(title, phone.measures.lead),
+          phone.measures.lead.size * (lead as PrintedStory).headlineScale,
+        ) <= 343,
+      );
     }
   });
 });

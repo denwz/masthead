@@ -43,9 +43,7 @@ describe("AboutScreen", () => {
       screen.getByRole("link", { name: "Terms of use" }),
       screen.getByRole("link", { name: "Open-source licences" }),
     ]);
-    expect(
-      screen.getByText("Set in Libre Caslon Condensed and STIX Two Text."),
-    ).toBeOnTheScreen();
+    expect(screen.getByText("Set in Libre Caslon Condensed and STIX Two Text.")).toBeOnTheScreen();
     expect(screen.getByText("Version 1.0.0")).toBeOnTheScreen();
   });
 

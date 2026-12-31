@@ -57,9 +57,18 @@ describe("Type", () => {
   });
 
   it.each([
-    [{ marginTop: 20, paddingBottom: 12 }, { marginTop: 20, marginBottom: 0, paddingTop: 0, paddingBottom: 12 }],
-    [{ marginVertical: 8, paddingVertical: 12 }, { marginTop: 8, marginBottom: 8, paddingTop: 12, paddingBottom: 12 }],
-    [{ margin: 4, marginTop: 0, padding: 6 }, { marginTop: 0, marginBottom: 4, paddingTop: 6, paddingBottom: 6 }],
+    [
+      { marginTop: 20, paddingBottom: 12 },
+      { marginTop: 20, marginBottom: 0, paddingTop: 0, paddingBottom: 12 },
+    ],
+    [
+      { marginVertical: 8, paddingVertical: 12 },
+      { marginTop: 8, marginBottom: 8, paddingTop: 12, paddingBottom: 12 },
+    ],
+    [
+      { margin: 4, marginTop: 0, padding: 6 },
+      { marginTop: 0, marginBottom: 4, paddingTop: 6, paddingBottom: 6 },
+    ],
   ])("adds the space a screen asks for to the room a tight headline needs: %j", async (asked, space) => {
     await render(
       <Type role="headlineLead" style={[asked]}>
