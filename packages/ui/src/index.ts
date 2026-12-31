@@ -13,6 +13,7 @@ export { WordSwitch, type WordSwitchProps } from "./components/delivery/WordSwit
 export { Colophon, type ColophonAction, type ColophonProps } from "./components/edition/Colophon";
 export { ColumnStory, type ColumnStoryProps } from "./components/edition/ColumnStory";
 export { DailyCorner, type DailyCornerProps } from "./components/edition/DailyCorner";
+export { DayAhead, type DayAheadProps } from "./components/edition/DayAhead";
 export { ImageWell, type ImageWellProps } from "./components/edition/ImageWell";
 export { InBrief, type InBriefProps } from "./components/edition/InBrief";
 export { LeadStory, type LeadStoryProps } from "./components/edition/LeadStory";

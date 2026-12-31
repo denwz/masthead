@@ -281,6 +281,19 @@ describe("layoutEdition", () => {
     assert.equal(rowsOf(rows, "masthead")[0]?.pageCount, null);
   });
 
+  it("keeps a place for the reader's day under what the paper holds, and nothing else changes", () => {
+    for (const width of [375, 1210]) {
+      const [plain, withDay] = [false, true].map((hasYourDay) =>
+        layoutEdition(fullBundle(), pageIn(width), [], hasYourDay),
+      ) as [LayoutRow[], LayoutRow[]];
+      const place = width === 375 ? 2 : 1;
+      assert.deepEqual(withDay[place], { kind: "yourDay", key: "yourDay" });
+      assert.deepEqual(withDay.toSpliced(place, 1), plain);
+    }
+    const quiet = layoutEdition(bundle([], {}), pageIn(375), [], true);
+    assert.deepEqual(kinds(quiet), ["masthead", "yourDay", "quietEdition", "end"]);
+  });
+
   describe("with pages the reader parked", () => {
     const links = printParked(
       ["one", "two"].reduce(
