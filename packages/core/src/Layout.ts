@@ -11,6 +11,7 @@ import {
   inColumns,
   mostColumns,
   sentencesIn,
+  spanOf,
   type StoryBlock,
   type StoryMeasures,
   widthOf,
@@ -279,7 +280,9 @@ function besideOwnColumn(
     sentencesIn(lead.standfirst, textWidth, wide.main.front, space, lines);
   const standfirst = summaryIn(2) ?? summaryIn(3);
   const words: PrintedStory = { ...lead, imageUrl: null, standfirst, template: standfirst === null ? "brief" : "text" };
-  const last = own.parked.length === 0 && secondaries.length > fewestBesideMain ? secondaries.at(-1) : undefined;
+  const worst = own.parked.length === 0 && secondaries.length > fewestBesideMain ? secondaries.at(-1) : undefined;
+  // A headline with a word wider than the column stays in the news, where it can go across.
+  const last = worst !== undefined && spanOf(worst, space) === 1 ? worst : undefined;
   const news = last === undefined ? secondaries : secondaries.slice(0, -1);
   const rows = wideRows("front", [words, ...news], newsSpace, options) as WideRow[];
   const width = widthOf(newsSpace.columns, space);

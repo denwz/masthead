@@ -397,7 +397,7 @@ describe("a Front Page in four columns", () => {
     assert.ok(!front(5, false).some(({ kind }) => kind === "frontWithSide"));
   });
 
-  it("puts the last story under the reader's day when no parked page stands there, if two others stay beside it", () => {
+  it("puts the last story under the reader's day when no parked page stands there, if it fits and two others stay beside the main one", () => {
     for (const parkedCount of [0, 4]) {
       const { side, rows } = only(front(parkedCount, true), "frontWithSide");
       assert.deepEqual([side.story?.key, side.story?.pictureHeight], ["5", Math.round((side.width * 9) / 16)]);
@@ -413,6 +413,14 @@ describe("a Front Page in four columns", () => {
     assert.equal(only(front(1, false), "frontWithSide").side.story, null);
     const few = layoutEdition(bundleOf(five.slice(0, 3), []), pageIn(1194), [], true);
     assert.equal(only(few, "frontWithSide").side.story, null);
+    const long = five.map((item, index) =>
+      index < 4
+        ? item
+        : { ...item, article: { ...item.article, title: "Arbeitsunfähigkeitsbescheinigung wird digital" } },
+    );
+    const { side, rows } = only(layoutEdition(bundleOf(long, []), pageIn(1194), [], true), "frontWithSide");
+    assert.equal(side.story, null);
+    assert.equal(rows.flatMap(storiesIn).length, 5);
   });
 
   it("gives the news all four columns when the reader has nothing beside it", () => {
