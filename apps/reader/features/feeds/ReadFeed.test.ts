@@ -59,6 +59,23 @@ describe("readFeed", () => {
     });
   });
 
+  it("reads the older Atom 0.3, also with its dates in Dublin Core and its HTML in an escaped CDATA section", async () => {
+    const { language, items } = await readFeed(
+      `<feed version="0.3" xmlns="http://purl.org/atom/ns#"><title>Kurier</title><dc:language>de</dc:language>
+       <entry><title>Eins</title><link rel="alternate" href="https://a.example/1"/><dc:date>2026-12-13T07:00:00Z</dc:date>
+       <content mode="escaped">&lt;![CDATA[&lt;p&gt;&lt;img src="https://a.example/1.jpg"/&gt;Boote&lt;/p&gt;]]&gt;</content>
+       </entry><entry><title>Zwei</title><issued>2026-12-12T07:00:00Z</issued></entry>
+       <entry><title>Drei</title><modified>2026-12-11T07:00:00Z</modified></entry></feed>`,
+    );
+    expect(language).toBe("de");
+    expect(items[0]?.contentHtml).toBe(`<p><img src="https://a.example/1.jpg"/>Boote</p>`);
+    expect(items.map(({ published }) => published)).toEqual([
+      "2026-12-13T07:00:00Z",
+      "2026-12-12T07:00:00Z",
+      "2026-12-11T07:00:00Z",
+    ]);
+  });
+
   it("takes the pictures of a story, also from a group, and no sound or film", async () => {
     const [item] = (
       await readFeed(
