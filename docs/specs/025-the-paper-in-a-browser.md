@@ -2,7 +2,7 @@
 
 Status: Draft. Merging this spec is Deniz's OK to build steps 1 and 2, for Deniz's own computer only.
 Milestone: after "Parked" and "Your day" on the iPhone (spec 021). It doesn't hold up the iPhone beta
-Design: "Paperback", drawn for iPhone, tablet and computer by the thread that owns the look. This spec says what can work, not how it looks
+Design: "Morning broadsheet", drawn for iPhone, tablet and computer by the thread that owns the look. This spec says what can work, not how it looks
 
 ## Why
 
