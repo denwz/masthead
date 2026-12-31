@@ -13,6 +13,7 @@ import {
   ownPaperId,
   paperWidth,
   type PrintedStory,
+  printParked,
   retime,
   type YearDay,
 } from "@slowpaper/core";
@@ -67,6 +68,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { aboutSlowpaper } from "../about/AboutWords";
 import { type Href, Link, router } from "../app-shell/Router";
 import { useReduceMotion } from "../app-shell/useReduceMotion";
+import { useWhenActive } from "../app-shell/useWhenActive";
 import { type DeliveryTime, deliveryTime, readerClock, useDeliveryTime } from "../delivery/DeliveryTime";
 import { changeTheTime } from "../delivery/DeliveryWords";
 import { diagnosticsEnabled } from "../diagnostics/Diagnostics";
@@ -77,6 +79,10 @@ import { missingLines } from "../edit/SiteWords";
 import { sourcesToAsk } from "../feeds/AskFeeds";
 import { morningNotification } from "../notification/MorningNotification";
 import { type OwnPaperStore, ownPaperStore, useOwnPaper } from "../own/OwnPaperStore";
+import { ParkedInPaper } from "../parked/ParkedInPaper";
+import { readTitles } from "../parked/PageTitle";
+import { parkedFor, type ParkedStore, parkedStore, useParked } from "../parked/ParkedStore";
+import { parkedPages } from "../parked/ParkedWords";
 import type { ReadPaper } from "../shelf/ChosenPaper";
 import { ownPaperKeptAside, readAnotherPaper } from "../shelf/ShelfWords";
 import { rememberEdition } from "./CurrentEdition";
@@ -279,6 +285,7 @@ type RowContext = {
   /** The reader's own sources that this paper went without, and why (spec 017, item 7). */
   missing: string[];
   reduceMotion: boolean;
+  parked: ParkedStore;
   onOpenSection: (sectionId: string) => void;
 };
 
@@ -513,6 +520,15 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
           </View>
         </Column>
       );
+    case "parkedLink":
+      return (
+        <Column>
+          <Rule />
+          <View style={styles.sectionStory}>
+            <ParkedInPaper key={row.link.url} link={row.link} store={context.parked} />
+          </View>
+        </Column>
+      );
     case "briefs":
       return (
         <Column>
@@ -534,7 +550,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
     case "quietEdition":
       return (
         <Column>
-          <StateMessage title={quietEdition.title} body={quietEdition.body} />
+          <StateMessage title={quietEdition.title} body={quietEdition.body(row.parkedCount)} />
         </Column>
       );
     case "end": {
@@ -564,6 +580,7 @@ function PrintedEdition({
   own,
   delivery,
   first,
+  parked,
 }: {
   bundle: EditionBundle;
   notice: EditionNotice;
@@ -571,6 +588,7 @@ function PrintedEdition({
   own: OwnPaperStore;
   delivery: DeliveryTime;
   first: FirstEdition;
+  parked: ParkedStore;
 }): React.JSX.Element {
   // A new delivery time or timezone moves "Next edition" at once; the Edition itself stays (spec 010, item 6).
   const time = useDeliveryTime(delivery);
@@ -589,7 +607,9 @@ function PrintedEdition({
     measures: storyMeasures,
     ...(page.isWide && { wide: wideMeasures }),
   };
-  const rows = layoutEdition(bundle, layout);
+  // A paper that fills in for today's takes nothing new: what waits is for today's.
+  const fillsIn = notice === "late" || notice === "offlineOlder";
+  const rows = layoutEdition(bundle, layout, parkedFor(useParked(parked), bundle.date, fillsIn));
 
   const { onScroll, letGo } = useKeptPlace(list, { rows, layout }, width, insets.top);
 
@@ -611,6 +631,7 @@ function PrintedEdition({
     keptAside: own.keptAside()?.from === bundle.paper.id ? ownPaperKeptAside(bundle.paper.name) : null,
     missing: missingLines(bundle.paper.rules?.sources ?? []),
     reduceMotion,
+    parked,
     onOpenSection,
   };
 
@@ -618,6 +639,16 @@ function PrintedEdition({
     rememberEdition(bundle);
   }, [bundle]);
   useEffect(() => first.printed(bundle.date), [first, bundle.date]);
+  useWhenActive(() => {
+    void readTitles(parked);
+    if (!fillsIn) {
+      parked
+        .change((current) => printParked(current, bundle.date))
+        .catch((cause: unknown) => {
+          console.error("Which parked pages were printed could not be saved", cause);
+        });
+    }
+  }, fillsIn);
 
   return (
     <PaperScreen>
@@ -703,21 +734,21 @@ function OnItsWay({
 }
 
 /**
- * The links at the end of the Edition: another paper (spec 007, item 6), the editor (spec 009, item 1), and About
- * Slowpaper (spec 012, item 2). A
- * Starter Paper is copied on the first edit, so it offers the editor only until the reader has a Paper of their
- * own (decision 11). On the reader's first day the editor comes first, under "Make it yours" (spec 012, item 4).
+ * The links at the end of the Edition: another paper (spec 007, item 6), the editor (spec 009, item 1), the parked
+ * pages (spec 021, step 1) and About Slowpaper (spec 012, item 2). A Starter Paper is copied on the first edit, so it
+ * offers the editor only until the reader has a Paper of their own (decision 11). On the reader's first day the editor comes first, under "Make it yours" (spec 012, item 4).
  */
 export function endLinks(paperId: string, hasOwnPaper: boolean, isFirstEdition: boolean): EndLinks {
   const another = { label: readAnotherPaper, onPress: openShelf };
+  const parked = { label: parkedPages, onPress: () => router.push("/parked") };
   if (paperId !== ownPaperId && hasOwnPaper) {
-    return { actions: [another, about] };
+    return { actions: [another, parked, about] };
   }
   const from = paperId === ownPaperId ? undefined : paperId;
   const edit = { label: editThisPaper, onPress: () => openEditor(from) };
   return isFirstEdition && paperId !== ownPaperId
-    ? { invitation: { ...makeItYours, action: edit }, actions: [another, about] }
-    : { actions: [another, edit, about] };
+    ? { invitation: { ...makeItYours, action: edit }, actions: [another, parked, about] }
+    : { actions: [another, edit, parked, about] };
 }
 
 /** About Slowpaper, with the way to write to the editor (spec 012, item 2). */
@@ -744,6 +775,7 @@ export function EditionScreen({
   own = ownPaperStore,
   delivery = deliveryTime,
   first = firstEdition,
+  parked = parkedStore,
 }: {
   paper: ReadPaper;
   /** Where the Edition comes from; tests pass their own. */
@@ -754,6 +786,8 @@ export function EditionScreen({
   delivery?: DeliveryTime;
   /** Which day was the reader's first; tests pass their own. */
   first?: FirstEdition;
+  /** The pages the reader parked; tests pass their own. */
+  parked?: ParkedStore;
 }): React.JSX.Element {
   const live = useCallback(() => liveDependencies(paper.id), [paper.id]);
   const { state, today, retry } = useEdition(dependencies ?? live);
@@ -780,6 +814,7 @@ export function EditionScreen({
           own={own}
           delivery={delivery}
           first={first}
+          parked={parked}
         />
       );
     case "error":

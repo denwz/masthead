@@ -3,7 +3,13 @@ import { isDeclined } from "@slowpaper/core";
 import type { Fetcher } from "../edition/EditionSource";
 import { askableUrl } from "./PublicAddress";
 
-export type FetchLimits = { timeoutMs: number; maxBytes: number; maxRedirects: number };
+export type FetchLimits = {
+  timeoutMs: number;
+  maxBytes: number;
+  maxRedirects: number;
+  /** Uses what arrived of a larger document, for a page whose start is enough. Otherwise it is refused. */
+  cutsLarger?: boolean;
+};
 
 /** What a feed or page may cost the reader's phone (docs/specs/017-add-your-own-sources.md, item 9). */
 export const documentLimits = { maxBytes: 2 * 1024 * 1024, maxRedirects: 5 };
@@ -50,14 +56,18 @@ function decoded(bytes: Uint8Array, contentType: string | null): string {
   return decoder.decode(bytes);
 }
 
-/** The whole body, given up as soon as it is larger than allowed, whatever size the site announced. */
-async function bytesOf(response: Response, maxBytes: number): Promise<Uint8Array> {
+/** The body, no longer read as soon as it is larger than allowed, whatever size the site announced. */
+async function bytesOf(response: Response, { maxBytes, cutsLarger }: FetchLimits): Promise<Uint8Array> {
   const reader = response.body?.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
-  for (let read = await reader?.read(); read !== undefined && !read.done; read = await reader?.read()) {
+  for (
+    let read = await reader?.read();
+    read !== undefined && !read.done && size <= maxBytes;
+    read = await reader?.read()
+  ) {
     size += read.value.byteLength;
-    if (size > maxBytes) {
+    if (size > maxBytes && cutsLarger !== true) {
       throw new Refusal({ kind: "unusable", reason: `is larger than ${maxBytes} bytes` });
     }
     chunks.push(read.value);
@@ -86,7 +96,7 @@ type Answer = FetchedDocument | { kind: "redirect"; to: string };
 /** Asks one address. Redirects are followed by hand, so that each address is checked before the phone asks it. */
 async function askOnce(
   url: string,
-  { limits: { maxBytes }, userAgent, fetchImpl = fetch }: FetchOptions,
+  { limits, userAgent, fetchImpl = fetch }: FetchOptions,
   signal: AbortSignal,
 ): Promise<Answer> {
   // The site learns the app's name and version, and not the reader's language, which the phone adds by itself.
@@ -100,7 +110,7 @@ async function askOnce(
     const kind = response.status === 404 || response.status === 410 ? "gone" : "unusable";
     return { kind, reason: `answered ${response.status}` };
   }
-  const bytes = await bytesOf(response, maxBytes);
+  const bytes = await bytesOf(response, limits);
   return { kind: "fetched", url, body: decoded(bytes, response.headers.get("content-type")) };
 }
 

@@ -9,7 +9,8 @@ import {
 } from "@slowpaper/core";
 import { useSyncExternalStore } from "react";
 
-import { type OwnPaperFile, ownPaperFile } from "./OwnPaperFile";
+import type { DocumentFile } from "../app-shell/DocumentFile";
+import { ownPaperFile } from "./OwnPaperFile";
 
 /** The reader's own Paper (docs/specs/009-edit-your-paper.md, items 1–3). */
 export type OwnPaperStore = {
@@ -51,7 +52,7 @@ function starterNamedIn(json: unknown): string | null {
   return typeof from === "string" && findStarterPaper(from) !== null ? from : null;
 }
 
-export function ownPaperStoreFrom(file: OwnPaperFile, log: Log): OwnPaperStore {
+export function ownPaperStoreFrom(file: DocumentFile, log: Log): OwnPaperStore {
   /** Undefined until the stored Paper has been read, found missing or put aside: only then is it safe to write. */
   let own: OwnPaper | null | undefined;
   let aside: { from: string | null } | null = null;

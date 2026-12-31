@@ -49,6 +49,29 @@ describe("fetchDocument", () => {
     expect(signals.every((signal) => signal?.aborted)).toBe(true);
   });
 
+  it("uses the start of a larger page where that is enough, and lets go of the rest", async () => {
+    let signal: AbortSignal | null | undefined;
+    const answer = await fetchDocument(url, {
+      limits: { ...limits, maxBytes: 5, cutsLarger: true },
+      userAgent: "Slowpaper/1.0",
+      declinedSites: [],
+      fetchImpl: async (_url, init) => {
+        signal = init.signal;
+        const parts = ["<title>", "Tides", "</title>"].map((part) => new TextEncoder().encode(part));
+        return new Response(
+          new ReadableStream({
+            pull: (controller) => {
+              const part = parts.shift();
+              return part === undefined ? controller.close() : controller.enqueue(part);
+            },
+          }),
+        );
+      },
+    });
+    expect(answer).toEqual({ kind: "fetched", url, body: "<title>" });
+    expect(signal?.aborted).toBe(true);
+  });
+
   it("follows a redirect by https and says where it ended", async () => {
     const fetchImpl = answering(redirect("http://feeds.courier.example/news", 308), new Response("<rss/>"));
     expect(await asked(fetchImpl)).toEqual({
