@@ -98,8 +98,11 @@ function changed(parked: Parked, url: string, change: (link: ParkedLink) => Park
   return { ...parked, links: parked.links.map((link) => (link.url === url ? change(link) : link)) };
 }
 
+/** A page as the reader hands it over: pasted, or shared from another app with what that app knew of it. */
+export type PageToPark = { url: string; title: string | null; summary?: string | null; at: number };
+
 /** Parks a page for the next paper. One that is there already stays where it is, and is printed again if it was before. */
-export function park(parked: Parked, given: { url: string; title: string | null; at: number }): Parked {
+export function park(parked: Parked, given: PageToPark): Parked {
   const page = pageOf(given.url);
   const title = titleFrom(given.title);
   const there = parked.links.find((link) => pageOf(link.url) === page);
@@ -107,6 +110,7 @@ export function park(parked: Parked, given: { url: string; title: string | null;
     return changed(parked, there.url, (link) => ({
       ...link,
       title: link.title ?? title,
+      summary: link.summary ?? summaryFrom(given.summary ?? null, title),
       needsTitle: link.needsTitle && title === null,
       isKept: link.printedOn !== null,
     }));
@@ -114,7 +118,7 @@ export function park(parked: Parked, given: { url: string; title: string | null;
   const link: ParkedLink = {
     url: given.url,
     title,
-    summary: null,
+    summary: summaryFrom(given.summary ?? null, title),
     needsTitle: title === null,
     site: siteOf(given.url),
     parkedAt: given.at,
@@ -217,4 +221,24 @@ export function parseParked(json: unknown): ParsedParked {
     };
   });
   return result.ok ? { ok: true, parked: result.value } : result;
+}
+
+export type ParsedSharedPage = { ok: true; page: PageToPark } | { ok: false; reason: string };
+
+/** What the share button wrote down, checked: its words come from a web page. */
+export function parseSharedPage(json: unknown): ParsedSharedPage {
+  const result = checked((): PageToPark => {
+    const fields = objectAt(json, "shared");
+    const url = text(fields, "url", "shared");
+    if (webAddress(url) === null) {
+      return fail("shared.url", "is not a web address");
+    }
+    return {
+      url,
+      title: nullableText(fields, "title", "shared"),
+      summary: nullableText(fields, "summary", "shared"),
+      at: number(fields, "at", "shared"),
+    };
+  });
+  return result.ok ? { ok: true, page: result.value } : result;
 }

@@ -30,11 +30,13 @@ import {
   parkLabel,
   pastHeading,
   printedLine,
+  shareInstead,
   takeOutLabel,
   tenAtMost,
   titleReading,
   waitingHeading,
 } from "./ParkedWords";
+import { sharedInbox } from "./SharedInbox";
 import { useParkedPages } from "./useParkedPages";
 
 function Pages({
@@ -77,10 +79,12 @@ function Pages({
 export function ParkedScreen({
   store = parkedStore,
   readNewTitles = () => readTitles(store),
+  hasShareButton = sharedInbox.isHere(),
 }: {
   store?: ParkedStore;
   /** Tests pass their own, so that no page is opened. */
   readNewTitles?: () => Promise<void>;
+  hasShareButton?: boolean;
 }): React.JSX.Element {
   const parked: Parked = useParked(store);
   const { notice, say, open, change, keep } = useParkedPages(store);
@@ -128,6 +132,7 @@ export function ParkedScreen({
         />
         {notice?.url === null ? <Type role="summary">{notice.line}</Type> : null}
         <TextLink label={parkLabel} role="button" onPress={parkTyped} />
+        {hasShareButton ? <Type role="summary">{shareInstead}</Type> : null}
         <Type role="credit" tone="muted">
           {titleReading}
         </Type>

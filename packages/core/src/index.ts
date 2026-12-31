@@ -80,7 +80,7 @@ export {
   wordAt,
   wrongSquares,
 } from "./Crossword.ts";
-export type { Parked, ParkedLink, ParsedParked } from "./Parked.ts";
+export type { PageToPark, Parked, ParkedLink, ParsedParked, ParsedSharedPage } from "./Parked.ts";
 export {
   keepLink,
   linksPrintedOn,
@@ -92,6 +92,7 @@ export {
   parkedSection,
   parkedVersion,
   parseParked,
+  parseSharedPage,
   pastLinks,
   printParked,
   siteOf,
