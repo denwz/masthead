@@ -13,6 +13,30 @@ export const constants = {
   clusterMinJaccard: 0.4,
   /** Same event: articles published at most this far apart. */
   clusterWindowMs: 36 * hour,
+  /**
+   * Same event, in the feeds a phone fetched (spec 022, item 7). Words count by how few stories hold them, and
+   * headline words double, so this needs no word lists and works in any language written with spaces.
+   */
+  event: {
+    /** Two stories join at this cosine similarity. */
+    minSimilarity: 0.15,
+    /** Two groups join when this share of the pairs between them are at least this similar. */
+    groupShare: 0.6,
+    groupSimilarity: 0.075,
+    minSharedWords: 4,
+    /** Of those, words from a headline that at most `tellingShare` of the stories hold, or `tellingStories`. */
+    minTellingWords: 3,
+    tellingShare: 0.12,
+    tellingStories: 3,
+    /** Letters compared: endings change a Turkish, Dutch or German word, its start doesn't. */
+    wordLetters: 7,
+    /** Some feeds hold whole stories: only the beginning is compared. */
+    textCharacters: 400,
+  },
+  /** An event leads the paper only when a publisher wrote about it this recently (spec 022, item 7). */
+  mainStoryMaxAgeMs: 24 * hour,
+  /** The longest summary from a site we suggested (spec 022, item 5). */
+  suggestedSummaryCharacters: 300,
   /** Candidates for a first Edition: articles first seen this long before the cutoff. */
   firstEditionLookbackMs: 24 * hour,
   /** An unprinted Story can fill a place new ones left for this long after it was first seen (spec 015). */
