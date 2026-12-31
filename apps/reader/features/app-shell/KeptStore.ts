@@ -64,9 +64,19 @@ export function keptStoreFrom<T extends object>(
     }
   }
 
+  /** The reader may have made a change in another tab of the browser: one made here must not undo it. */
+  function takeOver(): void {
+    if (file.otherTabs?.haveWritten() === true) {
+      value = undefined;
+      listeners.forEach((listener) => listener());
+    }
+  }
+  file.otherTabs?.onWrite(takeOver);
+
   return {
     current: () => (value ??= read()) ?? empty,
     change: async (edit) => {
+      takeOver();
       const before = (value ??= read());
       if (before === undefined) {
         throw new NotSaved(`${name}: what the phone kept could not be read, and is never written over`);
