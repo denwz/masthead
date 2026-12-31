@@ -516,7 +516,7 @@ describe("a very long word", () => {
             const under = headline.above.size * Math.min(fontScale, headline.above.maxScale);
             const where = `${title} at ${width} points and ${fontScale} times`;
             assert.ok(size > under, `${where}: ${size} above ${under}`);
-            assert.ok(widestWord(measure(title), size) <= width || size < under * 1.06, where);
+            assert.ok(widestWord(measure(title, headline), size) <= width || size < under * 1.06, where);
           }
         }
       }
@@ -529,7 +529,7 @@ describe("a very long word", () => {
       const [lead] = layoutEdition(bundle([item("lead", "world", { title })], {}), { ...phone, width: 343 }).flatMap(
         storiesIn,
       );
-      assert.ok(widestWord(measure(title), phone.measures.lead.size * (lead as PrintedStory).headlineScale) <= 343);
+      assert.ok(widestWord(measure(title, phone.measures.lead), phone.measures.lead.size * (lead as PrintedStory).headlineScale) <= 343);
     }
   });
 });

@@ -66,7 +66,7 @@ function acrossColumns(
   return {
     story: {
       ...story,
-      headlineScale: headlineScale(space.measureText(story.headline), measures.headline, space.fontScale, textWidth),
+      headlineScale: headlineScale(space.measureText(story.headline, measures.headline), measures.headline, space.fontScale, textWidth),
     },
     width,
     textWidth,

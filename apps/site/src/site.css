@@ -37,7 +37,7 @@ header .nameplate {
 }
 .home header .nameplate {
   font: var(--masthead);
-  font-size: min(17vw, 6.6rem);
+  font-size: min(20vw, 8rem);
   line-height: 1.1;
 }
 .dateline {
@@ -46,9 +46,8 @@ header .nameplate {
   justify-content: space-between;
   column-gap: var(--space-l);
   padding: var(--space-s) 0;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 4px double var(--ink);
   font: var(--dateline);
-  font-variant-numeric: oldstyle-nums;
   line-height: 1.4;
 }
 .dateline span + span {
@@ -86,7 +85,7 @@ main li + li {
   margin-top: var(--space-s);
 }
 main strong {
-  font: var(--headlineBrief);
+  font: var(--bodyStrong);
 }
 a {
   color: var(--accent);

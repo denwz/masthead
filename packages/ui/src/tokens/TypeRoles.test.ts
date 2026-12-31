@@ -1,19 +1,20 @@
 import { describe, expect, it } from "@jest/globals";
 
-import { editionFontFaces } from "../fonts/EditionFonts";
-import { resolveTypeRole, typeRoleNames, typeRoles } from "./TypeRoles";
+import { editionFontFaces, type EditionFontName } from "../fonts/EditionFonts";
+import { resolveTypeRole, type TypeRoleName, typeRoleNames, typeRoles } from "./TypeRoles";
 
 const displayRoles = [
   "masthead",
   "mastheadSmall",
-  "mastheadPlain",
-  "mastheadPlainSmall",
   "sectionName",
   "sectionTitle",
   "headlineLead",
   "headlineSection",
+  "headline",
+  "headlineColumn",
+  "headlineBrief",
 ] as const;
-const storyRoles = ["headline", "headlineColumn", "headlineBrief", "standfirst", "summary", "summaryColumn"] as const;
+const storyRoles = ["standfirst", "summary", "summaryColumn"] as const;
 const labelRoles = ["dateline", "sectionLabel", "byline", "credit", "storyCredit"] as const;
 const articleRoles = ["body", "bodyEmphasis", "bodyStrong", "caption"] as const;
 
@@ -45,33 +46,64 @@ describe("type roles", () => {
 });
 
 describe("headlines", () => {
-  it("sets only the Front Page's main story in bold, of all stories", () => {
-    const headlines = ["headlineLead", "headlineSection", "headline", "headlineColumn", "headlineBrief"] as const;
-    expect(headlines.filter((role) => typeRoles[role].font !== "Newsreader_500Medium")).toEqual(["headlineLead"]);
-    expect(typeRoles.headlineLead.font).toBe("Newsreader_700Bold");
-  });
+  const byRank = ["headlineLead", "headlineSection", "headline", "headlineColumn", "headlineBrief"] as const;
+  const sizeAt = (role: TypeRoleName, textSize: number): number =>
+    typeRoles[role].size * Math.min(textSize, typeRoles[role].maxScale ?? textSize);
 
-  it("sets a Section's name in bold", () => {
-    expect(typeRoles.sectionName.font).toBe("Newsreader_700Bold");
+  it.each([1, 1.5, 2, 3.1])("keep their order at text size %d, and stay above the text under them", (textSize) => {
+    const sizes = byRank.map((role) => sizeAt(role, textSize));
+    expect(sizes).toEqual([...sizes].sort((one, other) => other - one));
+    expect(sizeAt("headlineLead", textSize)).toBeGreaterThan(sizeAt("standfirst", textSize));
+    expect(sizeAt("headline", textSize)).toBeGreaterThan(sizeAt("summary", textSize));
+    expect(sizeAt("headlineColumn", textSize)).toBeGreaterThan(sizeAt("summaryColumn", textSize));
+  });
+});
+
+describe("a line of type", () => {
+  // Measured in the font files, as a share of the text size: the box of the face, and its tallest letter ("Ž", "Å").
+  const faces: Record<EditionFontName, { ascent: number; descent: number; tallest: number }> = {
+    LibreCaslonCondensed_700Bold: { ascent: 1.03, descent: 0.27, tallest: 0.96 },
+    STIXTwoText_400Regular: { ascent: 0.762, descent: 0.238, tallest: 0.889 },
+    STIXTwoText_400Regular_Italic: { ascent: 0.762, descent: 0.238, tallest: 0.889 },
+    STIXTwoText_600SemiBold: { ascent: 0.762, descent: 0.238, tallest: 0.895 },
+  };
+
+  it.each(typeRoleNames)("in %s holds every accent, the way iOS places it, up to its largest size", (role) => {
+    const { font, size, lineHeight, maxScale = 3.1 } = typeRoles[role];
+    const { ascent, descent, tallest } = faces[font];
+    const own = (ascent + descent) * size;
+    const line = lineHeight ?? own;
+    // A line taller than the face gets the rest above and below; one that is shorter loses it above.
+    const baseline = line >= own ? ascent * size + (line - own) / 2 : line - descent * size;
+    const { paddingTop = 0, marginTop = 0 } = resolveTypeRole(role).style;
+    for (const scale of [1, maxScale]) {
+      expect(baseline * scale + Number(paddingTop)).toBeGreaterThanOrEqual(tallest * size * scale - 0.01);
+    }
+    expect(Number(paddingTop) + Number(marginTop)).toBeCloseTo(0);
   });
 });
 
 describe("resolveTypeRole", () => {
   it("turns a role into a text style and its scale limit", () => {
     expect(resolveTypeRole("headlineLead")).toEqual({
-      style: { fontFamily: "Newsreader_700Bold", fontSize: 32, lineHeight: 36, letterSpacing: -0.5 },
-      maxFontSizeMultiplier: 1.5,
+      style: {
+        fontFamily: "LibreCaslonCondensed_700Bold",
+        fontSize: 48,
+        lineHeight: 48,
+        letterSpacing: -1.2,
+        paddingTop: 14,
+        marginTop: -14,
+        paddingBottom: 8,
+        marginBottom: -8,
+      },
+      maxFontSizeMultiplier: 1.2,
     });
   });
 
   it("leaves out settings a role does not have", () => {
     expect(resolveTypeRole("body")).toEqual({
-      style: { fontFamily: "SourceSerif4_400Regular", fontSize: 17, lineHeight: 28 },
+      style: { fontFamily: "STIXTwoText_400Regular", fontSize: 19, lineHeight: 29 },
       maxFontSizeMultiplier: undefined,
     });
-  });
-
-  it("passes figure styles through", () => {
-    expect(resolveTypeRole("dateline").style.fontVariant).toEqual(["oldstyle-nums"]);
   });
 });

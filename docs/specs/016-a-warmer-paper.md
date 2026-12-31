@@ -1,6 +1,6 @@
 # 016 — A warmer paper
 
-Status: Approved (denwz/masthead#100, merged by Deniz 25 Dec 2026). Built, both steps, in #103, #106, #112, #113, #116, #117, #119 and #122 (26 Dec 2026). Open: VoiceOver read aloud and a real iPhone, with the next TestFlight build. Step 3 (decision 9) is being built.
+Status: Approved (denwz/masthead#100, merged by Deniz 25 Dec 2026). Built, both steps, in #103, #106, #112, #113, #116, #117, #119 and #122 (26 Dec 2026). Open: VoiceOver read aloud and a real iPhone, with the next TestFlight build. Step 3 (decision 9) is being built. Spec 026 replaces its colours, blackletter, headline weights and most drawings.
 Milestone: step 1 before the first public beta; step 2 later; step 3 before the beta
 Design: Deniz chose the look on 25 Dec 2026 from three drawings of the same 40 stories (decision 1). They show publishers' pictures, so they stay out of this public repository. docs/design/016-a-warmer-paper/ has the test of long words and Turkish letters, with made-up stories.
 

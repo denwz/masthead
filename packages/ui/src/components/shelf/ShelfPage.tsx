@@ -113,7 +113,7 @@ export function ShelfPage({
           </Type>
         )}
       </View>
-      <Rule weight="heavy" tone="ink" />
+      <Rule weight="double" tone="ink" />
       {frontPage === null ? (
         <View style={styles.empty}>
           <Type role="standfirst" style={styles.centred}>

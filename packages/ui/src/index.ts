@@ -59,7 +59,6 @@ export { type LedgerLine, WhyLedger, type WhyLedgerProps } from "./components/wh
 export { editionFontFaces, type EditionFontName, type EditionFontsState, useEditionFonts } from "./fonts/EditionFonts";
 export {
   articleMeasure,
-  buttonCornerRadius,
   columnGap,
   drawingAspectRatio,
   drawingWidth,

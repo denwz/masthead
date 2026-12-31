@@ -2,21 +2,19 @@ import { type ReactNode, useState } from "react";
 import { type LayoutChangeEvent, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { space } from "../../tokens/Layout";
-import { nameplateRole } from "../../tokens/Nameplate";
 import { typeRoles } from "../../tokens/TypeRoles";
 import { Rule } from "../Rule";
 import { Nameplate } from "../Nameplate";
 import { Type } from "../Type";
 
 /**
- * The smallest a long Paper name shrinks to, as a share of its size at the default text size. The reader's text
- * size doesn't change it, so a name that is whole at the default size is whole at every size. Past it the name is
- * cut short with an ellipsis, so the masthead stays on one line (spec 004, decision 7). React Native ignores
- * `minimumFontScale` on iOS and shrinks to fit without a floor, so the masthead measures the name and sets it at
- * this size itself when shrinking would go further. Until both widths are measured, the name shrinks to fit, so it
- * is never cut short by mistake.
+ * The smallest a long Paper name gets, in points at the default text size. Past it the name is cut short with an
+ * ellipsis, so the masthead stays on one line (spec 004, decision 7).
  */
-const smallestName = 0.65;
+const smallestName = 30;
+
+/** A name gets this share of the paper's width, because a last "f" reaches past its own. */
+const nameShare = 0.98;
 
 /** Wide enough that the measuring copy of any Paper name sets on one line. */
 const measuringWidth = 10_000;
@@ -32,11 +30,12 @@ export type MastheadProps = {
 export function Masthead({ paperName, dateLine, pageLine, wide }: MastheadProps): React.JSX.Element {
   const [availableWidth, setAvailableWidth] = useState(0);
   const [nameWidth, setNameWidth] = useState(0);
-  const role = nameplateRole(paperName, "large");
   const { fontScale } = useWindowDimensions();
-  const minimumScale = smallestName / Math.min(fontScale, typeRoles[role].maxScale ?? fontScale);
-  const nameScale = wide?.nameScale ?? 1;
-  const cut = availableWidth > 0 && nameWidth * nameScale * minimumScale > availableWidth;
+  const { size, maxScale = fontScale } = typeRoles.masthead;
+  const largest = wide?.nameScale ?? 1;
+  const smallest = smallestName / size / Math.min(fontScale, maxScale);
+  const measured = availableWidth > 0 && nameWidth > 0;
+  const fitting = measured ? (nameShare * availableWidth) / nameWidth : largest;
   const opening = wide?.opening;
   return (
     <View style={styles.masthead}>
@@ -46,7 +45,7 @@ export function Masthead({ paperName, dateLine, pageLine, wide }: MastheadProps)
         pointerEvents="none"
         style={styles.measuring}
       >
-        <Type role={role} onLayout={(event: LayoutChangeEvent) => setNameWidth(event.nativeEvent.layout.width)}>
+        <Type role="masthead" onLayout={(event: LayoutChangeEvent) => setNameWidth(event.nativeEvent.layout.width)}>
           {paperName}
         </Type>
       </View>
@@ -60,9 +59,11 @@ export function Masthead({ paperName, dateLine, pageLine, wide }: MastheadProps)
             paperName={paperName}
             size="large"
             accessibilityRole="header"
-            adjustsFontSizeToFit={!cut}
-            minimumFontScale={minimumScale}
-            sizeScale={cut ? nameScale * minimumScale : wide?.nameScale}
+            // A browser doesn't shrink a text to fit, so the name is set at the size it was measured to need. iOS
+            // shrinks it until then.
+            adjustsFontSizeToFit={fitting >= smallest}
+            minimumFontScale={smallest / largest}
+            sizeScale={Math.min(largest, Math.max(fitting, smallest))}
             numberOfLines={1}
             ellipsizeMode="tail"
           />
@@ -79,7 +80,7 @@ export function Masthead({ paperName, dateLine, pageLine, wide }: MastheadProps)
           </Type>
         ) : null}
       </View>
-      <Rule />
+      <Rule weight="double" tone="ink" />
       {opening?.besideDate === false ? (
         <>
           <Type role="openingLine" style={styles.centred}>
@@ -102,7 +103,7 @@ function Ear({ children }: { children: ReactNode }): React.JSX.Element | null {
 }
 
 const styles = StyleSheet.create({
-  masthead: { paddingTop: space.xl, gap: space.s },
+  masthead: { paddingTop: space.s, gap: space.s },
   measuring: { position: "absolute", top: 0, left: 0, width: measuringWidth, flexDirection: "row", opacity: 0 },
   nameRow: { flexDirection: "row", alignItems: "center", gap: space.l },
   name: { flex: 1 },

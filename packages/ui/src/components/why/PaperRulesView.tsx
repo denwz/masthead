@@ -41,7 +41,7 @@ export function PaperRulesView({
       </Type>
       {sections.map((section) => (
         <View key={section.name} style={styles.block}>
-          <Rule weight="heavy" tone="ink" />
+          <Rule weight="double" tone="ink" />
           <View style={styles.head} accessible accessibilityLabel={`${section.name}. ${section.budget}`}>
             <Type role="headline">{section.name}</Type>
             <Type role="dateline" tone="muted">
@@ -52,7 +52,7 @@ export function PaperRulesView({
         </View>
       ))}
       <View style={styles.block}>
-        <Rule weight="heavy" tone="ink" />
+        <Rule weight="double" tone="ink" />
         <Type role="headline" accessibilityRole="header" style={styles.head}>
           {sharedHeading}
         </Type>
