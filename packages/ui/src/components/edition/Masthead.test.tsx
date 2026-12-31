@@ -59,20 +59,20 @@ describe("Masthead", () => {
     expect(setting.shrinksToFit).toBe(true);
   });
 
-  it("sets a longer name at 30 points and cuts it short with an ellipsis", async () => {
-    const setting = await setName({ available: 360, name: 1200 });
+  it("sets a longer name at 26 points and cuts it short with an ellipsis", async () => {
+    const setting = await setName({ available: 360, name: 1400 });
 
-    expect(setting.fontSize).toBeCloseTo(30);
+    expect(setting.fontSize).toBeCloseTo(26);
     expect(setting.shrinksToFit).toBe(false);
     expect(setting.ellipsizeMode).toBe("tail");
   });
 
   it("cuts the same names short at the largest text as at the default size", async () => {
     setLargestText();
-    expect(await setName({ available: 360, name: 900 })).toMatchObject({ shrinksToFit: true });
-    const setting = await setName({ available: 360, name: 1200 });
+    expect(await setName({ available: 360, name: 1000 })).toMatchObject({ shrinksToFit: true });
+    const setting = await setName({ available: 360, name: 1400 });
     expect(setting.shrinksToFit).toBe(false);
-    expect(setting.fontSize).toBeCloseTo(30);
+    expect(setting.fontSize).toBeCloseTo(26);
   });
 
   it("keeps the measuring copy of the name away from VoiceOver", async () => {

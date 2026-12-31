@@ -11,7 +11,7 @@ import { Type } from "../Type";
  * The smallest a long Paper name gets, in points at the default text size. Past it the name is cut short with an
  * ellipsis, so the masthead stays on one line (spec 004, decision 7).
  */
-const smallestName = 30;
+const smallestName = 26;
 
 /** A name gets this share of the paper's width, because a last "f" reaches past its own. */
 const nameShare = 0.98;

@@ -89,12 +89,12 @@ describe("resolveTypeRole", () => {
       style: {
         fontFamily: "LibreCaslonCondensed_700Bold",
         fontSize: 48,
-        lineHeight: 48,
+        lineHeight: 52,
         letterSpacing: -1.2,
-        paddingTop: 14,
-        marginTop: -14,
-        paddingBottom: 8,
-        marginBottom: -8,
+        paddingTop: 9,
+        marginTop: -9,
+        paddingBottom: 6,
+        marginBottom: -6,
       },
       maxFontSizeMultiplier: 1.2,
     });
