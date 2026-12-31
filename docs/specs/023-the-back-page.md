@@ -17,8 +17,9 @@ A printed paper ended with something to do and something to tell at the table. O
 **1. Did you know.** The last thing in the paper: a title, two or three sentences (240 characters at most), the source with its link, and why it's here: "Because you follow Nature."
 - **Choosing.** The reader's countries and subjects take turns. A fact that belongs to today's date goes first. None comes back until all that fit the reader have been printed.
 - **Private.** Every phone has the whole collection and chooses by itself, so our server never learns subjects or places.
-- **Stock for a year:** 310 for everybody, 60 for each of the 27 subjects, 30 for each of the first 20 countries: 2,530. A reader with one subject and no country we have facts for still gets 370.
-- **True.** Each fact is written from an opened source, in our own words. A second check, by someone or a Claude that didn't write it, looks up every claim in that source. What the source doesn't say goes out. No health advice, no living private people, nothing cruel. Deniz reads the first 50 before any are printed, and a sample of each later batch.
+- **Stock for a year:** 310 for everybody, 60 for each of the 27 subjects, 30 for each of the first 20 countries: 2,530. The subjects are a proposal that Deniz hasn't confirmed: each one added is 60 more facts. A reader with one subject and no country we have facts for still gets 370.
+- **True.** Each fact is written from an opened source, in our own words. A second check, by someone or a Claude that didn't write it, looks up every claim in that source. What the source doesn't say goes out. No health advice, no living private people, nothing cruel. Deniz reads the first 50 before any are printed. No more are made until Deniz has chosen who reads the rest (see Decisions).
+- **Said openly.** Under each fact: "Written by Claude, an AI, from this source." One switch under Edit takes the facts out (docs/02 §5).
 - **When one is wrong:** "Something wrong?" opens an email. A short list of withdrawn facts, the same for every phone, comes with the paper.
 
 **2. Games, picked under Edit.** The crossword is on from the start, on Saturdays. A paper prints two games at most, before Did you know.
@@ -31,7 +32,7 @@ A printed paper ended with something to do and something to tell at the table. O
 | Word search | The phone makes it from the words in today's headlines | Third |
 | Chess problem, mate in two | [Lichess](https://github.com/lichess-org/database/blob/master/web/index.html.tpl), free for any use (CC0) | If beta readers ask |
 
-Tap a square, then a letter on our own keys. "Check" marks what's wrong, "Show the answer" gives up. What was filled in stays on the phone until the next paper. The answers of the last one stand under the new one.
+Tap a square, then a letter on our own keys. "Check" marks what's wrong, "Show the answer" gives up. The crossword says that its clues are written by Claude, an AI, and the switch under Edit takes it out (docs/02 §5). What was filled in stays on the phone until the next paper. The answers of the last one stand under the new one.
 
 **Look and feel:** a page to linger on, large squares, nothing that moves or hurries. The fact is set large, like a quote.
 
@@ -69,4 +70,4 @@ Timers, scores, streaks, levels, playing against others, a game archive, a news 
 - **Deniz, 31 Dec 2026, on a card: "Crossword first".** The card said that it takes the most work: 520 clues per language for one a week, all to be written and read.
 - Ours, for Deniz to change: the fact is built alongside, English comes first, and the crossword is on until the reader takes it out.
 
-**Open, for Deniz:** whether a sudoku is on from the start too, and who reads the Dutch and Turkish before readers see it.
+**Open, for Deniz:** whether a sudoku is on from the start too, who reads the Dutch and Turkish before readers see it, and who reads the facts after the first 50. docs/01 says that a human reviews every line, which one person can't do for 2,530 facts. Our advice: a second Claude checks each fact against its full source page, and Deniz reads a sample.
