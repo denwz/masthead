@@ -17,7 +17,7 @@ A printed paper ended with something to do and something to tell at the table. O
 **1. Did you know.** The last thing in the paper: a title, two or three sentences (240 characters at most), the source with its link, and why it's here: "Because you follow Nature."
 - **Choosing.** The reader's countries and subjects take turns. A fact that belongs to today's date goes first. None comes back until all that fit the reader have been printed.
 - **Private.** Every phone has the whole collection and chooses by itself, so our server never learns subjects or places.
-- **Stock for a year:** 310 for everybody, 60 for each of the 27 subjects, 30 for each of the first 20 countries: 2,530. The subjects are a proposal that Deniz hasn't confirmed: each one added is 60 more facts. A reader with one subject and no country we have facts for still gets 370.
+- **Stock for a year:** 370 for everybody, 60 for each of the 27 subjects, 30 for each of the first 20 countries: 2,590. The subjects are a proposal that Deniz hasn't confirmed: each one added is 60 more facts. So a reader who chose nothing also has a new one every day. Until the app lets readers choose subjects and countries (specs 018 and 022), only general and dated facts print, and the line says "For everybody, today".
 - **True.** Each fact is written from an opened source, in our own words. A second check, by someone or a Claude that didn't write it, looks up every claim in that source. What the source doesn't say goes out. No health advice, no living private people, nothing cruel. Deniz reads the first 50 before any are printed. No more are made until Deniz has chosen who reads the rest (see Decisions).
 - **Said openly.** Under each fact: "Written by Claude, an AI, from this source." One switch under Edit takes the facts out (docs/02 §5).
 - **When one is wrong:** "Something wrong?" opens an email. A short list of withdrawn facts, the same for every phone, comes with the paper.
@@ -26,13 +26,13 @@ A printed paper ended with something to do and something to tell at the table. O
 
 | Game | Where a year comes from | When |
 |---|---|---|
-| Small crossword, on Saturdays | A script for the grid. Every clue is written and read: about 520 per language a year | First |
+| Small crossword, on Saturdays | A script for the grid. Every clue is written and read: about 520 per language a year. The first batch is eight crosswords, 80 clues; no more until Deniz has chosen who reads them | First |
 | Sudoku | A script. Each has one answer and needs no guessing | Second |
 | Codeword: a crossword without clues, each number is a letter | A script, from one cleaned word list per language | Third |
 | Word search | The phone makes it from the words in today's headlines | Third |
 | Chess problem, mate in two | [Lichess](https://github.com/lichess-org/database/blob/master/web/index.html.tpl), free for any use (CC0) | If beta readers ask |
 
-Tap a square, then a letter on our own keys. "Check" marks what's wrong, "Show the answer" gives up. The crossword says that its clues are written by Claude, an AI, and the switch under Edit takes it out (docs/02 §5). What was filled in stays on the phone until the next paper. The answers of the last one stand under the new one.
+Tap a square, then a letter on our own keys. "Check" marks what's wrong, "Show the answer" gives up. The crossword says that its clues are written by Claude, an AI, and the switch under Edit takes it out (docs/02 §5). What was filled in stays on the phone until the next game of that kind: a crossword from Saturday until Saturday. The answers of the last one stand under the new one.
 
 **Look and feel:** a page to linger on, large squares, nothing that moves or hurries. The fact is set large, like a quote.
 
@@ -42,11 +42,14 @@ A. The Saturday crossword, and beside it Did you know with the first 50 facts, e
 
 ## Acceptance criteria
 
+- [ ] Given a paper dated on a Saturday, then it prints that week's crossword, and papers of other days don't. Given no crossword left, then none is printed.
+- [ ] Given the crosswords, then a test proves that every answer is on the cleaned word list, every word has its own clue, no clue holds its answer, and no answer comes back within 13 weeks.
+- [ ] Given letters filled in, then they are still there after the app was closed, until the next crossword. Given the switch under Edit turned off, then no paper prints one.
 - [ ] Given any choice of subjects and countries, then 366 days in a row bring no fact twice, and each shows its source and its reason.
 - [ ] Given a withdrawn fact, then the phone doesn't print it again.
 - [ ] Given any choice, then our server gets the same requests as without it, checked by a test.
 - [ ] Given the year's stock, then a test proves that each sudoku and codeword has one answer.
-- [ ] Given the words the paper hides or asks for, then none is on the list of rude or grim words, and a day with fewer than six good headline words prints no word search.
+- [ ] Given the words the paper hides or asks for, then none is on the list of rude or grim words of its language, and a feed in a language without such a list gives no words. And a day with fewer than six good headline words prints no word search.
 - [ ] Given a 375 x 667 screen, then every square is at least 32 points wide and every key 44 high.
 - [ ] The first story comes as fast as before, every tap answers within 100 ms, and `pnpm budget` passes: the stock ships as files beside the code, about 1 MB of facts and 0.1 MB of games.
 
@@ -70,4 +73,4 @@ Timers, scores, streaks, levels, playing against others, a game archive, a news 
 - **Deniz, 31 Dec 2026, on a card: "Crossword first".** The card said that it takes the most work: 520 clues per language for one a week, all to be written and read.
 - Ours, for Deniz to change: the fact is built alongside, English comes first, and the crossword is on until the reader takes it out.
 
-**Open, for Deniz:** whether a sudoku is on from the start too, who reads the Dutch and Turkish before readers see it, and who reads the facts after the first 50. docs/01 says that a human reviews every line, which one person can't do for 2,530 facts. Our advice: a second Claude checks each fact against its full source page, and Deniz reads a sample.
+**Open, for Deniz:** whether a sudoku is on from the start too, who reads the Dutch and Turkish before readers see it, and who reads the facts after the first 50 and the clues after the first 80. docs/01 says that a human reviews every line, which one person can't do for 2,590 facts. Our advice: a second Claude checks each fact against its full source page and each clue against its answer, and Deniz reads a sample.
