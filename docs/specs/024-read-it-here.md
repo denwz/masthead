@@ -18,19 +18,19 @@ Most stories stop after a few lines, and a button opens the publisher's page (J2
 2. **The text comes from** our own file where the licence allows it (spec 014), else from the story's page. The phone asks for that page when the reader opens the story, with the limits of spec 017: no cookie, no login, no scripts.
 3. **Whole or not at all.** For a video, a table, a refusal, a text that is shorter than the feed's or breaks off, or a page marked as not free, today's button stays and Safari opens inside the app. The marks are `isAccessibleForFree: false` in the page's data for search engines, and `article:content_tier` when it says locked or metered. A paywall without a mark, or a meter that counts visits, can be missed; such a site goes on the list of item 4.
 4. **The publisher keeps a say.** Some were told that their stories open on their own site, and others are being asked. Theirs keep the button until they agree to this, also when a reader added the feed. One who asks us to stop gets the button back by the next morning. That takes a second list beside spec 017's: headlines yes, whole stories no. The story pool and every Edition carry it.
-5. **An honest end:** the author where the page names one, where the story first appeared, that the phone fetched it, that pictures are left out, and "See it at …".
-6. **For this reader, now.** Text from a page isn't saved and never reaches our server.
+5. **An honest end:** the author where the page names one, where the story first appeared, that the phone fetched it, that pictures are left out, and "See it at …". Where a licence wants every author named and the page names none, the button stays.
+6. **For this reader, now.** Text from a page isn't saved and never reaches our server. Where a publisher requires its visit counter with its text, the phone asks for that one small picture too, once each time the story is opened whole, without a cookie. Its server then sees the phone's address, as the page's does, and the privacy policy says so.
 7. **Locked until there is advice.** A build setting turns this on, and it is off unless set. Only a build profile for Deniz's own devices sets it. A check in CI fails when any other profile does.
 
 **Look and feel:** you keep scrolling, and the story is there. While it comes, one line says "Getting the rest from Global Voices…". Nothing above it moves.
 
-**What it costs publishers:** they see a visit from the phone, but their ads and visit counters don't run. So [ADR 0011](../adr/0011-read-the-story-here.md) and tenet 8 change with this spec. Specs 006, 014, 017, 021 and 022, docs/02 §5 and §8, `docs/SECURITY.md` and the website's legal texts, in words Deniz approves, change with the code.
+**What it costs publishers:** they see a visit from the phone, but their ads don't run, and neither do their visit counters, but for those of item 6. So [ADR 0011](../adr/0011-read-the-story-here.md) and tenet 8 change with this spec. Specs 006, 014, 017, 021 and 022, docs/02 §5 and §8, `docs/SECURITY.md` and the website's legal texts, in words Deniz approves, change with the code.
 
 ## Acceptance criteria
 
 - [ ] **Read here.** Given 60 saved pages of at least 20 sites, checked by hand, then at least 50 are printed, none of them cut short, and at most 5 with a line that isn't the story's.
 - [ ] **Not here.** Given a story marked as not free, a login page, a refusal or a publisher on the list, then none of its page is printed and the button is there. A listed publisher's page isn't even asked for.
-- [ ] **Private.** Given any story opened, then our server gets no request, the site gets one at most, without a cookie, and no text from a page is in a saved file or a log.
+- [ ] **Private.** Given any story opened, then our server gets no request, the site gets one at most, its counter one where item 6 asks for it, none with a cookie, and no text from a page is in a saved file or a log.
 - [ ] **Locked.** Given a build for outside testers or the App Store, then every story has today's button and no page is asked for.
 - [ ] **Hostile.** Given a page that is huge, slow, redirecting for ever or full of scripts, then nothing runs, no address in the home network is asked, and the button is there within five seconds.
 - [ ] **Fast.** Tap-to-article stays within 100 ms. On a real iPhone on Wi-Fi, 10 of 20 saved links have their text within a second. `pnpm budget` passes.
@@ -49,12 +49,12 @@ Reading offline, pictures inside stories, signing in to a newspaper, translating
 
 - Engagement used for selection? No. Notification, badge or infinite surface? No.
 - Delays the first story? No, a page is asked for only after a tap.
-- Respects the publisher? Credit, link, no paywall, out on request; but no ads and no counted visit (ADR 0011).
+- Respects the publisher? Credit, link, no paywall, out on request; but no ads, and seldom a counted visit (ADR 0011).
 - Performance risk? Yes, reading a big page on the phone. Step 1 tests it.
 
 ## Decisions
 
-- **Deniz, 31 Dec 2026, by card:** build it, for every source. The other choices were to keep the button for sites that we suggest, and to leave everything as it is.
+- **Deniz, 31 Dec 2026, by card:** build it, for every source. The other choices were to keep the button for sites that we suggest, and to leave everything as it is. Later that day, also by card: load a required visit counter.
 - **Ours, told to Deniz the same day:** the lock of item 7, until someone qualified has looked at it, with the questions of specs 017 and 022. Apple reviews the first build for outside testers too, and asks that an app is specifically permitted to show what it takes from others (guidelines 5.2.1 and 5.2.2).
 
 ## Building order
