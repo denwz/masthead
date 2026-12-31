@@ -7,15 +7,22 @@ const capital = /^\p{Lu}/u;
 /** Marks after which any word may have a capital. */
 const startsAnew = /[^\s,]/u;
 /**
- * German gives every noun a capital, so there only places are told: by what follows one of these, "in Essen", "bei
- * Kassel". Of several the last counts, as in "Zwei Tote nach Unfall in Kassel".
+ * German gives every noun a capital, so there names are told by the word before them. "Bei" and "nach" stand before a
+ * place, "bei Kassel", but more often before what happened, "nach Brand".
  */
-const germanBeforePlace = new Set(["in", "im", "bei", "aus", "nach", "nahe"]);
+const germanBefore = {
+  name: new Set(["in", "im", "aus", "nahe"]),
+  nameOrCause: new Set(["bei", "nach"]),
+  /** What has an article in one story is a thing: "in einem Wohnhaus". "Der Iran" has one too, but follows "im". */
+  thing: new Set(["der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem", "einer", "eines"]),
+};
 
 const { event } = constants;
 
 type Written = {
   key: string;
+  /** The whole word, in small letters. */
+  word: string;
   hasCapital: boolean;
   isFirst: boolean;
   /** The first word, with a colon after it: a place, as in "Kassel: Radfahrer stirbt", or a subject. */
@@ -36,6 +43,7 @@ function written(text: string, keyOf: (word: string) => string): Written[] {
     const word = ending === undefined ? whole : whole.slice(0, -ending.length - 1);
     const found = {
       key: keyOf(tokens(word).join("")),
+      word: word.toLowerCase(),
       hasCapital: capital.test(word),
       isFirst: end === 0 || startsAnew.test(between),
       opens: end === 0 && text[match.index + whole.length] === ":",
@@ -57,6 +65,24 @@ function hasAllCapitals(headline: readonly Written[]): boolean {
   );
 }
 
+function germanNames(
+  headlines: readonly Written[][],
+  summaries: readonly Written[][],
+  mayBeName: (word: Written) => boolean,
+): Written[][] {
+  const all = [...headlines, ...summaries].flat();
+  const things = new Set(all.filter(({ previous }) => germanBefore.thing.has(previous)).map(({ word }) => word));
+  const follows = (word: Written, before: ReadonlySet<string>): boolean =>
+    mayBeName(word) && before.has(word.previous) && (word.previous === "im" || !things.has(word.word));
+  const places = new Set(all.filter((word) => follows(word, germanBefore.name)).map(({ word }) => word));
+  return headlines.map((words) => {
+    const names = words.filter(
+      (word) => follows(word, germanBefore.name) || (word.opens && mayBeName(word) && places.has(word.word)),
+    );
+    return names.length > 0 ? names : words.filter((word) => follows(word, germanBefore.nameOrCause));
+  });
+}
+
 /**
  * The names in each headline, told by how the day's own stories write each word: "Zwolle" always has a capital, and
  * "brand" only at the start. So it needs no list of names. A script without capitals has none.
@@ -70,15 +96,7 @@ export function namesInHeadlines(
   const summaries = stories.map(({ summary }) => written(summary, keyOf));
   const mayBeName = ({ key, hasCapital }: Written): boolean => hasCapital && key.length >= event.minLetters;
   if (language === "de") {
-    const isPlace = (word: Written): boolean => mayBeName(word) && germanBeforePlace.has(word.previous);
-    const places = new Set(
-      [...headlines, ...summaries].flatMap((words) => words.filter(isPlace).map(({ key }) => key)),
-    );
-    return headlines.map((words) => {
-      const [first] = words;
-      const place = first?.opens && places.has(first.key) ? first : words.findLast(isPlace);
-      return new Set(place === undefined ? [] : [place.key]);
-    });
+    return germanNames(headlines, summaries, mayBeName).map((names) => new Set(names.map(({ key }) => key)));
   }
   const uses = new Map<string, { all: number; capitals: number }>();
   summaries.forEach((summary, index) => {
@@ -100,10 +118,13 @@ export function namesInHeadlines(
 
 /**
  * Whether two headlines name different places or people, so that they tell two events however alike they are: "Fire in
- * Tilburg", "Fire in Rotterdam". One name of either that the other story has too is enough to doubt that.
+ * Tilburg", "Fire in Rotterdam". One name of either that the other story has too is enough to doubt that, but not in
+ * German, where it may be a thing: "in Kassel nach Explosion in Wohnhaus", "in Essen nach Explosion in Wohnhaus".
  */
-export function nameOthers(a: Named, b: Named): boolean {
-  const namesOther = (one: Named, other: Named): boolean =>
-    one.names.size > 0 && ![...one.names].some((name) => other.words.has(name));
+export function nameOthers(a: Named, b: Named, language: string): boolean {
+  const namesOther = (one: Named, other: Named): boolean => {
+    const missing = [...one.names].filter((name) => !other.words.has(name));
+    return missing.length > 0 && (language === "de" || missing.length === one.names.size);
+  };
   return namesOther(a, b) && namesOther(b, a);
 }

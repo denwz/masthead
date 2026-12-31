@@ -191,6 +191,13 @@ describe("joinEvents", () => {
       ],
       de: [
         ["Zwei Tote bei Unfall mit Reisebus in Kasselt", "Ein Toter bei Unfall mit Reisebus in Neuenburg"],
+        [
+          "Zwei Verletzte in Kasselt nach Explosion in Wohnhaus",
+          "Zwei Verletzte in Neuenburg nach Explosion in Wohnhaus",
+        ],
+        ["Drei Tote in Kasselt nach Brand", "Drei Tote in Neuenburg nach Brand"],
+        ["Polizist in Kasselt bei Einsatz verletzt", "Polizist in Neuenburg bei Einsatz verletzt"],
+        ["Schwerer Unfall bei Kasselt: zwei Tote", "Schwerer Unfall bei Neuenburg: zwei Tote"],
         ["Bombe im Allgau entschärft, Tausende evakuiert", "Bombe in Hannheim entschärft, Tausende evakuiert"],
       ],
       tr: [
@@ -244,11 +251,17 @@ describe("joinEvents", () => {
         "Zwei Tote nach Kollision mit Reisebus in Kasselt",
       ];
       assert.equal(joinedWith("de", crash), 2);
+      const order = [
+        "Zwei Tote in Kasselt nach Unfall mit Reisebus",
+        "Zwei Tote bei Kollision mit Reisebus in Kasselt",
+      ];
+      assert.equal(joinedWith("de", order), 2);
       const fire = [
         "Brand in Wohnhaus in Kasselt aus, Mieter gerettet",
         "Brand in Hochhaus in Kasselt aus, Mieter gerettet",
       ];
-      assert.equal(joinedWith("de", fire), 2);
+      const summaries = ["In einem Wohnhaus hat es gebrannt.", "Das Hochhaus ist nicht mehr bewohnbar."];
+      assert.equal(joinedWith("de", fire, summaries), 2);
     });
 
     it("join when they name the same short place with an ending (tr)", () => {
