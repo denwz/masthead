@@ -1,5 +1,14 @@
 import { ownPaperId, paperOfSubjects, subjects, subjectsAtFirst } from "@slowpaper/core";
-import { articleMeasure, Nameplate, PaperScreen, PrimaryButton, space, TextLink, Type, WordTicks } from "@slowpaper/ui";
+import {
+  articleMeasure,
+  FittedNameplate,
+  PaperScreen,
+  PrimaryButton,
+  space,
+  TextLink,
+  Type,
+  WordTicks,
+} from "@slowpaper/ui";
 import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 
@@ -60,7 +69,7 @@ export function FirstPaperScreen({
         contentContainerStyle={styles.content}
         testID="first-paper"
       >
-        <Nameplate paperName={appName} size="large" accessibilityRole="header" />
+        <FittedNameplate paperName={appName} />
         <Type role="standfirst" style={styles.centred}>
           {promise}
         </Type>
