@@ -1,9 +1,9 @@
 import { describe, expect, it, jest } from "@jest/globals";
 
 import type { BackPageFile } from "./BackPageFile";
-import { backPageStoreFrom, type FilledCrossword } from "./BackPageStore";
+import { backPageStoreFrom, type FilledGame } from "./BackPageStore";
 
-const filled: FilledCrossword = { date: "2027-01-02", letters: " PA  ", showsAnswers: false };
+const filled: FilledGame = { date: "2027-01-02", letters: " PA  ", showsAnswers: false };
 
 /** Lets the writes that wait for each other finish. */
 const settled = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
@@ -20,7 +20,10 @@ function file(text: string | null, write: BackPageFile["write"] = async () => un
   return { stored, written };
 }
 
-const untouched = { prints: { crossword: true, didYouKnow: true }, filled: null };
+const untouched = {
+  prints: { crossword: true, sudoku: true, didYouKnow: true },
+  filled: { crossword: null, sudoku: null },
+};
 
 describe("the back page on the phone", () => {
   it("is printed whole until the reader takes a piece out, and holds no letters at first", () => {
@@ -32,14 +35,17 @@ describe("the back page on the phone", () => {
     const store = backPageStoreFrom(stored, jest.fn());
     const listener = jest.fn();
     store.subscribe(listener);
-    store.fill(filled);
+    store.fill("crossword", filled);
     store.turn("crossword", false);
-    expect(store.current()).toEqual({ prints: { crossword: false, didYouKnow: true }, filled });
+    expect(store.current()).toEqual({
+      prints: { crossword: false, sudoku: true, didYouKnow: true },
+      filled: { crossword: filled, sudoku: null },
+    });
     expect(listener).toHaveBeenCalledTimes(2);
     await settled();
     expect(backPageStoreFrom(file(written.at(-1) as string).stored, jest.fn()).current()).toEqual({
-      prints: { crossword: false, didYouKnow: true },
-      filled,
+      prints: { crossword: false, sudoku: true, didYouKnow: true },
+      filled: { crossword: filled, sudoku: null },
     });
   });
 
@@ -54,13 +60,12 @@ describe("the back page on the phone", () => {
     });
     const store = backPageStoreFrom(stored, log);
     for (const letters of ["FIRST", "SECOND", "THIRD"]) {
-      store.fill({ ...filled, letters });
+      store.fill("crossword", { ...filled, letters });
     }
     await new Promise((resolve) => setTimeout(resolve, 60));
-    expect(written.map((text) => (JSON.parse(text) as { filled: FilledCrossword }).filled.letters)).toEqual([
-      "FIRST",
-      "THIRD",
-    ]);
+    expect(
+      written.map((text) => (JSON.parse(text) as { filled: { crossword: FilledGame } }).filled.crossword.letters),
+    ).toEqual(["FIRST", "THIRD"]);
     expect(log).toHaveBeenCalledWith("The back page could not be kept on the phone", expect.any(Error));
   });
 
@@ -83,11 +88,23 @@ describe("the back page on the phone", () => {
     ]);
   });
 
-  it("keeps the switch when only the letters are unusable, and prints a piece it doesn't know of yet", () => {
-    const text = JSON.stringify({ prints: { crossword: false }, filled: { ...filled, letters: "pa?" } });
+  it("keeps each game's squares apart", () => {
+    const store = backPageStoreFrom(file(null).stored, jest.fn());
+    const digits = { date: "2027-01-03", letters: "7 ", showsAnswers: false };
+    store.fill("crossword", filled);
+    store.fill("sudoku", digits);
+    expect(store.current().filled).toEqual({ crossword: filled, sudoku: digits });
+  });
+
+  it("keeps the switch and the other game when one game's squares are unusable, and prints a piece it doesn't know of yet", () => {
+    const digits = { ...filled, letters: "7 " };
+    const text = JSON.stringify({
+      prints: { crossword: false },
+      filled: { crossword: { ...filled, letters: "pa?" }, sudoku: digits },
+    });
     expect(backPageStoreFrom(file(text).stored, jest.fn()).current()).toEqual({
-      prints: { crossword: false, didYouKnow: true },
-      filled: null,
+      prints: { crossword: false, sudoku: true, didYouKnow: true },
+      filled: { crossword: null, sudoku: digits },
     });
   });
 });

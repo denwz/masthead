@@ -44,6 +44,7 @@ const roles = {
   byline: { font: text, size: 14, lineHeight: 19, maxScale: 2 },
   caption: { font: italic, size: 14, lineHeight: 19 },
   squareLetter: { font: headline, size: 26, lineHeight: 34, maxScale: 1.3 },
+  squareOwn: { font: italic, size: 26, lineHeight: 34, maxScale: 1.3 },
   squareNumber: { font: strong, size: 11, lineHeight: 14, maxScale: 1.3 },
   credit: { font: text, size: 13, lineHeight: 18, maxScale: 2 },
 } satisfies Record<string, TypeRole>;

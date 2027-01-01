@@ -106,6 +106,7 @@ import { type YourDayStore, yourDayStore } from "../your-day/YourDayStore";
 import { yourDayTitle } from "../your-day/YourDayWords";
 import type { ReadPaper } from "../shelf/ChosenPaper";
 import { ownPaperKeptAside, readAnotherPaper } from "../shelf/ShelfWords";
+import { SudokuInPaper } from "../sudoku/SudokuInPaper";
 import { rememberEdition } from "./CurrentEdition";
 import { EndDrawing } from "./EndDrawing";
 import { firstEdition, type FirstEdition } from "./FirstEdition";
@@ -633,6 +634,12 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
           <CrosswordInPaper date={paperDay(context.bundle)} width={context.page.width} store={context.backPage} />
         </Column>
       );
+    case "sudoku":
+      return (
+        <Column>
+          <SudokuInPaper date={paperDay(context.bundle)} width={context.page.width} store={context.backPage} />
+        </Column>
+      );
     case "didYouKnow":
       return (
         <Column>
@@ -748,6 +755,7 @@ function PrintedEdition({
   const { prints } = useBackPage(backPage);
   const rows = withBackPage(laidOut, [
     ...(prints.crossword && hasCrossword(paperDay(bundle)) ? (["crossword"] as const) : []),
+    ...(prints.sudoku ? (["sudoku"] as const) : []),
     ...(prints.didYouKnow ? (["didYouKnow"] as const) : []),
   ]);
 

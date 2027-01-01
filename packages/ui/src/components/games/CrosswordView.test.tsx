@@ -65,15 +65,15 @@ describe("CrosswordView", () => {
   });
 
   it("shows its keys only while a square is chosen, each of them 44 points high", async () => {
-    const onLetter = jest.fn();
+    const onKey = jest.fn();
     const onDelete = jest.fn();
     await render(view());
     expect(screen.queryByRole("button", { name: "Q" })).toBeNull();
-    await screen.rerender(view({ keys: { deleteLabel: "Delete", onLetter, onDelete } }));
+    await screen.rerender(view({ keys: { deleteLabel: "Delete", onKey, onDelete } }));
     expect(keysOf()).toHaveLength(27);
     expect(keysOf().every((key) => styleOf(key).height === touchTarget)).toBe(true);
     await fireEvent.press(screen.getByRole("button", { name: "Q" }));
-    expect(onLetter).toHaveBeenCalledWith("Q");
+    expect(onKey).toHaveBeenCalledWith("Q");
     await fireEvent.press(screen.getByRole("button", { name: "Delete" }));
     expect(onDelete).toHaveBeenCalledTimes(1);
   });

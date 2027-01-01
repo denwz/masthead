@@ -6,17 +6,10 @@ import { typeRoles } from "../../tokens/TypeRoles";
 import { Rule } from "../Rule";
 import { TextLink } from "../TextLink";
 import { Type } from "../Type";
-import { LetterKeys } from "./LetterKeys";
+import { type GameKeyActions, GameKeys, letterKeys } from "./GameKeys";
+import { GameSquare, type GameSquareProps } from "./GameSquare";
 
-/** A square for a letter. `isCurrent` is where the next letter goes, `isInWord` the word it belongs to. */
-export type CrosswordSquare = {
-  letter: string;
-  number: number | null;
-  isCurrent: boolean;
-  isInWord: boolean;
-  isWrong: boolean;
-  accessibilityLabel: string;
-};
+export type CrosswordSquare = GameSquareProps["square"];
 
 export type CrosswordClue = { key: string; text: string; isCurrent: boolean };
 
@@ -34,7 +27,7 @@ export type CrosswordViewProps = {
   /** What checking found. */
   checked: string | null;
   /** Only while a square is chosen: a reader who doesn't play never sees them. */
-  keys: { deleteLabel: string; onLetter: (letter: string) => void; onDelete: () => void } | null;
+  keys: GameKeyActions | null;
   actions: { label: string; onPress: () => void }[];
   clues: { title: string; clues: CrosswordClue[] }[];
   /** The answers of the crossword before this one. */
@@ -49,43 +42,6 @@ const cluesBesideFrom = 560;
 /** How many lines of a clue are kept free above the keys, so that they stay under the reader's finger. */
 function linesKept(fontScale: number): number {
   return fontScale >= singleColumnFontScale ? 4 : 2;
-}
-
-function Square({
-  square,
-  side,
-  onPress,
-}: {
-  square: CrosswordSquare;
-  side: number;
-  onPress: () => void;
-}): React.JSX.Element {
-  const palette = usePalette();
-  const { letter, number, isCurrent, isInWord, isWrong, accessibilityLabel } = square;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ selected: isCurrent }}
-      onPress={onPress}
-      style={[
-        styles.square,
-        { width: side, height: side, borderColor: palette.muted },
-        isInWord && { backgroundColor: palette.imageWash },
-      ]}
-    >
-      {isCurrent ? <View style={[styles.current, { borderColor: palette.accent }]} /> : null}
-      {number === null ? null : (
-        <Type role="squareNumber" tone="muted" style={styles.number}>
-          {number}
-        </Type>
-      )}
-      <Type role="squareLetter">{letter}</Type>
-      {isWrong ? (
-        <View style={[styles.wrong, { width: side, backgroundColor: palette.ink }]} testID="wrong-letter" />
-      ) : null}
-    </Pressable>
-  );
 }
 
 function Clue({ clue, onPress }: { clue: CrosswordClue; onPress: () => void }): React.JSX.Element {
@@ -154,7 +110,7 @@ export function CrosswordView({
                       ]}
                     />
                   ) : (
-                    <Square key={at} square={square} side={side} onPress={() => onSquare(at)} />
+                    <GameSquare key={at} square={square} side={side} onPress={() => onSquare(at)} />
                   );
                 })}
               </View>
@@ -171,7 +127,9 @@ export function CrosswordView({
               {current}
             </Type>
           </View>
-          {keys === null ? null : <LetterKeys width={Math.min(playWidth, widest * columns + space.xxl)} {...keys} />}
+          {keys === null ? null : (
+            <GameKeys rows={letterKeys} width={Math.min(playWidth, widest * columns + space.xxl)} {...keys} />
+          )}
           <View accessibilityLiveRegion="polite">
             {checked === null ? null : (
               <Type role="summary" style={styles.centred}>
@@ -222,9 +180,6 @@ const styles = StyleSheet.create({
   grid: { borderWidth: StyleSheet.hairlineWidth },
   gridRow: { flexDirection: "row" },
   square: { borderWidth: StyleSheet.hairlineWidth, alignItems: "center", justifyContent: "center" },
-  current: { ...StyleSheet.absoluteFill, borderWidth: 3 },
-  number: { position: "absolute", top: space.xs, left: space.xs },
-  wrong: { position: "absolute", height: 2, transform: [{ rotate: "-45deg" }] },
   currentClue: { justifyContent: "center", alignSelf: "stretch" },
   centred: { textAlign: "center" },
   actions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: space.xl },

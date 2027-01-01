@@ -1,6 +1,6 @@
 # 023 — The back page
 
-Status: Step A is being built. The Saturday crossword is built, and Did you know with the first 50 facts.
+Status: Steps A and B are being built. Built: the Saturday crossword, Did you know with the first 50 facts, and a daily sudoku.
 Milestone: before the first public beta
 Design: a private page with samples to play, in English, Dutch and Turkish. The look follows the one Deniz chooses for the whole app.
 
@@ -27,7 +27,7 @@ A printed paper ended with something to do and something to tell at the table. O
 | Game | Where a year comes from | When |
 |---|---|---|
 | Small crossword, on Saturdays | A script for the grid. Every clue is written and read: about 520 per language a year. The first batch is eight crosswords, 80 clues. Deniz reads a sample of the later ones | First |
-| Sudoku | A script. Each has one answer and needs no guessing | Second |
+| Sudoku, every day | A script made 365, 30 KB. Each has one answer and needs no guessing; after a year they begin again | Second |
 | Codeword: a crossword without clues, each number is a letter | A script, from one cleaned word list per language | Third |
 | Word search | The phone makes it from the words in today's headlines | Third |
 | Chess problem, mate in two | [Lichess](https://github.com/lichess-org/database/blob/master/web/index.html.tpl), free for any use (CC0) | If beta readers ask |
@@ -48,10 +48,11 @@ A. The Saturday crossword, and beside it Did you know with the first 50 facts, e
 - [ ] Given any choice of subjects and countries, then 366 days in a row bring no fact twice, and each shows its source and its reason.
 - [ ] Given a withdrawn fact, then the phone doesn't print it again.
 - [ ] Given any choice, then our server gets the same requests as without it, checked by a test.
-- [ ] Given the year's stock, then a test proves that each sudoku and codeword has one answer.
+- [x] Given the year's sudokus, then a test proves that each has one answer, which certain steps alone lead to.
+- [ ] Given the year's codewords, then a test proves that each has one answer.
 - [ ] Given the words the paper hides or asks for, then none is on the list of rude or grim words of its language, and a feed in a language without such a list gives no words. A day with fewer than six good headline words prints no word search.
 - [x] Given a 375 x 667 screen, then every square is at least 32 points wide and every key 44 high.
-- [ ] The first story comes as fast as before, every tap answers within 100 ms, and `pnpm budget` passes: the crosswords are part of the code (about 4 KB), and the larger stock ships as files beside it, about 1 MB of facts and 0.1 MB of games.
+- [ ] The first story comes as fast as before, every tap answers within 100 ms, and `pnpm budget` passes: the crosswords and the year's sudokus are part of the code (about 4 and 30 KB), and the larger stock ships as files beside it: about 1 MB of facts, and the codewords.
 
 ## States
 
@@ -72,6 +73,7 @@ Timers, scores, streaks, levels, playing against others, a game archive, a news 
 
 - **Deniz, 31 Dec 2026, on a card: "Crossword first".** The card said that it takes the most work: 520 clues per language for one a week, all to be written and read.
 - **Deniz, 1 Jan 2027:** the first 80 clues and 50 facts go in, and later ones may go in with only a sample read by Deniz.
+- Deniz, 1 Jan 2027: the sudoku is on from the start.
 - Ours, for Deniz to change: a second Claude checks every later fact against its source page, and every clue against its answer. The fact is built alongside, English comes first, and the crossword is on until the reader takes it out.
 
-**Open, for Deniz:** whether a sudoku is on from the start too, and who reads the Dutch and Turkish before readers see it.
+**Open, for Deniz:** who reads the Dutch and Turkish before readers see it.
