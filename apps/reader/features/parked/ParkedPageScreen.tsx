@@ -35,14 +35,16 @@ export function ParkedPageScreen({
         imageUrl: null,
       },
   );
+  // The list is a sheet, and what opens from it is one too.
+  const isSheet = from === "list";
   const paperName = from === "paper" ? shownEdition()?.paper.name : undefined;
   if (link === undefined || story === undefined) {
     return <Redirect href="/parked" />;
   }
   return (
-    <PaperScreen>
+    <PaperScreen isSheet={isSheet}>
       <ScrollView
-        contentContainerStyle={{ paddingTop: insets.top, paddingBottom: insets.bottom + space.xxl }}
+        contentContainerStyle={{ paddingTop: isSheet ? space.m : insets.top, paddingBottom: insets.bottom + space.xxl }}
         testID="parked-page"
       >
         {paperName === undefined ? (

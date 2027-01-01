@@ -3,6 +3,7 @@ import { park, parseEditionBundle } from "@slowpaper/core";
 import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import * as WebBrowser from "expo-web-browser";
+import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { router } from "../app-shell/Router";
@@ -27,7 +28,7 @@ jest.mock("../app-shell/Router", () => ({
 jest.mock("../app-shell/Network", () => ({ deviceHasNetwork: jest.fn(async () => true) }));
 jest.mock("expo-web-browser", () => ({ openBrowserAsync: jest.fn(async () => ({ type: "cancel" })) }));
 
-const phone = { frame: { x: 0, y: 0, width: 402, height: 874 }, insets: { top: 0, left: 0, right: 0, bottom: 34 } };
+const phone = { frame: { x: 0, y: 0, width: 402, height: 874 }, insets: { top: 62, left: 0, right: 0, bottom: 34 } };
 const url = "https://www.courier.example/tides?day=14&q=high%20water";
 const summary = "The harbour wall held through the night.";
 const sentence = "The water stood higher than in any year since the war, and nobody in the town slept.";
@@ -138,6 +139,17 @@ describe("a parked page, read in the paper (spec 024)", () => {
     expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(address, expect.anything());
     expect(router.push).not.toHaveBeenCalled();
     expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it("leaves room for the status bar in the paper, and none in the sheet of the list", async () => {
+    const store = await parkedStoreWith();
+    const top = (): unknown =>
+      StyleSheet.flatten(screen.getByTestId("parked-page").props.contentContainerStyle).paddingTop;
+    await show(<ParkedPageScreen page={pageKey(url)} from="paper" store={store} />);
+    expect(top()).toBe(62);
+    await screen.unmount();
+    await show(<ParkedPageScreen page={pageKey(url)} from="list" store={store} />);
+    expect(top()).toBeLessThan(62);
   });
 
   it("opens nothing that isn't parked, whoever links to it", async () => {
