@@ -13,7 +13,7 @@ import { Image } from "expo-image";
 import { useEffect, useEffectEvent, useState } from "react";
 import { AppState, ScrollView, StyleSheet, View } from "react-native";
 
-import { aboutSlowpaper } from "../about/AboutWords";
+import { aboutSlowpaper, appName } from "../about/AboutWords";
 import { deviceHasNetwork } from "../app-shell/Network";
 import { router } from "../app-shell/Router";
 import { readerClock } from "../delivery/DeliveryTime";
@@ -22,18 +22,10 @@ import { liveDependencies } from "../edition/LiveDependencies";
 import { isOutOfDate } from "../edition/OpenEdition";
 import { localDate, shortDate } from "../edition/Words";
 import { type OwnPaperStore, ownPaperStore, useOwnPaper } from "../own/OwnPaperStore";
-import { type ChosenPaper, chosenPaper as deviceChosenPaper, type ReadPaper, useChosenPaper } from "./ChosenPaper";
+import { type ChosenPaper, chosenPaper as deviceChosenPaper } from "./ChosenPaper";
 import { type OpenedShelf, openShelf, type ShelfDependencies } from "./OpenShelf";
 import { fetchPublishedShelf } from "./ShelfSource";
-import {
-  firstLaunch,
-  offlineLine,
-  ownPaperDescription,
-  ownPaperKeptAside,
-  readingThisOne,
-  shelfPageLabel,
-  switching,
-} from "./ShelfWords";
+import { firstLaunch, offlineLine, ownPaperDescription, readingThisOne, shelfPageLabel, switching } from "./ShelfWords";
 
 function liveShelfDependencies(): ShelfDependencies {
   return {
@@ -124,17 +116,15 @@ function goBack(): void {
 
 /**
  * Pick your paper (docs/specs/007-starter-papers.md, item 4): every Starter Paper's Edition as a front page in
- * miniature, and one tap to read it. Opened from the end of an Edition, it is the way to read another (item 6).
+ * miniature, and one tap to read it. It opens from the end of an Edition, with the Paper being read framed (item 6), and
+ * from a new reader's first page (docs/specs/021-your-whole-morning.md, step 6).
  */
 export function ShelfScreen({
-  fromEdition,
   dependencies = liveShelfDependencies,
   chosen = deviceChosenPaper,
   own = ownPaperStore,
   now = Date.now,
 }: {
-  /** Opened from the end of an Edition, with the Paper being read framed and the way back to it above. */
-  fromEdition: boolean;
   /** Where the shelf comes from; tests pass their own. */
   dependencies?: () => ShelfDependencies;
   chosen?: ChosenPaper;
@@ -142,9 +132,9 @@ export function ShelfScreen({
   now?: () => number;
 }): React.JSX.Element {
   const shelf = useShelf(dependencies);
-  const reading = useChosenPaper(chosen);
+  // As the shelf opened: it doesn't change under the reader as it leaves with another choice.
+  const [current] = useState(chosen.current);
   const ownPaper = useOwnPaper(own)?.paper ?? null;
-  const current: ReadPaper | null = fromEdition ? reading : null;
   const words = current === null ? firstLaunch : switching;
 
   const choose = async (paperId: string): Promise<void> => {
@@ -154,10 +144,7 @@ export function ShelfScreen({
       console.error(`${paperId} could not be chosen`, cause);
       return;
     }
-    // On a first launch the shelf is the home route, which turns into the Edition by itself.
-    if (fromEdition) {
-      goBack();
-    }
+    goBack();
   };
 
   const today = localDate(now());
@@ -189,18 +176,13 @@ export function ShelfScreen({
     <PaperScreen>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
         <View style={styles.heading}>
-          {current === null ? null : <BackToPaper paperName={current.name} onPress={goBack} />}
+          <BackToPaper paperName={current?.name ?? appName} onPress={goBack} />
           <Type role="sectionTitle" accessibilityRole="header" style={styles.centred}>
             {words.heading}
           </Type>
           <Type role="summary" tone="muted" style={styles.centred}>
             {shelf?.offline ? offlineLine : words.line}
           </Type>
-          {own.keptAside()?.from !== null ? null : (
-            <Type role="summary" tone="muted" style={styles.centred}>
-              {ownPaperKeptAside(null)}
-            </Type>
-          )}
         </View>
         {shelf === null ? null : (
           <>

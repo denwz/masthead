@@ -72,12 +72,17 @@ describe("the Edition's words", () => {
     );
   });
 
+  it("names the day of the next edition when it isn't the next day's", () => {
+    const friday = { ...end, nextDelivery: end.nextDelivery + 3 * 24 * 60 * 60 * 1000 };
+    expect(colophon(friday).nextLine).toBe("Next edition Friday 06:30.");
+  });
+
   it("names the paper shown while today's is late", () => {
-    expect(lateLine("2026-12-13")).toBe("Today’s paper is running late. This is the paper for Sunday, 13 December.");
+    expect(lateLine("2026-12-13")).toBe("Your paper is running late. This is the paper for Sunday, 13 December.");
   });
 
   it("tells an offline reader which paper they have", () => {
-    expect(offlineLine("2026-12-14", true)).toBe("You’re offline. Today’s paper is already here.");
+    expect(offlineLine("2026-12-14", true)).toBe("You’re offline. Your paper is already here.");
     expect(offlineLine("2026-12-13", false)).toBe("You’re offline. This is the paper for Sunday, 13 December.");
   });
 });

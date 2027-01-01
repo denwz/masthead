@@ -9,6 +9,7 @@ name: A fresh install picks a paper, opens on it from then on, and changes paper
 - tapOn:
     text: "Open"
     optional: true
+- tapOn: "Or read a finished paper"
 - assertVisible: "Pick your paper"
 - assertVisible: "Four papers, printed this morning\\..*"
 - assertVisible: "The Morning Brief\\. The day.s news.*Coastal towns agree a shared plan.*"
@@ -21,13 +22,13 @@ name: A fresh install picks a paper, opens on it from then on, and changes paper
 - assertVisible: "Privacy policy"
 - tapOn: "Done"
 - tapOn: "The Morning Brief\\..*"
-- assertVisible: "Today.s paper is running late\\..*"
+- assertVisible: "Your paper is running late\\..*"
 # The next launch opens on the chosen Paper, without the shelf.
 - launchApp
 - tapOn:
     text: "Open"
     optional: true
-- assertVisible: "Today.s paper is running late\\..*"
+- assertVisible: "Your paper is running late\\..*"
 - assertNotVisible: "Pick your paper"
 # The colophon's link sits below the whole Edition, a longer scroll than to the colophon itself.
 - scrollUntilVisible:
@@ -38,7 +39,7 @@ name: A fresh install picks a paper, opens on it from then on, and changes paper
 - assertVisible: "Make it yours"
 - assertVisible: "Edit this paper"
 - tapOn: "Read another paper"
-- assertVisible: "Today.s other papers\\..*"
+- assertVisible: "The other papers\\..*"
 - assertVisible: "The Morning Brief\\. You.re reading this one\\..*"
 # Going back finds the Edition where the reader left it, at its end.
 - tapOn: "Back to The Morning Brief"
@@ -52,11 +53,11 @@ name: A fresh install picks a paper, opens on it from then on, and changes paper
     duration: 400
 - tapOn: "The World Desk\\..*"
 # The fixture has no Edition of The World Desk, so it has not arrived (spec 004).
-- assertVisible: "Today.s paper hasn.t arrived\\."
+- assertVisible: "Your paper hasn.t arrived\\."
 - assertVisible: "The World Desk"
 - launchApp
 - tapOn:
     text: "Open"
     optional: true
-- assertVisible: "Today.s paper hasn.t arrived\\."
+- assertVisible: "Your paper hasn.t arrived\\."
 - assertVisible: "The World Desk"

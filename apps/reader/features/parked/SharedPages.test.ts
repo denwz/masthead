@@ -38,7 +38,7 @@ describe("pages shared from other apps (spec 021, step 1)", () => {
     const store = storeInMemory();
     const inbox = inboxWith([JSON.stringify(page(1))]);
     const first = takeInShared(store, inbox, unexpected);
-    await store.change((parked) => printParked(parked, "2026-12-31"));
+    await store.change((parked) => printParked(parked, { date: "2026-12-31" }));
     await Promise.all([first, takeInShared(store, inbox, unexpected)]);
     expect(store.current().links.map(({ isKept }) => isKept)).toEqual([false]);
   });

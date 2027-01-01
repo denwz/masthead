@@ -43,7 +43,7 @@ Reference points to study (for feel, not to copy): printed broadsheets and their
 
 ## 6. Signature moments (where delight lives)
 
-1. **The first open**: Starter Papers on a shelf, each a tiny live front page. Tap one, it unfolds into the full edition.
+1. **The first open**: one question and "Print my paper" (spec 021, step 6). One tap away, Starter Papers on a shelf, each a tiny live front page. Tap one, it unfolds into the full edition.
 2. **Your masthead**: naming your paper and seeing it set in type with today's date.
 3. **The end of the edition**: a printed colophon: "That's the paper for Saturday, 5 December. Next edition 07:00." Calm closure.
 4. **The clipping**: a press-cutout image that people want to share.

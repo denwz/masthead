@@ -213,7 +213,7 @@ describe("ArticleScreen", () => {
   it("says a story the paper does not hold is not in today's paper, with the way back", async () => {
     await open("not-a-story");
 
-    expect(screen.getByRole("header", { name: "Not in today’s paper" })).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Not in your latest paper" })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Back to The Morning Brief" }));
     expect(router.back).toHaveBeenCalledTimes(1);
   });
@@ -246,7 +246,7 @@ describe("ArticleScreen opened from a link, before the Edition is printed", () =
         <ArticleScreen storyKey="news-4" shown={() => null} />
       </SafeAreaProvider>,
     );
-    expect(await screen.findByRole("button", { name: "Open today’s paper" })).toBeOnTheScreen();
+    expect(await screen.findByRole("button", { name: "Open your latest paper" })).toBeOnTheScreen();
   });
 
   it("says the story is not in the paper when the saved Edition cannot be read, and logs why", async () => {
@@ -257,7 +257,7 @@ describe("ArticleScreen opened from a link, before the Edition is printed", () =
         <ArticleScreen storyKey="news-4" shown={() => null} />
       </SafeAreaProvider>,
     );
-    expect(await screen.findByRole("header", { name: "Not in today’s paper" })).toBeOnTheScreen();
+    expect(await screen.findByRole("header", { name: "Not in your latest paper" })).toBeOnTheScreen();
     expect(logged).toHaveBeenCalled();
     logged.mockRestore();
   });

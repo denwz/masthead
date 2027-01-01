@@ -9,7 +9,7 @@ import { router } from "../app-shell/Router";
 import { shownEdition } from "../edition/CurrentEdition";
 import type { FetchedJson } from "../edition/EditionSource";
 import { liveDependencies } from "../edition/LiveDependencies";
-import { type OwnPaperStore, ownPaperStoreFrom } from "../own/OwnPaperStore";
+import type { OwnPaperStore } from "../own/OwnPaperStore";
 import { chosenPaperFrom } from "./ChosenPaper";
 import type { ShelfDependencies } from "./OpenShelf";
 import { ShelfScreen } from "./ShelfScreen";
@@ -87,27 +87,22 @@ function chosenFile(paperId: string | null) {
 async function open(
   fetched: Answer,
   {
-    fromEdition = false,
     reading = null,
     own,
     shelf,
-  }: { fromEdition?: boolean; reading?: string | null; own?: OwnPaperStore; shelf?: Partial<ShelfDependencies> } = {},
+  }: { reading?: string | null; own?: OwnPaperStore; shelf?: Partial<ShelfDependencies> } = {},
 ) {
   const { chosen, written } = chosenFile(reading);
   await render(
     <SafeAreaProvider initialMetrics={phone}>
-      <ShelfScreen
-        fromEdition={fromEdition}
-        dependencies={shelfAnswering(fetched, shelf)}
-        chosen={chosen}
-        now={onTheFixturesDay}
-        own={own}
-      />
+      <ShelfScreen dependencies={shelfAnswering(fetched, shelf)} chosen={chosen} now={onTheFixturesDay} own={own} />
     </SafeAreaProvider>,
   );
   return { chosen, written };
 }
 
+/** A front page on the shelf, not the way back. */
+const aPaper = { name: /^The .+\. / };
 const today: FetchedJson = { kind: "fetched", json: fixture };
 
 describe("Pick your paper", () => {
@@ -120,30 +115,35 @@ describe("Pick your paper", () => {
         "Four papers, printed this morning. Pick one to start; you can change it at the end of any edition.",
       ),
     ).toBeOnTheScreen();
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("button", aPaper)).toBeNull();
     jest.useRealTimers();
   });
 
-  it("shows every Starter Paper in order as a mini front page, and nothing else", async () => {
+  it("shows every Starter Paper in order as a mini front page, and the way back", async () => {
     await open(today);
-    const pages = await screen.findAllByRole("button");
+    const pages = await screen.findAllByRole("button", aPaper);
     expect(pages.map((page) => page.props.accessibilityLabel)).toEqual([
       "The Morning Brief. The day’s news, the world, science, culture and sport, in one paper. Today: Coastal towns agree a shared plan to hold back winter storms. The Harbour Courier",
       "The World Desk. Governments, diplomacy and reporting from around the world.",
       "The Technology Ledger. Space, science, digital rights and security.",
       "The Culture Review. The arts, and stories from libraries, archives and museums.",
     ]);
-    expect(screen.queryByRole("button", { name: /^Back to/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Back to Slowpaper" })).toBeOnTheScreen();
   });
 
-  it("remembers the Paper picked with one tap, and leaves the first screen to turn into its Edition", async () => {
-    jest.mocked(router.replace).mockClear();
+  it("remembers the Paper picked with one tap, and goes back to the first screen, which turns into its Edition", async () => {
+    jest.mocked(router.back).mockClear();
     const { chosen, written } = await open(today);
     await fireEvent.press(await screen.findByRole("button", { name: /^The World Desk\./ }));
     expect(chosen.current()?.id).toBe("world-desk");
     expect(written).toEqual([JSON.stringify({ paperId: "world-desk" })]);
-    expect(router.replace).not.toHaveBeenCalled();
-    expect(router.back).not.toHaveBeenCalled();
+    expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps its heading as it leaves, though the Paper is chosen by then", async () => {
+    await open(today);
+    await fireEvent.press(await screen.findByRole("button", { name: /^The World Desk\./ }));
+    expect(screen.getByRole("header", { name: "Pick your paper" })).toBeOnTheScreen();
   });
 
   it("leads to About Slowpaper from its foot", async () => {
@@ -155,14 +155,14 @@ describe("Pick your paper", () => {
   it("says it is offline, and shows each Paper's name and description, without a network", async () => {
     await open(notArrived, { shelf: { hasNetwork: async () => false } });
     expect(await screen.findByText(offlineLine)).toBeOnTheScreen();
-    expect((await screen.findAllByRole("button")).map((page) => page.props.accessibilityLabel)).toEqual(
+    expect((await screen.findAllByRole("button", aPaper)).map((page) => page.props.accessibilityLabel)).toEqual(
       starterPapers.map((paper) => `${paper.name}. ${paper.description}`),
     );
   });
 
   it("shows names and descriptions under the usual line when the Editions fail", async () => {
     await open({ kind: "failed", reason: "answered 503" });
-    expect(await screen.findAllByRole("button")).toHaveLength(4);
+    expect(await screen.findAllByRole("button", aPaper)).toHaveLength(4);
     expect(screen.queryByText(offlineLine)).toBeNull();
   });
 
@@ -172,7 +172,7 @@ describe("Pick your paper", () => {
       throw new Error("no store");
     };
     await open(today, { shelf: { log, editionOf } });
-    expect(await screen.findAllByRole("button")).toHaveLength(4);
+    expect(await screen.findAllByRole("button", aPaper)).toHaveLength(4);
     expect(log).toHaveBeenCalledWith("Opening the shelf failed", expect.any(Error));
   });
 });
@@ -227,9 +227,9 @@ describe("a shelf left open", () => {
   it("stays as it is when the reader comes back before then", async () => {
     const editionOf = jest.fn(shelfAnswering(today)().editionOf);
     await open(today, { shelf: { editionOf } });
-    await screen.findAllByRole("button");
+    await screen.findAllByRole("button", aPaper);
     await comeBack();
-    expect(screen.getAllByRole("button")).toHaveLength(4);
+    expect(screen.getAllByRole("button", aPaper)).toHaveLength(4);
     expect(editionOf).toHaveBeenCalledTimes(4);
   });
 
@@ -238,7 +238,6 @@ describe("a shelf left open", () => {
     const read = titled("The story being read");
     const shown = read.kind === "fetched" ? (read.json as EditionBundle) : null;
     await open(titled("The next day’s story"), {
-      fromEdition: true,
       reading: "morning-brief",
       shelf: { delivery, shown: () => shown },
     });
@@ -251,9 +250,9 @@ describe("a shelf left open", () => {
   });
 
   it("looks for the next paper on return when the one being read was already yesterday's on opening", async () => {
-    const yesterday = fixtureBundle();
-    const shown = { ...yesterday, date: "2026-12-13" };
-    const deps = { fromEdition: true, reading: "morning-brief", shelf: { shown: () => shown } };
+    const { edition, ...paper } = fixtureBundle();
+    const shown = { ...paper, date: "2026-12-13", edition: { ...edition, cutoff: edition.cutoff - 86_400_000 } };
+    const deps = { reading: "morning-brief", shelf: { shown: () => shown } };
     await open(titled("Today’s story"), deps);
     expect(await screen.findByRole("button", { name: /reading this one.*Sunday, 13 December:/ })).toBeOnTheScreen();
     await comeBack();
@@ -263,10 +262,10 @@ describe("a shelf left open", () => {
 
 describe("Read another paper", () => {
   it("frames the Paper being read, under the way back to it", async () => {
-    await open(today, { fromEdition: true, reading: "world-desk" });
+    await open(today, { reading: "world-desk" });
     expect(screen.getByRole("header", { name: "Read another paper" })).toBeOnTheScreen();
     expect(
-      screen.getByText("Today’s other papers. Pick one to switch to it; going back keeps your place."),
+      screen.getByText("The other papers. Pick one to switch to it; going back keeps your place."),
     ).toBeOnTheScreen();
     expect(
       await screen.findByRole("button", {
@@ -276,7 +275,7 @@ describe("Read another paper", () => {
   });
 
   it("goes back to the Edition without changing the choice", async () => {
-    const { chosen, written } = await open(today, { fromEdition: true, reading: "world-desk" });
+    const { chosen, written } = await open(today, { reading: "world-desk" });
     await fireEvent.press(screen.getByRole("button", { name: "Back to The World Desk" }));
     expect(router.back).toHaveBeenCalled();
     expect(chosen.current()?.id).toBe("world-desk");
@@ -284,7 +283,7 @@ describe("Read another paper", () => {
   });
 
   it("switches to the Paper picked and goes back to the Edition, which is now that Paper's", async () => {
-    const { chosen } = await open(today, { fromEdition: true, reading: "world-desk" });
+    const { chosen } = await open(today, { reading: "world-desk" });
     await fireEvent.press(await screen.findByRole("button", { name: /^The Culture Review\./ }));
     expect(chosen.current()?.id).toBe("culture-review");
     expect(router.back).toHaveBeenCalled();
@@ -292,25 +291,9 @@ describe("Read another paper", () => {
 
   it("opens the Edition in place of going back when there is nothing to go back to", async () => {
     jest.mocked(router.canGoBack).mockReturnValueOnce(false);
-    await open(today, { fromEdition: true, reading: "world-desk" });
+    await open(today, { reading: "world-desk" });
     await fireEvent.press(screen.getByRole("button", { name: "Back to The World Desk" }));
     expect(router.replace).toHaveBeenCalledWith("/");
-  });
-
-  it("says the reader's own Paper was put aside when it named no paper to open instead", async () => {
-    const own = ownPaperStoreFrom(
-      { readSync: () => "{", write: async () => undefined, keepAside: () => undefined },
-      () => undefined,
-    );
-    await open(today, { own });
-    expect(
-      screen.getByText("Your own paper couldn’t be read, so it was put aside on this device. Pick a paper to read."),
-    ).toBeOnTheScreen();
-  });
-
-  it("says nothing of it when there was nothing to put aside", async () => {
-    await open(today);
-    expect(screen.queryByText(/put aside/)).toBeNull();
   });
 });
 
@@ -326,10 +309,10 @@ describe("the shelf on a phone", () => {
     jest.mocked(shownEdition).mockReturnValue(null);
   });
 
-  async function openLive(fromEdition: boolean, reading: string | null): Promise<void> {
+  async function openLive(reading: string | null): Promise<void> {
     await render(
       <SafeAreaProvider initialMetrics={phone}>
-        <ShelfScreen fromEdition={fromEdition} chosen={chosenFile(reading).chosen} />
+        <ShelfScreen chosen={chosenFile(reading).chosen} />
       </SafeAreaProvider>,
     );
     await screen.findByRole("button", { name: /^The Morning Brief\./ });
@@ -337,7 +320,7 @@ describe("the shelf on a phone", () => {
 
   it("keeps the Edition on screen for the Paper being read", async () => {
     jest.mocked(shownEdition).mockReturnValue({ ...fixtureBundle(), date: "2026-12-13" });
-    await openLive(true, "morning-brief");
+    await openLive("morning-brief");
     expect(screen.getByRole("button", { name: /reading this one.*Sunday, 13 December:/ })).toBeOnTheScreen();
   });
 
@@ -347,7 +330,7 @@ describe("the shelf on a phone", () => {
       comeBack = handler;
       return { remove: () => undefined } as ReturnType<typeof AppState.addEventListener>;
     });
-    await openLive(false, null);
+    await openLive(null);
     expect(liveDependencies).toHaveBeenCalledTimes(4);
     jest.mocked(Date.now).mockReturnValue(new Date(2026, 11, 15, 6, 29).getTime());
     await act(async () => comeBack("active"));
