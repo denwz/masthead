@@ -1,6 +1,6 @@
 # 021 — Your whole morning in one paper
 
-Status: Steps 1, 2 and 6 are being built. Of step 3, the days (3a) are being built; "Print a paper now" (3b) comes after. Step 4 waits for WeatherKit in our Apple account. Step 5 became spec 023.
+Status: Steps 1, 2 and 6 are being built. Step 3 is being built too, in two parts. Step 4 waits for WeatherKit in our Apple account. Step 5 became spec 023.
 Milestone: before the first public beta
 Design: private sample pages of the whole, and a clickable version that is being made. Until Deniz has chosen from it, the place and look of steps 1 and 2 can change.
 
@@ -31,7 +31,7 @@ Six steps. Each can be merged alone and is off, or empty, until the reader uses 
 
 - The reader turns it on under "Your day", linked at the end of the paper. All their calendars are shown from then on, also ones added later, and each can be left out on that page. So there is one switch and iOS's own question, and nothing else to answer. A work calendar shows until it is left out.
 - iOS has no permission for reading alone: it asks for [full access](https://developer.apple.com/documentation/eventkit/accessing-the-event-store). Our code only reads, and the page says so before iOS asks.
-- **Which day:** today by the phone's date, where the phone is now. A paper that is delivered at 15:00 or later shows tomorrow, under "Tomorrow", until midnight, and the new today after that. Yesterday's paper, shown before the next delivery or because today's is late, also shows today, and says "Today" with the date, because the date above it is another one.
+- **Which day:** today by the phone's date, where the phone is now. A paper that is delivered, or printed by the reader, at 15:00 or later shows tomorrow, under "Tomorrow", until midnight, and the new today after that. Yesterday's paper, shown before the next delivery or because today's is late, also shows today, and says "Today" with the date, because the date above it is another one.
 - Appointments are read as the paper is printed, so nothing below them moves later, and again each time the reader comes back to the app. They are not saved in the paper, not logged and never leave the phone. What is kept is whether Your day is on and which calendars are left out, by identifier, name and account: iOS gives a calendar [a new identifier](https://developer.apple.com/documentation/eventkit/ekcalendar/calendaridentifier) after a full sync, and a work calendar must not come back by that.
 - On a new phone the choice can come along without iOS's permission. Then Your day is off until the reader turns it on there and iOS asks.
 - Appointments that were cancelled, or that the reader declined, stay out. One that began on an earlier day says "Until 10:00".
@@ -43,9 +43,15 @@ The Delivery time page gets the days of the week. Today's setting, every day at 
 
 - **Between two of those days** the last paper stays, and its end names the day of the next: "Next edition Friday 06:30." The notification comes on those days alone, at most a week ahead. Parked pages wait for the next paper.
 - **A paper covers what it did:** a finished paper the 24 hours before it, the reader's own everything since the last one, as far back as our story pool holds.
-- **Coming back late:** our hourly files are kept for two days (the story pool) or seven (finished papers). When the file of the reader's last delivery is gone, the newest takes its place, dated the day it was cut off, or the day before when a paper is still due that day. The next paper still comes on its own day.
+- **Coming back late:** our hourly files are kept for two days (the story pool) or seven (finished papers). When the file of the reader's last delivery is gone, the newest takes its place, dated the day it was cut off. The next paper still comes on its own day, also when that is the same day.
 
 In the reader's own Paper, "Print a paper now" at the end makes one at once, from the stories and links that came since the last. The next regular paper repeats none of them. After a gap the paper reaches back three days at most, because that is what our story pool holds.
+
+- **It takes the last paper's place,** as every new paper does, and starts at its masthead. Parked pages of an earlier paper of that day are in it again, because that paper is gone; together they are ten at most.
+- **Its date is the day's,** and the next regular paper still comes at its own time, also when the reader prints early in the morning. Printed in the last hour before the delivery time, from the stories the regular paper would hold itself, it is that paper. When the reader then moves the delivery time to before the printed paper, or flies past it, that day's paper would be older than the one they have: it doesn't come, the printed one is not called late, and the next is the day after.
+- **Still finite:** our stories come in once an hour, so there is at most one new paper an hour, and no paper repeats a story of the last three days. Without a new story or a waiting page it says "Nothing new has come in since this paper. We look for stories every hour." and the paper stays. When a page waits but our stories are still the same, it says that the page waits for the next paper. Offline, or when it fails, a line under the link says so. While it prints, the link says "Printing your paper…".
+- **Sites the reader added** are asked again only when our own stories are newer than the paper's, once for each hour's.
+- The finished papers don't offer it: each covers a fixed 24 hours, so it would repeat stories.
 
 **4. The weather.** One line in Your day: today's high and low and the chance of rain, for where the phone is, unless the reader chooses a town. iOS asks for the location once, when the weather is first printed. After a no, the line stays out until the reader chooses a town. Our code asks for an approximate place, only while the app is open, and never sends it to our server. It comes from [Apple's WeatherKit](https://developer.apple.com/weatherkit/get-started/): 500,000 requests a month are included in the Apple membership we have, enough for about 16,000 daily papers. Apple's mark and its link to sources must stand beside it.
 
@@ -89,7 +95,7 @@ In the reader's own Paper, "Print a paper now" at the end makes one at once, fro
 - [ ] **Your day.** Given three calendars and one of them left out, then only the other two show, also after a change in the calendar while the app was in memory, and across time zones. Given a paper delivered at 18:00, then that evening it shows tomorrow. Given yesterday's paper, then it shows today, with the date. Given permission refused or taken back, then the paper prints without them and the setting says why. Given a calendar that can't be read, then the paper says so in one line.
 - [ ] **Private.** Given any parked link or appointment, then our server gets the same requests as without it, checked by a test. No appointment is in a saved file or a log.
 - [ ] **Your days.** Given Mondays and Fridays, then papers and notifications come only then, and the end of Monday's names Friday. Given that reader back on a Thursday without Monday's paper, then the newest is printed with Thursday's date, and Friday's still comes. Given a reader from before this step, then their paper comes every day.
-- [ ] **When you want.** Given a paper printed at noon, then tomorrow's repeats none of its stories.
+- [ ] **When you want.** Given a paper printed at noon, then it holds the stories and pages that came since the morning, and tomorrow's comes at its own time and repeats none of them. Given one printed before the delivery time, then the day's own paper still comes. Given nothing new, no network or a failure, then the paper stays and a line says why.
 - [ ] **Weather.** Given no answer from Apple within a second, then the paper opens without the line.
 - [ ] **Unchanged.** Given a reader who uses none of it, then the paper is the same as before.
 - [ ] **Room.** Given a 375 x 667 and a 402 x 874 screen, the default text size, a main story with a picture and seven appointments, then the first headline begins on the first screen.

@@ -308,7 +308,7 @@ describe("layoutEdition", () => {
         (parked, name) => park(parked, { url: `https://${name}.example/`, title: name, at: start }),
         nothingParked,
       ),
-      "2027-03-27",
+      { date: "2027-03-27" },
     ).links;
 
     it("gives them the page after the Front Page, and moves the Sections up by one", () => {

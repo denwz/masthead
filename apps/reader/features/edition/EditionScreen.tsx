@@ -14,7 +14,10 @@ import {
   ownPaperId,
   paperWidth,
   type PrintedStory,
+  paperDay,
   printParked,
+  printWaiting,
+  waitingLinks,
   retime,
   type WideRow,
   type YearDay,
@@ -65,7 +68,7 @@ import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { Image } from "expo-image";
 import type { ReactElement, ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { aboutSlowpaper } from "../about/AboutWords";
@@ -103,7 +106,7 @@ import { rememberEdition } from "./CurrentEdition";
 import { EndDrawing } from "./EndDrawing";
 import { firstEdition, type FirstEdition } from "./FirstEdition";
 import { liveDependencies } from "./LiveDependencies";
-import { type EditionDependencies, type EditionNotice, isOutOfDate } from "./OpenEdition";
+import { type EditionDependencies, type EditionNotice, isOutOfDate, type PrintedNow } from "./OpenEdition";
 import { useEdition } from "./useEdition";
 import { useKeptPlace } from "./useKeptPlace";
 import { useScrollsToTop } from "./useScrollsToTop";
@@ -123,6 +126,7 @@ import {
   openingLine,
   pageLine,
   pressesJammed,
+  printNowWords,
   quietEdition,
   yearDayLine,
 } from "./Words";
@@ -638,6 +642,43 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
   }
 }
 
+/** "Print a paper now", with what came of it under it when no paper did. */
+function usePrintNow(
+  bundle: EditionBundle,
+  parked: ParkedStore,
+  { printNow, show }: Pick<ReturnType<typeof useEdition>, "printNow" | "show">,
+): ColophonAction {
+  const [outcome, setOutcome] = useState<
+    "idle" | "printing" | "stillWaiting" | Exclude<PrintedNow["outcome"], "printed">
+  >("idle");
+  const print = async (): Promise<void> => {
+    setOutcome("printing");
+    const isWaiting = waitingLinks(parked.current()).length > 0;
+    const printed = await printNow(bundle, isWaiting);
+    if (printed.outcome !== "printed") {
+      const why = printed.outcome === "nothingNew" && isWaiting ? "stillWaiting" : printed.outcome;
+      setOutcome(why);
+      AccessibilityInfo.announceForAccessibility(printNowWords[why]);
+      return;
+    }
+    try {
+      await parked.change((current) => printWaiting(current, printed.bundle));
+    } catch (cause) {
+      console.error("Which parked pages were printed could not be saved", cause);
+    }
+    AccessibilityInfo.announceForAccessibility(printNowWords.printed);
+    show(printed.bundle);
+  };
+  if (outcome === "printing") {
+    return { label: printNowWords.printing, onPress: () => undefined };
+  }
+  return {
+    label: printNowWords.action,
+    onPress: () => void print(),
+    ...(outcome !== "idle" && { note: printNowWords[outcome] }),
+  };
+}
+
 function PrintedEdition({
   bundle: printed,
   notice,
@@ -648,6 +689,7 @@ function PrintedEdition({
   parked,
   yourDay,
   isOver,
+  printing,
 }: {
   bundle: EditionBundle;
   notice: EditionNotice;
@@ -659,6 +701,7 @@ function PrintedEdition({
   yourDay: Appointments;
   /** Whether the next paper has come since this one, which is then about to take its place. */
   isOver: () => boolean;
+  printing: Pick<ReturnType<typeof useEdition>, "printNow" | "show">;
 }): React.JSX.Element {
   // A new delivery time or timezone moves "Next edition" at once; the Edition itself stays (spec 010, item 6).
   const time = useDeliveryTime(delivery);
@@ -682,7 +725,7 @@ function PrintedEdition({
   const fillsIn = notice === "late" || notice === "offlineOlder";
   // Without permission there is no day to print, and so no column for it.
   const hasYourDay = useKept(yourDay.store).isOn && yourDay.calendar?.permission() === "allowed";
-  const rows = layoutEdition(bundle, layout, parkedFor(useParked(parked), bundle.date, fillsIn), hasYourDay);
+  const rows = layoutEdition(bundle, layout, parkedFor(useParked(parked), bundle, fillsIn), hasYourDay);
 
   const { onScroll, letGo } = useKeptPlace(list, { rows, layout }, width, insets.top);
 
@@ -695,11 +738,18 @@ function PrintedEdition({
     }
   };
   const ownPaper = useOwnPaper(own);
+  const printNow = usePrintNow(bundle, parked, printing);
   const context: RowContext = {
     page,
     notice,
     isTodays,
-    endLinks: endLinks(bundle.paper.id, ownPaper !== null, first.isFirst(bundle.date), yourDay.calendar !== null),
+    endLinks: endLinks(
+      bundle.paper.id,
+      ownPaper !== null,
+      first.isFirst(bundle.date),
+      printNow,
+      yourDay.calendar !== null,
+    ),
     nextAction: { label: changeTheTime, onPress: openDeliveryTime },
     keptAside: own.keptAside()?.from === bundle.paper.id ? ownPaperKeptAside(bundle.paper.name) : null,
     missing: missingLines(bundle.paper.rules?.sources ?? []),
@@ -718,7 +768,7 @@ function PrintedEdition({
     void readTitles(parked);
     if (!fillsIn && !isOver()) {
       parked
-        .change((current) => printParked(current, bundle.date))
+        .change((current) => printParked(current, bundle))
         .catch((cause: unknown) => {
           console.error("Which parked pages were printed could not be saved", cause);
         });
@@ -810,13 +860,16 @@ function OnItsWay({
 
 /**
  * The links at the end of the Edition: another paper (spec 007, item 6), the editor (spec 009, item 1), the parked
- * pages and, on a phone with a calendar for us, Your day (spec 021, steps 1 and 2) and About Slowpaper (spec 012, item 2). A Starter Paper is copied on the first edit, so it
- * offers the editor only until the reader has a Paper of their own (decision 11). On the reader's first day the editor comes first, under "Make it yours" (spec 012, item 4).
+ * pages and, on a phone with a calendar for us, Your day (spec 021, steps 1 and 2) and About Slowpaper (spec 012, item 2).
+ * A Starter Paper is copied on the first edit, so it offers the editor only until the reader has a Paper of their own
+ * (decision 11), which can be printed at any time. On the reader's first day the editor comes first, under "Make it
+ * yours" (spec 012, item 4).
  */
 export function endLinks(
   paperId: string,
   hasOwnPaper: boolean,
   isFirstEdition: boolean,
+  printNow: ColophonAction,
   hasCalendar: boolean,
 ): EndLinks {
   const another = { label: readAnotherPaper, onPress: openShelf };
@@ -830,7 +883,7 @@ export function endLinks(
   const edit = { label: editThisPaper, onPress: () => openEditor(from) };
   return isFirstEdition && paperId !== ownPaperId
     ? { invitation: { ...makeItYours, action: edit }, actions: [another, ...yours, about] }
-    : { actions: [another, edit, ...yours, about] };
+    : { actions: [...(paperId === ownPaperId ? [printNow] : []), another, edit, ...yours, about] };
 }
 
 /** About Slowpaper, with the way to write to the editor (spec 012, item 2). */
@@ -878,7 +931,7 @@ export function EditionScreen({
 }): React.JSX.Element {
   const live = useCallback(() => liveDependencies(paper.id), [paper.id]);
   const current = dependencies ?? live;
-  const { state, today, retry } = useEdition(current);
+  const { state, today, retry, printNow, show } = useEdition(current);
   useEffect(() => {
     if (state.kind !== "loading") {
       morningNotification?.editionSettled();
@@ -892,19 +945,20 @@ export function EditionScreen({
       return <OnItsWay paperName={paper.name} delivery={delivery} asksSites={asksSites} />;
     }
     case "ready":
-      // Another day's Edition starts at its masthead, not where the reader left the last one.
+      // Another Edition starts at its masthead, not where the reader left the last one.
       return (
         <PrintedEdition
-          key={state.bundle.date}
+          key={state.bundle.edition.cutoff}
           bundle={state.bundle}
           notice={state.notice}
-          isTodays={state.bundle.date === today}
+          isTodays={paperDay(state.bundle) === today}
           own={own}
           delivery={delivery}
           first={first}
           parked={parked}
           yourDay={yourDay}
           isOver={() => isOutOfDate(state.bundle, current())}
+          printing={{ printNow, show }}
         />
       );
     case "error":

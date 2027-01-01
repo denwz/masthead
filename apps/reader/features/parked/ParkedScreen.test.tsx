@@ -111,7 +111,7 @@ describe("the parked pages", () => {
   it("can be printed again after their paper", async () => {
     const store = storeInMemory();
     await parking(store, 2);
-    await store.change((parked) => printParked(parked, "2026-12-14"));
+    await store.change((parked) => printParked(parked, { date: "2026-12-14" }));
     await show(store);
     expect(screen.getByRole("header", { name: "Printed in the last 30 days" })).toBeOnTheScreen();
     expect(screen.getAllByText("nos.nl. Printed on Monday, 14\u00A0December.")).toHaveLength(2);

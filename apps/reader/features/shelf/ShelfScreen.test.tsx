@@ -250,8 +250,8 @@ describe("a shelf left open", () => {
   });
 
   it("looks for the next paper on return when the one being read was already yesterday's on opening", async () => {
-    const yesterday = fixtureBundle();
-    const shown = { ...yesterday, date: "2026-12-13" };
+    const { edition, ...paper } = fixtureBundle();
+    const shown = { ...paper, date: "2026-12-13", edition: { ...edition, cutoff: edition.cutoff - 86_400_000 } };
     const deps = { reading: "morning-brief", shelf: { shown: () => shown } };
     await open(titled("Today’s story"), deps);
     expect(await screen.findByRole("button", { name: /reading this one.*Sunday, 13 December:/ })).toBeOnTheScreen();
