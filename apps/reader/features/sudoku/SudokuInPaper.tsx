@@ -4,6 +4,7 @@ import {
   noDigits,
   printedDigit,
   putDigit,
+  type Sudoku,
   sudokuAnswers,
   sudokuOn,
   sudokuSize,
@@ -13,6 +14,7 @@ import { SudokuView } from "@slowpaper/ui";
 import { useState } from "react";
 
 import { type BackPageStore, backPageStore, type FilledGame, useBackPage } from "../back-page/BackPageStore";
+import { type Stock, useStock } from "../back-page/Stock";
 import { firstSudokuDate, sudokus } from "./Sudokus";
 import {
   answersShownLine,
@@ -33,15 +35,26 @@ type SudokuInPaperProps = {
   width: number;
   /** The reader's digits; tests pass their own. */
   store?: BackPageStore;
+  /** The sudokus to choose from; tests pass their own. */
+  stock?: Stock<readonly Sudoku[]>;
 };
 
 /** The sudoku of this paper's date, with the digits the reader put in it. */
-export function SudokuInPaper({ date, ...props }: SudokuInPaperProps): React.JSX.Element {
-  return <PlayedSudoku key={date} date={date} {...props} />;
+export function SudokuInPaper({
+  date,
+  width,
+  store = backPageStore,
+  stock = sudokus,
+}: SudokuInPaperProps): React.JSX.Element | null {
+  const all = useStock(stock);
+  return all === null ? null : (
+    <PlayedSudoku key={date} date={date} sudoku={sudokuOn(date, all, firstSudokuDate)} width={width} store={store} />
+  );
 }
 
-function PlayedSudoku({ date, width, store = backPageStore }: SudokuInPaperProps): React.JSX.Element {
-  const sudoku = sudokuOn(date, sudokus, firstSudokuDate);
+type PlayedSudokuProps = { date: string; sudoku: Sudoku; width: number; store: BackPageStore };
+
+function PlayedSudoku({ date, sudoku, width, store }: PlayedSudokuProps): React.JSX.Element {
   const kept = useBackPage(store).filled.sudoku;
   const [chosen, setChosen] = useState<number | null>(null);
   /** The digits that checking marked, until the reader changes them. Null before the first check. */

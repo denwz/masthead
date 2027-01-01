@@ -5,12 +5,14 @@ import { printedDigit, sudokuAnswers } from "@slowpaper/core";
 import { backPageInMemory } from "../back-page/BackPageFixture";
 import type { BackPageStore } from "../back-page/BackPageStore";
 import { SudokuInPaper } from "./SudokuInPaper";
-import { sudokus } from "./Sudokus";
+import { stockOf, textOfAsset } from "../back-page/StockFixture";
+import { sudokusFrom } from "./Sudokus";
 
 jest.mock("../back-page/BackPageFile", () => ({
   backPageFile: { readSync: () => null, write: async () => undefined },
 }));
 
+const sudokus = sudokusFrom(textOfAsset("sudokus.txt"));
 const sudoku = sudokus[0] as string;
 const answers = sudokuAnswers(sudoku);
 const toFill = [...sudoku].flatMap((_, square) => (printedDigit(sudoku, square) === null ? [square] : []));
@@ -20,7 +22,7 @@ const rightDigit = answers[firstEmpty] as string;
 const wrongDigit = rightDigit === "9" ? "1" : "9";
 
 async function print(store: BackPageStore = backPageInMemory(), date = "2027-01-01"): Promise<void> {
-  await render(<SudokuInPaper date={date} width={343} store={store} />);
+  await render(<SudokuInPaper date={date} width={343} store={store} stock={stockOf(sudokus)} />);
 }
 
 const press = async (name: string): Promise<void> => {

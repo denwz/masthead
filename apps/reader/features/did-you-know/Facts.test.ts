@@ -2,7 +2,10 @@ import { describe, expect, it } from "@jest/globals";
 
 import { subjects } from "@slowpaper/core";
 
-import { facts } from "./Facts";
+import { textOfAsset } from "../back-page/StockFixture";
+import { factsFrom } from "./Facts";
+
+const facts = factsFrom(textOfAsset("facts-en.txt"));
 
 const longest = 240;
 
