@@ -2,9 +2,10 @@ import { type Article, isDeclined, printedStory, type TextBlock } from "@slowpap
 import { Platform } from "react-native";
 
 import { deviceHasNetwork } from "../app-shell/Network";
-import { askStoryPage } from "../feeds/AskSite";
+import { askCounter, askStoryPage } from "../feeds/AskSite";
 import { endedAtDoor } from "../parked/PageTitle";
 import { type PageStory, readPage } from "./ReadPage";
+import { counterOn } from "./VisitCounter";
 
 /**
  * The lock of docs/specs/024-read-it-here.md, item 7: whole stories come from their publishers' pages only in a build
@@ -22,12 +23,16 @@ export function mayReadPage({ canonicalUrl }: Article, noWholeStories: readonly 
   return readsHere() && !isDeclined(canonicalUrl, noWholeStories);
 }
 
+/** What the reader sees of a story's page. `counter` is the publisher's visit counter, to be asked for once. */
+export type StoryHere =
+  (Extract<PageStory, { kind: "whole" }> & { counter: string | null }) | Extract<PageStory, { kind: "elsewhere" }>;
+
 /** The whole story from its publisher's page, or why it opens there. Nothing of it is saved. It doesn't throw. */
 export async function readStoryPage(
   { canonicalUrl, standfirst }: Article,
   noWholeStories: readonly string[],
   signal: AbortSignal,
-): Promise<PageStory> {
+): Promise<StoryHere> {
   try {
     if (!(await deviceHasNetwork())) {
       return { kind: "elsewhere", reason: "there is no network" };
@@ -40,10 +45,17 @@ export async function readStoryPage(
       return { kind: "elsewhere", reason: "the site sent the phone to a question or a sign-in first" };
     }
     const story = await readPage(page.body, page.url, standfirst);
-    if (story.kind === "whole" && story.author === null && isDeclined(page.url, authorsNeeded)) {
+    if (story.kind === "elsewhere") {
+      return story;
+    }
+    const counter = counterOn(page.body, page.url);
+    if (counter.isAsked && counter.address === null) {
+      return { kind: "elsewhere", reason: "its publisher counts visits, and the page names no counter" };
+    }
+    if (story.author === null && isDeclined(page.url, authorsNeeded)) {
       return { kind: "elsewhere", reason: "its licence asks for the authors, and the page names none" };
     }
-    return story;
+    return { ...story, counter: counter.address };
   } catch (cause) {
     return { kind: "elsewhere", reason: `the page could not be read: ${String(cause)}` };
   }
@@ -56,4 +68,12 @@ export async function readStoryPage(
 export function printedPage(article: Article, blocks: TextBlock[]): ReturnType<typeof printedStory> {
   const { standfirst } = printedStory(article, { blocks: blocks.slice(0, 2) });
   return { ...printedStory(article, { blocks }), standfirst };
+}
+
+/** Lets the publisher count the visit. A counter that doesn't answer changes nothing for the reader. It doesn't throw. */
+export async function countVisit(counter: string): Promise<void> {
+  const answer = await askCounter(counter);
+  if (answer.kind !== "fetched") {
+    console.info(`A publisher's visit counter ${answer.reason}`);
+  }
 }
