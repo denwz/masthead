@@ -20,7 +20,7 @@ import {
   waitingLinks,
   retime,
   type WideRow,
-  withCrossword,
+  withBackPage,
   type YearDay,
 } from "@slowpaper/core";
 import {
@@ -78,7 +78,8 @@ import { useReduceMotion } from "../app-shell/useReduceMotion";
 import { useKept } from "../app-shell/KeptStore";
 import { useWhenActive } from "../app-shell/useWhenActive";
 import { CrosswordInPaper, hasCrossword } from "../crossword/CrosswordInPaper";
-import { type CrosswordStore, crosswordStore, useCrossword } from "../crossword/CrosswordStore";
+import { type BackPageStore, backPageStore, useBackPage } from "../back-page/BackPageStore";
+import { DidYouKnowInPaper } from "../did-you-know/DidYouKnowInPaper";
 import {
   type DeliveryTime,
   deliveryTime,
@@ -307,7 +308,7 @@ type RowContext = {
   /** The reader's own sources that this paper went without, and why (spec 017, item 7). */
   missing: string[];
   reduceMotion: boolean;
-  crossword: CrosswordStore;
+  backPage: BackPageStore;
   parked: ParkedStore;
   yourDay: Appointments;
   /** The paper these rows are of. */
@@ -629,7 +630,13 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
     case "crossword":
       return (
         <Column>
-          <CrosswordInPaper date={paperDay(context.bundle)} width={context.page.width} store={context.crossword} />
+          <CrosswordInPaper date={paperDay(context.bundle)} width={context.page.width} store={context.backPage} />
+        </Column>
+      );
+    case "didYouKnow":
+      return (
+        <Column>
+          <DidYouKnowInPaper date={paperDay(context.bundle)} />
         </Column>
       );
     case "end": {
@@ -696,7 +703,7 @@ function PrintedEdition({
   own,
   delivery,
   first,
-  crossword,
+  backPage,
   parked,
   yourDay,
   isOver,
@@ -708,7 +715,7 @@ function PrintedEdition({
   own: OwnPaperStore;
   delivery: DeliveryTime;
   first: FirstEdition;
-  crossword: CrosswordStore;
+  backPage: BackPageStore;
   parked: ParkedStore;
   yourDay: Appointments;
   /** Whether the next paper has come since this one, which is then about to take its place. */
@@ -738,7 +745,11 @@ function PrintedEdition({
   // Without permission there is no day to print, and so no column for it.
   const hasYourDay = useKept(yourDay.store).isOn && yourDay.calendar?.permission() === "allowed";
   const laidOut = layoutEdition(bundle, layout, parkedFor(useParked(parked), bundle, fillsIn), hasYourDay);
-  const rows = hasCrossword(paperDay(bundle), useCrossword(crossword).isOn) ? withCrossword(laidOut) : laidOut;
+  const { prints } = useBackPage(backPage);
+  const rows = withBackPage(laidOut, [
+    ...(prints.crossword && hasCrossword(paperDay(bundle)) ? (["crossword"] as const) : []),
+    ...(prints.didYouKnow ? (["didYouKnow"] as const) : []),
+  ]);
 
   const { onScroll, letGo } = useKeptPlace(list, { rows, layout }, width, insets.top);
 
@@ -767,7 +778,7 @@ function PrintedEdition({
     keptAside: own.keptAside()?.from === bundle.paper.id ? ownPaperKeptAside(bundle.paper.name) : null,
     missing: missingLines(bundle.paper.rules?.sources ?? []),
     reduceMotion,
-    crossword,
+    backPage,
     parked,
     yourDay,
     bundle,
@@ -926,7 +937,7 @@ export function EditionScreen({
   own = ownPaperStore,
   delivery = deliveryTime,
   first = firstEdition,
-  crossword = crosswordStore,
+  backPage = backPageStore,
   parked = parkedStore,
   yourDay = appointments,
 }: {
@@ -939,8 +950,8 @@ export function EditionScreen({
   delivery?: DeliveryTime;
   /** Which day was the reader's first; tests pass their own. */
   first?: FirstEdition;
-  /** The crossword's switch and the reader's letters; tests pass their own. */
-  crossword?: CrosswordStore;
+  /** What the back page prints and the reader's letters; tests pass their own. */
+  backPage?: BackPageStore;
   /** The pages the reader parked; tests pass their own. */
   parked?: ParkedStore;
   /** The reader's appointments; tests pass their own. */
@@ -972,7 +983,7 @@ export function EditionScreen({
           own={own}
           delivery={delivery}
           first={first}
-          crossword={crossword}
+          backPage={backPage}
           parked={parked}
           yourDay={yourDay}
           isOver={() => isOutOfDate(state.bundle, current())}

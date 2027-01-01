@@ -2,18 +2,20 @@ import { describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import { CrosswordInPaper, hasCrossword } from "./CrosswordInPaper";
-import { type CrosswordStore, crosswordStoreFrom } from "./CrosswordStore";
+import { type BackPageStore, backPageStoreFrom } from "../back-page/BackPageStore";
 
-jest.mock("./CrosswordFile", () => ({ crosswordFile: { readSync: () => null, write: async () => undefined } }));
+jest.mock("../back-page/BackPageFile", () => ({
+  backPageFile: { readSync: () => null, write: async () => undefined },
+}));
 
 const first = "2027-01-02";
 const second = "2027-01-09";
 
-function emptyStore(): CrosswordStore {
-  return crosswordStoreFrom({ readSync: () => null, write: async () => undefined }, jest.fn());
+function emptyStore(): BackPageStore {
+  return backPageStoreFrom({ readSync: () => null, write: async () => undefined }, jest.fn());
 }
 
-async function print(store: CrosswordStore = emptyStore(), date = first): Promise<void> {
+async function print(store: BackPageStore = emptyStore(), date = first): Promise<void> {
   await render(<CrosswordInPaper date={date} width={343} store={store} />);
 }
 
@@ -28,11 +30,10 @@ async function type(letters: string): Promise<void> {
 }
 
 describe("hasCrossword", () => {
-  it("is true for a Saturday's paper with a crossword left, unless the reader turned it off", () => {
-    expect(hasCrossword(first, true)).toBe(true);
-    expect(hasCrossword(first, false)).toBe(false);
-    expect(hasCrossword("2027-01-04", true)).toBe(false);
-    expect(hasCrossword("2028-01-01", true)).toBe(false);
+  it("is true for a Saturday's paper with a crossword left", () => {
+    expect(hasCrossword(first)).toBe(true);
+    expect(hasCrossword("2027-01-04")).toBe(false);
+    expect(hasCrossword("2028-01-01")).toBe(false);
   });
 });
 

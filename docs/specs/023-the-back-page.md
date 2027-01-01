@@ -1,6 +1,6 @@
 # 023 — The back page
 
-Status: Step A is being built. The Saturday crossword is built.
+Status: Step A is being built. The Saturday crossword is built, and Did you know with the first 50 facts.
 Milestone: before the first public beta
 Design: a private page with samples to play, in English, Dutch and Turkish. The look follows the one Deniz chooses for the whole app.
 
@@ -15,18 +15,18 @@ A printed paper ended with something to do and something to tell at the table. O
 ## What to build
 
 **1. Did you know.** The last thing in the paper: a title, two or three sentences (240 characters at most), the source with its link, and why it's here: "Because you follow Nature."
-- **Choosing.** The reader's countries and subjects take turns. A fact that belongs to today's date goes first. None comes back until all that fit the reader have been printed.
+- **Choosing.** The reader's countries and subjects take turns. A fact that belongs to today's date goes first. None comes back until all that fit the reader have been printed. The first batch has 40 that take turns and 10 for a date, so it repeats after 40 days. While everybody gets the same facts, the date alone decides and nothing is kept.
 - **Private.** Every phone has the whole collection and chooses by itself, so our server never learns subjects or places.
 - **Stock for a year:** 370 for everybody, 60 for each of the 27 subjects, 30 for each of the first 20 countries: 2,590. The subjects are a proposal that Deniz hasn't confirmed: each one added is 60 more facts. So a reader who chose nothing also has a new one every day. Until the app lets readers choose subjects and countries (specs 018 and 022), only general and dated facts print, and the line says "For everybody, today".
-- **True.** Each fact is written from an opened source, in our own words. A second check, by someone or a Claude that didn't write it, looks up every claim in that source. What the source doesn't say goes out. No health advice, no living private people, nothing cruel. Deniz reads the first 50 before any are printed. No more are made until Deniz has chosen who reads the rest (see Decisions).
-- **Said openly.** Under each fact: "Written by Claude, an AI, from this source." One switch under Edit takes the facts out (docs/02 §5).
-- **When one is wrong:** "Something wrong?" opens an email. A short list of withdrawn facts, the same for every phone, comes with the paper.
+- **True.** Each fact is written from an opened source, in our own words. A second check, by someone or a Claude that didn't write it, looks up every claim in that source. What the source doesn't say goes out. No health advice, no living private people, nothing cruel. Deniz reads the first 50 before any are printed, and a sample of the later ones.
+- **Said openly.** Under each fact: "Written by Claude, an AI, from this page:" and the link. One switch under Edit takes the facts out (docs/02 §5).
+- **When one is wrong:** "Something wrong?" opens an email. A short list of withdrawn facts, the same for every phone, comes with the paper. The list isn't built yet, and is needed before the public beta.
 
 **2. Games, picked under Edit.** The crossword is on from the start, on Saturdays. A paper prints two games at most, before Did you know.
 
 | Game | Where a year comes from | When |
 |---|---|---|
-| Small crossword, on Saturdays | A script for the grid. Every clue is written and read: about 520 per language a year. The first batch is eight crosswords, 80 clues; no more until Deniz has chosen who reads them | First |
+| Small crossword, on Saturdays | A script for the grid. Every clue is written and read: about 520 per language a year. The first batch is eight crosswords, 80 clues. Deniz reads a sample of the later ones | First |
 | Sudoku | A script. Each has one answer and needs no guessing | Second |
 | Codeword: a crossword without clues, each number is a letter | A script, from one cleaned word list per language | Third |
 | Word search | The phone makes it from the words in today's headlines | Third |
@@ -71,6 +71,7 @@ Timers, scores, streaks, levels, playing against others, a game archive, a news 
 ## Decisions
 
 - **Deniz, 31 Dec 2026, on a card: "Crossword first".** The card said that it takes the most work: 520 clues per language for one a week, all to be written and read.
-- Ours, for Deniz to change: the fact is built alongside, English comes first, and the crossword is on until the reader takes it out.
+- **Deniz, 1 Jan 2027:** the first 80 clues and 50 facts go in, and later ones may go in with only a sample read by Deniz.
+- Ours, for Deniz to change: a second Claude checks every later fact against its source page, and every clue against its answer. The fact is built alongside, English comes first, and the crossword is on until the reader takes it out.
 
-**Open, for Deniz:** whether a sudoku is on from the start too, who reads the Dutch and Turkish before readers see it, and who reads the facts after the first 50 and the clues after the first 80. docs/01 says that a human reviews every line, which one person can't do for 2,590 facts. Our advice: a second Claude checks each fact against its full source page and each clue against its answer, and Deniz reads a sample.
+**Open, for Deniz:** whether a sudoku is on from the start too, and who reads the Dutch and Turkish before readers see it.

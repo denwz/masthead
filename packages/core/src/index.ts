@@ -78,10 +78,11 @@ export {
   noLetters,
   tapSquare,
   typeLetter,
-  withCrossword,
   wordAt,
   wrongSquares,
 } from "./Crossword.ts";
+export type { Fact } from "./DidYouKnow.ts";
+export { factOn } from "./DidYouKnow.ts";
 export type { PageToPark, Parked, ParkedLink, ParsedParked, ParsedSharedPage } from "./Parked.ts";
 export {
   keepLink,
@@ -115,7 +116,7 @@ export type {
   Reading,
   StoryTemplate,
 } from "./Layout.ts";
-export { layoutEdition, readingOf } from "./Layout.ts";
+export { layoutEdition, readingOf, withBackPage } from "./Layout.ts";
 export type { LaidOut, RowInView } from "./Place.ts";
 export { findPlace, placeAt } from "./Place.ts";
 export { namesPerLine } from "./TextFit.ts";

@@ -3,13 +3,8 @@ import { EditorHeading, EditorRow, space, TextLink, Type, WordSwitch } from "@sl
 import { StyleSheet } from "react-native";
 
 import { router } from "../app-shell/Router";
-import { type CrosswordStore, crosswordStore, useCrossword } from "../crossword/CrosswordStore";
-import {
-  crosswordHeading,
-  crosswordSwitch,
-  crosswordSwitchLine,
-  crosswordSwitchWords,
-} from "../crossword/CrosswordWords";
+import { type BackPageStore, backPageStore, useBackPage } from "../back-page/BackPageStore";
+import { backPageHeading, backPageLine, pieceSwitches, switchWords } from "../back-page/BackPageWords";
 import { knownNames, nameOf } from "./Catalogue";
 import { EditorPage, NoPaper } from "./EditorPage";
 import { editingFrom, makeEdit, useEditedPaper } from "./EditSession";
@@ -56,21 +51,21 @@ export function PaperEditor({
   names,
   isCopy = false,
   edit = makeEdit,
-  crossword = crosswordStore,
+  backPage = backPageStore,
 }: {
   paper: Paper;
   names: Record<string, string>;
   /** Made from the Starter Paper being read, so it prints once the reader is done. */
   isCopy?: boolean;
   edit?: (change: PaperEdit) => void;
-  /** The crossword's switch, which holds for every paper; tests pass their own. */
-  crossword?: CrosswordStore;
+  /** What the back page of every paper prints; tests pass their own. */
+  backPage?: BackPageStore;
 }): React.JSX.Element {
   const leftOut = paper.rules.flatMap((rule) => {
     const text = leftOutText(rule, names);
     return text === null ? [] : [{ rule, text }];
   });
-  const { isOn } = useCrossword(crossword);
+  const { prints } = useBackPage(backPage);
   return (
     <EditorPage
       back={{ label: doneLabel, onPress: close }}
@@ -121,16 +116,19 @@ export function PaperEditor({
         role="button"
         onPress={() => router.push({ pathname: "/edit/field", params: { kind: "leaveOut" } })}
       />
-      <EditorHeading title={crosswordHeading} />
-      <WordSwitch
-        label={crosswordSwitch}
-        on={isOn}
-        onWord={crosswordSwitchWords.on}
-        offWord={crosswordSwitchWords.off}
-        onChange={crossword.turn}
-      />
+      <EditorHeading title={backPageHeading} />
+      {pieceSwitches.map(({ piece, label }) => (
+        <WordSwitch
+          key={piece}
+          label={label}
+          on={prints[piece]}
+          onWord={switchWords.on}
+          offWord={switchWords.off}
+          onChange={(isOn) => backPage.turn(piece, isOn)}
+        />
+      ))}
       <Type role="summary" tone="muted">
-        {crosswordSwitchLine}
+        {backPageLine}
       </Type>
       <Type role="summary" tone="muted" style={styles.closing}>
         {closingLine}

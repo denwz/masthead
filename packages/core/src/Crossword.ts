@@ -1,5 +1,3 @@
-import type { LayoutRow } from "./Layout.ts";
-
 /**
  * A small crossword of the back page (docs/specs/023-the-back-page.md). Its rows hold the answers, with "#" for a
  * black square, and every answer has its clue.
@@ -94,11 +92,6 @@ export function crosswordOn<T>(
   const week = (Date.parse(`${date}T00:00:00Z`) - Date.parse(`${first}T00:00:00Z`)) / weekMs;
   const crossword = stock[week];
   return crossword === undefined ? null : { crossword, before: stock[week - 1] ?? null };
-}
-
-/** The paper's rows with the crossword after the last story, before the end. */
-export function withCrossword(rows: readonly LayoutRow[]): LayoutRow[] {
-  return rows.toSpliced(-1, 0, { kind: "crossword", key: "crossword" });
 }
 
 export function noLetters(crossword: Crossword): CrosswordLetters {
