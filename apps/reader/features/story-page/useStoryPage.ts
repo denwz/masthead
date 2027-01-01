@@ -1,10 +1,9 @@
 import type { Article } from "@slowpaper/core";
 import { useEffect, useState } from "react";
 
-import { mayReadPage, readStoryPage } from "./ReadHere";
-import type { PageStory } from "./ReadPage";
+import { countVisit, mayReadPage, readStoryPage, type StoryHere } from "./ReadHere";
 
-export type StoryPage = { kind: "asking" } | PageStory;
+export type StoryPage = { kind: "asking" } | StoryHere;
 
 /** The page of a story the reader opened, asked for once. Null when the phone doesn't ask for it. */
 export function useStoryPage(
@@ -22,6 +21,8 @@ export function useStoryPage(
       if (!leaving.signal.aborted) {
         if (story.kind === "elsewhere") {
           console.info(`A story opens at its publisher: ${story.reason}`);
+        } else if (story.counter !== null) {
+          void countVisit(story.counter);
         }
         setPage(story);
       }
