@@ -376,6 +376,8 @@ describe("printing with sites we suggested (spec 022)", () => {
       const longAgo = { ...seenBefore, firstSeenAt: start - 30 * hour, publishedAt: start - 30 * hour };
       const [lead] = print([first, longAgo, followUp, ...small], yesterday).edition.frontPage;
       assert.ok(["g1", "g2"].includes(lead?.article.id as string));
+      const [alone] = print([first, longAgo, followUp], yesterday).edition.frontPage;
+      assert.deepEqual(alone?.reasons.find((reason) => reason.kind === "event")?.alsoIn, [two]);
       const without = editPaper(ticked, { kind: "leaveOutSource", sourceId: three });
       const [other] = print([first, seenBefore, followUp, ...small], yesterday, without).edition.frontPage;
       assert.ok(["g1", "g2"].includes(other?.article.id as string));

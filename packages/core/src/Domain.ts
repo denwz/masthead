@@ -95,7 +95,7 @@ export type Reason =
 
 export type EditionItem = {
   storyKey: string;
-  /** The Article shown for the Story, chosen by the reader's trust and the Article's quality. */
+  /** The Article shown for the Story, chosen by the reader's trust and the Article's quality; the newest for a main story. */
   article: Article;
   score: number;
   reasons: Reason[];

@@ -27,10 +27,8 @@ type Candidate = {
   section: Section;
   score: number;
   newestPublishedAt: number;
-  /** Every article the Paper has about the event, copies and those printed before too. */
-  about: Article[];
-  /** How many publishers told it now or in the last day; 0 in a Paper without a site we suggested. */
-  publishers: number;
+  /** One article from each publisher that has the event, now or in the last day; none without a site we suggested. */
+  publishers: Article[];
   reasons: Reason[];
 };
 
@@ -52,8 +50,8 @@ function ranked(a: Candidate, b: Candidate): number {
  */
 function mainStory(inRank: readonly Candidate[], dayStart: number): Candidate | undefined {
   const withNews = inRank.filter(({ isNew, newestPublishedAt }) => isNew && newestPublishedAt >= dayStart);
-  const most = Math.max(2, ...withNews.map(({ publishers }) => publishers));
-  return withNews.find(({ publishers }) => publishers === most);
+  const most = Math.max(2, ...withNews.map(({ publishers }) => publishers.length));
+  return withNews.find(({ publishers }) => publishers.length === most);
 }
 
 /**
@@ -183,7 +181,6 @@ export function assembleEdition(
 
   const candidates = stories.flatMap((story): Candidate[] => {
     const own = story.articles.filter(mayPrint);
-    const about = story.event?.filter(mayPrint) ?? own;
     const isNew = own.some((article) => article.firstSeenAt > windowStart && !wasPrinted(article));
     const canFill = (): boolean =>
       own.some((article) => article.firstSeenAt > fillStart) && !printedKeys.has(story.key) && !own.some(wasPrinted);
@@ -211,10 +208,9 @@ export function assembleEdition(
         section,
         score: scoreStory(factors, cutoff),
         newestPublishedAt: factors.newestPublishedAt,
-        about,
         publishers: hasSuggested
-          ? onePerPublisher([...own, ...about.filter((article) => datedAt(article) >= dayStart)]).length
-          : 0,
+          ? onePerPublisher([...own, ...(story.event ?? []).filter((one) => mayPrint(one) && datedAt(one) >= dayStart)])
+          : [],
         reasons: [
           reason,
           { kind: "trust", sourceId: best.sourceId, tier: factors.trust },
@@ -287,11 +283,11 @@ export function assembleEdition(
 
   /** Who else has the event, seen from the article that is shown. */
   const eventReason = ({ article, candidate }: Placed): Reason[] =>
-    candidate.publishers > 1
+    candidate.publishers.length > 1
       ? [
           {
             kind: "event",
-            alsoIn: onePerPublisher([article, ...candidate.about])
+            alsoIn: onePerPublisher([article, ...candidate.publishers])
               .slice(1)
               .map((other) => other.sourceId),
           },
