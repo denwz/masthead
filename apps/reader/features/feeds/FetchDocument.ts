@@ -9,6 +9,8 @@ export type FetchLimits = {
   maxRedirects: number;
   /** Uses what arrived of a larger document, for a page whose start is enough. Otherwise it is refused. */
   cutsLarger?: boolean;
+  /** Asks the phone's system to keep no copy of the answer, as it may do by itself. */
+  keepsNoCopy?: boolean;
 };
 
 /** What a feed or page may cost the reader's phone (docs/specs/017-add-your-own-sources.md, item 9). */
@@ -40,8 +42,12 @@ function charsetOf(contentType: string | null, start: Uint8Array): string {
   if (declared !== undefined) {
     return declared;
   }
-  const prolog = String.fromCharCode(...start.subarray(0, 200));
-  return /<\?xml[^>]*encoding=["']([\w-]+)/i.exec(prolog)?.[1] ?? "utf-8";
+  const prolog = String.fromCharCode(...start.subarray(0, 1024));
+  return (
+    /<\?xml[^>]*encoding=["']([\w-]+)/i.exec(prolog)?.[1] ??
+    /<meta\b[^<>]*\bcharset=["']?([\w-]+)/i.exec(prolog)?.[1] ??
+    "utf-8"
+  );
 }
 
 /** The text in the letters the site says it used. A phone that doesn't know them says so, rather than guess. */
@@ -100,7 +106,11 @@ async function askOnce(
   signal: AbortSignal,
 ): Promise<Answer> {
   // The site learns the app's name and version, and not the reader's language, which the phone adds by itself.
-  const headers = { "user-agent": userAgent, "accept-language": "*" };
+  const headers = {
+    "user-agent": userAgent,
+    "accept-language": "*",
+    ...(limits.keepsNoCopy === true ? { "cache-control": "no-store" } : {}),
+  };
   const response = await fetchImpl(url, { headers, credentials: "omit", redirect: "manual", signal });
   const location = response.headers.get("location");
   if (response.status >= 300 && response.status < 400 && location !== null) {

@@ -17,6 +17,19 @@ export const askSite: AskSiteForPaper = (url, { timeoutMs, declinedSites, signal
     fetchImpl: siteFetcher,
   });
 
+/**
+ * Asks for the page of a story the reader opened (docs/specs/024-read-it-here.md, item 2), never of a publisher whose
+ * stories open on their own site. With the reading after it, the answer is there within five seconds.
+ */
+export function askStoryPage(
+  url: string,
+  noWholeStories: readonly string[],
+  signal: AbortSignal,
+): Promise<FetchedDocument> {
+  const limits = { ...documentLimits, timeoutMs: 4_000, keepsNoCopy: true };
+  return fetchDocument(url, { limits, userAgent, declinedSites: noWholeStories, signal });
+}
+
 /** Asks for the start of a page the reader parked, which holds its title (docs/specs/021-your-whole-morning.md). */
 export function askPageStart(url: string, declinedSites: readonly string[]): Promise<FetchedDocument> {
   const limits = { ...documentLimits, maxBytes: 1024 * 1024, cutsLarger: true, timeoutMs: 15_000 };
