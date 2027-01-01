@@ -8,6 +8,7 @@ import { useKept } from "../app-shell/KeptStore";
 import { openSettings } from "../app-shell/Settings";
 import { useWhenActive } from "../app-shell/useWhenActive";
 import { openSettingsLabel } from "../notification/NotificationWords";
+import { withinHalfAMinute } from "./HalfAMinute";
 import type { PhoneWeather } from "./PhoneWeather";
 import type { WeatherStore } from "./WeatherStore";
 import {
@@ -17,6 +18,7 @@ import {
   findingTown,
   findTown,
   locationRefused,
+  placeForgotten,
   placeRefused,
   townFailed,
   townField,
@@ -79,7 +81,7 @@ export function WeatherChoice({ phone, store }: { phone: PhoneWeather; store: We
     setProblem(null);
     setLooking(true);
     try {
-      const found = await phone.findTown(words);
+      const found = await withinHalfAMinute(phone.findTown(words));
       if (found === null) {
         setProblem(townNotFound);
         return;
@@ -108,7 +110,7 @@ export function WeatherChoice({ phone, store }: { phone: PhoneWeather; store: We
       />
       {town === null && permission === "notAsked" ? (
         <Type role="summary" tone="muted">
-          {beforeAskingWhere}
+          {isOn ? placeForgotten : beforeAskingWhere}
         </Type>
       ) : null}
       {isRefused ? (

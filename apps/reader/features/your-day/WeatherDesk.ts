@@ -1,5 +1,6 @@
 import type { Town } from "@slowpaper/core";
 
+import { withinHalfAMinute } from "./HalfAMinute";
 import { type PhoneWeather, phoneWeather, type WeatherAnswer } from "./PhoneWeather";
 import { type WeatherStore, weatherStore } from "./WeatherStore";
 
@@ -39,7 +40,7 @@ export function weatherDeskFrom(
 
   async function askFor(town: Town | null, phone: PhoneWeather): Promise<void> {
     try {
-      const answer = await phone.forecast(town);
+      const answer = await withinHalfAMinute(phone.forecast(town));
       if (town === store.current().town) {
         last = { town, at: now(), answer };
         listeners.forEach((listener) => listener());

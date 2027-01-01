@@ -12,7 +12,7 @@ import type { PhoneWeather, WeatherAnswer } from "./PhoneWeather";
 import { type WeatherDesk, weatherDeskFrom } from "./WeatherDesk";
 import { weatherStoreFrom } from "./WeatherStore";
 import { weatherLine } from "./WeatherWords";
-import { YourDayInPaper } from "./YourDayInPaper";
+import { useSettledFor, YourDayInPaper } from "./YourDayInPaper";
 import { YourDayScreen } from "./YourDayScreen";
 import { yourDayStoreFrom } from "./YourDayStore";
 
@@ -83,6 +83,10 @@ afterEach(() => {
 });
 
 describe("asking for the weather (spec 021, step 4)", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+
   it("asks nothing and nobody while it is off, or without a place", async () => {
     const { phone } = phoneWith("refused");
     await weatherDeskFrom(weatherStoreFrom(fileInMemory()), phone).ask();
@@ -131,6 +135,16 @@ describe("asking for the weather (spec 021, step 4)", () => {
     void desk.ask();
     expect(phone.forecast).toHaveBeenCalledTimes(2);
   });
+
+  it("gives up after half a minute of silence, and can then ask again", async () => {
+    const { phone } = phoneWith();
+    const desk = await deskOn(phone);
+    const first = desk.ask();
+    jest.advanceTimersByTime(30 * 1000);
+    await first;
+    void desk.ask();
+    expect(phone.forecast).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("the weather in the paper", () => {
@@ -142,28 +156,30 @@ describe("the weather in the paper", () => {
     appointments: () => [dentist],
   };
 
-  async function print(
-    weather: WeatherDesk,
-    { withDay = false, now = morning, printedFor = weather.wantedFor() } = {},
-  ): Promise<void> {
+  async function print(weather: WeatherDesk, { withDay = false, now = morning } = {}): Promise<void> {
     const store = yourDayStoreFrom(fileInMemory());
     await store.change((current) => ({ ...current, isOn: withDay }));
-    await render(
-      <YourDayInPaper
-        bundle={bundle}
-        sources={{ store, calendar, weather }}
-        printedFor={printedFor}
-        now={() => now}
-        timezone={() => "Europe/London"}
-      />,
-    );
+    function Paper(): React.JSX.Element {
+      return (
+        <YourDayInPaper
+          bundle={bundle}
+          sources={{ store, calendar, weather }}
+          settledFor={useSettledFor(weather)}
+          now={() => now}
+          timezone={() => "Europe/London"}
+        />
+      );
+    }
+    await render(<Paper />);
   }
   const after = (ms: number): Promise<void> => act(async () => jest.advanceTimersByTime(ms));
   const comeBack = (): Promise<void> =>
     act(async () =>
-      jest
-        .mocked(AppState.addEventListener)
-        .mock.calls.forEach(([, handler]) => (handler as (state: string) => void)("active")),
+      ["background", "active"].forEach((state) =>
+        jest
+          .mocked(AppState.addEventListener)
+          .mock.calls.forEach(([, handler]) => (handler as (state: string) => void)(state)),
+      ),
     );
   const room = { includeHiddenElements: true };
 
@@ -263,13 +279,32 @@ describe("the weather in the paper", () => {
   it("stands as soon as it is there when the reader turned it on in this paper", async () => {
     jest.useFakeTimers();
     const { phone, asked } = phoneWith();
-    const desk = await deskOn(phone);
-    void desk.ask();
-    await print(desk, { printedFor: null });
+    const desk = weatherDeskFrom(weatherStoreFrom(fileInMemory()), phone);
+    await print(desk);
+    await after(5000);
+    await act(async () => desk.store.change(() => ({ isOn: true, town: null })));
     expect(screen.toJSON()).toBeNull();
     await after(3000);
     await act(async () => asked[0]?.resolve(answer()));
     expect(screen.getByText("4° to 9°. Rain is likely, 70%.")).toBeOnTheScreen();
+  });
+
+  it("comes in time or not at all once the reader has left the paper they turned it on in", async () => {
+    jest.useFakeTimers();
+    jest.mocked(AppState.addEventListener).mockClear();
+    const { phone, asked } = phoneWith();
+    let now = morning;
+    const desk = weatherDeskFrom(weatherStoreFrom(fileInMemory()), phone, () => now);
+    await print(desk, { withDay: true });
+    await act(async () => desk.store.change(() => ({ isOn: true, town: null })));
+    await act(async () => asked[0]?.resolve(answer()));
+    now += 2 * 60 * 60 * 1000;
+    void desk.ask();
+    await comeBack();
+    expect(screen.getByText("\uF8FF Weather", room)).toBeOnTheScreen();
+    await after(3000);
+    await act(async () => asked[1]?.resolve(answer()));
+    expect(screen.queryByText("\uF8FF Weather", room)).toBeNull();
   });
 });
 
@@ -372,6 +407,7 @@ describe("the weather on the Your day page", () => {
     await store.change(() => ({ isOn: true, town: null }));
     await show(phoneWith("notAsked").phone, store);
     expect(screen.getByRole("switch", { name: "Show the weather", checked: false })).toBeOnTheScreen();
+    expect(screen.getByText(/Turn this on and it asks again/)).toBeOnTheScreen();
   });
 });
 

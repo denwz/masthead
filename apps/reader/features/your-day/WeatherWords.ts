@@ -34,6 +34,9 @@ export const weatherSwitch = { label: "Show the weather", on: "On", off: "Off" }
 /** Before iOS asks. */
 export const beforeAskingWhere =
   "iOS will ask for your location. About where you are is enough. Only Apple gets it, to make the forecast.";
+/** It was on, but iOS has to ask again: after "Allow Once", or on a new phone. */
+export const placeForgotten =
+  "iOS doesn’t let Slowpaper see where you are any more. Turn this on and it asks again. “Allow Once” lasts only until you leave the app.";
 export const weatherHere = "For where you are.";
 
 export function weatherIn(town: string): string {

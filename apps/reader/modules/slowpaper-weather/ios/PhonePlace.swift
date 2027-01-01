@@ -32,9 +32,8 @@ final class PhonePlace: NSObject, CLLocationManagerDelegate {
       return
     }
     onPlace.append(done)
-    if onPlace.count == 1 {
-      manager.requestLocation()
-    }
+    // Each time, in case iOS never answered the one before. One answer serves all who wait.
+    manager.requestLocation()
   }
 
   func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {

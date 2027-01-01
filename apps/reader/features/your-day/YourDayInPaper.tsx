@@ -74,14 +74,32 @@ export function useYourDayHolds({ store, calendar, weather }: YourDaySources): Y
 }
 
 /**
+ * The place the weather was wanted for as the paper was printed, or as the reader last left the app. Until they leave it,
+ * another place than this one is what they chose with the paper open.
+ */
+export function useSettledFor(desk: WeatherDesk): string | null {
+  const [settledFor, setSettledFor] = useState(desk.wantedFor);
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "background") {
+        setSettledFor(desk.wantedFor());
+      }
+    });
+    return () => subscription.remove();
+  }, [desk]);
+  return settledFor;
+}
+
+/**
  * The forecast of a day for the paper, null when there is none, or "onItsWay" while its line is kept free: for a second
  * after the paper is printed or the reader comes back. One that comes later waits until they come back again, so that
- * nothing moves while they read. What they turn on or change in an open paper stands as soon as it is there.
+ * nothing moves while they read. What they turn on or change in an open paper stands as soon as it is there, until they
+ * leave the app.
  */
 function useForecast(
   desk: WeatherDesk,
   date: string,
-  printedFor: string | null,
+  settledFor: string | null,
 ): { forecast: Forecast; sources: string } | "onItsWay" | null {
   useKept(desk.store);
   const wantedFor = desk.wantedFor();
@@ -94,7 +112,7 @@ function useForecast(
     setRoom({});
   });
   const onAnswer = useEffectEvent(() => {
-    if (room !== null || desk.wantedFor() !== printedFor) {
+    if (room !== null || desk.wantedFor() !== settledFor) {
       show();
     }
   });
@@ -109,7 +127,7 @@ function useForecast(
 
   const answer = shown.place === wantedFor ? shown.answer : null;
   if (wantedFor === null || answer === null) {
-    return wantedFor !== null && wantedFor === printedFor && room !== null ? "onItsWay" : null;
+    return wantedFor !== null && wantedFor === settledFor && room !== null ? "onItsWay" : null;
   }
   const forecast = answer.days.find((day) => day.date === date);
   return forecast === undefined ? null : { forecast, sources: answer.sources };
@@ -122,15 +140,15 @@ function useForecast(
 export function YourDayInPaper({
   bundle,
   sources: { store, calendar, weather },
-  printedFor,
+  settledFor,
   isBesideNews = false,
   now = Date.now,
   timezone = phoneTimezone,
 }: {
   bundle: EditionBundle;
   sources: YourDaySources;
-  /** The place the weather was wanted for as the paper was printed. */
-  printedFor: string | null;
+  /** From `useSettledFor`, which lives as long as the paper. */
+  settledFor: string | null;
   /** In the reader's own column of a wide page. */
   isBesideNews?: boolean;
   /** Tests pass their own. */
@@ -155,7 +173,7 @@ export function YourDayInPaper({
     `${yourDay.isOn} ${yourDay.leftOut.map(({ id }) => id).join()}`,
   );
   const { day, appointments, clock } = read;
-  const answer = useForecast(weather, day.date, printedFor);
+  const answer = useForecast(weather, day.date, settledFor);
   if (appointments === "none" && answer === null) {
     return null;
   }

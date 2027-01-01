@@ -83,7 +83,7 @@ describe("the reader's day in the paper (spec 021, step 2)", () => {
       <YourDayInPaper
         bundle={bundle}
         sources={{ store, calendar, weather: noWeather() }}
-        printedFor={null}
+        settledFor={null}
         now={now}
         timezone={timezone}
       />,
@@ -127,7 +127,7 @@ describe("the reader's day in the paper (spec 021, step 2)", () => {
       <YourDayInPaper
         bundle={printed}
         sources={{ store, calendar: calendarWith(seven), weather: noWeather() }}
-        printedFor={null}
+        settledFor={null}
         now={() => morning}
         timezone={() => "Europe/London"}
       />,

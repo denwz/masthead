@@ -76,7 +76,12 @@ public class SlowpaperWeatherModule: Module {
           return nil
         }
         let town = TownRecord()
-        let names = [found.locality ?? found.name, found.country].compactMap { $0 }
+        // With its state or province, which tells two towns of one name apart, and each name once.
+        var names: [String] = []
+        for case let name? in [found.locality ?? found.name, found.administrativeArea, found.country]
+        where !names.contains(name) {
+          names.append(name)
+        }
         town.name = names.isEmpty ? words : names.joined(separator: ", ")
         town.latitude = location.coordinate.latitude
         town.longitude = location.coordinate.longitude

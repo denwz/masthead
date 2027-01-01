@@ -96,7 +96,7 @@ import { readTitles } from "../parked/PageTitle";
 import { parkedFor, type ParkedStore, parkedStore, useParked } from "../parked/ParkedStore";
 import { parkedPages } from "../parked/ParkedWords";
 import { phoneCalendar } from "../your-day/PhoneCalendar";
-import { useYourDayHolds, YourDayInPaper, type YourDaySources } from "../your-day/YourDayInPaper";
+import { useSettledFor, useYourDayHolds, YourDayInPaper, type YourDaySources } from "../your-day/YourDayInPaper";
 import { weatherDesk } from "../your-day/WeatherDesk";
 import { yourDayStore } from "../your-day/YourDayStore";
 import { yourDayTitle } from "../your-day/YourDayWords";
@@ -303,8 +303,8 @@ type RowContext = {
   reduceMotion: boolean;
   parked: ParkedStore;
   yourDay: YourDaySources;
-  /** The place the weather was wanted for as this paper was printed. */
-  printedFor: string | null;
+  /** What the weather goes by to know that the reader has just turned it on. */
+  settledFor: string | null;
   /** The paper these rows are of. */
   bundle: EditionBundle;
   onOpenSection: (sectionId: string) => void;
@@ -421,8 +421,8 @@ function FrontWithSide({
 }
 
 function OwnDay({ context, isBesideNews }: { context: RowContext; isBesideNews?: boolean }): React.JSX.Element {
-  const { bundle, yourDay, printedFor } = context;
-  return <YourDayInPaper bundle={bundle} sources={yourDay} printedFor={printedFor} isBesideNews={isBesideNews} />;
+  const { bundle, yourDay, settledFor } = context;
+  return <YourDayInPaper bundle={bundle} sources={yourDay} settledFor={settledFor} isBesideNews={isBesideNews} />;
 }
 
 function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.JSX.Element {
@@ -716,7 +716,7 @@ function PrintedEdition({
   const fillsIn = notice === "late" || notice === "offlineOlder";
   // Without permission there is no day to print, and so no column for it.
   const dayHolds = useYourDayHolds(yourDay);
-  const [printedFor] = useState(yourDay.weather.wantedFor);
+  const settledFor = useSettledFor(yourDay.weather);
   const rows = layoutEdition(bundle, layout, parkedFor(useParked(parked), bundle, fillsIn), dayHolds);
 
   const { onScroll, letGo } = useKeptPlace(list, { rows, layout }, width, insets.top);
@@ -748,7 +748,7 @@ function PrintedEdition({
     reduceMotion,
     parked,
     yourDay,
-    printedFor,
+    settledFor,
     bundle,
     onOpenSection,
   };
