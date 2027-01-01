@@ -1,20 +1,19 @@
 import CoreLocation
 
-/// About where the phone is, asked for once at a time and only while the app is open. Used on the main queue, where iOS
-/// gives its answers.
-final class PhonePlace: NSObject, CLLocationManagerDelegate {
+/// About where the phone is, asked for only while the app is open. It can be made and handed on anywhere, but everything
+/// it does happens on the main queue: iOS answers on the queue where the manager was made.
+final class PhonePlace: NSObject, CLLocationManagerDelegate, @unchecked Sendable {
   /// A place found this recently is near enough for the weather.
   private static let recent: TimeInterval = 60 * 60
 
-  private let manager = CLLocationManager()
-  private var onPermission: [() -> Void] = []
-  private var onPlace: [(Result<CLLocation, Error>) -> Void] = []
-
-  override init() {
-    super.init()
+  private lazy var manager: CLLocationManager = {
+    let manager = CLLocationManager()
     manager.delegate = self
     manager.desiredAccuracy = kCLLocationAccuracyReduced
-  }
+    return manager
+  }()
+  private var onPermission: [() -> Void] = []
+  private var onPlace: [(Result<CLLocation, Error>) -> Void] = []
 
   /// Brings up iOS's question if it was never answered.
   func askPermission(_ done: @escaping () -> Void) {

@@ -25,8 +25,7 @@ struct TownRecord: Record {
 /// (docs/specs/021-your-whole-morning.md, step 4). The place goes to Apple alone: it isn't saved, logged or handed to
 /// the app's JavaScript.
 public class SlowpaperWeatherModule: Module {
-  /// Made on the main queue the first time it is needed, because iOS answers where it was made.
-  private lazy var place = PhonePlace()
+  private let place = PhonePlace()
   private let status = CLLocationManager()
 
   public func definition() -> ModuleDefinition {
@@ -105,8 +104,8 @@ public class SlowpaperWeatherModule: Module {
 
   private func whereThePhoneIs() async throws -> CLLocation {
     try await withCheckedThrowingContinuation { continuation in
-      DispatchQueue.main.async {
-        self.place.find { continuation.resume(with: $0) }
+      DispatchQueue.main.async { [place] in
+        place.find { continuation.resume(with: $0) }
       }
     }
   }
