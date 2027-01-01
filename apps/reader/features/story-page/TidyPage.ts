@@ -2,6 +2,7 @@ import { decodeHTML } from "entities/decode";
 
 import { attributesOf, markup } from "../feeds/Markup";
 import { pauses } from "../feeds/Pauses";
+import { lettersOf } from "./Outline";
 
 function names(list: string): Set<string> {
   return new Set(list.split(" "));
@@ -33,6 +34,12 @@ const endsOpen: Partial<Record<string, [Set<string>, Set<string>]>> = {
 };
 /** Where a page says something about itself, and its links. */
 const noted = names("a link meta script");
+/** Beside these words, a licence is that of an icon or a picture. */
+const allReserved =
+  /allrightsreserved|allerechtenvoorbehouden|allerechtevorbehalten|tousdroitsréservés|tümhaklar[ıi]sakl[ıi]d[ıi]r/;
+/** A footer inside one of these is that part's, and not the page's. */
+const partOfPage = names("article aside figure main");
+const isLicence = /(?:^|\s)license(?:\s|$)/i;
 /** A question that opens its answer is a button inside a heading, and part of the story. */
 const heading = /^h[1-6]$/;
 /** The attributes that finding and printing a story takes. */
@@ -64,7 +71,13 @@ export type TidyPage = {
   data: string[];
   /** Where all its links lead, also those of its menus. */
   links: string[];
+  /** The addresses it gives as its licence, in its head or its last footer: one in a story can be a picture's. */
+  licences: string[];
 };
+
+function isInPageFooter(open: readonly string[]): boolean {
+  return open.includes("footer") && !open.some((name) => partOfPage.has(name));
+}
 
 function escaped(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -86,7 +99,9 @@ export async function tidyPage(html: string): Promise<TidyPage | null> {
   const pause = pauses();
   const tidy: string[] = ["<html><body>"];
   const open: string[] = [];
-  const page: TidyPage = { html: "", notes: [], data: [], links: [] };
+  const page: TidyPage = { html: "", notes: [], data: [], links: [], licences: [] };
+  /** The page's footer, or the last of them: the others are of a picture's box or a comment. */
+  let footer = { licences: [] as string[], text: "" };
   let dataFrom: number | null = null;
   let wordsInDrawing = 0;
   let elements = 0;
@@ -117,6 +132,7 @@ export async function tidyPage(html: string): Promise<TidyPage | null> {
           return null;
         }
         tidy.push(text);
+        footer.text += isInPageFooter(open) ? text : "";
       }
       continue;
     }
@@ -127,6 +143,9 @@ export async function tidyPage(html: string): Promise<TidyPage | null> {
     }
     if (!part.closing && noted.has(name) && page.notes.length + page.links.length < mostElements) {
       const attributes = attributesOf(part.attributes);
+      if (isLicence.test(attributes.rel ?? "") && (name === "link" || isInPageFooter(open))) {
+        (name === "link" ? page : footer).licences.push(attributes.href ?? "");
+      }
       if (name === "script") {
         dataFrom = /\bld\+json\b/i.test(attributes.type ?? "") ? part.end : null;
       } else if (name === "a") {
@@ -186,10 +205,14 @@ export async function tidyPage(html: string): Promise<TidyPage | null> {
       } else {
         tidy.push(asks.has(name) ? `<${name} class="${asksClass}">` : `<${name}${attributesIn(part.attributes)}>`);
         open.push(name);
+        if (name === "footer" && isInPageFooter(open)) {
+          footer = { licences: [], text: "" };
+        }
       }
     }
   }
   closeFrom(0);
   tidy.push("</body></html>");
-  return { ...page, html: tidy.join("") };
+  const licences = allReserved.test(lettersOf(footer.text)) ? page.licences : [...page.licences, ...footer.licences];
+  return { ...page, licences, html: tidy.join("") };
 }
