@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { declinedSites, isDeclined, parseSiteLists } from "@slowpaper/core";
+import { declinedSites, isDeclined, parseSiteLists, sourceNames } from "@slowpaper/core";
 
 import { suggestedSites } from "./SuggestedSites.ts";
 
@@ -42,6 +42,18 @@ describe("the sites we suggest (spec 022)", () => {
       const { hostname } = new URL(url);
       assert.equal(publisherAt.get(hostname) ?? publisher, publisher, hostname);
       publisherAt.set(hostname, publisher);
+    }
+  });
+
+  it("spell a publisher as our own sources do, so that it doesn't count as two", () => {
+    const lettersOf = (name: string): string => name.toLowerCase().replace(/^the |[^\p{L}\p{N}]/gu, "");
+    const ours = Object.values(sourceNames).map((name) => name.replace(/ \([^)]*\)$/, ""));
+    for (const { name, publisher } of all) {
+      const same = ours.filter((our) => [name, publisher].some((given) => lettersOf(given) === lettersOf(our)));
+      assert.ok(
+        same.every((our) => our === publisher),
+        `${name} is ${same[0]} among our own sources`,
+      );
     }
   });
 });
