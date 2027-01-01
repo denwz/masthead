@@ -93,6 +93,7 @@ export function PaperEditor({
         role="button"
         onPress={() => router.push({ pathname: "/edit/field", params: { kind: "addSection" } })}
       />
+      <TextLink label="News from a country" role="button" onPress={() => undefined} />
       <EditorHeading title={leftOutHeading} />
       {leftOut.map(({ rule, text }) => (
         <EditorRow
