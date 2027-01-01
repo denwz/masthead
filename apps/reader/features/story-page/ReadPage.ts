@@ -43,7 +43,7 @@ function attributesOf(node: PageNode): Partial<Record<string, string>> {
 }
 
 const hiddenStyle = /\bdisplay\s*:\s*none\b/i;
-/** What a script fills with a live blog, a chart or a post. Until then it is an empty box. */
+/** What a script fills with a live blog, a chart or a post. Until then it is an empty box. An `<i>` is an icon. */
 const scriptBox =
   /(?:^|[\s_-])(?:live-?(?:blog|updates)|flourish|datawrapper|infogram|chart|graphic|embed|poll|quiz|map|twitter|tweet|instagram|tiktok)/i;
 
@@ -84,7 +84,7 @@ function kindOf(node: PageNode): NodeKind | null {
   if (
     node.localName === "table" ||
     classes.includes(pageInsideClass) ||
-    (scriptBox.test(`${classes} ${id}`) && isEmpty(node))
+    (node.localName !== "i" && scriptBox.test(`${classes} ${id}`) && isEmpty(node))
   ) {
     return "unprintable";
   }
@@ -100,6 +100,30 @@ function takeOffBeside(nodes: readonly PageNode[]): void {
     } else {
       takeOffBeside(node.childNodes);
     }
+  }
+}
+
+function holdsMainOfArticle(node: PageNode, isInArticle: boolean): boolean {
+  return (
+    (isInArticle && node.localName === "main") ||
+    node.childNodes.some((child) => holdsMainOfArticle(child, isInArticle || node.localName === "article"))
+  );
+}
+
+/**
+ * A `<main>` inside an article is the story's text. What the page has around it, such as a request for donations, goes
+ * before Readability takes it for more of the story. The outline still has it, to see that no text is lost.
+ */
+function takeOffAroundMain(nodes: readonly PageNode[], isInArticle = false): void {
+  const around = nodes.filter((node) => holdsMainOfArticle(node, isInArticle));
+  if (around.length === 0) {
+    return;
+  }
+  for (const node of nodes.filter((one) => !around.includes(one) && one.textContent.trim() !== "")) {
+    node.remove();
+  }
+  for (const node of around.filter(({ localName }) => !isInArticle || localName !== "main")) {
+    takeOffAroundMain(node.childNodes, isInArticle || node.localName === "article");
   }
 }
 
@@ -139,6 +163,7 @@ export async function readPage(html: string, url: string, excerpt: string | null
   const page = new JSDOMParser().parse(tidy.html, url);
   const parts = outlineOf(page, kindOf);
   takeOffBeside(page.childNodes);
+  takeOffAroundMain(page.childNodes);
   const found = new Readability(page, { keepClasses: true, serializer: (node) => node }).parse();
   if (found === null) {
     return { kind: "elsewhere", reason: "no story was found on the page" };

@@ -53,6 +53,25 @@ describe("readPage", () => {
     await expect(linesOf(page(article))).resolves.toEqual([...paragraphs, "Read the map."]);
   });
 
+  it("takes only the text of an article that marks it, and leaves out what the page asks around it", async () => {
+    const asks = `<h6>Thank you for donating.</h6><p>${"We could not make this paper without the support of our readers, every day. ".repeat(3)}</p>`;
+    const share = '<ul><li><a href="/share"><i class="fa-brands fa-twitter"></i> Twitter</a></li></ul>';
+    const marked = page(`<div>${asks}</div><main>${story}</main>${share}<div>${asks}</div>`);
+    await expect(linesOf(marked.replace("<article>", `<main><div>${asks}</div><article>`))).resolves.toEqual(paragraphs);
+  });
+
+  it("notices a sentence right after the text that an article marks", async () => {
+    const more = `<main>${story}</main><p>The water then rose again before anyone saw it.</p>`;
+    await expect(readPage(page(more), url, null)).resolves.toMatchObject({ kind: "elsewhere" });
+  });
+
+  it("takes an icon for no box that a script fills", async () => {
+    const icon = '<p><a href="/share"><i class="fa fa-twitter"></i> Share</a></p>';
+    await expect(linesOf(page(paragraphs.map((text) => `<p>${text}</p>`).join(icon)))).resolves.toEqual(
+      expect.arrayContaining(paragraphs),
+    );
+  });
+
   it("says that pictures are left out only when some stand between the story's lines", async () => {
     const picture = '<figure><img src="wall.jpg"><figcaption>The wall. Photo: A. Vries</figcaption></figure>';
     const left = async (article: string) => {
