@@ -16,7 +16,7 @@ Tenet 1 is "The reader is the editor". Today every reader reads a Starter Paper 
 - As a reader, I want my paper's rules to stay on my phone, so that nobody else learns what I read about.
 
 ## What to build
-1. **Your paper starts as a copy.** At the end of the Edition, under "Read another paper", a second quiet link: "Edit this paper". The first edit makes the reader's own Paper, a copy of the Starter Paper being read: its Sections, budgets, sources and their trust, which is "normal" for all but a few (spec 007, decision 18). It is named "<Starter Paper name>, yours" until the reader renames it. The Starter Paper stays on the shelf, unchanged.
+1. **Your paper starts as a copy** (or on a new reader's first page: spec 021, step 6). At the end of the Edition, under "Read another paper", a second quiet link: "Edit this paper". The first edit makes the reader's own Paper, a copy of the Starter Paper being read: its Sections, budgets, sources and their trust, which is "normal" for all but a few (spec 007, decision 18). It is named "<Starter Paper name>, yours" until the reader renames it. The Starter Paper stays on the shelf, unchanged.
 2. **The editor** (screens from the design round). It edits, for the reader's own Paper:
    - the name;
    - Sections: add, rename, reorder, remove, and a budget from 1 to 10 stories;
@@ -89,7 +89,7 @@ None.
 13. **The first Edition of the reader's Paper prints when the editor closes**, however it closes, with every change of that visit; while the Paper is still a copy, the Paper page says "Your paper prints when you're done." in place of "Changes print in tomorrow's paper." After that, the saved Edition stays until a newer pool, so changes print in the next Edition (item 2).
 14. **Add a source** names, under each source, the Starter Papers that print it ("Printed in The World Desk and The Morning Brief"). The pool carries source names only; a line on what each source covers waits until the pool carries the catalogue's descriptions. The sheet fetches the pool's names when it opens, with offline and error states.
 15. **Reordering is two links on the Section page**, "Move <Section> up" and "Move <Section> down", so it needs no dragging (Accessibility criterion). The one-field sheet makes its one change with "Save" or the return key; decision 8's "no Save button" is about the editor as a whole.
-16. **An unusable Paper file** is moved aside on the phone (`own-paper.unreadable-<time>.json`) and never overwritten. The Starter Paper it names opens, with a line under the masthead: "Your own paper couldn't be read, so it was put aside on this device. The Morning Brief opened instead." When it names none, the shelf opens with that line.
+16. **An unusable Paper file** is moved aside on the phone (`own-paper.unreadable-<time>.json`) and never overwritten. The Starter Paper it names opens, with a line under the masthead: "Your own paper couldn't be read, so it was put aside on this device. The Morning Brief opened instead." When it names none, the first page of spec 021, step 6, opens with that line.
 17. **The end-to-end flow runs against the local Edition server**: `apps/reader/e2e/served/edit.yaml`, with `pnpm e2e:served`, after `pnpm edition:deliver` and `pnpm edition:serve`, and Metro started with `EXPO_PUBLIC_EDITIONS_URL=http://localhost:8090`. The fixture Edition's sources are not the catalogue's, so a copy of a Starter Paper prints nothing from the fixture pool.
 
 ## Measured

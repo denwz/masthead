@@ -840,7 +840,7 @@ function openDeliveryTime(): void {
 
 /** The shelf, opened from the end of the Edition to read another paper (spec 007, item 6). */
 function openShelf(): void {
-  router.push({ pathname: "/shelf", params: { from: "edition" } });
+  router.push("/shelf");
 }
 
 const appointments: Appointments = { store: yourDayStore, calendar: phoneCalendar };

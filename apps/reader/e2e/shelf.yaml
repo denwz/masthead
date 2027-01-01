@@ -9,6 +9,7 @@ name: A fresh install picks a paper, opens on it from then on, and changes paper
 - tapOn:
     text: "Open"
     optional: true
+- tapOn: "Or read a finished paper"
 - assertVisible: "Pick your paper"
 - assertVisible: "Four papers, printed this morning\\..*"
 - assertVisible: "The Morning Brief\\. The day.s news.*Coastal towns agree a shared plan.*"

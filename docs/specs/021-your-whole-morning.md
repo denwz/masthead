@@ -1,6 +1,6 @@
 # 021 — Your whole morning in one paper
 
-Status: Steps 1 and 2 are being built. Step 6 follows step 2. Steps 3, 4 and 5 wait for answers of Deniz's (see Decisions).
+Status: Steps 1, 2 and 6 are being built. Steps 3 and 4 wait for answers of Deniz's (see Decisions). Step 5 became spec 023.
 Milestone: before the first public beta
 Design: private sample pages of the whole, and a clickable version that is being made. Until Deniz has chosen from it, the place and look of steps 1 and 2 can change.
 
@@ -14,7 +14,7 @@ A printed paper held more than news: the weather, the day's dates, a puzzle, a p
 
 ## What to build
 
-Six steps. Each can be merged alone and is off, or empty, until the reader uses it. All of them work in every paper, ready-made or the reader's own, except "Print a paper now".
+Six steps. Each can be merged alone and is off, or empty, until the reader uses it, except step 6, which every new reader sees. All of them work in every paper, ready-made or the reader's own, except "Print a paper now".
 
 **1. Parked.** In Safari or another app: Share, then Slowpaper. A small sheet says "Parked for your next paper", asks nothing and closes itself after two seconds, and you stay where you were. With VoiceOver or Switch Control it waits for "Done". In the app you can also paste a link.
 
@@ -41,13 +41,20 @@ Six steps. Each can be merged alone and is off, or empty, until the reader uses 
 
 **4. The weather.** One line in Your day: today's high and low and the chance of rain, for where the phone is, unless the reader chooses a town. iOS asks for the location once, when the weather is first printed. After a no, the line stays out until the reader chooses a town. Our code asks for an approximate place, only while the app is open, and never sends it to our server. It comes from [Apple's WeatherKit](https://developer.apple.com/weatherkit/get-started/): 500,000 requests a month are included in the Apple membership we have, enough for about 16,000 daily papers. Apple's mark and its link to sources must stand beside it.
 
-**5. The back page.** Deniz wants more than a sudoku, for the reader to choose from. Which games those are is worked out first, so this step waits for that and what follows is only the sudoku. One a day, with yesterday's solution under it. A script makes a year of them once, a test proves that each has one solution, and they ship inside the app. So it takes no daily work, no rights and no network. No timer, score or streak. The reader turns it on.
+**5. The back page** is [spec 023](023-the-back-page.md) now: games to choose from, and "Did you know" as the last thing in the paper.
 
-**6. Open on your own paper.** The app opens on the reader's own paper instead of the shelf with four papers. It is built after step 2, in a pull request of its own. How a new reader gets a paper of their own while being asked as little as possible is worked out before that, from spec 018.
+**6. Open on your own paper.** A new reader gets a paper of their own instead of the shelf with four papers.
+
+- **The first page** asks one thing: "What do you like to read about?" World, Arts and History are ticked, so one tap on "Print my paper" is enough. There is nothing else to answer, and no account.
+- **The subjects** are World, Politics, Science, Space, AI, Rights online, Nature, Arts and History. On 30 and 31 December our sources filled eight of them, with two to six stories, at each of the seven hours we tried. Science had none at three of those hours, so it is offered but not ticked. Sport had one at most, so it isn't offered yet. A subject becomes a Section, in the order of the list. A source feeds one subject.
+- **The paper is called "Slowpaper"** and is the reader's own from the start: "Edit this paper" changes everything in it, its name too. It is printed on the phone, as in spec 009.
+- **The finished papers stay,** behind "Or read a finished paper" on the first page, and behind "Read another paper" at the end of a paper. Someone who picks one of those first isn't asked the question later: "Edit this paper" makes it their own.
+- **From then on** the app opens on the paper the reader read last. A phone that has a paper of the reader's own but doesn't know which was read last opens on their own.
+- **Later:** countries join the first page with spec 022, more subjects as sources for them come, and the new look with its own change.
 
 **The news stays as it is.** Readers already set how many stories a Section holds in their own Paper. **Newsletters** need nothing new: one with a feed is a source (spec 017), and a single story from any newsletter can be parked.
 
-**Look and feel:** page one is your day in a few lines, then the news. Then Parked, the Sections, the puzzle, the end. At the default text size the first headline still begins on the first screen, also on the smallest iPhone.
+**Look and feel:** page one is your day in a few lines, then the news. Then Parked, the Sections, the back page, the end. At the default text size the first headline still begins on the first screen, also on the smallest iPhone.
 
 ## Order, and what each step needs
 
@@ -77,6 +84,7 @@ Six steps. Each can be merged alone and is off, or empty, until the reader uses 
 - [ ] **Weather.** Given no answer from Apple within a second, then the paper opens without the line.
 - [ ] **Unchanged.** Given a reader who uses none of it, then the paper is the same as before.
 - [ ] **Room.** Given a 375 x 667 and a 402 x 874 screen, the default text size, a main story with a picture and seven appointments, then the first headline begins on the first screen.
+- [ ] **Your own first.** Given a new install, then the first page is there when the splash screen goes, one tap prints a paper from the ticked subjects, and the next launch opens on it. Given a phone that can't save it, or has no network, then the page says so and nothing is lost. Given a reader from before this step, then their paper opens as it did.
 - [ ] **As fast.** The first story comes no later than before, every tap answers within 100 ms, and `pnpm budget` passes.
 
 ## States
@@ -95,9 +103,9 @@ With step 1: "Parked link" in docs/02 §1, next to Clipping, which is an article
 
 - Engagement used for selection? No. Whether a link was opened changes nothing.
 - Notification, badge or infinite surface? No. A paper prints ten parked links at most, once.
-- Delays the first story? No, see "As fast". Your day takes a few lines above it, and is read from the phone in the moment the paper is printed.
+- Delays the first story? Not for a reader who has a paper: see "As fast". A new reader's own paper is printed after one tap, and a finished paper is two taps away instead of one. Your day takes a few lines above the first story, and is read from the phone in the moment the paper is printed.
 - Respect the publisher? Title, site, link and the publisher's own line, never rewritten.
-- Performance risk? Little: a small file for the puzzles, and short reads on the phone.
+- Performance risk? Little: short reads on the phone.
 
 ## Decisions
 
@@ -105,6 +113,6 @@ With step 1: "Parked link" in docs/02 §1, next to Clipping, which is an article
 - **Deniz, 31 Dec 2026, yes:** a parked link may print the page's own one-line summary as well as its title, and the app opens on the reader's own paper instead of the shelf with four papers.
 - **Deniz, 31 Dec 2026,** asked whether the weather may come from a town the reader types, without ever asking for the location: "Lets keep the asking the user to minimal."
 - **Deniz, 31 Dec 2026,** after trying a clickable version: "Weather should by default use the location, unless the user decides to change it". And: "Sudoku is just one thing, can we offer other games and interesting things that are traditionally on papers like crossword etc. for the reader to choose from ?"
-- Ours, for Deniz to change: an approximate location is enough for the weather, and a no to it leaves the line out; parked pages are printed once, with "Keep for the next paper"; all calendars are shown until the reader leaves one out, to ask as little as possible; a refused permission leaves a complete paper.
+- Ours, for Deniz to change: an approximate location is enough for the weather, and a no to it leaves the line out; parked pages are printed once, with "Keep for the next paper"; all calendars are shown until the reader leaves one out, to ask as little as possible; a refused permission leaves a complete paper; the nine subjects, the three that are ticked, and "Slowpaper" as the paper's name.
 
-**Open, for Deniz, before steps 3 to 5, as far as the answers above don't settle them:** how many stories a paper should hold and whether the reader can go on to more, how we know that the news is relevant, local news, which controls the reader gets, whether the whole app should change to fit this paper, and which games and other old newspaper things it offers.
+**Open, for Deniz, before steps 3 and 4, as far as the answers above don't settle them:** how many stories a paper should hold and whether the reader can go on to more, how we know that the news is relevant, local news, which controls the reader gets, whether the whole app should change to fit this paper, and which games and other old newspaper things it offers.

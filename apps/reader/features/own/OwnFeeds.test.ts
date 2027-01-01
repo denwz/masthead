@@ -116,6 +116,7 @@ function phone(sites: Record<string, Site>) {
             edit: async () => {
               throw new Error("not in this test");
             },
+            start: async () => undefined,
             keptAside: () => null,
             subscribe: () => () => undefined,
           },
