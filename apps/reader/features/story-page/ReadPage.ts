@@ -1,4 +1,4 @@
-import { type StoryElement, type StoryNode, stopsShort, type TextBlock, wholeStory } from "@slowpaper/core";
+import { isDeclined, type StoryElement, type StoryNode, stopsShort, type TextBlock, wholeStory } from "@slowpaper/core";
 import JSDOMParser from "@mozilla/readability/JSDOMParser.js";
 import Readability from "@mozilla/readability/Readability.js";
 
@@ -111,9 +111,12 @@ function holdsMainOfArticle(node: PageNode, isInArticle: boolean): boolean {
 }
 
 /**
- * A `<main>` inside an article is the story's text. What the page has around it, such as a request for donations, goes
- * before Readability takes it for more of the story. The outline still has it, to see that no text is lost.
+ * Sites checked by hand, where a `<main>` inside the article holds all of a story's text and the requests for
+ * donations around it read like more of the story. On any other site, a part of the story can stand outside it.
  */
+const textInMain = ["dutchnews.nl"];
+
+/** Takes off what stands around that `<main>`, before Readability takes it for more of the story. */
 function takeOffAroundMain(nodes: readonly PageNode[], isInArticle = false): void {
   const around = nodes.filter((node) => holdsMainOfArticle(node, isInArticle));
   if (around.length === 0) {
@@ -163,7 +166,9 @@ export async function readPage(html: string, url: string, excerpt: string | null
   const page = new JSDOMParser().parse(tidy.html, url);
   const parts = outlineOf(page, kindOf);
   takeOffBeside(page.childNodes);
-  takeOffAroundMain(page.childNodes);
+  if (isDeclined(url, textInMain)) {
+    takeOffAroundMain(page.childNodes);
+  }
   const found = new Readability(page, { keepClasses: true, serializer: (node) => node }).parse();
   if (found === null) {
     return { kind: "elsewhere", reason: "no story was found on the page" };
