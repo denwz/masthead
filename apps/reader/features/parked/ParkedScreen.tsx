@@ -87,7 +87,7 @@ export function ParkedScreen({
   hasShareButton?: boolean;
 }): React.JSX.Element {
   const parked: Parked = useParked(store);
-  const { notice, say, open, change, keep } = useParkedPages(store);
+  const { notice, say, open, change, keep } = useParkedPages(store, "list");
   const [typed, setTyped] = useState("");
   const waiting = waitingLinks(parked);
   const past = pastLinks(parked);

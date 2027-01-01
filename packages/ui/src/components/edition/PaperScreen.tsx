@@ -7,23 +7,27 @@ import { PaperGrain } from "../PaperGrain";
 
 export type PaperScreenProps = {
   children: ReactNode;
+  /** The screen is a sheet below the status bar, so no strip covers its top. */
+  isSheet?: boolean;
 };
 
 /** The paper behind a screen, with a strip of paper over the status bar so the page scrolls under it. */
-export function PaperScreen({ children }: PaperScreenProps): React.JSX.Element {
+export function PaperScreen({ children, isSheet = false }: PaperScreenProps): React.JSX.Element {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.screen, { backgroundColor: palette.paper }]}>
       <PaperGrain />
       {children}
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={[styles.statusBar, { height: insets.top, backgroundColor: palette.paper }]}
-      >
-        <PaperGrain />
-      </View>
+      {isSheet ? null : (
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={[styles.statusBar, { height: insets.top, backgroundColor: palette.paper }]}
+        >
+          <PaperGrain />
+        </View>
+      )}
     </View>
   );
 }
