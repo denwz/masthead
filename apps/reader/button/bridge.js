@@ -14,3 +14,23 @@ window.addEventListener("message", (event) => {
     .catch((cause) => ({ failed: String(cause) }))
     .then((answer) => port.postMessage(answer));
 });
+
+/** Hands the pages that were parked to the app, which looks for them in the page's own storage (SharedInbox.web.ts). */
+async function handOver() {
+  for (const [name, page] of Object.entries(await chrome.storage.local.get())) {
+    try {
+      localStorage.setItem(`slowpaper.shared.${name}`, JSON.stringify(page));
+    } catch (cause) {
+      console.error("A parked page stays with the button until this page opens again", cause);
+      continue;
+    }
+    await chrome.storage.local.remove(name);
+  }
+}
+
+function handOverNow() {
+  handOver().catch((cause) => console.error("The button couldn't hand over the parked pages", cause));
+}
+
+handOverNow();
+chrome.storage.onChanged.addListener(handOverNow);
