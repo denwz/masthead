@@ -37,10 +37,14 @@ export function readingOn(source: string): string {
   return `Getting the rest from ${source}…`;
 }
 
-/** The end of a story from its publisher's page (docs/specs/024-read-it-here.md, item 5). */
-export function pageCredit(source: string, author: string | null): string {
+/**
+ * The end of a story from its publisher's page (docs/specs/024-read-it-here.md, item 5), up to its licence's name if
+ * there is one.
+ */
+export function pageCredit(source: string, author: string | null, { hasLicence }: { hasLicence: boolean }): string {
   const by = author === null ? "" : ` by ${author}`;
-  return `This story${by} first appeared at ${source}. Your phone fetched it from there for you, and doesn’t keep it.`;
+  const credit = `This story${by} first appeared at ${source}. Your phone fetched it from there for you, and doesn’t keep it.`;
+  return hasLicence ? `${credit} Its text is under` : credit;
 }
 
 /** The licence is the text's: publishers also print pictures by others, under terms of their own. */

@@ -33,6 +33,9 @@ const endsOpen: Partial<Record<string, [Set<string>, Set<string>]>> = {
 };
 /** Where a page says something about itself, and its links. */
 const noted = names("a link meta script");
+/** A footer inside one of these is that part's, and not the page's. */
+const partOfPage = names("article aside figure main");
+const isLicence = /(?:^|\s)license(?:\s|$)/i;
 /** A question that opens its answer is a button inside a heading, and part of the story. */
 const heading = /^h[1-6]$/;
 /** The attributes that finding and printing a story takes. */
@@ -64,7 +67,13 @@ export type TidyPage = {
   data: string[];
   /** Where all its links lead, also those of its menus. */
   links: string[];
+  /** The addresses it gives as its licence, in its head or its own footer: one in a story can be a picture's. */
+  licences: string[];
 };
+
+function isInPageFooter(open: readonly string[]): boolean {
+  return open.includes("footer") && !open.some((name) => partOfPage.has(name));
+}
 
 function escaped(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -86,7 +95,7 @@ export async function tidyPage(html: string): Promise<TidyPage | null> {
   const pause = pauses();
   const tidy: string[] = ["<html><body>"];
   const open: string[] = [];
-  const page: TidyPage = { html: "", notes: [], data: [], links: [] };
+  const page: TidyPage = { html: "", notes: [], data: [], links: [], licences: [] };
   let dataFrom: number | null = null;
   let wordsInDrawing = 0;
   let elements = 0;
@@ -127,6 +136,9 @@ export async function tidyPage(html: string): Promise<TidyPage | null> {
     }
     if (!part.closing && noted.has(name) && page.notes.length + page.links.length < mostElements) {
       const attributes = attributesOf(part.attributes);
+      if (isLicence.test(attributes.rel ?? "") && (name === "link" || isInPageFooter(open))) {
+        page.licences.push(attributes.href ?? "");
+      }
       if (name === "script") {
         dataFrom = /\bld\+json\b/i.test(attributes.type ?? "") ? part.end : null;
       } else if (name === "a") {

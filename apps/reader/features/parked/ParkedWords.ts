@@ -16,12 +16,23 @@ export function parkedHeadline({ title, url }: ParkedLink): string {
 
 /** "theguardian.com. Parked on Tuesday, 29 December." */
 export function parkedLine({ site, parkedAt }: ParkedLink): string {
-  return `${site}. Parked on ${shortDate(localDate(parkedAt))}.`;
+  return `${site}. ${parkedOn({ parkedAt })}.`;
+}
+
+export function parkedOn({ parkedAt }: Pick<ParkedLink, "parkedAt">): string {
+  return `Parked on ${shortDate(localDate(parkedAt))}`;
 }
 
 export function printedLine({ site, printedOn }: ParkedLink): string {
   return printedOn === null ? site : `${site}. Printed on ${shortDate(printedOn)}.`;
 }
+
+/** The way on from a page that isn't read in the paper: it can be anything, also a video or a shop. */
+export function openPageLabel(site: string): string {
+  return `Open it at ${site}`;
+}
+
+export const backToParked = "Back to parked pages";
 
 export const keepLabel = "Keep for the next paper";
 export const keptLabel = "In the next paper too";
@@ -35,7 +46,7 @@ export const parkedPagesLine =
 export const parkAddressLabel = "The address of a page";
 export const parkLabel = "Park it";
 export const titleReading =
-  "This device opens the page once, only to read its title and the line the site gives with it. The site sees that visit as it sees any other.";
+  "By itself, this device opens the page once, only to read its title and the line the site gives with it. The site sees that visit as it sees any other.";
 export const parkedNow = "Parked for your next paper.";
 export const notAnAddress =
   "That isn’t the address of one web page. Copy it from your browser and paste it here, one at a time.";
