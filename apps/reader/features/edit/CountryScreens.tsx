@@ -99,8 +99,12 @@ export function CountryPage({ country, list, paper }: { country: Country; list: 
     ));
   const small = rows(true);
   const language = languages.size === 1 ? languageOf(only ?? null)?.name : undefined;
+  const main = list.filter((site) => !site.small).length;
+  const isShort = main < 5 || new Set(list.map(({ publisher }) => publisher)).size < 3;
+  const found = isShort ? `We found ${inWords(main)} sites for ${inText(country.name)}${language === undefined ? "" : `, all in ${language}`}. ` : language === undefined ? "" : `All in ${language}. `;
+  const introduction = `${found}${list.some((site) => inSection(site) !== undefined) ? "We ticked what you don’t have yet." : first === main ? `All ${inWords(main)} are ticked.` : `We ticked ${first === 1 ? "one that brings" : `${inWords(first)} that bring`} broad national news.`} Change it as you like.`;
   return (
-    <EditorPage back={back} title={country.name} line={`${language === undefined ? "" : `All in ${language}. `}We ticked ${first === 1 ? "one that brings" : `${inWords(first)} that bring`} broad national news. Change it as you like.`}>
+    <EditorPage back={back} title={country.name} line={introduction}>
       <View style={styles.list}>{rows(false)}</View>
       {small.length === 0 ? null : (
         <>
