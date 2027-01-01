@@ -11,8 +11,8 @@ export const phonePage: LayoutOptions = {
   fontScale: 1,
   smallPicture: { width: 128, aboveFrom: 1.5 },
   measures: {
-    lead: { size: 48, lineHeight: 48, letterSpacing: -1.2, maxScale: 1.2, above: { size: 20, maxScale: 2 } },
-    sectionLead: { size: 32, lineHeight: 33, letterSpacing: -0.6, maxScale: 1.3, above: { size: 16, maxScale: 2 } },
+    lead: { size: 48, lineHeight: 52, letterSpacing: -1.2, maxScale: 1.2, above: { size: 20, maxScale: 2 } },
+    sectionLead: { size: 32, lineHeight: 34, letterSpacing: -0.6, maxScale: 1.3, above: { size: 16, maxScale: 2 } },
     brief: { size: 20, lineHeight: 22, letterSpacing: -0.2, maxScale: 1.5, above: { size: 13, maxScale: 2 } },
     across: {
       headline: { size: 26, lineHeight: 28, letterSpacing: -0.3, maxScale: 1.5, above: { size: 16, maxScale: 2 } },

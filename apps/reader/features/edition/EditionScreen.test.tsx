@@ -22,6 +22,7 @@ import { fileInMemory, storeInMemory } from "../parked/ParkedFixture";
 import type { PhoneCalendar } from "../your-day/PhoneCalendar";
 import { yourDayStoreFrom } from "../your-day/YourDayStore";
 import type { ParkedStore } from "../parked/ParkedStore";
+import { takeInShared } from "../parked/SharedPages";
 import type { ReadPaper } from "../shelf/ChosenPaper";
 import { type OwnPaperStore, ownPaperStoreFrom } from "../own/OwnPaperStore";
 import { lastPrintedEdition } from "./CurrentEdition";
@@ -453,8 +454,8 @@ describe("EditionScreen", () => {
 
     it.each([
       [834, (834 - 2 * 28 - 2 * 22) / 3],
-      [1210, (1210 - 2 * 32 - 4 * 22) / 5],
-      [1600, (paperMeasure - 2 * 32 - 4 * 22) / 5],
+      [1210, (1210 - 2 * 32 - 3 * 22) / 4],
+      [1600, (paperMeasure - 2 * 32 - 3 * 22) / 4],
     ])("in a window of %d points sets its columns on the paper, up to its widest", async (width, columnWidth) => {
       openWindow(width, 1000);
       await print(today);
@@ -969,6 +970,27 @@ describe("Print a paper now (spec 021, step 3)", () => {
     expect(screen.getByText("Monday, 14 December 2026")).toBeOnTheScreen();
   });
 
+  it("prints the pages shared from other apps before the tap and while it prints", async () => {
+    let arrive: (fetched: FetchedJson) => void = () => undefined;
+    const parked = storeInMemory();
+    const share = (title: string): Promise<void> => {
+      const shared = { url: `https://example.org/${title}`, title, summary: null, at: duringToday };
+      const file = { name: title, readSync: () => JSON.stringify(shared), remove: () => undefined };
+      return act(() => takeInShared(parked, { isHere: () => true, files: () => [file] }));
+    };
+    await open(
+      phoneWith(() => new Promise((resolve) => (arrive = resolve))),
+      parked,
+    );
+    await screen.findByText("A quiet day.");
+    await share("tides");
+    expect(screen.queryByText(/parked page/)).toBeNull();
+    await tapPrint();
+    await share("winds");
+    await act(async () => arrive({ kind: "fetched", json: news }));
+    expect(await screen.findByText(/ Your two parked pages are on page two\.$/)).toBeOnTheScreen();
+  });
+
   it.each<[string, FetchedJson, string]>([
     [
       "nothing new came",
@@ -1193,6 +1215,75 @@ describe("the reader's day (spec 021, step 2)", () => {
     expect(screen.getByRole("header", { name: "Your day" })).toBeOnTheScreen();
     expect(screen.getByLabelText("09:30, Dentist")).toBeOnTheScreen();
     clock.mockRestore();
+  });
+
+  it("stands beside the news in four columns, with the parked pages under it, and is read after the news", async () => {
+    const clock = jest.spyOn(Date, "now").mockReturnValue(duringToday);
+    windowDimensions.mockReturnValue({ width: 1210, height: 834, scale: 2, fontScale: 1 });
+    const store = yourDayStoreFrom(fileInMemory());
+    await store.change((current) => ({ ...current, isOn: true }));
+    const parked = storeInMemory();
+    await parked.change((current) =>
+      park(current, { url: "https://letter.example/tides", title: "Tides", at: duringToday - dayMs }),
+    );
+    await render(
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
+        <EditionScreen paper={morningBrief} dependencies={today} parked={parked} yourDay={{ store, calendar }} />
+      </SafeAreaProvider>,
+    );
+    await screen.findByText("Tides");
+    const headers = screen.getAllByRole("header").map((header) => header.props.children);
+    expect(headers.slice(1, 3)).toEqual(["Your day", "Parked"]);
+    expect(screen.queryByText(/on page two/)).toBeNull();
+    const texts = screen.getAllByText(/./).map((text) => text.props.children);
+    const [news, day, page] = [
+      "The last letterpress printer on Quay Street takes an apprentice",
+      "Dentist",
+      "Tides",
+    ].map((text) => texts.indexOf(text)) as [number, number, number];
+    expect(news > 0 && news < day && day < page).toBe(true);
+    clock.mockRestore();
+  });
+
+  it("has the Front Page's last story under it in four columns when no page is parked", async () => {
+    windowDimensions.mockReturnValue({ width: 1210, height: 834, scale: 2, fontScale: 1 });
+    const store = yourDayStoreFrom(fileInMemory());
+    await store.change((current) => ({ ...current, isOn: true }));
+    await render(
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
+        <EditionScreen
+          paper={morningBrief}
+          dependencies={today}
+          parked={storeInMemory()}
+          yourDay={{ store, calendar }}
+        />
+      </SafeAreaProvider>,
+    );
+    await screen.findByText("Dentist");
+    const texts = screen.getAllByText(/./).map((text) => text.props.children);
+    const front = fixture.edition.frontPage.map(({ article }) => texts.indexOf(article.title));
+    const day = texts.indexOf("Dentist");
+    expect(front.every((at) => at > 0)).toBe(true);
+    expect(front.filter((at) => at > day)).toEqual([front.at(-1)]);
+  });
+
+  it("has no place without permission, not even a column", async () => {
+    windowDimensions.mockReturnValue({ width: 1210, height: 834, scale: 2, fontScale: 1 });
+    const store = yourDayStoreFrom(fileInMemory());
+    await store.change((current) => ({ ...current, isOn: true }));
+    const refused = { ...calendar, permission: () => "refused" as const };
+    await render(
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
+        <EditionScreen
+          paper={morningBrief}
+          dependencies={today}
+          parked={storeInMemory()}
+          yourDay={{ store, calendar: refused }}
+        />
+      </SafeAreaProvider>,
+    );
+    await screen.findByText("In this edition");
+    expect(screen.queryByRole("header", { name: "Your day" })).toBeNull();
   });
 
   it("tells our server nothing (Private criterion)", async () => {

@@ -1,10 +1,11 @@
 import { Fragment, type ReactNode } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { pressedOpacity, space, touchTarget } from "../../tokens/Layout";
 import { Nameplate } from "../Nameplate";
 import { Rule } from "../Rule";
 import { Type } from "../Type";
+import { LinkPressable } from "../UnderPointer";
 
 export type ColophonProps = {
   paperName: string;
@@ -29,7 +30,8 @@ export type ColophonAction = { label: string; onPress: () => void; note?: string
 
 function QuietLink({ action, spaced = false }: { action: ColophonAction; spaced?: boolean }): React.JSX.Element {
   return (
-    <Pressable
+    <LinkPressable
+      underlines="all"
       accessibilityRole="link"
       onPress={action.onPress}
       style={({ pressed }) => [styles.action, spaced && styles.spacedAction, pressed && styles.pressed]}
@@ -37,7 +39,7 @@ function QuietLink({ action, spaced = false }: { action: ColophonAction; spaced?
       <Type role="sectionLabel" tone="accent" style={styles.centred}>
         {action.label}
       </Type>
-    </Pressable>
+    </LinkPressable>
   );
 }
 

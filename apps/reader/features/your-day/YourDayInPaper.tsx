@@ -71,12 +71,15 @@ export function YourDayInPaper({
   bundle,
   store,
   calendar,
+  isBesideNews = false,
   now = Date.now,
   timezone = phoneTimezone,
 }: {
   bundle: EditionBundle;
   store: YourDayStore;
   calendar: PhoneCalendar;
+  /** In the reader's own column of a wide page. */
+  isBesideNews?: boolean;
   /** Tests pass their own. */
   now?: () => number;
   /** The phone's timezone now, which a trip changes while the paper stays; tests pass their own. */
@@ -100,7 +103,7 @@ export function YourDayInPaper({
     return null;
   }
   if (read === "failed") {
-    return <DayAhead heading={yourDayTitle} entries={[]} empty={calendarFailed} />;
+    return <DayAhead heading={yourDayTitle} entries={[]} empty={calendarFailed} isBesideNews={isBesideNews} />;
   }
   const { day, appointments, clock } = read;
   const most = height >= roomyFrom * fontScale ? mostShown.usual : mostShown.low;
@@ -108,6 +111,7 @@ export function YourDayInPaper({
   const left = appointments.length - shown.length;
   return (
     <DayAhead
+      isBesideNews={isBesideNews}
       heading={dayHeading(day, paperDay(bundle))}
       entries={shown.map((appointment) => ({
         time: appointmentTime(appointment),

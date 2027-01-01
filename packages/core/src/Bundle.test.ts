@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { editionDate, findEditionItem, parseEditionBundle, toEditionBundle } from "./Bundle.ts";
+import { noWholeStories } from "./DeclinedSites.ts";
 import type { Edition, EditionItem, Reason } from "./Domain.ts";
 import { article, hour, paper, start } from "./testing/Builders.ts";
 
@@ -173,6 +174,17 @@ describe("parseEditionBundle", () => {
       assert.equal(result.ok && result.bundle.textsPath, read);
     }
     assert.equal(reasonOf(withValue(["textsPath"], 3)), "bundle.textsPath is not text");
+  });
+
+  it("reads which publishers' stories open on their own site, and the app's own list before it did (spec 024)", () => {
+    for (const [given, read] of [
+      [["gazette.example"], ["gazette.example"]],
+      [undefined, noWholeStories],
+    ] as const) {
+      const result = parseEditionBundle(withValue(["noWholeStories"], given));
+      assert.deepEqual(result.ok && result.bundle.noWholeStories, read);
+    }
+    assert.equal(reasonOf(withValue(["noWholeStories"], [3])), "bundle.noWholeStories[0] is not text");
   });
 
   it("leaves out a reason of a kind it does not know, and names that kind once", () => {

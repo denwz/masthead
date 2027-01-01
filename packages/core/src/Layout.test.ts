@@ -126,13 +126,12 @@ describe("layoutEdition", () => {
     (entry) => entry.storyKey,
   );
 
-  it("prints every story once, in one to five columns", () => {
+  it("prints every story once, in one to four columns", () => {
     for (const [width, columns] of [
       [288, 1],
       [370, 2],
       [588, 3],
-      [800, 4],
-      [1000, 5],
+      [1000, 4],
     ] as const) {
       const rows = layoutEdition(full, { ...phone, width });
       assert.deepEqual(
@@ -250,7 +249,16 @@ describe("layoutEdition", () => {
   it("sets the wide page from a window of 600 points up, with what it holds beside the date and one row at the foot", () => {
     const wide = layoutEdition(fullBundle(), pageIn(1210));
     const opening = { cutoff: start, timezone: "Europe/London", storyCount: 7, minutes: 1, parkedCount: 0 };
-    assert.deepEqual(kinds(wide), ["masthead", "main", "foot", "sectionHead", "main", "nothingToday", "end"]);
+    assert.deepEqual(kinds(wide), [
+      "masthead",
+      "main",
+      "columns",
+      "foot",
+      "sectionHead",
+      "main",
+      "nothingToday",
+      "end",
+    ]);
     assert.deepEqual(rowsOf(wide, "masthead")[0]?.opening, opening);
     assert.deepEqual(rowsOf(wide, "foot")[0], {
       kind: "foot",
@@ -282,7 +290,7 @@ describe("layoutEdition", () => {
   });
 
   it("keeps a place for the reader's day under what the paper holds, and nothing else changes", () => {
-    for (const width of [375, 1210]) {
+    for (const width of [375, 834]) {
       const [plain, withDay] = [false, true].map((hasYourDay) =>
         layoutEdition(fullBundle(), pageIn(width), [], hasYourDay),
       ) as [LayoutRow[], LayoutRow[]];
@@ -304,7 +312,7 @@ describe("layoutEdition", () => {
     ).links;
 
     it("gives them the page after the Front Page, and moves the Sections up by one", () => {
-      for (const page of [phone, pageIn(1210)]) {
+      for (const page of [phone, pageIn(834)]) {
         const plain = layoutEdition(fullBundle(), page);
         const rows = layoutEdition(fullBundle(), page, links);
         const head = kinds(plain).indexOf("sectionHead");

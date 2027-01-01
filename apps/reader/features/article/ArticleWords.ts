@@ -32,6 +32,17 @@ export function storyCredit(source: string, byline: string | null): string {
   return `This story${by} first appeared at ${source}. Its text is printed here in full, under`;
 }
 
+/** While the phone fetches a story's page (docs/specs/024-read-it-here.md). */
+export function readingOn(source: string): string {
+  return `Getting the rest from ${source}…`;
+}
+
+/** The end of a story from its publisher's page (docs/specs/024-read-it-here.md, item 5). */
+export function pageCredit(source: string, author: string | null): string {
+  const by = author === null ? "" : ` by ${author}`;
+  return `This story${by} first appeared at ${source}. Your phone fetched it from there for you, and doesn’t keep it.`;
+}
+
 /** The licence is the text's: publishers also print pictures by others, under terms of their own. */
 export const pictureTerms = "The picture above can have other terms.";
 

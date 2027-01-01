@@ -1,18 +1,17 @@
-import { drawingAspectRatio, usePalette } from "@slowpaper/ui";
+import { drawingAspectRatio, drawingWidth, usePalette } from "@slowpaper/ui";
 import { Asset } from "expo-asset";
 import { useEffect, useState } from "react";
 import { Image } from "react-native";
 
-import type { DrawingProps } from "./Drawing";
-import { drawings } from "./Drawings";
+import cup from "../../assets/drawings/cup.svg";
 
 /** expo-image colours a vector's variables on the phone only, so the web reader puts the colours in itself. */
-export function Drawing({ name, width }: DrawingProps): React.JSX.Element {
+export function EndDrawing(): React.JSX.Element {
   const { ink, spot } = usePalette();
   const [vector, setVector] = useState("");
   useEffect(() => {
     let current = true;
-    void readVector(drawings[name]).then((text) => {
+    void readVector(cup).then((text) => {
       if (current) {
         setVector(text);
       }
@@ -20,12 +19,12 @@ export function Drawing({ name, width }: DrawingProps): React.JSX.Element {
     return () => {
       current = false;
     };
-  }, [name]);
+  }, []);
   const coloured = vector.replace(/var\(--ink[^)]*\)/g, ink).replace(/var\(--spot[^)]*\)/g, spot);
   return (
     <Image
       source={{ uri: `data:image/svg+xml,${encodeURIComponent(coloured)}` }}
-      style={{ width, aspectRatio: drawingAspectRatio }}
+      style={{ width: drawingWidth, aspectRatio: drawingAspectRatio }}
       accessible={false}
     />
   );

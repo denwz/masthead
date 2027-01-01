@@ -1,6 +1,6 @@
 # 019 — One wide page
 
-Status: Approved (denwz/masthead#126, merged by Deniz 26 Dec 2026). The shelf's repair and the wide page are built.
+Status: Approved (denwz/masthead#126, merged by Deniz 26 Dec 2026). The shelf's repair and the wide page are built. Spec 026 replaces its number of columns and its drawings.
 Milestone: before the App Store launch, after the columns of spec 016
 Design: drawings of 25 and 26 Dec 2026, with 40 stories and with 18. They show publishers' pictures, so they stay out of this public repository.
 
