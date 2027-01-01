@@ -9,7 +9,10 @@ export type SuggestedSite = {
   /** The feed's address. */
   url: string;
   name: string;
-  /** Who publishes it, written the same for each of a publisher's sites: BBC News and BBC Scotland are one (item 7). */
+  /**
+   * Who publishes it, written the same for each of a publisher's sites, and as in `sourceNames` when it is there too:
+   * BBC News and BBC Scotland are one (item 7).
+   */
   publisher: string;
   /** A language tag, such as "tr". */
   language: string;
@@ -26,7 +29,10 @@ export type SuggestedSite = {
 /** The sites we suggest for each country, by its two-letter code. A country that isn't in it has no list yet. */
 export type SiteLists = { version: typeof siteListsVersion; countries: Record<string, readonly SuggestedSite[]> };
 
-export type ParsedSiteLists = { ok: true; lists: SiteLists } | { ok: false; reason: string };
+/** The lists as published, with the name that the pool gives for what they hold (`StoryPool.siteLists`). */
+export type PublishedSiteLists = SiteLists & { name: string };
+
+export type ParsedSiteLists = { ok: true; lists: PublishedSiteLists } | { ok: false; reason: string };
 
 function parseSite(value: unknown, path: string): SuggestedSite {
   const fields = objectAt(value, path);
@@ -44,7 +50,7 @@ function parseSite(value: unknown, path: string): SuggestedSite {
 
 /** Reads the lists; anything that does not fit is refused with the reason. */
 export function parseSiteLists(json: unknown): ParsedSiteLists {
-  const result = checked((): SiteLists => {
+  const result = checked((): PublishedSiteLists => {
     const fields = objectAt(json, "lists");
     if (number(fields, "version", "lists") !== siteListsVersion) {
       fail("lists.version", `is not ${siteListsVersion}`);
@@ -53,7 +59,7 @@ export function parseSiteLists(json: unknown): ParsedSiteLists {
       const path = `lists.countries.${code}`;
       return [code, listAt(sites, path).map((site, index) => parseSite(site, `${path}[${index}]`))] as const;
     });
-    return { version: siteListsVersion, countries: Object.fromEntries(countries) };
+    return { version: siteListsVersion, name: text(fields, "name", "lists"), countries: Object.fromEntries(countries) };
   });
   return result.ok ? { ok: true, lists: result.value } : result;
 }

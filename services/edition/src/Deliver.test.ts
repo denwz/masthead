@@ -531,13 +531,13 @@ describe("deliver", () => {
       (await deliver(dependencies(now, overrides))).siteLists;
 
     assert.equal(await run(buildTime, { siteLists }), "written");
-    assert.deepEqual(parseSiteLists(JSON.parse((await storage.get(siteListsPath)) as string)), {
-      ok: true,
-      lists: siteLists,
-    });
     assert.equal(await storage.cacheControl(siteListsPath), "public, max-age=60");
     const first = await listsNamed();
     assert.match(String(first), /^[0-9a-f]{16}$/);
+    assert.deepEqual(parseSiteLists(JSON.parse((await storage.get(siteListsPath)) as string)), {
+      ok: true,
+      lists: { ...siteLists, name: first },
+    });
 
     assert.equal(await run(buildTime + hour, { siteLists }), "unchanged");
     assert.equal(await listsNamed(), first);

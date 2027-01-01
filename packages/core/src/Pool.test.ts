@@ -219,19 +219,6 @@ describe("printing with sites we suggested (spec 022)", () => {
     assert.ok(lead?.reasons.every((reason) => reason.kind !== "event"));
   });
 
-  it("leaves out the pictures of a site whose pictures are switched off", () => {
-    const pictured = [newest, ...sinking].map((entry) => ({ ...entry, imageUrl: "https://img.example/1.jpg" }));
-    const off = { ...quiet, sitesWithoutPictures: ["one.example"] };
-    const { edition } = printOwnEdition(ticked, off, null, [], { articles: pictured, missing: {} });
-    const pictures = itemsOf(edition)
-      .filter(({ article: { sourceId } }) => sourceId.startsWith("feed:"))
-      .map(({ article: { sourceId, imageUrl } }) => [sourceId === one, imageUrl]);
-    assert.deepEqual(pictures.sort(), [
-      [false, "https://img.example/1.jpg"],
-      [true, null],
-    ]);
-  });
-
   it("prints at most two stories of a site, also when places stay empty", () => {
     const many = ["Alpha", "Bravo", "Charlie", "Delta"].map((word) => told(word, one, word, { standfirst: null }));
     const { edition } = printOwnEdition(ticked, { ...pool, stories: [] }, null, [], { articles: many, missing: {} });

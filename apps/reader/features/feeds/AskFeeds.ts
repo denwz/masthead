@@ -1,4 +1,12 @@
-import { type FeedStory, isDeclined, type MissingFeed, type Paper, type PaperSource, silenceOf } from "@slowpaper/core";
+import {
+  type FeedStory,
+  isDeclined,
+  type MissingFeed,
+  type Paper,
+  type PaperSource,
+  silenceOf,
+  type StoryPool,
+} from "@slowpaper/core";
 
 import type { FetchedDocument } from "./FetchDocument";
 import { askFeed, type FeedAnswer } from "./FindFeed";
@@ -22,9 +30,12 @@ export type AskSiteForPaper = (
 /** What the reader's feeds brought to today's paper, by source id. */
 export type FeedsBrought = { stories: Map<string, FeedStory[]>; missing: Record<string, MissingFeed> };
 
+/** What today's pool says about sites: which asked us to stop, and which print without pictures. */
+type SitesToday = Pick<StoryPool, "declinedSites" | "sitesWithoutPictures">;
+
 export type AskedFeeds = {
   /** Once the pool is here: what the feeds brought, when all have answered or the paper waits no longer. */
-  brought: (declinedSites: readonly string[]) => Promise<FeedsBrought>;
+  brought: (pool: SitesToday) => Promise<FeedsBrought>;
   /** There is nothing to print: the feeds needn't answer. */
   cancel: () => void;
 };
@@ -51,6 +62,10 @@ function missingOf(answer: FeedAnswer, now: number): MissingFeed | null {
     case "unreachable":
       return "noAnswer";
   }
+}
+
+function withoutPicture(story: FeedStory): FeedStory {
+  return { ...story, imageUrl: null, imageWidth: null };
 }
 
 /** The sources of a Paper whose feeds the phone asks: those the reader added and hasn't left out. */
@@ -82,7 +97,7 @@ export function askFeeds(
     }),
   );
   return {
-    brought: async (declinedToday) => {
+    brought: async (today) => {
       const waitMs = Math.max(0, Math.min(patience.afterPoolMs, patience.inAllMs - (clock() - startedAt)));
       let timer: ReturnType<typeof setTimeout> | undefined;
       const waitedLongEnough = new Promise<void>((resolve) => {
@@ -102,12 +117,14 @@ export function askFeeds(
           reason: "did not answer before the paper was printed",
         };
         const readFrom = answered.kind === "feed" ? answered.feed.readFrom : feed.url;
-        const answer: FeedAnswer = [feed.url, readFrom].some((url) => isDeclined(url, declinedToday))
+        const isOn = (sites: readonly string[]): boolean => [feed.url, readFrom].some((url) => isDeclined(url, sites));
+        const answer: FeedAnswer = isOn(today.declinedSites)
           ? { kind: "declined", reason: "belongs to a publisher who asked us to stop" }
           : answered;
         const why = missingOf(answer, now);
         if (answer.kind === "feed") {
-          stories.set(sourceId, answer.feed.stories);
+          const given = answer.feed.stories;
+          stories.set(sourceId, isOn(today.sitesWithoutPictures) ? given.map(withoutPicture) : given);
         } else {
           note(`${feed.name} is not in today's paper: its feed ${answer.reason}`);
         }

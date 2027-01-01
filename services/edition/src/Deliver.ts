@@ -8,6 +8,7 @@ import {
   hourStart,
   parseEditionBundle,
   parseShelf,
+  type PublishedSiteLists,
   printShelf,
   type Shelf,
   type SiteLists,
@@ -324,14 +325,16 @@ async function writeSiteLists(
   { storage, siteLists, log, note }: DeliveryDependencies,
   report: DeliveryReport,
 ): Promise<string | null> {
-  const json = `${JSON.stringify(siteLists)}\n`;
+  const name = createHash("sha256").update(JSON.stringify(siteLists)).digest("hex").slice(0, 16);
+  const published: PublishedSiteLists = { ...siteLists, name };
+  const json = `${JSON.stringify(published)}\n`;
   try {
     if ((await storage.get(siteListsPath)) !== json) {
       await storage.put(siteListsPath, json, { cacheControl: latestCacheControl, overwrite: true });
       report.siteLists = "written";
       note("Wrote the lists of suggested sites.");
     }
-    return createHash("sha256").update(json).digest("hex").slice(0, 16);
+    return name;
   } catch (cause) {
     log("Writing the lists of suggested sites failed", cause);
     report.siteLists = "failed";

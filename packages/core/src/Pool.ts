@@ -2,7 +2,7 @@ import { wordsOf } from "./ArticleText.ts";
 import { assembleEdition } from "./Assemble.ts";
 import { type EditionBundle, itemsOf, parseArticle, parseTextsPath, toEditionBundle } from "./Bundle.ts";
 import { constants } from "./Constants.ts";
-import { isDeclined, noWholeStories } from "./DeclinedSites.ts";
+import { noWholeStories } from "./DeclinedSites.ts";
 import type { Article, Edition, Paper, Story } from "./Domain.ts";
 import { joinEvents } from "./Events.ts";
 import { checked, fail, listAt, nullableText, number, objectAt, sitesAt, text, textAt } from "./Parse.ts";
@@ -66,20 +66,6 @@ function eventsFor(paper: Paper, stories: readonly Story[], newAfter: number, pr
   return joinEvents(printable, languageOf, newAfter, printed, publishersIn(paper.sources));
 }
 
-/** What the reader's feeds brought, without the pictures of a site whose pictures are switched off. */
-function withAllowedPictures(
-  articles: readonly Article[],
-  { sources }: Paper,
-  sitesWithoutPictures: readonly string[],
-): readonly Article[] {
-  const without = new Set(
-    sources.filter(({ feed }) => feed && isDeclined(feed.url, sitesWithoutPictures)).map(({ sourceId }) => sourceId),
-  );
-  return articles.map((article) =>
-    without.has(article.sourceId) ? { ...article, imageUrl: null, imageWidth: null } : article,
-  );
-}
-
 /**
  * The reader's Paper printed from the pool, exactly as the server prints a Paper from the same articles.
  * A source the pool no longer names (it left the catalogue) is left out instead of failing. The window
@@ -97,8 +83,7 @@ export function printOwnEdition(
   const added = paper.sources.flatMap(({ sourceId, feed }) => (feed === undefined ? [] : [[sourceId, feed.name]]));
   const names: Record<string, string> = { ...pool.sources, ...Object.fromEntries(added) };
   const printable: Paper = { ...paper, sources: paper.sources.filter((source) => source.sourceId in names) };
-  const brought = withAllowedPictures(feeds.articles, printable, pool.sitesWithoutPictures);
-  const stories = storiesForPaper(indexStoriesBySource(withFeedArticles(pool.stories, brought)), printable);
+  const stories = storiesForPaper(indexStoriesBySource(withFeedArticles(pool.stories, feeds.articles)), printable);
   const last = previous !== null && previous.paperId === paper.id ? previous : null;
   const newAfter = last?.cutoff ?? pool.cutoff - constants.firstEditionLookbackMs;
   const suggested = suggestedIn(printable);
