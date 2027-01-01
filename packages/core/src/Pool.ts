@@ -5,7 +5,8 @@ import { constants } from "./Constants.ts";
 import { noWholeStories } from "./DeclinedSites.ts";
 import type { Article, Edition, Paper, Story } from "./Domain.ts";
 import { joinEvents } from "./Events.ts";
-import { checked, fail, listAt, number, objectAt, sitesAt, text, textAt } from "./Parse.ts";
+import { checked, fail, listAt, nullableText, number, objectAt, sitesAt, text, textAt } from "./Parse.ts";
+import { publishersIn } from "./Publishers.ts";
 import { isReaderFeed, type PrintedFeeds, withFeedArticles } from "./ReaderFeeds.ts";
 import { mutedIn } from "./Rules.ts";
 import { indexStoriesBySource, storiesForPaper } from "./StoryIndex.ts";
@@ -37,6 +38,10 @@ export type StoryPool = {
   declinedSites: readonly string[];
   /** Publishers whose stories open on their own site (spec 024, item 4). */
   noWholeStories: readonly string[];
+  /** Feeds whose pictures the paper leaves out (spec 022, item 6). */
+  sitesWithoutPictures: readonly string[];
+  /** Names what the lists of suggested sites hold, so the phone fetches them again only when that changed; null when unknown. */
+  siteLists: string | null;
 };
 
 export type ParsedStoryPool = { ok: true; pool: StoryPool } | { ok: false; reason: string };
@@ -58,7 +63,7 @@ function eventsFor(paper: Paper, stories: readonly Story[], newAfter: number, pr
   const printable = stories
     .map((story) => ({ ...story, articles: story.articles.filter(mayPrint) }))
     .filter((story) => story.articles.length > 0);
-  return joinEvents(printable, languageOf, newAfter, printed);
+  return joinEvents(printable, languageOf, newAfter, printed, publishersIn(paper.sources));
 }
 
 /**
@@ -138,6 +143,9 @@ export function parseStoryPool(json: unknown): ParsedStoryPool {
       // Pools published before spec 017 have no list.
       declinedSites: sitesAt(fields, "declinedSites", path, []),
       noWholeStories: sitesAt(fields, "noWholeStories", path, noWholeStories),
+      // Pools published before spec 022 have neither.
+      sitesWithoutPictures: sitesAt(fields, "sitesWithoutPictures", path, []),
+      siteLists: fields.siteLists === undefined ? null : nullableText(fields, "siteLists", path),
     };
   });
   return result.ok ? { ok: true, pool: result.value } : result;

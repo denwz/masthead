@@ -10,6 +10,7 @@ import {
   noWholeStories,
   indexStoriesBySource,
   paperOf,
+  sitesWithoutPictures,
   type StarterPaper,
   storiesForPaper,
   type StoryPool,
@@ -128,5 +129,7 @@ export async function buildStoryPool(db: Database, cutoff: number, timezone: str
     textsPath: null,
     declinedSites,
     noWholeStories,
+    sitesWithoutPictures,
+    siteLists: null,
   };
 }

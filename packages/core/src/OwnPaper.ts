@@ -251,7 +251,11 @@ function parseFeed(value: unknown, path: string): ReaderFeed {
     name: text(fields, "name", path),
     language: nullableText(fields, "language", path),
   };
-  return fields.suggested === true ? { ...feed, suggested: true } : feed;
+  return {
+    ...feed,
+    ...(fields.suggested === true ? { suggested: true } : {}),
+    ...(fields.publisher === undefined ? {} : { publisher: text(fields, "publisher", path) }),
+  };
 }
 
 function parseSource(value: unknown, path: string, sectionIds: ReadonlySet<string>): PaperSource {
