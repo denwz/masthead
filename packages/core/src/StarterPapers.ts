@@ -16,6 +16,8 @@ export type StarterPaper = {
   /** One line for the shelf. */
   description: string;
   sections: readonly StarterSection[];
+  /** Sources whose stories count for less in this Paper; every other source is "normal". */
+  occasionalSourceIds?: readonly string[];
   /** Local time of day, "HH:MM". */
   deliveryTime: string;
   /** IANA time zone, such as "Europe/London". */
@@ -26,7 +28,7 @@ const deliveryTime = "06:30";
 const timezone = "Europe/London";
 
 /** The Starter Papers in shelf order, which never changes with what readers pick (tenet 1). */
-export const starterPapers: readonly StarterPaper[] = [
+export const starterPapers: readonly [StarterPaper, ...StarterPaper[]] = [
   {
     id: "morning-brief",
     name: "The Morning Brief",
@@ -42,13 +44,19 @@ export const starterPapers: readonly StarterPaper[] = [
         id: "world",
         name: "World",
         budget: 6,
-        sourceIds: ["global-voices", "the-conversation"],
+        sourceIds: ["global-voices", "the-conversation", "conversation-canada", "conversation-africa"],
+      },
+      {
+        id: "ai",
+        name: "AI",
+        budget: 5,
+        sourceIds: ["epoch-ai", "conversation-ai"],
       },
       {
         id: "technology",
         name: "Science and technology",
         budget: 6,
-        sourceIds: ["eff", "conversation-tech", "post-parliament", "ncsc", "futurity", "epoch-ai"],
+        sourceIds: ["eff", "conversation-tech", "post-parliament", "ncsc", "futurity"],
       },
       {
         id: "sport",
@@ -63,6 +71,7 @@ export const starterPapers: readonly StarterPaper[] = [
         sourceIds: ["loc-blog", "public-domain-review", "wellcome-stories", "nara-todays-document"],
       },
     ],
+    occasionalSourceIds: ["nara-todays-document"],
     deliveryTime,
     timezone,
   },
@@ -132,18 +141,24 @@ export function findStarterPaper(id: string): StarterPaper | null {
   return starterPapers.find((paper) => paper.id === id) ?? null;
 }
 
+/** A Starter Paper's sources, each with its Section and trust. */
+export function starterSources(definition: StarterPaper): PaperSource[] {
+  return definition.sections.flatMap((section) =>
+    section.sourceIds.map((sourceId): PaperSource => ({
+      sourceId,
+      trust: definition.occasionalSourceIds?.includes(sourceId) ? "occasional" : "normal",
+      sectionId: section.id,
+    })),
+  );
+}
+
 /** The Paper the edition builder assembles, from the sources that are still active in the catalogue. */
 export function paperOf(definition: StarterPaper, activeSourceIds: ReadonlySet<string>): Paper {
-  const sources: PaperSource[] = definition.sections.flatMap((section) =>
-    section.sourceIds
-      .filter((sourceId) => activeSourceIds.has(sourceId))
-      .map((sourceId): PaperSource => ({ sourceId, trust: "normal", sectionId: section.id })),
-  );
   return {
     id: definition.id,
     name: definition.name,
     sections: definition.sections.map(({ id, name, budget }) => ({ id, name, budget })),
-    sources,
+    sources: starterSources(definition).filter((source) => activeSourceIds.has(source.sourceId)),
     rules: [],
     deliveryTime: definition.deliveryTime,
     timezone: definition.timezone,

@@ -9,11 +9,12 @@ import {
 } from "@slowpaper/core";
 import { useSyncExternalStore } from "react";
 
-import { type OwnPaperFile, ownPaperFile } from "./OwnPaperFile";
+import type { DocumentFile } from "../app-shell/DocumentFile";
+import { ownPaperFile } from "./OwnPaperFile";
 
 /** The reader's own Paper (docs/specs/009-edit-your-paper.md, items 1–3). */
 export type OwnPaperStore = {
-  /** The reader's Paper; null before their first edit, or when the stored one could not be read. */
+  /** The reader's Paper; null for a reader without one, or when the stored one could not be read. */
   current: () => OwnPaper | null;
   /**
    * Applies one edit at once for this run, then saves it on the phone (decision 8). The first edit copies
@@ -21,6 +22,8 @@ export type OwnPaperStore = {
    * phone cannot save is undone and throws PaperNotSaved.
    */
   edit: (edit: PaperEdit, from?: string) => Promise<OwnPaper>;
+  /** Keeps a new reader's first Paper (spec 021, step 6). It throws when there is one already, or as an edit does. */
+  start: (own: OwnPaper) => Promise<void>;
   /**
    * In the run that found the stored Paper unusable and kept it aside: the Starter Paper it was copied from,
    * when the file still names one, so that paper opens instead (spec 009, "Error"). Null otherwise.
@@ -51,7 +54,7 @@ function starterNamedIn(json: unknown): string | null {
   return typeof from === "string" && findStarterPaper(from) !== null ? from : null;
 }
 
-export function ownPaperStoreFrom(file: OwnPaperFile, log: Log): OwnPaperStore {
+export function ownPaperStoreFrom(file: DocumentFile, log: Log): OwnPaperStore {
   /** Undefined until the stored Paper has been read, found missing or put aside: only then is it safe to write. */
   let own: OwnPaper | null | undefined;
   let aside: { from: string | null } | null = null;
@@ -102,46 +105,68 @@ export function ownPaperStoreFrom(file: OwnPaperFile, log: Log): OwnPaperStore {
     return own ?? null;
   }
 
+  /** The reader may have edited their paper in another tab: an edit here goes on from there. */
+  function takeOver(): void {
+    if (file.otherTabs?.haveWritten() === true) {
+      own = undefined;
+      notify();
+    }
+  }
+  file.otherTabs?.onWrite(takeOver);
+
   function couldNotSave(cause: unknown): PaperNotSaved {
     log("Your paper could not be saved on the phone", cause);
     return new PaperNotSaved(cause);
   }
 
+  /** Puts what comes of the Paper as it stands in its place for this run, then on the phone. */
+  async function replace(change: (base: OwnPaper | null) => OwnPaper): Promise<OwnPaper> {
+    takeOver();
+    const wasLeftInPlace = isLeftInPlace;
+    const base = current();
+    if (wasLeftInPlace || isLeftInPlace) {
+      if (!isLeftInPlace) {
+        // It can be read by now, but this edit was made without it on screen: show it first.
+        notify();
+      }
+      throw couldNotSave("The stored paper could not be read, and is never written over");
+    }
+    const next = change(base);
+    own = next;
+    notify();
+    try {
+      await file.write(JSON.stringify({ version: ownPaperVersion, ...next }));
+    } catch (cause) {
+      // Undone, unless a later edit has already been made on top of it.
+      if (own === next) {
+        own = base;
+        notify();
+      }
+      throw couldNotSave(cause);
+    }
+    return next;
+  }
+
   return {
     current,
-    edit: async (edit, from) => {
-      const wasLeftInPlace = isLeftInPlace;
-      const base = current();
-      if (wasLeftInPlace || isLeftInPlace) {
-        if (!isLeftInPlace) {
-          // It can be read by now, but this edit was made without it on screen: show it first.
-          notify();
+    edit: (edit, from) =>
+      replace((base) => {
+        if (base !== null) {
+          return { from: base.from, paper: editPaper(base.paper, edit) };
         }
-        throw couldNotSave("The stored paper could not be read, and is never written over");
-      }
-      let next: OwnPaper;
-      if (base !== null) {
-        next = { from: base.from, paper: editPaper(base.paper, edit) };
-      } else {
         const starter = from === undefined ? null : findStarterPaper(from);
         if (starter === null) {
           throw new Error(`There is no paper to edit, and ${String(from)} is not a Starter Paper`);
         }
-        next = { from: starter.id, paper: editPaper(ownPaperFrom(starter), edit) };
-      }
-      own = next;
-      notify();
-      try {
-        await file.write(JSON.stringify({ version: ownPaperVersion, ...next }));
-      } catch (cause) {
-        // Undone, unless a later edit has already been made on top of it.
-        if (own === next) {
-          own = base;
-          notify();
+        return { from: starter.id, paper: editPaper(ownPaperFrom(starter), edit) };
+      }),
+    start: async (first) => {
+      await replace((base) => {
+        if (base !== null) {
+          throw new Error("The reader has a paper of their own already");
         }
-        throw couldNotSave(cause);
-      }
-      return next;
+        return first;
+      });
     },
     keptAside: () => {
       current();

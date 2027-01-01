@@ -25,7 +25,7 @@ Today every reader reads a Starter Paper (spec 007). Its rules are the Starter P
    - **Section, by source:** "In Technology, because The Morning Brief's Technology section takes stories from NASA."
    - **Section, by keyword** (for M2; no Starter Paper has one): "In Technology, because it mentions “heat pumps”, a word Technology looks for."
    - **Place:**
-     - on the Front Page: "On the front page, 2nd of 5. The front page takes new stories before older ones, each time the highest-scoring from as many sources as it can: at most 3 from one section and 2 from one source."
+     - on the Front Page: "On the front page, 2nd of 5. The front page takes new stories before older ones, each time the highest-scoring from as many publishers as it can: at most 3 from one section and 2 from one publisher." In the reader's own Paper it goes on: "Places that would stay empty can go to more stories from one publisher, at most 2 from one source."
      - otherwise: "4th of 6 in Technology."
 
      The rank comes from the story's position in the Edition. No score is shown as a number.
@@ -34,7 +34,7 @@ Today every reader reads a Starter Paper (spec 007). Its rules are the Starter P
    - **Older story**, where present (spec 015): "There was room, and this paper hadn't printed it yet."
    - **Trust:**
      - when every source in the Paper has the same tier: "Every source in The Morning Brief counts the same."
-     - otherwise, for M2: "You count NASA as trusted, so its stories count for more." Or: "… as occasional, so its stories count for less." Or, for a normal source among others that are not: "You count NASA as normal: its stories count neither more nor less."
+     - otherwise, in the reader's own Paper: "You count NASA as trusted, so its stories count for more." Or: "… as occasional, so its stories count for less." Or, for a normal source among others that are not: "You count NASA as normal: its stories count neither more nor less." In a Starter Paper the Paper counts, not the reader: "The Morning Brief counts NASA as occasional, so its stories count for less."
    - **Source cap**, where present: "This is ESO's report, because NASA already has 2 stories in Technology."
    - **The closing line, always:** "Nothing else decides what's in your paper: not what you or anyone else reads, taps or shares."
 
@@ -42,7 +42,7 @@ Today every reader reads a Starter Paper (spec 007). Its rules are the Starter P
 3. **No adjusting yet.** J3's "one tap to adjust" waits for M2's editing. Until then, the explanation ends with the closing line and the link to the Paper's rules. It makes no promise of features to come (decision 4).
 4. **The Paper's rules** (decision 2). A view, reached from the explanation, lists the Paper's rules as they were when this Edition was printed:
    - each Section in order, with its story budget ("up to 6 stories") and its sources by name;
-   - then the rules every Paper shares, in words: at most 2 stories from one source in a Section; new stories first, and what fills the places they leave (spec 015); the Front Page's quarter of the stories, from 5 to 11, at most 3 from a Section and 2 from a source; and what makes a story count for more (more of the Paper's sources reporting it, being newer), then trust: "Every source in The Morning Brief counts the same." when every source has one tier, otherwise "A source you count as trusted counts for more, and one you count as occasional for less." These come under the heading "Every section". A Section with no sources says "No sources."
+   - then the rules every Paper shares, in words: at most 2 stories from one source in a Section; new stories first, and what fills the places they leave (spec 015); the Front Page's quarter of the stories, from 5 to 11, at most 3 from a Section and 2 from a publisher, and in the reader's own Paper what fills the places left (spec 015, item 6); and what makes a story count for more (more of the Paper's sources reporting it, being newer), then trust: "Every source in The Morning Brief counts the same." when every source has one tier, otherwise "A source you count as trusted counts for more, and one you count as occasional for less.", or in a Starter Paper the sources by name: "Stories from U.S. National Archives (Today's Document) count for less in The Morning Brief." These come under the heading "Every section". A Section with no sources says "No sources."
 
    It opens as a modal over the sheet, headed "<Paper>’s rules" with "As this paper was printed." under it, and closes with "Close" at its top (decision 8). It ends after the last rule and the closing line (tenet 2).
 5. **The bundle carries the Paper's rules** (decision 2). Today `bundle.paper` holds each Section's id and name, and `bundle.sources` names only the sources with a story printed. The bundle gains:
@@ -71,7 +71,7 @@ Today every reader reads a Starter Paper (spec 007). Its rules are the Starter P
 ## States
 - **Loading:** none. The explanation and the Paper's rules come from the Edition in memory.
 - **Empty:** not possible. Every printed story has at least a Section, coverage and recency reason (spec 003). If one is missing, its line is left out, never filled with a guess.
-- **Error:** an unknown reason is left out (item 6). The explanation always has the closing line. A story the Edition in memory does not hold shows the Article view's "Not in today's paper" with "Close"; the Paper's rules without an Edition that carries them show "No rules to show" and "Open a story from today's paper to see the rules it was printed with."
+- **Error:** an unknown reason is left out (item 6). The explanation always has the closing line. A story the Edition in memory does not hold shows the Article view's "Not in your latest paper" with "Close"; the Paper's rules without an Edition that carries them show "No rules to show" and "Open a story from your latest paper to see the rules it was printed with."
 - **Offline:** the same as online.
 - **Largest Dynamic Type:** lines wrap, with no truncation and no fixed heights. Each row's label sits above its text instead of beside it (decision 7).
 - **Dark:** night palette.

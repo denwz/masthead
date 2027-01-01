@@ -2,7 +2,7 @@
 
 Status: Draft
 Milestone: Launch (docs/06-launch-plan.md, item 3)
-Design: picked (decisions 1 and 2), in [docs/design/012-launch-essentials](../design/012-launch-essentials).
+Design: picked (decisions 2 and 3), in [docs/design/012-launch-essentials](../design/012-launch-essentials).
 
 ## Why
 
@@ -17,11 +17,11 @@ Slowpaper can't go on sale yet, and its first minute has two rough edges.
 
 ## What to build
 
-1. **The icon**: the nameplate's S over a heavy rule (decision 1), in iOS's light, dark and tinted looks. The light and dark ones use the colours of `packages/ui`.
+1. **The icon**: an S as steam over a cup (decision 3), in iOS's light, dark and tinted looks.
 2. **About Slowpaper**, a page with the version, "Write to the editor", links to the privacy policy and terms (spec 013), and credits for the typefaces and open-source code. A quiet link opens it from the end of the Edition, the foot of the shelf, and the page that says the presses jammed.
 3. **"Write to the editor"** opens an email to the support address, with the app and iOS versions in the text, where the reader can delete them. The page also shows the address.
 4. **"Make it yours"**: a heading and one line above "Edit this paper", at the end of the first day's Edition only. It is part of the page, not a pop-up.
-5. **A still first launch**: the shelf is in place when the splash screen goes.
+5. **A still first launch**: the first page (the shelf until spec 021, step 6) is in place when the splash screen goes.
 6. **Release settings**: version 1.0.0, and `ITSAppUsesNonExemptEncryption` false once Deniz confirms it.
 
 **Look and feel:** the back page of a newspaper. Small, plain, in the paper's own type, with nothing asking for attention.
@@ -65,3 +65,4 @@ No loading or empty state: the page is part of the app. Error: a link that can't
 
 1. **The icon is the old newspaper letter S** (Deniz, 24 Dec 2026): the S of UnifrakturMaguntia, the nameplate's typeface, over a heavy rule. A small front page and a half sun on two lines were the other directions.
 2. **The About page and "Make it yours" are centred, with the name on top** (Deniz, 24 Dec 2026), like the end of the Edition. A left-aligned list and a table with labels were the other drawings.
+3. **The icon is an S as steam over a cup** (Deniz, 31 Dec 2026), cream on the wine red of spec 026. It replaces decision 1. An old newspaper S, a snail with an S on its shell and a curly S were the other directions. The S is drawn after Metamorphous (OFL).

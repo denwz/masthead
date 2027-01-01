@@ -48,6 +48,7 @@ describe("the development Edition server", () => {
     await storage.put("papers/morning-brief/latest.json", '{"version":1}\n', options);
     await storage.put("papers/morning-brief/editions/2027-01-10.json", '{"version":2}\n', options);
     await storage.put("papers/shelf.json", '{"version":3}\n', options);
+    await storage.put("papers/site-lists.json", '{"version":6}\n', options);
     await storage.put("papers/pool/hours/2027-01-10T05Z.json", '{"version":4}\n', options);
     await storage.put("papers/full-texts/2027-01-10T05Z-pool.json", '{"version":5}\n', options);
 
@@ -56,6 +57,7 @@ describe("the development Edition server", () => {
       ["/papers/morning-brief/latest.json", 1],
       ["/papers/morning-brief/editions/2027-01-10.json", 2],
       ["/papers/shelf.json", 3],
+      ["/papers/site-lists.json", 6],
       ["/papers/pool/hours/2027-01-10T05Z.json", 4],
       ["/papers/full-texts/2027-01-10T05Z-pool.json", 5],
     ] as const) {

@@ -21,7 +21,7 @@ async function open(notification: MorningNotification | null = null) {
       <DeliveryTimeScreen
         store={store}
         timezone="Europe/London"
-        shownDate="2026-12-21"
+        shownDate={() => "2026-12-21"}
         now={Date.UTC(2026, 11, 21, 9, 0)}
         notification={notification}
       />
@@ -34,7 +34,7 @@ describe("the Delivery time sheet", () => {
   it("names itself, says what the time does, and shows the reader's time", async () => {
     await open();
     expect(screen.getByRole("header", { name: "Delivery time" })).toBeOnTheScreen();
-    expect(screen.getByText("Your paper arrives at this time every day, wherever your device is.")).toBeOnTheScreen();
+    expect(screen.getByText("Your paper arrives at this time, wherever your device is.")).toBeOnTheScreen();
     expect(screen.getByRole("adjustable", { name: "Delivery time" }).props.accessibilityValue).toEqual({
       text: "06:30",
     });
@@ -51,6 +51,19 @@ describe("the Delivery time sheet", () => {
     expect(store.current()).toBe("07:30");
     expect(screen.getByText("From tomorrow, your paper arrives at 07:30. Today’s stays as it is.")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Set 07:30" }).props.accessibilityState).toEqual({ selected: true });
+  });
+
+  it("keeps the days the reader ticks, and never none", async () => {
+    const store = await open();
+    for (const day of ["Tuesday", "Wednesday", "Thursday", "Saturday", "Sunday"]) {
+      await fireEvent.press(screen.getByRole("checkbox", { name: day }));
+    }
+    expect(store.days()).toEqual([1, 5]);
+    expect(screen.getByRole("checkbox", { name: "Friday", checked: true })).toBeOnTheScreen();
+    expect(screen.getByText("Your next paper arrives on Friday at 06:30.")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Monday" }));
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Friday" }));
+    expect(store.days()).toEqual([5]);
   });
 
   it("offers the morning notification under the time, and nothing where there is none", async () => {

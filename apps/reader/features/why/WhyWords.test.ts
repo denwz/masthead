@@ -3,6 +3,7 @@ import {
   type EditionBundle,
   type EditionItem,
   findEditionItem,
+  ownPaperId,
   parseEditionBundle,
   type Reason,
 } from "@slowpaper/core";
@@ -44,7 +45,7 @@ describe("explanation", () => {
       },
       {
         label: "Place",
-        text: "On the front page, 1st of 5. The front page takes new stories before older ones, each time the highest-scoring from as many sources as it can: at most 3 from one section and 2 from one source.",
+        text: "On the front page, 1st of 5. The front page takes new stories before older ones, each time the highest-scoring from as many publishers as it can: at most 3 from one section and 2 from one publisher.",
       },
       { label: "Reported by", text: "3 of the paper’s sources reported it." },
       { label: "Published", text: `Published yesterday, 20:37. ${halving}` },
@@ -120,7 +121,7 @@ describe("explanation", () => {
     expect(rulesWords(bundle)?.shared.join(" ")).not.toContain("added yourself");
   });
 
-  it("says how the reader's trust in a source counts when the Paper's sources differ", () => {
+  it("says who counts a source for more or less when the Paper's sources differ", () => {
     const rules = bundle.paper.rules;
     if (rules === null) {
       throw new Error("The fixture carries its rules");
@@ -137,11 +138,18 @@ describe("explanation", () => {
         },
       },
     };
-    const trust = (tier: "trusted" | "normal" | "occasional"): string | undefined =>
-      text(explanation(mixed, withReasons("news-2", [{ kind: "trust", sourceId: "valley-post", tier }])), "Trust");
-    expect(trust("trusted")).toBe("You count Valley Post as trusted, so its stories count for more.");
-    expect(trust("occasional")).toBe("You count Valley Post as occasional, so its stories count for less.");
-    expect(trust("normal")).toBe("You count Valley Post as normal: its stories count neither more nor less.");
+    const own: EditionBundle = { ...mixed, paper: { ...mixed.paper, id: ownPaperId } };
+    const trust = (paper: EditionBundle, tier: "trusted" | "normal" | "occasional"): string | undefined =>
+      text(explanation(paper, withReasons("news-2", [{ kind: "trust", sourceId: "valley-post", tier }])), "Trust");
+    expect(trust(own, "trusted")).toBe("You count Valley Post as trusted, so its stories count for more.");
+    expect(trust(own, "occasional")).toBe("You count Valley Post as occasional, so its stories count for less.");
+    expect(trust(own, "normal")).toBe("You count Valley Post as normal: its stories count neither more nor less.");
+    expect(trust(mixed, "occasional")).toBe(
+      "The Morning Brief counts Valley Post as occasional, so its stories count for less.",
+    );
+    expect(trust(mixed, "normal")).toBe(
+      "The Morning Brief counts Valley Post as normal: its stories count neither more nor less.",
+    );
   });
 
   it("judges trust from the story alone in a bundle printed before the rules travelled with it", () => {
@@ -149,7 +157,7 @@ describe("explanation", () => {
     const line = (tier: "trusted" | "normal"): string | undefined =>
       text(explanation(older, withReasons("news-2", [{ kind: "trust", sourceId: "valley-post", tier }])), "Trust");
     expect(line("normal")).toBe("Every source in The Morning Brief counts the same.");
-    expect(line("trusted")).toBe("You count Valley Post as trusted, so its stories count for more.");
+    expect(line("trusted")).toBe("The Morning Brief counts Valley Post as trusted, so its stories count for more.");
   });
 
   it("says an older story filled a place, after the time it was published (spec 015)", () => {
@@ -234,6 +242,16 @@ describe("withChanges", () => {
     expect(text(lines, "Trust")).toBe("Every source in your paper counts the same.");
   });
 
+  it("says that one publisher can fill the front page's empty places, only in the reader's own Paper", () => {
+    const words =
+      "2 from one publisher. Places that would stay empty can go to more stories from one publisher, at most 2 from one source.";
+    const lead = story("lead");
+    expect(text(explanation(own, lead), "Place")).toContain(words);
+    expect(rulesWords(own)?.shared.join(" ")).toContain(words);
+    expect(text(explanation(bundle, lead), "Place")).not.toContain("stay empty");
+    expect(rulesWords(bundle)?.shared.join(" ")).not.toContain("stay empty");
+  });
+
   it("leaves the front page's place alone, which no Section's rule decides", () => {
     const item = story("lead");
     expect(changeable(withChanges(own, item, explanation(own, item), jest.fn()))).not.toContain("Place");
@@ -282,7 +300,7 @@ describe("rulesWords", () => {
     expect(words?.shared).toEqual([
       "At most 2 stories from one source in a section.",
       "New stories come first. Places they leave go to stories from the last 3 days that the paper hadn’t printed.",
-      "The front page takes a quarter of the stories, from 5 to 11: new before older, each time the highest-scoring from as many sources as it can: at most 3 from one section and 2 from one source.",
+      "The front page takes a quarter of the stories, from 5 to 11: new before older, each time the highest-scoring from as many publishers as it can: at most 3 from one section and 2 from one publisher.",
       "A story counts for more the more of the paper’s sources report it, and the newer it is: its weight halves every 12 hours.",
       "Every source in The Morning Brief counts the same.",
     ]);
@@ -308,8 +326,24 @@ describe("rulesWords", () => {
     };
     const words = rulesWords(edited);
     expect(words?.sections[3]).toEqual({ name: "Sport", budget: "Up to 1 story", sources: "No sources." });
-    expect(words?.shared.at(-1)).toBe(
+    expect(words?.shared.at(-1)).toBe("Stories from The Harbour Courier count for more in The Morning Brief.");
+    const own = rulesWords({ ...edited, paper: { ...edited.paper, id: ownPaperId } });
+    expect(own?.shared.at(-1)).toBe(
       "A source you count as trusted counts for more, and one you count as occasional for less.",
+    );
+  });
+
+  it("names the sources a Starter Paper counts for less", () => {
+    const rules = bundle.paper.rules;
+    if (rules === null) {
+      throw new Error("The fixture carries its rules");
+    }
+    const sources = rules.sources.map((source, index) =>
+      index < 2 ? { ...source, trust: "occasional" as const } : source,
+    );
+    const words = rulesWords({ ...bundle, paper: { ...bundle.paper, rules: { ...rules, sources } } });
+    expect(words?.shared.at(-1)).toBe(
+      "Stories from The Harbour Courier, Valley Post count for less in The Morning Brief.",
     );
   });
 

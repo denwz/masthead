@@ -7,8 +7,14 @@ const quarterHourPattern = /^([01]\d|2[0-3]):(00|15|30|45)$/;
 const hourPattern = /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3])$/;
 const datePattern = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-/** A delivery time and the timezone it is read in: a Paper's, or the reader's (docs/specs/010-your-morning.md). */
-export type DeliveryClock = Pick<Paper, "deliveryTime" | "timezone">;
+/** A day of the week, counted as JavaScript does: 0 is Sunday. */
+export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+/**
+ * A delivery time and the timezone it is read in: a Paper's, or the reader's (docs/specs/010-your-morning.md), who
+ * can choose the days too (docs/specs/021-your-whole-morning.md, step 3). Without `days` a paper comes every day.
+ */
+export type DeliveryClock = Pick<Paper, "deliveryTime" | "timezone"> & { days?: readonly Weekday[] };
 
 /** An hourly Edition is on time when published within this long of the top of its hour (spec 010, item 9). */
 export const onTimeMs = 30 * 60 * 1000;
@@ -58,6 +64,20 @@ function instantOf(formatter: Intl.DateTimeFormat, date: LocalDate, hour: number
 function shiftedDay(date: LocalDate, days: number): LocalDate {
   const next = new Date(Date.UTC(date.year, date.month - 1, date.day) + days * dayMs);
   return { year: next.getUTCFullYear(), month: next.getUTCMonth() + 1, day: next.getUTCDate() };
+}
+
+/** The date itself when a paper comes on it; otherwise the nearest such day after it (1) or before it (-1). */
+function deliveryDay({ days }: DeliveryClock, date: LocalDate, direction: 1 | -1): LocalDate {
+  if (days?.length === 0) {
+    throw new Error("A paper needs at least one day to come on");
+  }
+  const isFree = ({ year, month, day }: LocalDate): boolean =>
+    days !== undefined && !days.includes(new Date(Date.UTC(year, month - 1, day)).getUTCDay() as Weekday);
+  let day = date;
+  while (isFree(day)) {
+    day = shiftedDay(day, direction);
+  }
+  return day;
 }
 
 function followingDay(date: LocalDate): LocalDate {
@@ -115,15 +135,15 @@ export function nextDelivery(clock: DeliveryClock, cutoff: number): number {
   return instantOf(formatter, followingDay(localDayOf(formatter, ownDelivery(clock, cutoff))), hour, minute);
 }
 
-/** The latest delivery at or before the instant: today's once it has passed, yesterday's until then. */
+/** The latest delivery at or before the instant: today's once it has passed, until then the one before. */
 export function lastDelivery(clock: DeliveryClock, now: number): number {
   const { formatter, hour, minute } = clockOf(clock);
-  const today = localDayOf(formatter, now);
-  const todays = instantOf(formatter, today, hour, minute);
-  return todays <= now ? todays : instantOf(formatter, shiftedDay(today, -1), hour, minute);
+  const last = deliveryDay(clock, localDayOf(formatter, now), -1);
+  const delivery = instantOf(formatter, last, hour, minute);
+  return delivery <= now ? delivery : instantOf(formatter, deliveryDay(clock, shiftedDay(last, -1), -1), hour, minute);
 }
 
-/** The delivery time on the day after a local date, "YYYY-MM-DD", where the clock is read. */
+/** The first delivery on a day after a local date, "YYYY-MM-DD", where the clock is read. */
 export function deliveryAfter(clock: DeliveryClock, date: string): number {
   const match = datePattern.exec(date);
   if (match === null) {
@@ -131,7 +151,7 @@ export function deliveryAfter(clock: DeliveryClock, date: string): number {
   }
   const { formatter, hour, minute } = clockOf(clock);
   const day = { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
-  return instantOf(formatter, followingDay(day), hour, minute);
+  return instantOf(formatter, deliveryDay(clock, followingDay(day), 1), hour, minute);
 }
 
 function dateText({ year, month, day }: LocalDate): string {
@@ -150,7 +170,7 @@ export function wallClock(instant: number, timezone: string): string {
 export const arrivalsAhead = 7;
 
 /**
- * When the reader's next Editions arrive, as their own clock will show it, one a day from the Edition after
+ * When the reader's next Editions arrive in the week ahead, as their own clock will show it, from the Edition after
  * the last one received (spec 011, items 5 and 6). Deliveries that have passed are left out, and so are
  * those after the date in `until`.
  */
@@ -159,14 +179,16 @@ export function arrivals(
   { received, now, until }: { received: string | null; now: number; until?: string },
 ): string[] {
   const { formatter } = clockOf(clock);
-  const yesterday = dateText(shiftedDay(localDayOf(formatter, now), -1));
+  const today = localDayOf(formatter, now);
+  const yesterday = dateText(shiftedDay(today, -1));
+  const inAWeek = dateText(shiftedDay(today, arrivalsAhead));
   let day = received !== null && received > yesterday ? received : yesterday;
   const week: string[] = [];
   while (week.length < arrivalsAhead) {
     const delivery = deliveryAfter(clock, day);
     const arrival = wallClock(delivery, clock.timezone);
     day = arrival.slice(0, 10);
-    if (until !== undefined && day > until) {
+    if (day > (until ?? inAWeek)) {
       break;
     }
     if (delivery > now) {
@@ -190,6 +212,15 @@ export function stepDeliveryTime(time: string, direction: 1 | -1): string {
   const minutes =
     (Number(time.slice(0, 2)) * 60 + Number(time.slice(3)) + direction * 15 + minutesInDay) % minutesInDay;
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+/**
+ * Whether what was cut off then only stands in for the paper of this delivery, being more than a day newer. A reader
+ * with papers on a few days a week can come back when the files of their last delivery have been deleted (spec 021,
+ * step 3). With a paper every day the next delivery always comes first.
+ */
+export function standsIn(cutoff: number, delivery: number): boolean {
+  return cutoff - delivery > dayMs;
 }
 
 /** The UTC hour an instant falls in, "YYYY-MM-DDTHH": the name of an hourly Edition (spec 010, item 1). */

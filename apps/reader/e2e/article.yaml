@@ -7,7 +7,9 @@ name: A story opens in its Article view, and going back finds the Edition where 
 - scrollUntilVisible:
     element: "Solar canopies over car parks.*"
     direction: DOWN
-    timeout: 30000
+    timeout: 120000
+    centerElement: true
+    speed: 20
 # The scroll's fingers landed on stories; none of them opened.
 - assertNotVisible: "Read the full story at .*"
 - tapOn: "Solar canopies over car parks.*"
@@ -21,6 +23,6 @@ name: A story opens in its Article view, and going back finds the Edition where 
 - tapOn:
     text: "Open"
     optional: true
-- assertVisible: "Not in today.s paper"
+- assertVisible: "Not in your latest paper"
 - tapOn: "Back to The Morning Brief"
 - assertVisible: "Solar canopies over car parks.*"

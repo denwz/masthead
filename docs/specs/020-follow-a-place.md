@@ -1,6 +1,7 @@
 # 020 — Follow a place
 
 Status: Draft. Deniz answered "Yes to all" on 26 Dec 2026 to a summary that recommended this page; the details below are new. Merging this spec is the OK to build it, once the check under "Why" has passed.
+Changed by spec 022 (31 December 2026): the app may suggest news sites per country, also ones that haven't agreed. Item 4's last sentence and, under "Out of scope", the ban on suggesting such sites no longer hold. Ready papers per country stay out. The rest of this page waits.
 Milestone: after the first public beta has started, and after specs 017 (add your own sources) and 018 (make your own paper)
 Design: docs/design/020-follow-a-place/ (three pages, light and dark, drawn with the app's own components in a browser)
 

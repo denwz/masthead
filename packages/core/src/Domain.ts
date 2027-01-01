@@ -16,6 +16,10 @@ export type ReaderFeed = {
   name: string;
   /** A language tag, such as "tr"; null when neither the feed nor the reader said. */
   language: string | null;
+  /** True for a site we suggested and the reader ticked (docs/specs/022-news-from-your-country.md, item 5). */
+  suggested?: true;
+  /** Who publishes a site we suggested, so that two of its sites count as one (spec 022, item 7). */
+  publisher?: string;
 };
 
 /** One of the reader's sources, with the trust they gave it and, optionally, the Section it feeds. */
@@ -71,6 +75,8 @@ export type Article = {
 export type Story = {
   key: string;
   articles: Article[];
+  /** All there is about its event, also what it leaves out as told before (spec 022, item 7). Only when there is more. */
+  event?: Article[];
 };
 
 /** Why an item is in the Edition. Structured, so the client writes the words. */
@@ -79,6 +85,8 @@ export type Reason =
   | { kind: "section"; sectionId: string; via: "keyword"; keyword: string }
   | { kind: "trust"; sourceId: string; tier: TrustTier }
   | { kind: "coverage"; sources: number }
+  /** Other publishers in the Paper that have the event, a source of each (spec 022, item 7). */
+  | { kind: "event"; alsoIn: string[] }
   /** The newest article's time, never later than when it was first seen. */
   | { kind: "recency"; newestPublishedAt: number }
   /** The best source already had its 2 Stories in this Section, so another source's article is shown. */
@@ -89,7 +97,7 @@ export type Reason =
 
 export type EditionItem = {
   storyKey: string;
-  /** The Article shown for the Story, chosen by the reader's trust and the Article's quality. */
+  /** The Article shown for the Story, chosen by the reader's trust and the Article's quality; the newest for a main story. */
   article: Article;
   score: number;
   reasons: Reason[];

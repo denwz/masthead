@@ -1,5 +1,5 @@
 import fixtureBundle from "@slowpaper/core/fixtures/EditionBundle.json";
-import { type StoryPool, storyPoolVersion } from "@slowpaper/core";
+import { noWholeStories, type StoryPool, storyPoolVersion } from "@slowpaper/core";
 
 import type { FetchedJson } from "./EditionSource";
 import fixtureTexts from "./FullTextsFixture.json";
@@ -35,5 +35,8 @@ export function fixturePool(): StoryPool {
     stories: items.map((item) => ({ key: item.storyKey, articles: [item.article] })),
     textsPath: fixtureBundle.textsPath,
     declinedSites: [],
+    noWholeStories,
+    sitesWithoutPictures: [],
+    siteLists: null,
   };
 }

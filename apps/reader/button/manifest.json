@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "The Slowpaper button",
+  "description": "Parks the page you're on for your next paper, and fetches the sites you follow, without cookies.",
+  "version": "0.1.0",
+  "icons": { "16": "icon-16.png", "32": "icon-32.png", "48": "icon-48.png", "128": "icon-128.png" },
+  "minimum_chrome_version": "124",
+  "permissions": ["webRequest", "declarativeNetRequestWithHostAccess", "activeTab", "scripting", "storage"],
+  "host_permissions": ["https://*/*"],
+  "action": { "default_title": "Park this page for your next paper", "default_popup": "park.html" },
+  "background": { "service_worker": "worker.js" },
+  "content_scripts": [{ "matches": ["http://localhost:8092/*"], "js": ["bridge.js"], "run_at": "document_start" }]
+}

@@ -1,8 +1,9 @@
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { pressedOpacity, space, touchTarget } from "../../tokens/Layout";
 import { Rule } from "../Rule";
 import { Type } from "../Type";
+import { LinkPressable } from "../UnderPointer";
 
 export type SectionIndexEntry = {
   id: string;
@@ -20,13 +21,14 @@ export type SectionIndexProps = {
 export function SectionIndex({ label, sections, onOpen }: SectionIndexProps): React.JSX.Element {
   return (
     <View style={styles.index}>
-      <Rule weight="heavy" tone="ink" />
+      <Rule weight="double" tone="ink" />
       <Type role="sectionLabel" tone="accent" accessibilityRole="header" style={styles.label}>
         {label}
       </Type>
       {sections.map((section) => (
         <View key={section.id}>
-          <Pressable
+          <LinkPressable
+            underlines="headline"
             accessibilityRole="link"
             accessibilityLabel={`${section.name}. ${section.detail}`}
             onPress={() => onOpen(section.id)}
@@ -36,7 +38,7 @@ export function SectionIndex({ label, sections, onOpen }: SectionIndexProps): Re
             <Type role="credit" tone="muted">
               {section.detail}
             </Type>
-          </Pressable>
+          </LinkPressable>
           <Rule />
         </View>
       ))}

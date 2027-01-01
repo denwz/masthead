@@ -5,7 +5,26 @@
  */
 export const declinedSites: readonly string[] = [];
 
-/** Whether the publisher of this address asked us to stop. Something that isn't an address has no publisher. */
+/**
+ * Publishers whose headlines the paper prints, and whose stories open on their own site: the app doesn't ask for the
+ * page (docs/specs/024-read-it-here.md, item 4). Written like the list above. The story pool and every Edition carry
+ * it, so a change reaches every reader's next paper without a new version of the app.
+ */
+export const noWholeStories: readonly string[] = [
+  ...declinedSites,
+  "bianet.org",
+  "evrensel.net",
+  "theconversation.com",
+];
+
+/**
+ * Sites the reader added whose pictures the paper leaves out, because their terms rule them out or the publisher asked
+ * (docs/specs/022-news-from-your-country.md, item 6): the address of the feed, written like the lists above. The story
+ * pool carries it, and the phone drops the pictures as the feed comes in.
+ */
+export const sitesWithoutPictures: readonly string[] = [];
+
+/** Whether this address is on one of the lists above. Something that isn't an address has no publisher. */
 export function isDeclined(address: string, sites: readonly string[]): boolean {
   let url: URL;
   try {

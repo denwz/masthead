@@ -12,8 +12,6 @@ export const specimenSamples: SpecimenSample[] = [
   { role: "masthead", name: "Masthead", text: "The Morning Ledger" },
   { role: "mastheadSmall", name: "Masthead, small", text: "The Morning Brief" },
   { role: "dateline", name: "Dateline", text: "Sunday 6 December 2026", tone: "muted" },
-  { role: "mastheadPlain", name: "Masthead, plain", text: "Işığın Şehri" },
-  { role: "mastheadPlainSmall", name: "Masthead, plain and small", text: "Sabah Çayı" },
   { role: "sectionName", name: "Section name", text: "Technology" },
   { role: "sectionTitle", name: "Section title", text: "World & Nation", tone: "accent" },
   { role: "sectionLabel", name: "Section label", text: "Transport", tone: "accent" },
@@ -41,6 +39,11 @@ export const specimenSamples: SpecimenSample[] = [
     text: "Commuters who spent the closure on replacement buses filled the first service, which left a little late.",
   },
   {
+    role: "openingLine",
+    name: "Opening line",
+    text: "Good morning. Eighteen stories today, about four minutes to look through.",
+  },
+  {
     role: "summaryColumn",
     name: "Column summary",
     text: "Three routes cut in the spring are back from Friday.",
@@ -60,5 +63,8 @@ export const specimenSamples: SpecimenSample[] = [
     text: "Sandbags along the harbour wall at Kesterby last February.",
     tone: "muted",
   },
+  { role: "squareLetter", name: "Letter in a square", text: "Q" },
+  { role: "squareOwn", name: "The reader’s own digit in a square", text: "7" },
+  { role: "squareNumber", name: "Number in a square", text: "12", tone: "muted" },
   { role: "credit", name: "Credit", text: "Photograph: Ida Pell", tone: "muted" },
 ];

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { editionDate, findEditionItem, parseEditionBundle, toEditionBundle } from "./Bundle.ts";
+import { noWholeStories } from "./DeclinedSites.ts";
 import type { Edition, EditionItem, Reason } from "./Domain.ts";
 import { article, hour, paper, start } from "./testing/Builders.ts";
 
@@ -13,6 +14,7 @@ const everyReason: Reason[] = [
   { kind: "recency", newestPublishedAt: start },
   { kind: "source_cap", sourceId: "normal-world" },
   { kind: "filled" },
+  { kind: "event", alsoIn: ["normal-world"] },
   { kind: "front_page", rank: 1 },
 ];
 
@@ -174,6 +176,17 @@ describe("parseEditionBundle", () => {
     assert.equal(reasonOf(withValue(["textsPath"], 3)), "bundle.textsPath is not text");
   });
 
+  it("reads which publishers' stories open on their own site, and the app's own list before it did (spec 024)", () => {
+    for (const [given, read] of [
+      [["gazette.example"], ["gazette.example"]],
+      [undefined, noWholeStories],
+    ] as const) {
+      const result = parseEditionBundle(withValue(["noWholeStories"], given));
+      assert.deepEqual(result.ok && result.bundle.noWholeStories, read);
+    }
+    assert.equal(reasonOf(withValue(["noWholeStories"], [3])), "bundle.noWholeStories[0] is not text");
+  });
+
   it("leaves out a reason of a kind it does not know, and names that kind once", () => {
     const json = validJson();
     const edition = json.edition as {
@@ -211,6 +224,8 @@ describe("parseEditionBundle", () => {
   const refusals: [string, (string | number)[], unknown, string][] = [
     ["a missing date", ["date"], undefined, "bundle.date is not a date"],
     ["a date in another format", ["date"], "14/12/2026", "bundle.date is not a date"],
+    ["a day of printing in another format", ["printedOn"], "noon", "bundle.printedOn is not a date"],
+    ["a time of printing in words", ["printedAt"], "noon", "bundle.printedAt is not a number"],
     ["a missing Paper", ["paper"], undefined, "bundle.paper is not an object"],
     ["an empty Paper name", ["paper", "name"], "", "bundle.paper.name is not text"],
     ["Sections that are not a list", ["paper", "sections"], {}, "bundle.paper.sections is not a list"],

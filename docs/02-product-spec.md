@@ -17,22 +17,24 @@ Use these words everywhere: in code, copy, tickets and prompts.
 | **Rule** | A reader instruction: include/exclude topic, keyword, source; weightings; "max N stories". |
 | **Starter Paper** | A curated template that gets a reader reading in 5 seconds. |
 | **Clipping** | An article saved and/or shared as a newspaper-style cutout. |
+| **Parked link** | A web page the reader saved for their next paper, printed there once (spec 021). |
 | **Back Issues** | The archive of past Editions. |
 | **Developing Story** | A Story the reader follows across Editions. |
 
 ## 2. Primary journeys
 
 ### J1. First launch to first story (≤ 5 s)
-1. App opens directly on **Pick your paper**: a shelf of 6 to 8 Starter Papers rendered as mini front pages (e.g. *The Morning Brief*, *The Technology Ledger*, *The World Desk*, *The Sports Pages*, *The Culture Review*, *Local Gazette* [needs location, so asked later]).
-2. One tap: today's Edition of that Starter Paper opens. It is pre-built server-side and cached, so it renders instantly.
+1. App opens on one question, **What do you like to read about?**, with three subjects ticked. One tap prints the reader's own paper (spec 021, step 6). One tap away is **Pick your paper**: a shelf of 6 to 8 Starter Papers rendered as mini front pages (e.g. *The Morning Brief*, *The Technology Ledger*, *The World Desk*, *The Sports Pages*, *The Culture Review*, *Local Gazette* [needs location, so asked later]).
+2. The reader's own paper is printed on the phone from the day's stories. On the shelf, one tap opens today's Edition of a Starter Paper: that one is pre-built server-side and cached, so it renders instantly.
 3. No account, no permissions, no onboarding carousel. An anonymous account is created silently.
-4. After the reader finishes or exits the first edition, one gentle card: *"Make it yours"* (name your paper, add sources, set delivery time).
+4. At the end of a Starter Paper's first edition, one gentle card: *"Make it yours"* (name your paper, add sources, set delivery time).
 
 ### J2. The daily read
 1. Open app → today's Edition front page (masthead, date, weather line optional, opening line, lead story, 4–10 secondary stories, the day in small, section index).
 2. Read headline + standfirst on the page; tap opens the **Article view**: the story as the feed gave it (byline, time, full excerpt, image), with full text in our reader mode where the licence allows, and otherwise the publisher's page one tap away, in Safari Reader where Safari offers it (spec 006, ADR 0006).
 3. Swipe/scroll through sections. Progress shown discreetly like page numbers ("Page 4 of 12").
-4. **End of edition** page: "That's the paper for today." Shows what's next (tomorrow's delivery time, Weekend edition), and options: browse Back Issues, follow a Developing Story. No auto-continue.
+4. After the last story, a sudoku and a fact of the day, and on Saturdays a small crossword before them, unless the reader left them out (spec 023).
+5. **End of edition** page: "That's the paper for today." Shows what's next (tomorrow's delivery time, Weekend edition), and options: browse Back Issues, follow a Developing Story. No auto-continue.
 
 ### J3. Be the editor
 - Add sources: search a directory, paste a URL (we discover the feed), or import OPML.
@@ -70,7 +72,7 @@ Transparent, deterministic and explainable. Inputs are **only** reader settings 
 2. Deduplicate (canonical URL, near-duplicate text) and cluster into Stories.
 3. Score each Story per Section: topic match × source trust tier × recency × coverage breadth (how many of *your* sources cover it).
 4. Fill each Section up to its budget, enforcing **source diversity** (no more than N stories from one source per section). Places that new Stories leave go to older ones, first seen in the last 72 hours and not in the Paper's last three Editions (spec 015).
-5. Pick the Front Page: top-scoring Stories across sections, max 3 per section and 2 per source.
+5. Pick the Front Page: top-scoring Stories across sections, max 3 per section and 2 per publisher. In the reader's own Paper one publisher can fill places that would stay empty, and with sites we suggested in it, the event that most publishers carry leads (spec 022).
 6. Optional **perspective balance**: if enabled and the reader tagged sources by perspective, a Story's article choice rotates across perspectives. [Q] how to tag perspective fairly; reader-defined only for v1.
 7. Freeze → Edition is immutable and stored.
 
@@ -79,7 +81,7 @@ Explicitly excluded signals: clicks, read time, scroll depth, shares, what other
 ## 5. Content and licensing [Q — biggest product risk]
 
 - v1 shows **headline, standfirst/excerpt, byline, image, link** as provided by the feed, and opens the publisher's page for full text.
-- Reader mode with full text only when the feed itself publishes full content, or with a publisher agreement.
+- Our server publishes full text only when the feed itself does so under a licence that allows it, or with a publisher agreement. When a reader opens a story, their own phone may fetch its whole text from the publisher's page (spec 024, ADR 0011), in builds for Deniz's own devices only for now.
 - Images: use feed-provided images; respect hotlinking/caching terms. [Q] legal review needed before launch.
 - AI is never used to write or rewrite articles. It may be used behind the scenes for topic tagging and clustering. Any AI-generated text shown to readers (e.g. a one-line "what changed" in a developing story) is labelled and can be turned off. [Q] keep out of v1 entirely?
 
@@ -103,7 +105,7 @@ Explicitly excluded signals: clicks, read time, scroll depth, shares, what other
 
 ## 8. Out of scope for v1
 
-Comments, social features, video, podcasts, paywalled-content bypassing, AI summaries, Android, newsletters-as-sources (v1.1 candidate), local news (v1.1 candidate).
+Comments, social features, video, podcasts, paywalled-content bypassing (a story that its page marks as not free opens at the publisher, spec 024), AI summaries, Android, newsletters-as-sources (v1.1 candidate), local news (v1.1 candidate).
 
 ## 9. Milestones (proposal)
 

@@ -1,7 +1,7 @@
-import { space } from "./Layout";
+import { articleMeasure, space } from "./Layout";
 import { type TypeRoleName, typeRoles } from "./TypeRoles";
 
-type TextMeasure = { size: number; lineHeight: number };
+type TextMeasure = { size: number; lineHeight: number; letterSpacing?: number };
 type GrowingText = { size: number; maxScale: number };
 type HeadlineMeasure = TextMeasure & GrowingText & { above: GrowingText };
 
@@ -9,8 +9,8 @@ type HeadlineMeasure = TextMeasure & GrowingText & { above: GrowingText };
 const ownLineHeight = 1.2;
 
 function text(name: TypeRoleName): TextMeasure {
-  const { size, lineHeight = size * ownLineHeight } = typeRoles[name];
-  return { size, lineHeight };
+  const { size, lineHeight = size * ownLineHeight, letterSpacing } = typeRoles[name];
+  return { size, lineHeight, ...(letterSpacing !== undefined && { letterSpacing }) };
 }
 
 function growing(name: TypeRoleName): GrowingText {
@@ -40,5 +40,26 @@ export const storyMeasures = {
     credit: text("credit"),
     gap: space.s,
     padding: space.m,
+  },
+};
+
+/** What a wide page needs besides those: its longest line, and its main stories with the text under their headlines. */
+export const wideMeasures = {
+  longestLine: articleMeasure,
+  main: {
+    front: {
+      headline: storyMeasures.lead,
+      summary: text("standfirst"),
+      credit: text("credit"),
+      gap: space.s,
+      padding: space.m,
+    },
+    section: {
+      headline: storyMeasures.sectionLead,
+      summary: text("summary"),
+      credit: text("credit"),
+      gap: space.s,
+      padding: space.m,
+    },
   },
 };

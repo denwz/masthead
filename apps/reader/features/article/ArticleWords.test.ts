@@ -35,9 +35,9 @@ describe("the Article view's words", () => {
   });
 
   it("offers the way back from a story the paper does not hold", () => {
-    expect(notInPaper.title).toBe("Not in today’s paper");
-    expect(notInPaper.body).toBe("The story this link points to isn’t in today’s Edition.");
+    expect(notInPaper.title).toBe("Not in your latest paper");
+    expect(notInPaper.body).toBe("The story this link points to isn’t in your latest Edition.");
     expect(notInPaper.back("The Masthead Daily")).toBe("Back to The Masthead Daily");
-    expect(notInPaper.back(null)).toBe("Open today’s paper");
+    expect(notInPaper.back(null)).toBe("Open your latest paper");
   });
 });

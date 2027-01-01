@@ -4,29 +4,38 @@ name: The reader changes their delivery time from the end of the Edition, and it
 ---
 - runFlow: subflows/open-morning-brief.yaml
 - scrollUntilVisible:
-    element: "In this edition"
+    element: "Culture.*page 5"
     direction: DOWN
+    centerElement: true
 - tapOn: "Culture.*page 5"
 - scrollUntilVisible:
     element: "Change the time"
     direction: DOWN
+    centerElement: true
     timeout: 30000
 - assertVisible: "Next edition 06:30\\."
 - tapOn: "Change the time"
 - assertVisible: "Delivery time"
-- assertVisible: "Your paper arrives at this time every day, wherever your device is\\."
+- assertVisible: "Your paper arrives at this time, wherever your device is\\."
 - tapOn: "Set 07:30"
 - assertVisible: ".*your paper arrives at 07:30\\..*"
+- tapOn: "Saturday"
+- tapOn: "Sunday"
+- assertVisible: "Your next paper (arrives .* at 07:30|is due now)\\."
+- tapOn: "Saturday"
+- tapOn: "Sunday"
 - tapOn: "Done"
 - assertVisible: "Next edition 07:30\\."
 - stopApp
 - launchApp
 - scrollUntilVisible:
-    element: "In this edition"
+    element: "Culture.*page 5"
     direction: DOWN
+    centerElement: true
 - tapOn: "Culture.*page 5"
 - scrollUntilVisible:
     element: "Change the time"
     direction: DOWN
+    centerElement: true
     timeout: 30000
 - assertVisible: "Next edition 07:30\\."

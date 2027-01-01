@@ -2,7 +2,7 @@ import type { ShelfFrontPage } from "@slowpaper/core";
 
 import { shortDate } from "../edition/Words";
 
-/** The shelf on first launch (docs/specs/007-starter-papers.md, item 4). */
+/** The shelf for a reader without a paper yet (docs/specs/007-starter-papers.md, item 4). */
 export const firstLaunch = {
   heading: "Pick your paper",
   line: "Four papers, printed this morning. Pick one to start; you can change it at the end of any edition.",
@@ -11,7 +11,7 @@ export const firstLaunch = {
 /** The shelf opened from the end of an Edition (item 6). */
 export const switching = {
   heading: "Read another paper",
-  line: "Today’s other papers. Pick one to switch to it; going back keeps your place.",
+  line: "The other papers. Pick one to switch to it; going back keeps your place.",
 };
 
 /** In place of the heading's line when the front pages cannot be fetched for want of a network (decision 9). */
@@ -47,8 +47,12 @@ export function shelfPageLabel(
   return parts.join(" ");
 }
 
+const ownPaperPutAside = "Your own paper couldn’t be read, so it was put aside on this device.";
+
 /** When the reader's own Paper could not be read and was kept aside (spec 009, "Error"). */
-export function ownPaperKeptAside(openedInstead: string | null): string {
-  const kept = "Your own paper couldn’t be read, so it was put aside on this device.";
-  return openedInstead === null ? `${kept} Pick a paper to read.` : `${kept} ${openedInstead} opened instead.`;
+export function ownPaperKeptAside(openedInstead: string): string {
+  return `${ownPaperPutAside} ${openedInstead} opened instead.`;
 }
+
+/** The same on the first page, when no paper is known to open instead (spec 021, step 6). */
+export const ownPaperGone = `${ownPaperPutAside} You can print a new one here.`;

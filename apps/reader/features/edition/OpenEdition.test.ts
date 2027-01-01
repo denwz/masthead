@@ -1,9 +1,9 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import { type EditionBundle, parseEditionBundle } from "@slowpaper/core";
+import { type EditionBundle, type EditionItem, parseEditionBundle } from "@slowpaper/core";
 import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
 
 import { editionCutoff, type FetchedJson, fetchForDelivery } from "./EditionSource";
-import { downloadEdition, type EditionDependencies, openEdition, refreshSaved } from "./OpenEdition";
+import { downloadEdition, type EditionDependencies, openEdition, printPaperNow, refreshSaved } from "./OpenEdition";
 
 const parsed = parseEditionBundle(fixture);
 if (!parsed.ok) {
@@ -152,6 +152,7 @@ describe("openEdition", () => {
     };
     expect((await openEdition({ ...deps, store })).state).toEqual({ kind: "ready", bundle: today, notice: null });
     expect(logged).toEqual([
+      "The saved Edition could not be read",
       "The saved Edition could not be read",
       "Today's Edition could not be saved for offline reading",
     ]);
@@ -335,6 +336,140 @@ describe("a missed hour (spec 010, item 4)", () => {
       expect(refreshAfter).not.toBeNull();
       expect(await refreshSaved(reader, refreshAfter as EditionBundle)).toEqual({ network: "online", saved: null });
     }
+  });
+});
+
+describe("papers on Mondays and Fridays (spec 021, step 3)", () => {
+  const dayMs = 86_400_000;
+  const clock = { ...london, days: [1, 5] as const };
+  const cutOffOnDay = (days: number): EditionBundle => ({
+    ...today,
+    edition: { ...today.edition, cutoff: today.edition.cutoff + days * dayMs },
+  });
+
+  it("keep Monday's paper until Friday's, and ask for that one", async () => {
+    const wednesday = dependencies(today, failed);
+    expect((await openEdition({ ...wednesday.deps, clock, now: duringToday + 2 * dayMs })).state).toMatchObject({
+      kind: "ready",
+      notice: null,
+      bundle: { date: "2026-12-14", edition: { nextDelivery: duringToday + 4 * dayMs } },
+    });
+    expect(wednesday.asked).toEqual([]);
+
+    const friday = dependencies(today, { kind: "fetched", json: cutOffOnDay(4) });
+    expect((await openEdition({ ...friday.deps, clock, now: duringToday + 4 * dayMs })).state).toMatchObject({
+      kind: "ready",
+      notice: null,
+      bundle: { date: "2026-12-18" },
+    });
+    expect(friday.asked).toEqual([duringToday + 4 * dayMs]);
+  });
+
+  it("print the newest for a reader who comes back when Monday's is gone, and Friday's still comes", async () => {
+    const { deps, asked } = dependencies(null, { kind: "fetched", json: cutOffOnDay(3) });
+    expect((await openEdition({ ...deps, clock, now: duringToday + 3 * dayMs })).state).toMatchObject({
+      kind: "ready",
+      notice: null,
+      bundle: { date: "2026-12-17", edition: { nextDelivery: duringToday + 4 * dayMs } },
+    });
+    expect(asked).toEqual([duringToday]);
+  });
+
+  it("don't change for the newest once the reader has theirs", async () => {
+    const { deps, written } = dependencies(today, { kind: "fetched", json: cutOffOnDay(3) });
+    const reader = { ...deps, clock, now: duringToday + 3 * dayMs };
+    expect(await refreshSaved(reader, today)).toEqual({ network: "online", saved: null });
+    expect(written).toEqual([]);
+  });
+});
+
+describe("printPaperNow (spec 021, step 3)", () => {
+  const noon = Date.UTC(2026, 11, 14, 12, 0);
+  const since = (firstSeenAt: number): EditionBundle => {
+    const seen = (item: EditionItem): EditionItem => ({ ...item, article: { ...item.article, firstSeenAt } });
+    const { frontPage, sections } = today.edition;
+    return {
+      ...today,
+      edition: {
+        ...today.edition,
+        cutoff: noon - 55 * 60_000,
+        frontPage: frontPage.map(seen),
+        sections: sections.map((section) => ({ ...section, items: section.items.map(seen) })),
+      },
+    };
+  };
+  const printing = (json: EditionBundle) => {
+    const phone = dependencies(today, failed);
+    const fetchNow = async (): Promise<FetchedJson> => ({ kind: "fetched", json });
+    return { ...phone, deps: { ...phone.deps, now: noon, fetchNow } };
+  };
+
+  it("saves the new paper in the place of the one on screen, and tomorrow's still comes", async () => {
+    const { deps, written } = printing(since(noon - 3_600_000));
+    expect(await printPaperNow(deps, today, false)).toMatchObject({
+      outcome: "printed",
+      bundle: { date: "2026-12-14" },
+    });
+    expect(JSON.parse(written[0] as string)).toMatchObject({
+      date: "2026-12-14",
+      printedAt: noon,
+      edition: { cutoff: noon - 55 * 60_000, nextDelivery: Date.UTC(2026, 11, 15, 6, 30) },
+    });
+  });
+
+  it("prints nothing without a story that came since, unless a parked page waits", async () => {
+    const { deps, written } = printing(since(today.edition.cutoff));
+    expect(await printPaperNow(deps, today, false)).toEqual({ outcome: "nothingNew" });
+    expect(written).toEqual([]);
+    expect(await printPaperNow(deps, today, true)).toMatchObject({ outcome: "printed" });
+  });
+
+  it("prints nothing from the stories of the paper on screen", async () => {
+    const { deps } = printing(today);
+    expect(await printPaperNow(deps, today, true)).toEqual({ outcome: "nothingNew" });
+  });
+
+  it("keeps the paper the reader printed while the regular one was being fetched", async () => {
+    const { deps } = printing(since(noon - 3_600_000));
+    let saved = JSON.stringify(today);
+    const store = { read: async () => saved, write: async (json: string) => void (saved = json) };
+    // The reader's own Paper gives back what it printed last when the pool is no newer.
+    const reader: EditionDependencies = {
+      ...deps,
+      store,
+      fetchEdition: async () => {
+        await printPaperNow(reader, today, false);
+        return { kind: "fetched", json: JSON.parse(saved) };
+      },
+    };
+    expect(await refreshSaved(reader, today)).toEqual({ network: "online", saved: null });
+    expect(JSON.parse(saved)).toMatchObject({ date: "2026-12-14", edition: { cutoff: noon - 55 * 60_000 } });
+  });
+
+  it("is not late when the delivery time moves to before it was printed", async () => {
+    const { deps } = printing(since(noon - 3_600_000));
+    let saved = JSON.stringify({ ...today, date: "2026-12-13" });
+    const store = { read: async () => saved, write: async (json: string) => void (saved = json) };
+    const evening = { ...deps, store, clock: { deliveryTime: "18:00", timezone: "Europe/London" } };
+    await printPaperNow(evening, JSON.parse(saved), false);
+    const fetchEdition = async (): Promise<FetchedJson> => ({ kind: "fetched", json: today });
+    const morning = { ...evening, fetchEdition, clock: { deliveryTime: "06:30", timezone: "Europe/London" } };
+    const opened = await openEdition(morning);
+    expect(opened.state).toMatchObject({
+      kind: "ready",
+      notice: null,
+      bundle: { printedOn: "2026-12-14", edition: { nextDelivery: Date.UTC(2026, 11, 15, 6, 30) } },
+    });
+    expect(await refreshSaved(morning, JSON.parse(saved))).toEqual({ network: "online", saved: null });
+  });
+
+  it("says when it is offline, when nothing usable came, and when the phone can't save it", async () => {
+    const { deps } = printing(since(noon - 3_600_000));
+    const offline = { ...deps, fetchNow: async (): Promise<FetchedJson> => ({ kind: "offline", cause: "none" }) };
+    expect(await printPaperNow(offline, today, false)).toEqual({ outcome: "offline" });
+    expect(await printPaperNow({ ...deps, fetchNow: async () => failed }, today, false)).toEqual({ outcome: "failed" });
+    const full = { ...deps.store, write: async () => Promise.reject(new Error("The disk is full")) };
+    expect(await printPaperNow({ ...deps, store: full }, today, false)).toEqual({ outcome: "failed" });
   });
 });
 

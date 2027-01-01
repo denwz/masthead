@@ -4,13 +4,18 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
 import { FontLoadError } from "../features/app-shell/FontLoadError";
+import { PaperTheme } from "../features/app-shell/PaperTheme";
 import { Stack } from "../features/app-shell/Router";
+import { useFocusOutline } from "../features/app-shell/useFocusOutline";
+import { useKeyboard } from "../features/app-shell/useKeyboard";
 import { useReduceMotion } from "../features/app-shell/useReduceMotion";
 import { useSplashScreen } from "../features/app-shell/useSplashScreen";
+import { useWhenActive } from "../features/app-shell/useWhenActive";
 import { diagnosticsEnabled } from "../features/diagnostics/Diagnostics";
 import { registerEditionDownload } from "../features/edition/BackgroundDownload";
 import { removeRetiredSavedEdition } from "../features/edition/SavedEdition";
 import { useMorningNotification } from "../features/notification/useMorningNotification";
+import { takeInShared } from "../features/parked/SharedPages";
 import { startCollecting } from "../modules/slowpaper-metrics";
 
 SplashScreen.preventAutoHideAsync();
@@ -21,7 +26,11 @@ export default function RootLayout(): React.JSX.Element | null {
   const reduceMotion = useReduceMotion();
   const isSettled = fonts.ready || fonts.error !== null;
   useSplashScreen(isSettled, palette.paper);
+  useFocusOutline();
+  useKeyboard();
   useMorningNotification(isSettled && fonts.error === null);
+  // Here, so that shared pages are in before a paper opens and prints what waits.
+  useWhenActive(() => void takeInShared());
 
   useEffect(() => {
     registerEditionDownload();
@@ -47,7 +56,7 @@ export default function RootLayout(): React.JSX.Element | null {
   }
 
   return (
-    <>
+    <PaperTheme paper={palette.paper}>
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.paper } }}>
         <Stack.Screen name="story/[key]" options={{ animation: reduceMotion ? "fade" : "default" }} />
@@ -71,9 +80,11 @@ export default function RootLayout(): React.JSX.Element | null {
           }}
         />
         <Stack.Screen name="edit" options={{ presentation: "modal" }} />
+        <Stack.Screen name="parked" options={{ presentation: "modal" }} />
+        <Stack.Screen name="your-day" options={{ presentation: "modal" }} />
         <Stack.Screen name="about" options={{ presentation: "modal" }} />
         <Stack.Screen name="licences" options={{ presentation: "modal" }} />
       </Stack>
-    </>
+    </PaperTheme>
   );
 }

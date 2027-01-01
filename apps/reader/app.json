@@ -15,6 +15,10 @@
         "tinted": "./assets/icon-tinted.png"
       },
       "supportsTablet": true,
+      "infoPlist": {
+        "NSCalendarsFullAccessUsageDescription": "Slowpaper prints today’s appointments at the top of your paper. It only reads them, and they stay on this device.",
+        "NSCalendarsUsageDescription": "Slowpaper prints today’s appointments at the top of your paper. It only reads them, and they stay on this device."
+      },
       "config": {
         "usesNonExemptEncryption": false
       }
@@ -33,12 +37,13 @@
       "./plugins/withReleaseSourceMap",
       "./plugins/withoutFunctionNames",
       "./plugins/withoutHomeNetwork",
+      "./plugins/withShareButton",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F1E9D9",
+          "backgroundColor": "#EFEEE8",
           "dark": {
-            "backgroundColor": "#1B1A16"
+            "backgroundColor": "#131312"
           }
         }
       ],

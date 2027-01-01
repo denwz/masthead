@@ -4,12 +4,28 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import { AppState, type AppStateStatus, StyleSheet, useWindowDimensions } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { type EditionBundle, feedSourceId, findStarterPaper, ownPaperId, type PaperEdit } from "@slowpaper/core";
-import { columnGap, paperMeasure, resolveTypeRole, space } from "@slowpaper/ui";
+import {
+  type EditionBundle,
+  factOn,
+  feedSourceId,
+  findStarterPaper,
+  ownPaperId,
+  type PaperEdit,
+  park,
+  waitingLinks,
+} from "@slowpaper/core";
+import { articleMeasure, columnGap, paperMeasure, resolveTypeRole, space } from "@slowpaper/ui";
 
 import { router } from "../app-shell/Router";
+import { backPageStoreFrom } from "../back-page/BackPageStore";
 import { deliveryTimeFrom, phoneTimezone } from "../delivery/DeliveryTime";
+import { facts } from "../did-you-know/Facts";
 import { editingFrom } from "../edit/EditSession";
+import { fileInMemory, storeInMemory } from "../parked/ParkedFixture";
+import type { PhoneCalendar } from "../your-day/PhoneCalendar";
+import { yourDayStoreFrom } from "../your-day/YourDayStore";
+import type { ParkedStore } from "../parked/ParkedStore";
+import { takeInShared } from "../parked/SharedPages";
 import type { ReadPaper } from "../shelf/ChosenPaper";
 import { type OwnPaperStore, ownPaperStoreFrom } from "../own/OwnPaperStore";
 import { lastPrintedEdition } from "./CurrentEdition";
@@ -17,7 +33,7 @@ import { beingPrintedAfterMs, EditionScreen, endLinks } from "./EditionScreen";
 import { morningNotification } from "../notification/MorningNotification";
 import { fullTextOf } from "./FullTexts";
 import { firstEditionFrom } from "./FirstEdition";
-import type { FetchedJson } from "./EditionSource";
+import { editionSource, type FetchedJson } from "./EditionSource";
 import type { EditionDependencies } from "./OpenEdition";
 import { imageUrlsOf } from "./PrefetchImages";
 import { openTodaysEdition } from "./TodaysEdition";
@@ -32,8 +48,19 @@ jest.mock("../delivery/DeliveryTimeFile", () => ({
   deliveryTimeFile: { readSync: () => null, write: async () => undefined },
 }));
 
+jest.mock("../back-page/BackPageFile", () => ({
+  backPageFile: { readSync: () => null, write: async () => undefined },
+}));
+
 jest.mock("../own/OwnPaperFile", () => ({
   ownPaperFile: { readSync: () => null, write: async () => undefined, keepAside: () => undefined },
+}));
+
+jest.mock("../app-shell/Network", () => ({ deviceHasNetwork: async () => true }));
+
+jest.mock("../your-day/YourDayFile", () => ({ yourDayFile: { readSync: () => null } }));
+jest.mock("../parked/ParkedFile", () => ({
+  parkedFile: { readSync: () => null, write: async () => undefined, keepAside: () => undefined },
 }));
 
 jest.mock("./FirstEditionFile", () => ({
@@ -109,6 +136,7 @@ const today = source({ kind: "fetched", json: fixture });
 const offlineWithNothing = source({ kind: "offline", cause: new TypeError("Network request failed") });
 
 beforeEach(() => {
+  AppState.currentState = "active";
   windowDimensions.mockReturnValue(largeTextWindow);
 });
 
@@ -226,7 +254,7 @@ describe("EditionScreen", () => {
     const offline = offlineWithNothing();
     const clock = { deliveryTime: "06:30", timezone: phoneTimezone() };
     await print(() => ({ ...offline, clock, now: Date.now() }));
-    expect(await screen.findByText("Today’s paper hasn’t arrived.")).toBeOnTheScreen();
+    expect(await screen.findByText("Your paper hasn’t arrived.")).toBeOnTheScreen();
     expect(screen.getByText("Friday, 25 December 2026")).toBeOnTheScreen();
     await act(() => jest.advanceTimersByTimeAsync(notArrivedRetryMs));
     expect(screen.getByText("Saturday, 26 December 2026")).toBeOnTheScreen();
@@ -249,7 +277,7 @@ describe("EditionScreen", () => {
 
   it("says today's paper has not arrived when offline with nothing saved", async () => {
     await print(offlineWithNothing);
-    expect(await screen.findByText("Today’s paper hasn’t arrived.")).toBeOnTheScreen();
+    expect(await screen.findByText("Your paper hasn’t arrived.")).toBeOnTheScreen();
   });
 
   it("brings today's paper in once the reader is back online, without being asked", async () => {
@@ -259,7 +287,7 @@ describe("EditionScreen", () => {
       { kind: "fetched", json: fixture },
     ];
     await print(source(async () => answers.shift() ?? { kind: "fetched", json: fixture }));
-    expect(await screen.findByText("Today’s paper hasn’t arrived.")).toBeOnTheScreen();
+    expect(await screen.findByText("Your paper hasn’t arrived.")).toBeOnTheScreen();
     await act(() => jest.advanceTimersByTimeAsync(notArrivedRetryMs));
     expect(await screen.findByText("Page 1 of 5")).toBeOnTheScreen();
   });
@@ -282,7 +310,11 @@ describe("EditionScreen", () => {
     const yesterday = JSON.stringify({
       ...fixture,
       date: "2026-12-13",
-      edition: { ...fixture.edition, nextDelivery: fixture.edition.cutoff },
+      edition: {
+        ...fixture.edition,
+        cutoff: fixture.edition.cutoff - dayMs,
+        nextDelivery: fixture.edition.cutoff,
+      },
     });
     await print(source({ kind: "offline", cause: new TypeError("Network request failed") }, yesterday));
     expect(await screen.findByText("You’re offline. This is the paper for Sunday, 13 December.")).toBeOnTheScreen();
@@ -305,6 +337,70 @@ describe("EditionScreen", () => {
     expect(screen.getByText("Day 348 of the year. Seventeen to go.")).toBeOnTheScreen();
   });
 
+  it("prints the crossword, the sudoku and the fact before the end of a Saturday's paper, until the reader leaves them out", async () => {
+    const days = 19;
+    const { cutoff, nextDelivery } = fixture.edition;
+    const saturdays = {
+      ...fixture,
+      date: "2027-01-02",
+      edition: { ...fixture.edition, cutoff: cutoff + days * dayMs, nextDelivery: nextDelivery + days * dayMs },
+    };
+    const backPage = backPageStoreFrom({ readSync: () => null, write: async () => undefined }, jest.fn());
+    const deps = { ...source({ kind: "fetched", json: saturdays })(), now: duringToday + days * dayMs };
+    await render(
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
+        <EditionScreen paper={morningBrief} dependencies={() => deps} backPage={backPage} />
+      </SafeAreaProvider>,
+    );
+    expect(await screen.findByRole("header", { name: "The Saturday crossword" })).toBeOnTheScreen();
+    const page = JSON.stringify(screen.toJSON());
+    expect(page.indexOf("The Saturday crossword")).toBeLessThan(page.indexOf("Each row, column and block"));
+    expect(page.indexOf("Each row, column and block")).toBeLessThan(page.indexOf("Did you know"));
+    expect(page.indexOf("Did you know")).toBeLessThan(page.indexOf("That’s the paper for Saturday"));
+    await act(() => backPage.turn("crossword", false));
+    expect(screen.queryByText("The Saturday crossword")).toBeNull();
+    expect(screen.getByRole("header", { name: "Sudoku" })).toBeOnTheScreen();
+    await act(() => backPage.turn("sudoku", false));
+    expect(screen.queryByText("Sudoku")).toBeNull();
+    expect(screen.getByRole("header", { name: "Did you know" })).toBeOnTheScreen();
+    await act(() => backPage.turn("didYouKnow", false));
+    expect(screen.queryByText("Did you know")).toBeNull();
+    expect(screen.getByText("That’s the paper for Saturday, 2 January.")).toBeOnTheScreen();
+  });
+
+  it("prints Saturday's crossword, sudoku and fact in a paper made early on Saturday, before the day's own is due", async () => {
+    const days = 18;
+    const { cutoff, nextDelivery } = fixture.edition;
+    const early = {
+      ...fixture,
+      date: "2027-01-01",
+      printedOn: "2027-01-02",
+      edition: { ...fixture.edition, cutoff: cutoff + days * dayMs, nextDelivery: nextDelivery + days * dayMs },
+    };
+    const backPage = backPageStoreFrom({ readSync: () => null, write: async () => undefined }, jest.fn());
+    const deps = { ...source({ kind: "fetched", json: early })(), now: duringToday + days * dayMs };
+    await render(
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
+        <EditionScreen paper={morningBrief} dependencies={() => deps} backPage={backPage} />
+      </SafeAreaProvider>,
+    );
+    expect(await screen.findByRole("header", { name: "The Saturday crossword" })).toBeOnTheScreen();
+    expect(screen.getByText(factOn("2027-01-02", facts)?.title ?? "no fact")).toBeOnTheScreen();
+    for (const button of screen.getAllByRole("button", { name: "Show the answers" })) {
+      await fireEvent.press(button);
+    }
+    const { crossword, sudoku } = backPage.current().filled;
+    expect([crossword?.date, sudoku?.date]).toEqual(["2027-01-02", "2027-01-02"]);
+  });
+
+  it("prints the sudoku and the fact, and no crossword, on another day", async () => {
+    await print(today);
+    expect(await screen.findByText("That’s the paper for Monday, 14 December.")).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Sudoku" })).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Did you know" })).toBeOnTheScreen();
+    expect(screen.queryByText("The Saturday crossword")).toBeNull();
+  });
+
   it("says today's paper is late above yesterday's, and brings today's in when it is published", async () => {
     jest.useFakeTimers();
     const yesterday = {
@@ -319,7 +415,7 @@ describe("EditionScreen", () => {
     const answers: FetchedJson[] = [{ kind: "fetched", json: yesterday }];
     await print(source(async () => answers.shift() ?? { kind: "fetched", json: fixture }));
     expect(
-      await screen.findByText("Today’s paper is running late. This is the paper for Sunday, 13 December."),
+      await screen.findByText("Your paper is running late. This is the paper for Sunday, 13 December."),
     ).toBeOnTheScreen();
     expect(screen.queryByText(/stories today/)).toBeNull();
     await act(() => jest.advanceTimersByTimeAsync(notArrivedRetryMs));
@@ -420,11 +516,88 @@ describe("EditionScreen", () => {
     expect(screen.queryByText("In brief")).toBeNull();
   });
 
-  it("measures its columns from the paper, not from a wider window", async () => {
-    windowDimensions.mockReturnValue({ width: 1032, height: 1376, scale: 2, fontScale: 1 });
-    await print(today);
-    const { width } = await columnOf("Elections called early in Ludmere");
-    expect(width).toBeCloseTo((paperMeasure - 2 * space.l - 2 * columnGap) / 3);
+  describe("on a wide page", () => {
+    const columnStory = "A town library now lends out soldering irons";
+
+    function openWindow(width: number, height: number, fontScale = 1): void {
+      windowDimensions.mockReturnValue({ width, height, scale: 2, fontScale });
+    }
+
+    it.each([
+      [834, (834 - 2 * 28 - 2 * 22) / 3],
+      [1210, (1210 - 2 * 32 - 3 * 22) / 4],
+      [1600, (paperMeasure - 2 * 32 - 3 * 22) / 4],
+    ])("in a window of %d points sets its columns on the paper, up to its widest", async (width, columnWidth) => {
+      openWindow(width, 1000);
+      await print(today);
+      const column = await columnOf(columnStory);
+      expect(column.width).toBe(Math.floor(columnWidth));
+      expect(column.fontSize).toBe(resolveTypeRole("headlineColumn").style.fontSize);
+    });
+
+    it("says what the paper holds in its masthead, on the day itself", async () => {
+      openWindow(834, 1210);
+      await print(today);
+      expect(await screen.findAllByText(/^Good morning\. Twenty-three stories today/)).toHaveLength(1);
+    });
+
+    it("doesn't greet from a saved paper of the day before", async () => {
+      openWindow(834, 1210);
+      const nextMorning = { ...source({ kind: "offline", cause: null }, JSON.stringify(fixture))() };
+      await print(() => ({ ...nextMorning, now: Date.UTC(2026, 11, 15, 6, 0) }));
+      expect(await screen.findByText("Monday, 14 December 2026")).toBeOnTheScreen();
+      expect(screen.queryByText(/stories today/)).toBeNull();
+    });
+
+    it("gives long Section names the room to stay whole in the index", async () => {
+      openWindow(834, 1210);
+      const names = ["Entertainment", "Communications"];
+      const sections = fixture.paper.sections.map((section, index) => ({
+        ...section,
+        name: names[index] ?? section.name,
+      }));
+      await print(source({ kind: "fetched", json: { ...fixture, paper: { ...fixture.paper, sections } } }));
+      const entry = await screen.findByRole("link", { name: /^Communications\. / });
+      expect(StyleSheet.flatten(entry.props.style).width).toBeGreaterThan(130);
+    });
+
+    it("lets VoiceOver read the whole index before the day in small", async () => {
+      openWindow(1210, 834);
+      await print(today);
+      const index = (await screen.findByText("In this edition")).parent?.parent;
+      const days = screen.getByText("The day in small").parent?.parent?.parent;
+      expect([index, days].map((part) => part?.props.collapsable)).toEqual([false, false]);
+    });
+
+    it("sets one column at the largest text, as on a phone", async () => {
+      openWindow(834, 1210, 3.1);
+      await print(today);
+      const headline = await screen.findByText(columnStory);
+      expect(StyleSheet.flatten(headline.props.style).fontFamily).toBe(resolveTypeRole("headline").style.fontFamily);
+    });
+
+    it("leaves room between the line about a saved paper and the rule of the main story", async () => {
+      openWindow(834, 1210);
+      const yesterday = JSON.stringify({
+        ...fixture,
+        date: "2026-12-13",
+        edition: { ...fixture.edition, nextDelivery: fixture.edition.cutoff },
+      });
+      await print(source({ kind: "offline", cause: null }, yesterday));
+      expect(await screen.findByText(/^You’re offline\./)).toHaveStyle({ marginBottom: space.m });
+    });
+
+    it("keeps its messages to a reading width under the wide masthead", async () => {
+      openWindow(1210, 834);
+      await print(offlineWithNothing);
+      const { width } = await columnOf("Your paper hasn’t arrived.");
+      expect(width).toBe("100%");
+      let view = screen.getByText("Your paper hasn’t arrived.").parent;
+      while (view !== null && StyleSheet.flatten(view.props.style)?.maxWidth === undefined) {
+        view = view.parent;
+      }
+      expect(StyleSheet.flatten(view?.props.style).maxWidth).toBe(articleMeasure);
+    });
   });
 
   it("prints a story in brief without its picture", async () => {
@@ -459,11 +632,14 @@ describe("EditionScreen", () => {
     await print(source({ kind: "fetched", json: quiet }));
     expect(await screen.findByText("A quiet day.")).toBeOnTheScreen();
     expect(screen.getByText("That’s the paper for Monday, 14 December.")).toBeOnTheScreen();
-    // The only links on a quiet day are the ones after the colophon: there are no stories to open.
+    // The only links on a quiet day are those of the fact and the ones after the colophon: there are no stories to open.
     expect(screen.getAllByRole("link")).toEqual([
+      screen.getByRole("link", { name: /, (Wikipedia|NASA)$/ }),
+      screen.getByRole("link", { name: "Something wrong?" }),
       screen.getByRole("link", { name: "Change the time" }),
       screen.getByRole("link", { name: "Read another paper" }),
       screen.getByRole("link", { name: "Edit this paper" }),
+      screen.getByRole("link", { name: "Parked pages" }),
       screen.getByRole("link", { name: "About Slowpaper" }),
     ]);
   });
@@ -476,7 +652,7 @@ describe("EditionScreen", () => {
     };
     await print(source({ kind: "fetched", json: quiet }));
     await fireEvent.press(await screen.findByRole("link", { name: "Read another paper" }));
-    expect(router.push).toHaveBeenCalledWith({ pathname: "/shelf", params: { from: "edition" } });
+    expect(router.push).toHaveBeenCalledWith("/shelf");
   });
 
   it("ends with the editor, opened on a copy of the Starter Paper being read", async () => {
@@ -765,10 +941,11 @@ describe("the delivery time at the end of the Edition (spec 010)", () => {
   });
 
   it.each([
-    ["the main story", 0],
-    ["a story in a column", 1],
-  ])("prints %s in Arabic from the right, in its own language", async (_, place) => {
-    windowDimensions.mockReturnValue({ ...largeTextWindow, fontScale: 1 });
+    ["the main story", 0, largeTextWindow.width],
+    ["a story in a column", 1, largeTextWindow.width],
+    ["the main story of a wide page", 0, 1210],
+  ])("prints %s in Arabic from the right, in its own language", async (_, place, width) => {
+    windowDimensions.mockReturnValue({ ...largeTextWindow, width, fontScale: 1 });
     const title = "الميناء يفتح من جديد";
     const [first, ...others] = fixture.paper.rules.sources;
     const sources = [{ ...first, feed: { language: "ar", missing: null } }, ...others];
@@ -811,24 +988,433 @@ describe("the delivery time at the end of the Edition (spec 010)", () => {
   });
 });
 
+describe("Print a paper now (spec 021, step 3)", () => {
+  const mine = {
+    ...fixture,
+    paper: { ...fixture.paper, id: ownPaperId },
+    sources: {},
+    edition: { ...fixture.edition, paperId: ownPaperId, frontPage: [], sections: [], storyCount: 0 },
+  };
+  const later = { ...fixture.edition, paperId: ownPaperId, cutoff: duringToday - 1 };
+  const news = {
+    ...fixture,
+    paper: mine.paper,
+    edition: {
+      ...later,
+      frontPage: later.frontPage.map((item) => ({ ...item, article: { ...item.article, firstSeenAt: later.cutoff } })),
+    },
+  };
+
+  /** A phone that has printed the reader's own quiet paper, and what the newest stories bring. */
+  function phoneWith(fetchNow: () => Promise<FetchedJson>): () => EditionDependencies {
+    let saved = JSON.stringify(mine);
+    const store = { read: async () => saved, write: async (json: string) => void (saved = json) };
+    const dependencies = { ...source({ kind: "fetched", json: mine })(), store, fetchNow };
+    return () => dependencies;
+  }
+
+  async function open(dependencies: () => EditionDependencies, parked: ParkedStore = storeInMemory()): Promise<void> {
+    await render(
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
+        <EditionScreen paper={{ id: ownPaperId, name: "Mine" }} dependencies={dependencies} parked={parked} />
+      </SafeAreaProvider>,
+    );
+  }
+  const tapPrint = async (): Promise<void> => {
+    await fireEvent.press(await screen.findByRole("link", { name: "Print a paper now" }));
+  };
+
+  it("says that it is printing, then shows the new paper with the pages parked since", async () => {
+    let arrive: (fetched: FetchedJson) => void = () => undefined;
+    const parked = storeInMemory();
+    await open(
+      phoneWith(() => new Promise((resolve) => (arrive = resolve))),
+      parked,
+    );
+    await screen.findByText("A quiet day.");
+    await act(() =>
+      parked.change((now) => park(now, { url: "https://example.org/tides", title: "Tides", at: duringToday })),
+    );
+    await tapPrint();
+    expect(screen.getByRole("link", { name: "Printing your paper…" })).toBeOnTheScreen();
+    await act(async () => arrive({ kind: "fetched", json: news }));
+    expect(await screen.findByText(/ Your parked page is on page two\.$/)).toBeOnTheScreen();
+    expect(screen.queryByText("A quiet day.")).toBeNull();
+    expect(screen.getByText("Monday, 14 December 2026")).toBeOnTheScreen();
+  });
+
+  it("prints the pages shared from other apps before the tap and while it prints", async () => {
+    let arrive: (fetched: FetchedJson) => void = () => undefined;
+    const parked = storeInMemory();
+    const share = (title: string): Promise<void> => {
+      const shared = { url: `https://example.org/${title}`, title, summary: null, at: duringToday };
+      const file = { name: title, readSync: () => JSON.stringify(shared), remove: () => undefined };
+      return act(() => takeInShared(parked, { isHere: () => true, files: () => [file] }));
+    };
+    await open(
+      phoneWith(() => new Promise((resolve) => (arrive = resolve))),
+      parked,
+    );
+    await screen.findByText("A quiet day.");
+    await share("tides");
+    expect(screen.queryByText(/parked page/)).toBeNull();
+    await tapPrint();
+    await share("winds");
+    await act(async () => arrive({ kind: "fetched", json: news }));
+    expect(await screen.findByText(/ Your two parked pages are on page two\.$/)).toBeOnTheScreen();
+  });
+
+  it.each<[string, FetchedJson, string]>([
+    [
+      "nothing new came",
+      { kind: "fetched", json: mine },
+      "Nothing new has come in since this paper. We look for stories every hour.",
+    ],
+    ["the phone is offline", { kind: "offline", cause: "none" }, "You’re offline. A new paper needs a connection."],
+    [
+      "our server fails",
+      { kind: "failed", reason: "answered 503" },
+      "Your new paper didn’t come through. Try again in a moment.",
+    ],
+  ])("keeps the paper and says why when %s", async (_, fetched, line) => {
+    await open(phoneWith(async () => fetched));
+    await tapPrint();
+    expect(await screen.findByText(line)).toBeOnTheScreen();
+    expect(screen.getByText("A quiet day.")).toBeOnTheScreen();
+    expect(screen.getByRole("link", { name: "Print a paper now" })).toBeOnTheScreen();
+  });
+
+  it("says that a parked page waits when no new story has come in", async () => {
+    const parked = storeInMemory();
+    await open(
+      phoneWith(async () => ({ kind: "fetched", json: mine })),
+      parked,
+    );
+    await screen.findByText("A quiet day.");
+    await act(() => parked.change((now) => park(now, { url: "https://example.org/a", title: "A", at: duringToday })));
+    await tapPrint();
+    expect(
+      await screen.findByText(/^No new stories yet, so what you parked waits for the next paper\./),
+    ).toBeOnTheScreen();
+  });
+
+  it("is for the day itself before that day's own paper is due, which still comes", async () => {
+    const evenings = { deliveryTime: "18:00", timezone: "Europe/London" };
+    const dependencies = phoneWith(async () => ({ kind: "fetched", json: news }))();
+    const sundays = { ...mine, date: "2026-12-13", edition: { ...mine.edition, cutoff: duringToday - dayMs } };
+    await dependencies.store.write(JSON.stringify(sundays));
+    const parked = storeInMemory();
+    await open(() => ({ ...dependencies, clock: evenings }), parked);
+    expect(await screen.findByText("Sunday, 13 December 2026")).toBeOnTheScreen();
+    await act(() => parked.change((now) => park(now, { url: "https://example.org/a", title: "A", at: duringToday })));
+    await tapPrint();
+    expect(await screen.findByText("Monday, 14 December 2026")).toBeOnTheScreen();
+    expect(screen.getByText(/stories today/)).toBeOnTheScreen();
+    expect(JSON.parse((await dependencies.store.read()) as string)).toMatchObject({
+      date: "2026-12-13",
+      edition: { nextDelivery: Date.UTC(2026, 11, 14, 18, 0) },
+    });
+    expect(parked.current()).toMatchObject({ lastPrinted: "2026-12-13", links: [{ printedOn: "2026-12-14" }] });
+  });
+});
+
+describe("pages the reader parked (spec 021, step 1)", () => {
+  const quiet = {
+    ...fixture,
+    sources: {},
+    edition: { ...fixture.edition, frontPage: [], sections: [], storyCount: 0 },
+  };
+  const quietToday = source({ kind: "fetched", json: quiet });
+  const address = "https://click.letter.example/abc";
+
+  async function parkedBefore(title: string | null): Promise<ParkedStore> {
+    const store = storeInMemory();
+    await store.change((parked) => park(parked, { url: address, title, at: duringToday - dayMs }));
+    return store;
+  }
+
+  async function open(dependencies: () => EditionDependencies, parked: ParkedStore): Promise<void> {
+    await render(
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
+        <EditionScreen paper={morningBrief} dependencies={dependencies} parked={parked} />
+      </SafeAreaProvider>,
+    );
+  }
+
+  it("prints them on their own page, and the opening line says where", async () => {
+    await open(today, await parkedBefore("Tides"));
+    expect(await screen.findByText(/ Your parked page is on page two\.$/)).toBeOnTheScreen();
+    expect(screen.getByText("Page 1 of 6")).toBeOnTheScreen();
+  });
+
+  it("keeps one for the next paper, and lets it go again", async () => {
+    const parked = await parkedBefore("Tides");
+    await open(quietToday, parked);
+    expect(
+      await screen.findByText(/^Nothing new from your sources .* Your parked page is on page two\.$/),
+    ).toBeOnTheScreen();
+    expect(await screen.findByRole("header", { name: "Parked" })).toBeOnTheScreen();
+    expect(screen.getByRole("link", { name: /^Tides\. click\.letter\.example\. Parked on/ })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Keep for the next paper: Tides" }));
+    expect(waitingLinks(parked.current())).toHaveLength(1);
+    await fireEvent.press(screen.getByRole("button", { name: "In the next paper too: Tides" }));
+    expect(waitingLinks(parked.current())).toEqual([]);
+  });
+
+  it("prints them once: another Paper of that day has them too, what is parked later waits, and so does the next", async () => {
+    const parked = await parkedBefore("Tides");
+    await open(quietToday, parked);
+    await screen.findByText("Tides");
+    await act(() => parked.change((now) => park(now, { url: "https://b.example/", title: "Later", at: duringToday })));
+    expect(screen.queryByText("Later")).toBeNull();
+    await screen.unmount();
+    await open(quietToday, parked);
+    expect(await screen.findByText("Tides")).toBeOnTheScreen();
+    await screen.unmount();
+    const tomorrow = {
+      ...quiet,
+      date: "2026-12-15",
+      edition: { ...quiet.edition, cutoff: quiet.edition.cutoff + dayMs },
+    };
+    const deps = { ...source({ kind: "fetched", json: tomorrow })(), now: duringToday + dayMs };
+    await open(() => deps, parked);
+    expect(await screen.findByText("Later")).toBeOnTheScreen();
+    expect(screen.queryByText("Tides")).toBeNull();
+  });
+
+  it("counts none as printed while iOS runs the app in the background, until the reader is there", async () => {
+    const listening = AppState.addEventListener as jest.MockedFunction<typeof AppState.addEventListener>;
+    listening.mockClear();
+    const parked = await parkedBefore("Tides");
+    AppState.currentState = "background";
+    await open(quietToday, parked);
+    expect(await screen.findByText("Tides")).toBeOnTheScreen();
+    expect(parked.current().lastPrinted).toBeNull();
+    AppState.currentState = "active";
+    await act(async () =>
+      listening.mock.calls.forEach(([, handler]) => (handler as (state: string) => void)("active")),
+    );
+    expect(parked.current().lastPrinted).toBe("2026-12-14");
+  });
+
+  it("counts none as printed in a paper that nobody saw before the next one came", async () => {
+    const listening = AppState.addEventListener as jest.MockedFunction<typeof AppState.addEventListener>;
+    listening.mockClear();
+    const parked = await parkedBefore("Tides");
+    const tomorrow = {
+      ...quiet,
+      date: "2026-12-15",
+      edition: { ...quiet.edition, cutoff: quiet.edition.cutoff + dayMs },
+    };
+    let deps = quietToday();
+    AppState.currentState = "background";
+    await open(() => deps, parked);
+    await screen.findByText("Tides");
+    deps = { ...source({ kind: "fetched", json: tomorrow })(), now: duringToday + dayMs };
+    AppState.currentState = "active";
+    await act(async () =>
+      listening.mock.calls.forEach(([, handler]) => (handler as (state: string) => void)("active")),
+    );
+    expect(await screen.findByText("Tides")).toBeOnTheScreen();
+    expect(parked.current()).toMatchObject({ lastPrinted: "2026-12-15", links: [{ printedOn: "2026-12-15" }] });
+  });
+
+  it("puts none in yesterday's paper while today's is late, so today's has them", async () => {
+    const parked = await parkedBefore("Tides");
+    const deps = { ...source({ kind: "failed", reason: "late" }, JSON.stringify(quiet))(), now: duringToday + dayMs };
+    await open(() => deps, parked);
+    expect(await screen.findByText(/running late/)).toBeOnTheScreen();
+    expect(screen.queryByText("Tides")).toBeNull();
+    expect(waitingLinks(parked.current())).toHaveLength(1);
+  });
+
+  it("asks our server for the same as without them, and only the page itself for its title (Private criterion)", async () => {
+    const ours = "https://papers.example";
+    const requests = async (parked: ParkedStore): Promise<{ url: string; init: unknown }[]> => {
+      const asked: { url: string; init: unknown }[] = [];
+      const fetchSpy = jest.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
+        const { signal: _signal, ...rest } = init ?? {};
+        asked.push({ url: String(url), init: rest });
+        return String(url).startsWith(ours) ? Response.json(quiet) : new Response("<title>Tides</title>");
+      });
+      const deps = { ...quietToday(), fetchEdition: editionSource("morning-brief", ours) };
+      await open(() => deps, parked);
+      await screen.findByText("A quiet day.");
+      if (parked.current().links.length > 0) {
+        await screen.findByText("Tides");
+      }
+      await screen.unmount();
+      fetchSpy.mockRestore();
+      return asked;
+    };
+    const without = await requests(storeInMemory());
+    const asked = await requests(await parkedBefore(null));
+    expect(without).toHaveLength(1);
+    expect(asked.filter(({ url }) => url.startsWith(ours))).toEqual(without);
+    expect(asked.filter(({ url }) => !url.startsWith(ours)).map(({ url }) => url)).toEqual([address]);
+  });
+});
+
+describe("the reader's day (spec 021, step 2)", () => {
+  const calendar: PhoneCalendar = {
+    permission: () => "allowed",
+    askPermission: async () => "allowed",
+    calendars: () => [],
+    appointments: () => [{ title: "Dentist", isAllDay: false, starts: "09:30", ends: "10:00" }],
+  };
+
+  async function open(dependencies: () => EditionDependencies, isOn: boolean): Promise<void> {
+    const store = yourDayStoreFrom(fileInMemory());
+    await store.change((current) => ({ ...current, isOn }));
+    await render(
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
+        <EditionScreen
+          paper={morningBrief}
+          dependencies={dependencies}
+          parked={storeInMemory()}
+          yourDay={{ store, calendar }}
+        />
+      </SafeAreaProvider>,
+    );
+    await screen.findByText(/^Good morning\./);
+  }
+
+  it("stands on page one once it is turned on", async () => {
+    const clock = jest.spyOn(Date, "now").mockReturnValue(duringToday);
+    await open(today, false);
+    expect(screen.queryByText("Dentist")).toBeNull();
+    await screen.unmount();
+    await open(today, true);
+    expect(screen.getByRole("header", { name: "Your day" })).toBeOnTheScreen();
+    expect(screen.getByLabelText("09:30, Dentist")).toBeOnTheScreen();
+    clock.mockRestore();
+  });
+
+  it("stands beside the news in four columns, with the parked pages under it, and is read after the news", async () => {
+    const clock = jest.spyOn(Date, "now").mockReturnValue(duringToday);
+    windowDimensions.mockReturnValue({ width: 1210, height: 834, scale: 2, fontScale: 1 });
+    const store = yourDayStoreFrom(fileInMemory());
+    await store.change((current) => ({ ...current, isOn: true }));
+    const parked = storeInMemory();
+    await parked.change((current) =>
+      park(current, { url: "https://letter.example/tides", title: "Tides", at: duringToday - dayMs }),
+    );
+    await render(
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
+        <EditionScreen paper={morningBrief} dependencies={today} parked={parked} yourDay={{ store, calendar }} />
+      </SafeAreaProvider>,
+    );
+    await screen.findByText("Tides");
+    const headers = screen.getAllByRole("header").map((header) => header.props.children);
+    expect(headers.slice(1, 3)).toEqual(["Your day", "Parked"]);
+    expect(screen.queryByText(/on page two/)).toBeNull();
+    const texts = screen.getAllByText(/./).map((text) => text.props.children);
+    const [news, day, page] = [
+      "The last letterpress printer on Quay Street takes an apprentice",
+      "Dentist",
+      "Tides",
+    ].map((text) => texts.indexOf(text)) as [number, number, number];
+    expect(news > 0 && news < day && day < page).toBe(true);
+    clock.mockRestore();
+  });
+
+  it("has the Front Page's last story under it in four columns when no page is parked", async () => {
+    windowDimensions.mockReturnValue({ width: 1210, height: 834, scale: 2, fontScale: 1 });
+    const store = yourDayStoreFrom(fileInMemory());
+    await store.change((current) => ({ ...current, isOn: true }));
+    await render(
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
+        <EditionScreen
+          paper={morningBrief}
+          dependencies={today}
+          parked={storeInMemory()}
+          yourDay={{ store, calendar }}
+        />
+      </SafeAreaProvider>,
+    );
+    await screen.findByText("Dentist");
+    const texts = screen.getAllByText(/./).map((text) => text.props.children);
+    const front = fixture.edition.frontPage.map(({ article }) => texts.indexOf(article.title));
+    const day = texts.indexOf("Dentist");
+    expect(front.every((at) => at > 0)).toBe(true);
+    expect(front.filter((at) => at > day)).toEqual([front.at(-1)]);
+  });
+
+  it("has no place without permission, not even a column", async () => {
+    windowDimensions.mockReturnValue({ width: 1210, height: 834, scale: 2, fontScale: 1 });
+    const store = yourDayStoreFrom(fileInMemory());
+    await store.change((current) => ({ ...current, isOn: true }));
+    const refused = { ...calendar, permission: () => "refused" as const };
+    await render(
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
+        <EditionScreen
+          paper={morningBrief}
+          dependencies={today}
+          parked={storeInMemory()}
+          yourDay={{ store, calendar: refused }}
+        />
+      </SafeAreaProvider>,
+    );
+    await screen.findByText("In this edition");
+    expect(screen.queryByRole("header", { name: "Your day" })).toBeNull();
+  });
+
+  it("tells our server nothing (Private criterion)", async () => {
+    const asked: string[][] = [];
+    for (const isOn of [false, true]) {
+      const requests: string[] = [];
+      const fetchSpy = jest.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
+        const { signal: _signal, ...rest } = init ?? {};
+        requests.push(JSON.stringify([String(url), rest]));
+        return Response.json(fixture);
+      });
+      const deps = { ...today(), fetchEdition: editionSource("morning-brief", "https://papers.example") };
+      await open(() => deps, isOn);
+      await screen.unmount();
+      fetchSpy.mockRestore();
+      asked.push(requests);
+    }
+    expect(asked[0]?.length).toBeGreaterThan(0);
+    expect(asked[1]).toEqual(asked[0]);
+  });
+});
+
 describe("the links at the end of the Edition", () => {
-  const labels = (paperId: string, hasOwnPaper: boolean): string[] | undefined =>
-    endLinks(paperId, hasOwnPaper, false).actions?.map((link) => link.label);
+  const printNow = { label: "Print a paper now", onPress: () => undefined };
+  const labels = (paperId: string, hasOwnPaper: boolean, hasCalendar = false): string[] | undefined =>
+    endLinks(paperId, hasOwnPaper, false, printNow, hasCalendar).actions?.map((link) => link.label);
 
   it("offer the editor on a Starter Paper until the reader has their own, and always on their own", () => {
-    expect(labels("morning-brief", false)).toEqual(["Read another paper", "Edit this paper", "About Slowpaper"]);
-    expect(labels("morning-brief", true)).toEqual(["Read another paper", "About Slowpaper"]);
-    expect(labels("yours", true)).toEqual(["Read another paper", "Edit this paper", "About Slowpaper"]);
+    expect(labels("morning-brief", false)).toEqual([
+      "Read another paper",
+      "Edit this paper",
+      "Parked pages",
+      "About Slowpaper",
+    ]);
+    expect(labels("morning-brief", true)).toEqual(["Read another paper", "Parked pages", "About Slowpaper"]);
+    expect(labels("yours", true)).toEqual([
+      "Print a paper now",
+      "Read another paper",
+      "Edit this paper",
+      "Parked pages",
+      "About Slowpaper",
+    ]);
+    expect(labels("morning-brief", true, true)).toEqual([
+      "Read another paper",
+      "Parked pages",
+      "Your day",
+      "About Slowpaper",
+    ]);
   });
 
   it("open the reader's own Paper in the editor, not a copy", () => {
-    endLinks("yours", true, false).actions?.[1]?.onPress();
+    endLinks("yours", true, false, printNow, false).actions?.[2]?.onPress();
     expect(editingFrom()).toBeUndefined();
   });
 
   it("leave Make it yours out on the reader's own Paper, or a Starter Paper once they have one", () => {
-    expect(endLinks("yours", true, true).invitation).toBeUndefined();
-    expect(endLinks("morning-brief", true, true).invitation).toBeUndefined();
+    expect(endLinks("yours", true, true, printNow, false).invitation).toBeUndefined();
+    expect(endLinks("morning-brief", true, true, printNow, false).invitation).toBeUndefined();
   });
 });
 

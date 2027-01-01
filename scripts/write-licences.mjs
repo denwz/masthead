@@ -39,6 +39,8 @@ const copiedCode = {
   "bezier-easing": "gre/bezier-easing/master/LICENSE",
   // @expo/metro-runtime: Location
   Deno: "denoland/deno/main/LICENSE.md",
+  // @mozilla/readability: JSDOMParser.js, unchanged. The licence asks to say where its source is.
+  "JSDOMParser (github.com/mozilla/readability)": "mozilla/geckodriver/release/LICENSE",
   // expo-file-system: path, and @react-native/js-polyfills: console
   "Node.js": "nodejs/readable-stream/v4.5.2/LICENSE",
   // expo: streams

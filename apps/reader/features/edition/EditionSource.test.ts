@@ -183,6 +183,14 @@ describe("fetchForDelivery", () => {
     expect(urls[7]).toBe(`${base}/papers/morning-brief/hours/2026-12-13T22Z.json`);
   });
 
+  it("takes the latest when it is more than a day newer than the missing hour (spec 021, step 3)", async () => {
+    const thursday = { ...fixture, edition: { ...fixture.edition, cutoff: delivery + 3 * 86_400_000 } };
+    const { fetchImpl, urls } = server(missing(), Response.json(thursday));
+    const fetched = await fetchForDelivery(base, "morning-brief", delivery, editionCutoff, fetchImpl, network);
+    expect(fetched).toEqual({ kind: "fetched", json: thursday });
+    expect(urls).toHaveLength(2);
+  });
+
   it("stops going back at any failure other than a missing file", async () => {
     const { fetchImpl, urls } = server(missing(), laterLatest(), new Response("down", { status: 503 }));
     const fetched = await fetchForDelivery(base, "morning-brief", delivery, editionCutoff, fetchImpl, network);

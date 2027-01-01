@@ -20,6 +20,7 @@ Start here:
 - [ADR 0007](docs/adr/0007-dispatch-workflows-from-supabase.md) Start the scheduled workflows from Supabase pg_cron (amended by 0008)
 - [ADR 0008](docs/adr/0008-hourly-editions.md) Hourly Editions from one hourly run
 - [ADR 0009](docs/adr/0009-warmth-and-making-your-own-paper.md) The paper may have character, and making your own may take longer
+- [ADR 0010](docs/adr/0010-suggested-news-sites.md) The app may suggest news sites that we haven't cleared
 
 ## Prerequisites
 - **Xcode** (latest, from the App Store), then `sudo xcode-select -s /Applications/Xcode.app` and open it once to install the iOS simulator. Needed for simulator, Instruments and builds.
@@ -34,7 +35,18 @@ pnpm install
 pnpm check        # typecheck, lint and test every package, and test the merge rules
 pnpm reader:ios   # build the reader and open it on the iOS simulator
 ```
-The reader opens on the shelf of Starter Papers, and once one is chosen, on its Edition. A development build shows every type role from `packages/ui` at `slowpaper://specimen`. `pnpm reader:web` runs it in a browser, `pnpm budget` checks the iOS bundle size, and `pnpm e2e` runs the Maestro flows against a simulator build.
+The reader opens on a page that prints a paper of your own, with the shelf of Starter Papers one tap away, and from then on in the paper you read last. A development build shows every type role from `packages/ui` at `slowpaper://specimen`. `pnpm reader:web` runs it in a browser, `pnpm budget` checks the iOS bundle size, and `pnpm e2e` runs the Maestro flows against a simulator build.
+
+To try the web reader as a website that keeps its paper and opens offline (spec 025), from `apps/reader`:
+```bash
+EXPO_PUBLIC_EDITIONS_URL=<the address in eas.json> npx expo export --platform web --output-dir dist
+node web/offline.js dist   # adds the worker that keeps the app's files in the browser
+python3 -m http.server 8092 --bind localhost --directory dist
+```
+
+After a new export, close every tab with Slowpaper before you open it again: until then the browser keeps showing the old one.
+
+The Slowpaper button for Chrome and Edge parks the page you're on, and lets that website read the sites you follow. Put it in a folder with `node button/build.js /tmp/slowpaper-button`. Then open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and pick that folder. It works only at `http://localhost:8092`.
 
 If `pod install` fails with `Unicode Normalization not appropriate for ASCII-8BIT`, the shell isn't using UTF-8: run `export LANG=en_US.UTF-8` first.
 
@@ -51,7 +63,7 @@ If `pod install` fails with `Unicode Normalization not appropriate for ASCII-8BI
    ```
 
 ## Delivery (specs 005 and 010)
-Delivery is on. The **Hourly run** ingests into the `masthead` Supabase project's database (Frankfurt), then publishes each Starter Paper's Edition for the hour to the public `editions` bucket, at `papers/<paper>/hours/<YYYY-MM-DDTHH>Z.json` and `papers/<paper>/latest.json`, then the hour's story pool at `papers/pool/hours/…` and `papers/pool/latest.json`, from which the app prints the reader's own Paper (spec 009), then the shelf at `papers/shelf.json` (spec 007). The first hourly Edition from each Paper's own delivery hour is also kept at its dated path, `papers/<paper>/editions/<date>.json`. For each hourly Edition and pool, `papers/full-texts/<YYYY-MM-DDTHH>Z-<paper>.json` holds the full texts of its stories whose licence allows them (spec 014); `papers/full-text-sources.json` lists those sources, and when one leaves the list the next run deletes every file of full texts. Hourly Editions are deleted after 7 days and pools after 2, with their texts. The phone fetches the hour that starts an hour before the reader's delivery time (ADR 0008), and when that hour was missed, the latest or one of the six hours before it (spec 010, item 4). GitHub ran scheduled workflows only every few hours, so pg_cron in the Supabase project starts the Hourly run at 7 minutes past every hour (ADR 0007). **Deliver Editions (fallback)** runs on GitHub's own schedule at 50 minutes past the hour: it builds nothing for an hour already published, and raises the late alarm when dispatching has stopped. A run fails when an hour's Edition or pool is missing, failed, or published more than 30 minutes after the hour, when an hour before it was never published, and when more than half of the sources gave nothing. The TestFlight and production profiles in `apps/reader/eas.json` set `EXPO_PUBLIC_EDITIONS_URL` to that bucket's address, and the app reads both under it. Without the Supabase variables, `pnpm edition:deliver` publishes to a local folder (`services/edition/.editions`). Locally, the app opens the hour before its delivery time, so deliver that hour first, for example `pnpm edition:deliver --at 2026-12-20T04:05:00Z` for 06:30 in Amsterdam.
+Delivery is on. The **Hourly run** ingests into the `masthead` Supabase project's database (Frankfurt), then publishes each Starter Paper's Edition for the hour to the public `editions` bucket, at `papers/<paper>/hours/<YYYY-MM-DDTHH>Z.json` and `papers/<paper>/latest.json`, then the hour's story pool at `papers/pool/hours/…` and `papers/pool/latest.json`, from which the app prints the reader's own Paper (spec 009), then the shelf at `papers/shelf.json` (spec 007). The news sites we suggest per country are at `papers/site-lists.json`, written when they change (spec 022). The first hourly Edition from each Paper's own delivery hour is also kept at its dated path, `papers/<paper>/editions/<date>.json`. For each hourly Edition and pool, `papers/full-texts/<YYYY-MM-DDTHH>Z-<paper>.json` holds the full texts of its stories whose licence allows them (spec 014); `papers/full-text-sources.json` lists those sources, and when one leaves the list the next run deletes every file of full texts. Hourly Editions are deleted after 7 days and pools after 2, with their texts. The phone fetches the hour that starts an hour before the reader's delivery time (ADR 0008), and when that hour was missed, the latest or one of the six hours before it (spec 010, item 4). GitHub ran scheduled workflows only every few hours, so pg_cron in the Supabase project starts the Hourly run at 7 minutes past every hour (ADR 0007). **Deliver Editions (fallback)** runs on GitHub's own schedule at 50 minutes past the hour: it builds nothing for an hour already published, and raises the late alarm when dispatching has stopped. A run fails when an hour's Edition or pool is missing, failed, or published more than 30 minutes after the hour, when an hour before it was never published, and when more than half of the sources gave nothing. The TestFlight and production profiles in `apps/reader/eas.json` set `EXPO_PUBLIC_EDITIONS_URL` to that bucket's address, and the app reads both under it. Without the Supabase variables, `pnpm edition:deliver` publishes to a local folder (`services/edition/.editions`). Locally, the app opens the hour before its delivery time, so deliver that hour first, for example `pnpm edition:deliver --at 2026-12-20T04:05:00Z` for 06:30 in Amsterdam.
 
 To set it up again, for example in a new project:
 
@@ -70,7 +82,7 @@ To set it up again, for example in a new project:
    When the token expires, dispatching stops and Deliver Editions (fallback) publishes on GitHub's schedule, late, which raises the alarm; ingest stops until the token is replaced. Make a new token and replace the Vault secret's value.
 5. Point `EXPO_PUBLIC_EDITIONS_URL` in `apps/reader/eas.json` at `https://<project>.supabase.co/storage/v1/object/public/<bucket>`.
 
-TestFlight also needs a paid Apple Developer Program membership and an Expo account: `eas build --profile testflight`, then `eas submit --profile testflight`.
+TestFlight also needs a paid Apple Developer Program membership and an Expo account: `eas build --profile testflight`, then `eas submit --profile testflight`. `eas build --profile own-devices` makes a build that only iPhones and iPads registered with Apple for this account can install; it is the only one that reads whole stories from their publishers' pages (spec 024).
 
 ## Reading a stack trace from a release build
 Release builds, TestFlight's included, leave Hermes debug info and function names out of the app, so a JavaScript stack trace gives positions such as `function-name-stripped@1:1155665` instead of names, files and lines. The build's source map turns them back.

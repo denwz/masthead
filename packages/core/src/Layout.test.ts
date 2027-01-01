@@ -11,11 +11,13 @@ import {
   readingOf,
   storiesIn,
 } from "./Layout.ts";
+import { nothingParked, park, printParked } from "./Parked.ts";
 import { article, hour, paper, start } from "./testing/Builders.ts";
-import { phonePage as phone } from "./testing/Page.ts";
+import { pageIn, phonePage as phone } from "./testing/Page.ts";
 import { rememberingMeasure, widestWord } from "./TextFit.ts";
 
 const usable = "A standfirst long enough to print under the headline, at more than eighty characters long.";
+const fiveSentences = Array.from({ length: 5 }, () => usable).join(" ");
 /** Too narrow for two columns, like the smallest iPhone. */
 const narrow: LayoutOptions = { ...phone, width: 288 };
 const largeText: LayoutOptions = { ...phone, fontScale: 1.5 };
@@ -124,13 +126,12 @@ describe("layoutEdition", () => {
     (entry) => entry.storyKey,
   );
 
-  it("prints every story once, in one to five columns", () => {
+  it("prints every story once, in one to four columns", () => {
     for (const [width, columns] of [
       [288, 1],
       [370, 2],
       [588, 3],
-      [800, 4],
-      [1000, 5],
+      [1000, 4],
     ] as const) {
       const rows = layoutEdition(full, { ...phone, width });
       assert.deepEqual(
@@ -228,14 +229,14 @@ describe("layoutEdition", () => {
       const world = ranked(count).map((entry) => ({ ...entry, article: { ...entry.article, standfirst } }));
       return rowsOf(layoutEdition(bundle([], { world }), narrow), "opening")[0];
     };
-    const row = { kind: "opening", key: "opening", cutoff: start, timezone: "Europe/London" };
+    const row = { kind: "opening", key: "opening", cutoff: start, timezone: "Europe/London", parkedCount: 0 };
     assert.deepEqual(opening(2, null), { ...row, storyCount: 2, minutes: 1 });
-    // Headlines of two words. The main summary is whole, the next 95 hold three lines and the last four are headlines only.
-    const long = "word ".repeat(100).trim();
+    // Headlines of two words. The main summary is whole, the next 95 print two sentences and the last four none.
+    const long = Array.from({ length: 5 }, () => `Word${" word".repeat(19)}.`).join(" ");
     assert.deepEqual(opening(100, long), {
       ...row,
       storyCount: 100,
-      minutes: Math.round((100 * 2 + 100 + 95 * 18) / 200),
+      minutes: Math.round((100 * 2 + 100 + 95 * 40) / 200),
     });
   });
 
@@ -245,10 +246,98 @@ describe("layoutEdition", () => {
     ]);
   });
 
+  it("sets the wide page from a window of 600 points up, with what it holds beside the date and one row at the foot", () => {
+    const wide = layoutEdition(fullBundle(), pageIn(1210));
+    const opening = { cutoff: start, timezone: "Europe/London", storyCount: 7, minutes: 1, parkedCount: 0 };
+    assert.deepEqual(kinds(wide), [
+      "masthead",
+      "main",
+      "columns",
+      "foot",
+      "sectionHead",
+      "main",
+      "nothingToday",
+      "end",
+    ]);
+    assert.deepEqual(rowsOf(wide, "masthead")[0]?.opening, opening);
+    assert.deepEqual(rowsOf(wide, "foot")[0], {
+      kind: "foot",
+      key: "foot",
+      sections: [{ sectionId: "world", name: "World", page: 2, storyCount: 2 }],
+      moon: { phase: "lastQuarter", days: -3 },
+      yearDay: { day: 86, left: 279 },
+    });
+    const narrower = layoutEdition(fullBundle(), pageIn(599));
+    assert.deepEqual(rowsOf(narrower, "opening")[0], { kind: "opening", key: "opening", ...opening });
+    assert.ok(!("opening" in (narrower[0] as LayoutRow)));
+  });
+
+  it("keeps the day in small by itself on a wide page without Sections", () => {
+    const rows = layoutEdition(bundle([item("lead", "world"), item("front-2", "tech")], {}), pageIn(1210));
+    assert.deepEqual(kinds(rows), ["masthead", "main", "dailyCorner", "nothingToday", "end"]);
+  });
+
+  it("sets one column at large text on a wide page as on a phone, with what it holds still in the masthead", () => {
+    const rows = layoutEdition(fullBundle(), pageIn(834, 3.1));
+    assert.deepEqual(kinds(rows).slice(0, 3), ["masthead", "lead", "story"]);
+    assert.equal(rowsOf(rows, "masthead")[0]?.opening?.storyCount, 7);
+  });
+
   it("prints a quiet day as the masthead, a quiet line and the end, with no empty slots", () => {
     const rows = layoutEdition(bundle([], {}), phone);
     assert.deepEqual(kinds(rows), ["masthead", "quietEdition", "end"]);
     assert.equal(rowsOf(rows, "masthead")[0]?.pageCount, null);
+  });
+
+  it("keeps a place for the reader's day under what the paper holds, and nothing else changes", () => {
+    for (const width of [375, 834]) {
+      const [plain, withDay] = [false, true].map((hasYourDay) =>
+        layoutEdition(fullBundle(), pageIn(width), [], hasYourDay),
+      ) as [LayoutRow[], LayoutRow[]];
+      const place = width === 375 ? 2 : 1;
+      assert.deepEqual(withDay[place], { kind: "yourDay", key: "yourDay" });
+      assert.deepEqual(withDay.toSpliced(place, 1), plain);
+    }
+    const quiet = layoutEdition(bundle([], {}), pageIn(375), [], true);
+    assert.deepEqual(kinds(quiet), ["masthead", "yourDay", "quietEdition", "end"]);
+  });
+
+  describe("with pages the reader parked", () => {
+    const links = printParked(
+      ["one", "two"].reduce(
+        (parked, name) => park(parked, { url: `https://${name}.example/`, title: name, at: start }),
+        nothingParked,
+      ),
+      { date: "2027-03-27" },
+    ).links;
+
+    it("gives them the page after the Front Page, and moves the Sections up by one", () => {
+      for (const page of [phone, pageIn(834)]) {
+        const plain = layoutEdition(fullBundle(), page);
+        const rows = layoutEdition(fullBundle(), page, links);
+        const head = kinds(plain).indexOf("sectionHead");
+        assert.deepEqual(kinds(rows), kinds(plain).toSpliced(head, 0, "sectionHead", "parkedLink", "parkedLink"));
+        assert.deepEqual(
+          rowsOf(rows, "sectionHead").map(({ name, page, pageCount }) => [name, page, pageCount]),
+          [
+            ["Parked", 2, 3],
+            ["World", 3, 3],
+          ],
+        );
+        const [index] = [...rowsOf(rows, "sectionIndex"), ...rowsOf(rows, "foot")];
+        assert.deepEqual(index?.sections[0], { sectionId: "parked:links", name: "Parked", page: 2, storyCount: 2 });
+        assert.equal(rowsOf(rows, "end")[0]?.pageCount, 3);
+        const [masthead] = rowsOf(rows, "masthead");
+        assert.equal((masthead?.opening ?? rowsOf(rows, "opening")[0])?.parkedCount, 2);
+      }
+    });
+
+    it("prints them on a quiet day too", () => {
+      const rows = layoutEdition(bundle([], {}), phone, links);
+      assert.deepEqual(kinds(rows), ["masthead", "quietEdition", "sectionHead", "parkedLink", "parkedLink", "end"]);
+      assert.equal(rowsOf(rows, "masthead")[0]?.pageCount, 2);
+      assert.equal(rowsOf(rows, "quietEdition")[0]?.parkedCount, 2);
+    });
   });
 
   it("leaves out the lead when the Front Page is empty but a Section is not", () => {
@@ -277,12 +366,11 @@ describe("the Front Page", () => {
     assert.deepEqual(under(narrow), ["story", "story", "story", "story"]);
   });
 
-  it("prints the whole summary of the lead", () => {
-    const rows = layoutEdition(bundle([item("lead", "world", { standfirst: usable })], {}), phone);
-    assert.deepEqual(
-      [rowsOf(rows, "lead")[0]?.story].map((story) => [story?.standfirst, story?.summaryLines]),
-      [[usable, null]],
-    );
+  it("prints the whole summary of the lead, but not a last sentence that the feed cut short", () => {
+    const lead = (standfirst: string): string | null | undefined =>
+      rowsOf(layoutEdition(bundle([item("lead", "world", { standfirst })], {}), phone), "lead")[0]?.story.standfirst;
+    assert.equal(lead(fiveSentences), fiveSentences);
+    assert.equal(lead(`${usable} After the storm,`), usable);
   });
 });
 
@@ -325,13 +413,18 @@ describe("a Section", () => {
   });
 
   it("keeps the summaries of its later stories short, and prints them whole at large text", () => {
-    const stories = [item("first", "world", { standfirst: usable }), item("second", "world", { standfirst: usable })];
-    const lines = (options: LayoutOptions): (number | null | undefined)[] => {
-      const rows = layoutEdition(bundle([], { world: stories }), options);
-      return [rowsOf(rows, "sectionLead")[0]?.story.summaryLines, rowsOf(rows, "story")[0]?.story.summaryLines];
-    };
-    assert.deepEqual(lines(narrow), [null, 3]);
-    assert.deepEqual(lines(largeText), [null, null]);
+    const long = { standfirst: fiveSentences };
+    const world = [
+      item("first", "world", long),
+      item("second", "world", long),
+      item("third", "world", { ...picture, ...long }),
+    ];
+    const sentences = (options: LayoutOptions): number[] =>
+      layoutEdition(bundle([], { world }), options)
+        .flatMap(storiesIn)
+        .map(({ standfirst }) => (standfirst ?? "").split(usable).length - 1);
+    assert.deepEqual(sentences(narrow), [5, 3, 1]);
+    assert.deepEqual(sentences(largeText), [5, 5, 5]);
   });
 
   it("puts a later story's picture beside its text, or above it at large text", () => {
@@ -353,11 +446,7 @@ describe("a Section", () => {
   it("prints a last story that the columns had no room for with a small picture, not larger than those above it", () => {
     const stories = [item("main", "world"), ...ranked(4), item("last", "world", { ...picture, standfirst: usable })];
     const last = layoutEdition(bundle([], { world: stories }), phone).find((row) => row.key === "story:last");
-    assert.deepEqual(last && last.kind === "story" && [last.beside, last.afterColumns, last.story.summaryLines], [
-      true,
-      true,
-      3,
-    ]);
+    assert.deepEqual(last && last.kind === "story" && [last.beside, last.story.standfirst], [true, usable]);
   });
 
   it("leaves the Section's name off its own stories", () => {
@@ -373,11 +462,10 @@ describe("story templates", () => {
       headline: "Headline only",
       headlineScale: 1,
       standfirst: usable,
-      summaryLines: null,
       section: "World",
       source: "Name of world-source",
       imageUrl: "https://images.example/1.jpg",
-      url: "https://news.example/only",
+      url: "https://world-source.example/only",
       reading: { language: null, fromRight: false },
     });
   });
@@ -449,7 +537,7 @@ describe("a very long word", () => {
             const under = headline.above.size * Math.min(fontScale, headline.above.maxScale);
             const where = `${title} at ${width} points and ${fontScale} times`;
             assert.ok(size > under, `${where}: ${size} above ${under}`);
-            assert.ok(widestWord(measure(title), size) <= width || size < under * 1.06, where);
+            assert.ok(widestWord(measure(title, headline), size) <= width || size < under * 1.06, where);
           }
         }
       }
@@ -462,7 +550,12 @@ describe("a very long word", () => {
       const [lead] = layoutEdition(bundle([item("lead", "world", { title })], {}), { ...phone, width: 343 }).flatMap(
         storiesIn,
       );
-      assert.ok(widestWord(measure(title), phone.measures.lead.size * (lead as PrintedStory).headlineScale) <= 343);
+      assert.ok(
+        widestWord(
+          measure(title, phone.measures.lead),
+          phone.measures.lead.size * (lead as PrintedStory).headlineScale,
+        ) <= 343,
+      );
     }
   });
 });

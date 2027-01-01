@@ -5,6 +5,7 @@ import {
   findEditionItem,
   printedStory,
   readingOf,
+  paperDay,
 } from "@slowpaper/core";
 import {
   Article,
@@ -23,11 +24,12 @@ import { useCallback, useEffect, useState } from "react";
 import { AccessibilityInfo, Linking, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { deviceHasNetwork } from "../app-shell/Network";
 import { Link, router, useFocusEffect } from "../app-shell/Router";
 import { finishTapTiming } from "../diagnostics/TapTimer";
 import { rememberEdition, savedEdition, shownEdition } from "../edition/CurrentEdition";
 import { fullTextOf } from "../edition/FullTexts";
+import { printedPage } from "../story-page/ReadHere";
+import { useStoryPage } from "../story-page/useStoryPage";
 import { whyLinkLabel } from "../why/WhyWords";
 import {
   fullStoryLabel,
@@ -36,13 +38,15 @@ import {
   notInPaper,
   offlineNotice,
   originalLabel,
+  pageCredit,
   pageFailedNotice,
   picturesLeftOut,
   pictureTerms,
   published,
+  readingOn,
   storyCredit,
 } from "./ArticleWords";
-import { showPublisherPage } from "./PublisherPage";
+import { visitPage } from "./PublisherPage";
 
 type StoryState =
   | { kind: "reading" }
@@ -125,7 +129,11 @@ function Story({ bundle, item }: { bundle: EditionBundle; item: EditionItem }): 
   const { article } = item;
   const source = bundle.sources[article.sourceId] ?? article.sourceId;
   const [fullText] = useState(() => fullTextOf(article));
-  const printed = fullText === null ? null : printedStory(article, fullText);
+  const page = useStoryPage(article, { noWholeStories: bundle.noWholeStories, isHere: fullText !== null });
+  const pageStory = page?.kind === "whole" ? page : null;
+  const whole = fullText ?? pageStory;
+  const printed =
+    fullText !== null ? printedStory(article, fullText) : pageStory && printedPage(article, pageStory.blocks);
   const isLinkInStory =
     notice !== undefined && printed?.blocks.some((block) => block.runs.some((run) => run.url === notice.url));
   const imageUrl = pictureFailed ? null : article.imageUrl;
@@ -137,19 +145,10 @@ function Story({ bundle, item }: { bundle: EditionBundle; item: EditionItem }): 
 
   const openPage = async (url: string, readerMode: boolean): Promise<void> => {
     setNotice(undefined);
-    if (!(await deviceHasNetwork())) {
-      say(fullText === null ? offlineNotice : linkOfflineNotice, url);
-      return;
-    }
-    try {
-      await showPublisherPage(url, {
-        readerMode,
-        controlsColor: palette.accent,
-        toolbarColor: palette.paper,
-        dismissButtonStyle: "close",
-      });
-    } catch (cause) {
-      console.error(`The publisher's page did not open: ${url}`, cause);
+    const visit = await visitPage(url, { readerMode, palette });
+    if (visit === "offline") {
+      say(whole === null ? offlineNotice : linkOfflineNotice, url);
+    } else if (visit === "failed") {
       say(pageFailedNotice, url);
     }
   };
@@ -176,7 +175,7 @@ function Story({ bundle, item }: { bundle: EditionBundle; item: EditionItem }): 
           headline={printed?.title ?? article.title}
           source={source}
           byline={article.byline ?? undefined}
-          published={published(article.publishedAt, { date: bundle.date, timezone: bundle.paper.timezone })}
+          published={published(article.publishedAt, { date: paperDay(bundle), timezone: bundle.paper.timezone })}
           standfirst={printed?.standfirst === null ? undefined : (articleStandfirst(article) ?? undefined)}
           renderImage={
             imageUrl === null
@@ -195,10 +194,14 @@ function Story({ bundle, item }: { bundle: EditionBundle; item: EditionItem }): 
                   ) : null
           }
           wrapZoomTarget={(target) => <Link.AppleZoomTarget>{target}</Link.AppleZoomTarget>}
-          action={fullText === null ? { label: fullStoryLabel(source), onPress: openOriginal } : undefined}
-          notice={isLinkInStory ? undefined : notice?.line}
+          action={
+            whole === null && page?.kind !== "asking"
+              ? { label: fullStoryLabel(source), onPress: openOriginal }
+              : undefined
+          }
+          notice={page?.kind === "asking" ? readingOn(source) : isLinkInStory ? undefined : notice?.line}
         >
-          {fullText === null || printed === null ? null : (
+          {whole === null || printed === null ? null : (
             <>
               <StoryText
                 blocks={isPastFirstFrame ? printed.blocks : printed.blocks.slice(0, firstFrameBlocks)}
@@ -207,11 +210,19 @@ function Story({ bundle, item }: { bundle: EditionBundle; item: EditionItem }): 
               />
               {isPastFirstFrame ? (
                 <StoryEnd
-                  credit={storyCredit(source, article.byline)}
-                  licence={{ name: fullText.licence.name, onPress: () => openPage(fullText.licence.url, false) }}
+                  credit={
+                    fullText === null
+                      ? pageCredit(source, pageStory?.author ?? article.byline)
+                      : storyCredit(source, article.byline)
+                  }
+                  licence={
+                    fullText === null
+                      ? undefined
+                      : { name: fullText.licence.name, onPress: () => openPage(fullText.licence.url, false) }
+                  }
                   notes={[
-                    ...(imageUrl === null ? [] : [pictureTerms]),
-                    ...(fullText.picturesLeftOut ? [picturesLeftOut] : []),
+                    ...(fullText === null || imageUrl === null ? [] : [pictureTerms]),
+                    ...(whole.picturesLeftOut ? [picturesLeftOut] : []),
                   ]}
                   link={{ label: originalLabel(source), onPress: openOriginal }}
                 />

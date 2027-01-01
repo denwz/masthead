@@ -49,12 +49,36 @@ describe("fetchDocument", () => {
     expect(signals.every((signal) => signal?.aborted)).toBe(true);
   });
 
-  it("follows a redirect by https and says where it ended", async () => {
+  it("uses the start of a larger page where that is enough, and lets go of the rest", async () => {
+    let signal: AbortSignal | null | undefined;
+    const answer = await fetchDocument(url, {
+      limits: { ...limits, maxBytes: 5, cutsLarger: true },
+      userAgent: "Slowpaper/1.0",
+      declinedSites: [],
+      fetchImpl: async (_url, init) => {
+        signal = init.signal;
+        const parts = ["<title>", "Tides", "</title>"].map((part) => new TextEncoder().encode(part));
+        return new Response(
+          new ReadableStream({
+            pull: (controller) => {
+              const part = parts.shift();
+              return part === undefined ? controller.close() : controller.enqueue(part);
+            },
+          }),
+        );
+      },
+    });
+    expect(answer).toEqual({ kind: "fetched", url, body: "<title>" });
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it("follows a redirect by https and says where it ended and what led there", async () => {
     const fetchImpl = answering(redirect("http://feeds.courier.example/news", 308), new Response("<rss/>"));
     expect(await asked(fetchImpl)).toEqual({
       kind: "fetched",
       url: "https://feeds.courier.example/news",
       body: "<rss/>",
+      through: [url],
     });
     expect(fetchImpl.mock.calls.map(([address]) => address)).toEqual([url, "https://feeds.courier.example/news"]);
   });
@@ -174,9 +198,10 @@ describe("fetchDocument", () => {
     const turkish = new Uint8Array([0xdd, 0xfe, 0xe7, 0x69]);
     const byHeader = new Response(turkish, { headers: { "content-type": "text/xml; charset=windows-1254" } });
     expect(await asked(answering(byHeader))).toMatchObject({ body: "İşçi" });
-    const prolog = `<?xml version="1.0" encoding="iso-8859-9"?>`;
-    const inProlog = new Uint8Array([...prolog].map((letter) => letter.charCodeAt(0)).concat([...turkish]));
-    expect(await asked(answering(new Response(inProlog)))).toMatchObject({ body: `${prolog}İşçi` });
+    for (const start of [`<?xml version="1.0" encoding="iso-8859-9"?>`, '<html><meta charset="windows-1254">']) {
+      const document = new Uint8Array([...start].map((letter) => letter.charCodeAt(0)).concat([...turkish]));
+      expect(await asked(answering(new Response(document)))).toMatchObject({ body: `${start}İşçi` });
+    }
   });
 
   it("says so, instead of printing wrong letters, when the phone doesn't know them", async () => {

@@ -1,35 +1,55 @@
 import {
+  type AcrossStory as PlacedAcross,
   type ColumnStory as PlacedStory,
   type DeliveryClock,
   type EditionBundle,
   editionDate,
   lastDelivery,
   layoutEdition,
+  type LayoutOptions,
   type LayoutRow,
+  type MoonDay,
+  parkedSection,
+  namesPerLine,
   ownPaperId,
+  paperWidth,
   type PrintedStory,
+  paperDay,
+  printParked,
+  printWaiting,
+  waitingLinks,
   retime,
+  type WideRow,
+  withBackPage,
+  type YearDay,
 } from "@slowpaper/core";
 import {
+  AcrossStory,
+  articleMeasure,
+  type AcrossStorySize,
+  BesideNews,
   Brief,
   Colophon,
   type ColophonAction,
   type ColophonProps,
-  columnGap,
   ColumnStory,
   DailyCorner,
-  drawingWidth,
   InBrief,
   LeadStory,
   Masthead,
+  type MastheadProps,
   OpeningLine,
+  OwnPages,
   paperMeasure,
   PaperScreen,
+  paperSpacing,
   PictureStory,
   QuietLine,
   Rule,
   SectionHead,
   SectionIndex,
+  sectionIndexEntry,
+  SectionIndexRow,
   SectionLead,
   SectionStory,
   singleColumnFontScale,
@@ -42,18 +62,31 @@ import {
   TextLink,
   TextStory,
   Type,
+  wideMeasures,
+  widePageFrom,
 } from "@slowpaper/ui";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { Image } from "expo-image";
 import type { ReactElement, ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { aboutSlowpaper } from "../about/AboutWords";
 import { type Href, Link, router } from "../app-shell/Router";
 import { useReduceMotion } from "../app-shell/useReduceMotion";
-import { type DeliveryTime, deliveryTime, readerClock, useDeliveryTime } from "../delivery/DeliveryTime";
+import { useKept } from "../app-shell/KeptStore";
+import { useWhenActive } from "../app-shell/useWhenActive";
+import { CrosswordInPaper, hasCrossword } from "../crossword/CrosswordInPaper";
+import { type BackPageStore, backPageStore, useBackPage } from "../back-page/BackPageStore";
+import { DidYouKnowInPaper } from "../did-you-know/DidYouKnowInPaper";
+import {
+  type DeliveryTime,
+  deliveryTime,
+  readerClock,
+  useDeliveryDays,
+  useDeliveryTime,
+} from "../delivery/DeliveryTime";
 import { changeTheTime } from "../delivery/DeliveryWords";
 import { diagnosticsEnabled } from "../diagnostics/Diagnostics";
 import { startTapTiming } from "../diagnostics/TapTimer";
@@ -63,15 +96,25 @@ import { missingLines } from "../edit/SiteWords";
 import { sourcesToAsk } from "../feeds/AskFeeds";
 import { morningNotification } from "../notification/MorningNotification";
 import { type OwnPaperStore, ownPaperStore, useOwnPaper } from "../own/OwnPaperStore";
+import { ParkedInPaper } from "../parked/ParkedInPaper";
+import { readTitles } from "../parked/PageTitle";
+import { parkedFor, type ParkedStore, parkedStore, useParked } from "../parked/ParkedStore";
+import { parkedPages } from "../parked/ParkedWords";
+import { type PhoneCalendar, phoneCalendar } from "../your-day/PhoneCalendar";
+import { YourDayInPaper } from "../your-day/YourDayInPaper";
+import { type YourDayStore, yourDayStore } from "../your-day/YourDayStore";
+import { yourDayTitle } from "../your-day/YourDayWords";
 import type { ReadPaper } from "../shelf/ChosenPaper";
 import { ownPaperKeptAside, readAnotherPaper } from "../shelf/ShelfWords";
+import { SudokuInPaper } from "../sudoku/SudokuInPaper";
 import { rememberEdition } from "./CurrentEdition";
-import { Drawing } from "./Drawing";
-import { sectionDrawing } from "./Drawings";
+import { EndDrawing } from "./EndDrawing";
 import { firstEdition, type FirstEdition } from "./FirstEdition";
 import { liveDependencies } from "./LiveDependencies";
-import type { EditionDependencies, EditionNotice } from "./OpenEdition";
+import { type EditionDependencies, type EditionNotice, isOutOfDate, type PrintedNow } from "./OpenEdition";
 import { useEdition } from "./useEdition";
+import { useKeptPlace } from "./useKeptPlace";
+import { useScrollsToTop } from "./useScrollsToTop";
 import {
   beingPrinted,
   colophon,
@@ -87,8 +130,8 @@ import {
   offlineLine,
   openingLine,
   pageLine,
-  partOfDay,
   pressesJammed,
+  printNowWords,
   quietEdition,
   yearDayLine,
 } from "./Words";
@@ -150,7 +193,6 @@ function StoryInTemplate({
   const renderImage = image === null ? undefined : (): ReactNode => <Picture uri={image} />;
   const common = { ...opening, standfirst: story.standfirst ?? undefined };
   const section = story.section ?? undefined;
-  const summaryLines = story.summaryLines ?? undefined;
   if (place === "lead") {
     return <LeadStory {...common} section={section} renderImage={renderImage} />;
   }
@@ -158,12 +200,12 @@ function StoryInTemplate({
     return <SectionLead {...common} renderImage={renderImage} />;
   }
   if (renderImage === undefined) {
-    return <TextStory {...common} section={section} summaryLines={summaryLines} />;
+    return <TextStory {...common} section={section} />;
   }
   return place === "pictureBeside" ? (
-    <SectionStory {...common} section={section} summaryLines={summaryLines} renderImage={renderImage} />
+    <SectionStory {...common} section={section} renderImage={renderImage} />
   ) : (
-    <PictureStory {...common} section={section} summaryLines={summaryLines} renderImage={renderImage} />
+    <PictureStory {...common} section={section} renderImage={renderImage} />
   );
 }
 
@@ -176,7 +218,6 @@ function StoryInColumn({ story, reduceMotion }: { story: PlacedStory; reduceMoti
         {...openingStory(story, reduceMotion)}
         section={story.section ?? undefined}
         standfirst={story.standfirst ?? undefined}
-        summaryLines={story.summaryLines ?? undefined}
         picture={
           imageUrl === null || pictureHeight === null
             ? undefined
@@ -187,8 +228,51 @@ function StoryInColumn({ story, reduceMotion }: { story: PlacedStory; reduceMoti
   );
 }
 
+/** On a wide page, a story across several columns, in the direction and voice of its own language. */
+function StoryAcross({
+  placed,
+  size,
+  context,
+}: {
+  placed: PlacedAcross;
+  size: AcrossStorySize;
+  context: RowContext;
+}): React.JSX.Element {
+  const { story, picture, textWidth } = placed;
+  const { imageUrl } = story;
+  return (
+    <StoryReading {...story.reading}>
+      <AcrossStory
+        {...openingStory(story, context.reduceMotion)}
+        size={size}
+        section={story.section ?? undefined}
+        standfirst={story.standfirst ?? undefined}
+        textWidth={textWidth}
+        picture={
+          imageUrl === null || picture === null ? undefined : { ...picture, render: () => <Picture uri={imageUrl} /> }
+        }
+        gap={context.page.columnGap}
+      />
+    </StoryReading>
+  );
+}
+
+/** The paper's width between its margins and the room between its columns, for this window and text size. */
+type Page = { width: number; columnGap: number; isWide: boolean; fontScale: number };
+
+function usePage(): Page {
+  const { width, fontScale } = useWindowDimensions();
+  const { left, right } = useSafeAreaInsets();
+  const { margin, columnGap } = paperSpacing(width);
+  const room = Math.min(width - left - right, paperMeasure) - 2 * margin;
+  return width < widePageFrom
+    ? { width: room, columnGap, isWide: false, fontScale }
+    : { width: paperWidth(room, columnGap, fontScale, wideMeasures.longestLine), columnGap, isWide: true, fontScale };
+}
+
+/** What stands across the paper, between its margins. */
 function Column({ children }: { children: ReactNode }): React.JSX.Element {
-  return <View style={styles.column}>{children}</View>;
+  return <View style={[styles.column, { width: usePage().width }]}>{children}</View>;
 }
 
 /**
@@ -208,7 +292,11 @@ function DiagnosticsDoor({ children }: { children: ReactNode }): React.JSX.Eleme
 
 type EndLinks = Pick<ColophonProps, "actions" | "invitation">;
 
+/** Where the reader's own appointments come from: what they chose, and the phone's calendar if it has one for us. */
+type Appointments = { store: YourDayStore; calendar: PhoneCalendar | null };
+
 type RowContext = {
+  page: Page;
   notice: EditionNotice;
   /** Whether this is the paper of the phone's own date, and not of the day before. */
   isTodays: boolean;
@@ -221,8 +309,132 @@ type RowContext = {
   /** The reader's own sources that this paper went without, and why (spec 017, item 7). */
   missing: string[];
   reduceMotion: boolean;
+  backPage: BackPageStore;
+  parked: ParkedStore;
+  yourDay: Appointments;
+  /** The paper these rows are of. */
+  bundle: EditionBundle;
   onOpenSection: (sectionId: string) => void;
 };
+
+function columnsOf(columns: PlacedStory[][], { reduceMotion }: RowContext): ReactNode[][] {
+  return columns.map((stories) =>
+    stories.map((story) => <StoryInColumn key={story.key} story={story} reduceMotion={reduceMotion} />),
+  );
+}
+
+function DayInSmall({ moon, yearDay }: { moon: MoonDay; yearDay: YearDay }): React.JSX.Element {
+  return <DailyCorner label={dailyCornerLabel} facts={[moonLine(moon), yearDayLine(yearDay)]} />;
+}
+
+/** Paper widths, in points at the default text size, from which two things fit side by side at the top and the foot. */
+const openingBesideDateFrom = 860;
+const footBesideFrom = 600;
+
+/** The top of a wide page: the name as large as the paper allows, and what it holds beside the date. */
+function wideMasthead(page: Page, opening?: string): MastheadProps["wide"] {
+  if (!page.isWide) {
+    return undefined;
+  }
+  return {
+    nameScale: Math.min(Math.max(page.width / 390, 1), 1.65),
+    ...(opening !== undefined && {
+      opening: { text: opening, besideDate: page.width >= openingBesideDateFrom * page.fontScale },
+    }),
+  };
+}
+
+/** A main story with the columns around it, a row of columns, or a story across them. */
+function WideStories({ row, context }: { row: WideRow; context: RowContext }): React.JSX.Element {
+  const { columnGap } = context.page;
+  switch (row.kind) {
+    case "main":
+      return (
+        <StoryColumns
+          across={{
+            width: row.width,
+            story: <StoryAcross placed={row} size={row.page === "front" ? "lead" : "sectionLead"} context={context} />,
+            under:
+              row.acrossUnder === null
+                ? { columns: columnsOf(row.under, context), columnWidth: row.columnWidth }
+                : {
+                    columns: [[<StoryAcross key="only" placed={row.acrossUnder} size="later" context={context} />]],
+                    columnWidth: row.acrossUnder.width,
+                  },
+          }}
+          columns={columnsOf(row.beside, context)}
+          columnWidth={row.columnWidth}
+          gap={columnGap}
+        />
+      );
+    case "across":
+      return (
+        <>
+          <Rule weight="thin" tone="ink" />
+          <View style={styles.sectionStory}>
+            <StoryAcross placed={row} size="later" context={context} />
+          </View>
+        </>
+      );
+    case "columns":
+      return (
+        <StoryColumns
+          across={
+            row.across === null
+              ? undefined
+              : {
+                  width: row.across.width,
+                  story: <Story story={row.across.story} reduceMotion={context.reduceMotion} place="across" />,
+                }
+          }
+          columns={columnsOf(row.columns, context)}
+          columnWidth={row.columnWidth}
+          gap={columnGap}
+        />
+      );
+  }
+}
+
+/** The Front Page of four columns, with the reader's day and parked pages in the last (spec 026, item 3). */
+function FrontWithSide({
+  row: { rows, width, side },
+  context,
+}: {
+  row: Extract<LayoutRow, { kind: "frontWithSide" }>;
+  context: RowContext;
+}): React.JSX.Element {
+  const { store, calendar } = context.yourDay;
+  const yourDay =
+    side.hasYourDay && calendar !== null
+      ? [
+          {
+            key: "yourDay",
+            content: <YourDayInPaper bundle={context.bundle} store={store} calendar={calendar} isBesideNews />,
+          },
+        ]
+      : [];
+  const pages = side.parked.map((link) => ({
+    key: link.url,
+    page: <ParkedInPaper link={link} store={context.parked} />,
+  }));
+  const story =
+    side.story === null
+      ? []
+      : [{ key: side.story.key, content: <StoryInColumn story={side.story} reduceMotion={context.reduceMotion} /> }];
+  const parked =
+    pages.length === 0 ? [] : [{ key: "parked", content: <OwnPages heading={parkedSection.name} pages={pages} /> }];
+  return (
+    <BesideNews
+      news={rows.map((row) => (
+        <WideStories key={row.key} row={row} context={context} />
+      ))}
+      newsWidth={width}
+      own={[...yourDay, ...story, ...parked]}
+      ownWidth={side.width}
+      gap={context.page.columnGap}
+    />
+  );
+}
 
 function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.JSX.Element {
   switch (row.kind) {
@@ -234,15 +446,20 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
               paperName={row.paperName}
               dateLine={longDate(row.date)}
               pageLine={row.pageCount === null ? undefined : pageLine(1, row.pageCount)}
+              wide={wideMasthead(
+                context.page,
+                // It speaks of today: until the next delivery, the paper on the device can be yesterday's.
+                row.opening !== undefined && context.isTodays ? openingLine(row.opening) : undefined,
+              )}
             />
           </DiagnosticsDoor>
           {context.notice === null ? null : (
-            <Type role="credit" tone="muted" style={styles.notice}>
+            <Type role="credit" tone="muted" style={[styles.notice, context.page.isWide && styles.aboveRule]}>
               {context.notice === "late" ? lateLine(row.date) : offlineLine(row.date, context.notice === "offline")}
             </Type>
           )}
           {context.keptAside === null ? null : (
-            <Type role="credit" tone="muted" style={styles.notice}>
+            <Type role="credit" tone="muted" style={[styles.notice, context.page.isWide && styles.aboveRule]}>
               {context.keptAside}
             </Type>
           )}
@@ -254,12 +471,75 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
         <></>
       ) : (
         <Column>
-          <OpeningLine
-            text={openingLine(row)}
-            drawing={<Drawing name={partOfDay(row) === "evening" ? "moon" : "sun"} width={drawingWidth.opening} />}
-          />
+          <OpeningLine text={openingLine(row)} />
         </Column>
       );
+    case "yourDay": {
+      const { store, calendar } = context.yourDay;
+      return calendar === null ? (
+        <></>
+      ) : (
+        <Column>
+          <YourDayInPaper bundle={context.bundle} store={store} calendar={calendar} />
+        </Column>
+      );
+    }
+    case "main":
+    case "columns":
+    case "across":
+      return (
+        <Column>
+          <WideStories row={row} context={context} />
+        </Column>
+      );
+    case "frontWithSide":
+      return (
+        <Column>
+          <FrontWithSide row={row} context={context} />
+        </Column>
+      );
+    case "foot": {
+      const { width, fontScale } = context.page;
+      const beside = width >= footBesideFrom * fontScale;
+      const daysWidth = beside ? Math.min(Math.floor(width * 0.36), 360) : width;
+      const indexWidth = beside ? width - daysWidth - space.xl : width;
+      const { size, maxScale } = storyMeasures.brief;
+      const perLine = namesPerLine(
+        row.sections.map(({ name }) => name),
+        {
+          width: indexWidth,
+          gap: sectionIndexEntry.gap,
+          narrowest: sectionIndexEntry.narrowest * Math.max(fontScale, 1),
+          size: size * Math.min(fontScale, maxScale),
+        },
+      );
+      return (
+        <Column>
+          <View style={styles.foot}>
+            <Rule weight="double" tone="ink" />
+            <View style={[styles.footRow, beside && styles.footBeside]}>
+              {/* Native views of their own, so that VoiceOver reads the whole index before the day in small. */}
+              <View collapsable={false} style={{ width: indexWidth }}>
+                <SectionIndexRow
+                  label={indexLabel}
+                  sections={row.sections.map((section) => ({
+                    id: section.sectionId,
+                    name: section.name,
+                    detail: indexDetail(section),
+                  }))}
+                  width={indexWidth}
+                  perLine={perLine}
+                  onOpen={context.onOpenSection}
+                />
+              </View>
+              <View collapsable={false} style={{ width: daysWidth }}>
+                <DayInSmall moon={row.moon} yearDay={row.yearDay} />
+              </View>
+            </View>
+          </View>
+        </Column>
+      );
+    }
     case "lead":
       return (
         <Column>
@@ -268,37 +548,10 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
           </View>
         </Column>
       );
-    case "columns":
-      return (
-        <Column>
-          <StoryColumns
-            across={
-              row.across === null
-                ? undefined
-                : {
-                    width: row.across.width,
-                    story: <Story story={row.across.story} reduceMotion={context.reduceMotion} place="across" />,
-                  }
-            }
-            columns={row.columns.map((stories) =>
-              stories.map((story) => (
-                <StoryInColumn key={story.key} story={story} reduceMotion={context.reduceMotion} />
-              )),
-            )}
-            columnWidth={row.columnWidth}
-          />
-        </Column>
-      );
     case "dailyCorner":
       return (
         <Column>
-          <DailyCorner
-            label={dailyCornerLabel}
-            facts={[
-              { text: moonLine(row.moon), drawing: <Drawing name="moon" width={drawingWidth.dayInSmall} /> },
-              { text: yearDayLine(row.yearDay), drawing: <Drawing name="calendar" width={drawingWidth.dayInSmall} /> },
-            ]}
-          />
+          <DayInSmall moon={row.moon} yearDay={row.yearDay} />
         </Column>
       );
     case "sectionIndex":
@@ -318,11 +571,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
     case "sectionHead":
       return (
         <Column>
-          <SectionHead
-            name={row.name}
-            pageLine={pageLine(row.page, row.pageCount)}
-            drawing={<Drawing name={sectionDrawing(row.name)} width={drawingWidth.section} />}
-          />
+          <SectionHead name={row.name} pageLine={pageLine(row.page, row.pageCount)} />
         </Column>
       );
     case "sectionLead":
@@ -336,13 +585,22 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
     case "story":
       return (
         <Column>
-          {row.afterColumns ? <Rule weight="thin" tone="ink" /> : <Rule />}
+          <Rule />
           <View style={styles.sectionStory}>
             <Story
               story={row.story}
               reduceMotion={context.reduceMotion}
               place={row.beside ? "pictureBeside" : "across"}
             />
+          </View>
+        </Column>
+      );
+    case "parkedLink":
+      return (
+        <Column>
+          <Rule />
+          <View style={styles.sectionStory}>
+            <ParkedInPaper key={row.link.url} link={row.link} store={context.parked} />
           </View>
         </Column>
       );
@@ -367,7 +625,25 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
     case "quietEdition":
       return (
         <Column>
-          <StateMessage title={quietEdition.title} body={quietEdition.body} />
+          <StateMessage title={quietEdition.title} body={quietEdition.body(row.parkedCount)} />
+        </Column>
+      );
+    case "crossword":
+      return (
+        <Column>
+          <CrosswordInPaper date={paperDay(context.bundle)} width={context.page.width} store={context.backPage} />
+        </Column>
+      );
+    case "sudoku":
+      return (
+        <Column>
+          <SudokuInPaper date={paperDay(context.bundle)} width={context.page.width} store={context.backPage} />
+        </Column>
+      );
+    case "didYouKnow":
+      return (
+        <Column>
+          <DidYouKnowInPaper date={paperDay(context.bundle)} />
         </Column>
       );
     case "end": {
@@ -376,7 +652,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
         <Column>
           <Colophon
             paperName={row.paperName}
-            drawing={<Drawing name="cup" width={drawingWidth.end} />}
+            drawing={<EndDrawing />}
             line={words.line}
             nextLine={words.nextLine}
             nextAction={context.nextAction}
@@ -390,6 +666,43 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
   }
 }
 
+/** "Print a paper now", with what came of it under it when no paper did. */
+function usePrintNow(
+  bundle: EditionBundle,
+  parked: ParkedStore,
+  { printNow, show }: Pick<ReturnType<typeof useEdition>, "printNow" | "show">,
+): ColophonAction {
+  const [outcome, setOutcome] = useState<
+    "idle" | "printing" | "stillWaiting" | Exclude<PrintedNow["outcome"], "printed">
+  >("idle");
+  const print = async (): Promise<void> => {
+    setOutcome("printing");
+    const isWaiting = waitingLinks(parked.current()).length > 0;
+    const printed = await printNow(bundle, isWaiting);
+    if (printed.outcome !== "printed") {
+      const why = printed.outcome === "nothingNew" && isWaiting ? "stillWaiting" : printed.outcome;
+      setOutcome(why);
+      AccessibilityInfo.announceForAccessibility(printNowWords[why]);
+      return;
+    }
+    try {
+      await parked.change((current) => printWaiting(current, printed.bundle));
+    } catch (cause) {
+      console.error("Which parked pages were printed could not be saved", cause);
+    }
+    AccessibilityInfo.announceForAccessibility(printNowWords.printed);
+    show(printed.bundle);
+  };
+  if (outcome === "printing") {
+    return { label: printNowWords.printing, onPress: () => undefined };
+  }
+  return {
+    label: printNowWords.action,
+    onPress: () => void print(),
+    ...(outcome !== "idle" && { note: printNowWords[outcome] }),
+  };
+}
+
 function PrintedEdition({
   bundle: printed,
   notice,
@@ -397,6 +710,11 @@ function PrintedEdition({
   own,
   delivery,
   first,
+  backPage,
+  parked,
+  yourDay,
+  isOver,
+  printing,
 }: {
   bundle: EditionBundle;
   notice: EditionNotice;
@@ -404,38 +722,74 @@ function PrintedEdition({
   own: OwnPaperStore;
   delivery: DeliveryTime;
   first: FirstEdition;
+  backPage: BackPageStore;
+  parked: ParkedStore;
+  yourDay: Appointments;
+  /** Whether the next paper has come since this one, which is then about to take its place. */
+  isOver: () => boolean;
+  printing: Pick<ReturnType<typeof useEdition>, "printNow" | "show">;
 }): React.JSX.Element {
   // A new delivery time or timezone moves "Next edition" at once; the Edition itself stays (spec 010, item 6).
   const time = useDeliveryTime(delivery);
-  const bundle = useMemo(() => retime(printed, readerClock(time)), [printed, time]);
-  const { width, fontScale } = useWindowDimensions();
+  const days = useDeliveryDays(delivery);
+  const bundle = useMemo(() => retime(printed, readerClock(time, days)), [printed, time, days]);
+  const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const list = useRef<FlashListRef<LayoutRow>>(null);
+  const scrollsToTop = useScrollsToTop();
   const reduceMotion = useReduceMotion();
-  const rows = layoutEdition(bundle, {
-    width: Math.min(width, paperMeasure) - 2 * space.l,
-    columnGap,
-    fontScale,
+  const page = usePage();
+  const layout: LayoutOptions = {
+    width: page.width,
+    columnGap: page.columnGap,
+    fontScale: page.fontScale,
     smallPicture: { width: smallPictureSize + space.l, aboveFrom: singleColumnFontScale },
     measures: storyMeasures,
-  });
+    ...(page.isWide && { wide: wideMeasures }),
+  };
+  // A paper that fills in for today's takes nothing new: what waits is for today's.
+  const fillsIn = notice === "late" || notice === "offlineOlder";
+  // Without permission there is no day to print, and so no column for it.
+  const hasYourDay = useKept(yourDay.store).isOn && yourDay.calendar?.permission() === "allowed";
+  const laidOut = layoutEdition(bundle, layout, parkedFor(useParked(parked), bundle, fillsIn), hasYourDay);
+  const { prints } = useBackPage(backPage);
+  const rows = withBackPage(laidOut, [
+    ...(prints.crossword && hasCrossword(paperDay(bundle)) ? (["crossword"] as const) : []),
+    ...(prints.sudoku ? (["sudoku"] as const) : []),
+    ...(prints.didYouKnow ? (["didYouKnow"] as const) : []),
+  ]);
+
+  const { onScroll, letGo } = useKeptPlace(list, { rows, layout }, width, insets.top);
 
   const onOpenSection = (sectionId: string): void => {
     const index = rows.findIndex((row) => row.kind === "sectionHead" && row.sectionId === sectionId);
     if (index >= 0) {
+      letGo();
       // FlashList adds viewOffset to the target, so a negative offset leaves the head clear of the status bar.
       list.current?.scrollToIndex({ index, animated: true, viewOffset: -(insets.top + space.m) });
     }
   };
   const ownPaper = useOwnPaper(own);
+  const printNow = usePrintNow(bundle, parked, printing);
   const context: RowContext = {
+    page,
     notice,
     isTodays,
-    endLinks: endLinks(bundle.paper.id, ownPaper !== null, first.isFirst(bundle.date)),
+    endLinks: endLinks(
+      bundle.paper.id,
+      ownPaper !== null,
+      first.isFirst(bundle.date),
+      printNow,
+      yourDay.calendar !== null,
+    ),
     nextAction: { label: changeTheTime, onPress: openDeliveryTime },
     keptAside: own.keptAside()?.from === bundle.paper.id ? ownPaperKeptAside(bundle.paper.name) : null,
     missing: missingLines(bundle.paper.rules?.sources ?? []),
     reduceMotion,
+    backPage,
+    parked,
+    yourDay,
+    bundle,
     onOpenSection,
   };
 
@@ -443,6 +797,16 @@ function PrintedEdition({
     rememberEdition(bundle);
   }, [bundle]);
   useEffect(() => first.printed(bundle.date), [first, bundle.date]);
+  useWhenActive(() => {
+    void readTitles(parked);
+    if (!fillsIn && !isOver()) {
+      parked
+        .change((current) => printParked(current, bundle))
+        .catch((cause: unknown) => {
+          console.error("Which parked pages were printed could not be saved", cause);
+        });
+    }
+  }, fillsIn);
 
   return (
     <PaperScreen>
@@ -452,6 +816,9 @@ function PrintedEdition({
         keyExtractor={(row) => row.key}
         getItemType={(row) => row.kind}
         renderItem={({ item }) => <Row row={item} context={context} />}
+        scrollsToTop={scrollsToTop}
+        onScroll={onScroll}
+        onScrollBeginDrag={letGo}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
       />
@@ -481,18 +848,21 @@ function Notice({
   /** A quiet link under the message. */
   after?: { label: string; onPress: () => void };
 }): React.JSX.Element {
-  const [date] = useState(() => dateOfThePaper(readerClock(delivery.current()), Date.now()));
+  const [date] = useState(() => dateOfThePaper(readerClock(delivery.current(), delivery.days()), Date.now()));
+  const page = usePage();
   return (
     <PaperScreen>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
         <Column>
-          <Masthead paperName={paperName} dateLine={longDate(date)} />
-          {title.length === 0 ? null : <StateMessage title={title} body={body} action={action} />}
-          {after === undefined ? null : (
-            <View style={styles.after}>
-              <TextLink {...after} align="centre" />
-            </View>
-          )}
+          <Masthead paperName={paperName} dateLine={longDate(date)} wide={wideMasthead(page)} />
+          <View style={styles.reading}>
+            {title.length === 0 ? null : <StateMessage title={title} body={body} action={action} />}
+            {after === undefined ? null : (
+              <View style={styles.after}>
+                <TextLink {...after} align="centre" />
+              </View>
+            )}
+          </View>
         </Column>
       </ScrollView>
     </PaperScreen>
@@ -522,21 +892,31 @@ function OnItsWay({
 }
 
 /**
- * The links at the end of the Edition: another paper (spec 007, item 6), the editor (spec 009, item 1), and About
- * Slowpaper (spec 012, item 2). A
- * Starter Paper is copied on the first edit, so it offers the editor only until the reader has a Paper of their
- * own (decision 11). On the reader's first day the editor comes first, under "Make it yours" (spec 012, item 4).
+ * The links at the end of the Edition: another paper (spec 007, item 6), the editor (spec 009, item 1), the parked
+ * pages and, on a phone with a calendar for us, Your day (spec 021, steps 1 and 2) and About Slowpaper (spec 012, item 2).
+ * A Starter Paper is copied on the first edit, so it offers the editor only until the reader has a Paper of their own
+ * (decision 11), which can be printed at any time. On the reader's first day the editor comes first, under "Make it
+ * yours" (spec 012, item 4).
  */
-export function endLinks(paperId: string, hasOwnPaper: boolean, isFirstEdition: boolean): EndLinks {
+export function endLinks(
+  paperId: string,
+  hasOwnPaper: boolean,
+  isFirstEdition: boolean,
+  printNow: ColophonAction,
+  hasCalendar: boolean,
+): EndLinks {
   const another = { label: readAnotherPaper, onPress: openShelf };
+  const parked = { label: parkedPages, onPress: () => router.push("/parked") };
+  const day = { label: yourDayTitle, onPress: () => router.push("/your-day") };
+  const yours = hasCalendar ? [parked, day] : [parked];
   if (paperId !== ownPaperId && hasOwnPaper) {
-    return { actions: [another, about] };
+    return { actions: [another, ...yours, about] };
   }
   const from = paperId === ownPaperId ? undefined : paperId;
   const edit = { label: editThisPaper, onPress: () => openEditor(from) };
   return isFirstEdition && paperId !== ownPaperId
-    ? { invitation: { ...makeItYours, action: edit }, actions: [another, about] }
-    : { actions: [another, edit, about] };
+    ? { invitation: { ...makeItYours, action: edit }, actions: [another, ...yours, about] }
+    : { actions: [...(paperId === ownPaperId ? [printNow] : []), another, edit, ...yours, about] };
 }
 
 /** About Slowpaper, with the way to write to the editor (spec 012, item 2). */
@@ -553,8 +933,10 @@ function openDeliveryTime(): void {
 
 /** The shelf, opened from the end of the Edition to read another paper (spec 007, item 6). */
 function openShelf(): void {
-  router.push({ pathname: "/shelf", params: { from: "edition" } });
+  router.push("/shelf");
 }
+
+const appointments: Appointments = { store: yourDayStore, calendar: phoneCalendar };
 
 /** Today's Edition of the chosen Paper from its masthead to its end, or the calm message that stands in for it. */
 export function EditionScreen({
@@ -563,6 +945,9 @@ export function EditionScreen({
   own = ownPaperStore,
   delivery = deliveryTime,
   first = firstEdition,
+  backPage = backPageStore,
+  parked = parkedStore,
+  yourDay = appointments,
 }: {
   paper: ReadPaper;
   /** Where the Edition comes from; tests pass their own. */
@@ -573,9 +958,16 @@ export function EditionScreen({
   delivery?: DeliveryTime;
   /** Which day was the reader's first; tests pass their own. */
   first?: FirstEdition;
+  /** What the back page prints and the reader's letters; tests pass their own. */
+  backPage?: BackPageStore;
+  /** The pages the reader parked; tests pass their own. */
+  parked?: ParkedStore;
+  /** The reader's appointments; tests pass their own. */
+  yourDay?: Appointments;
 }): React.JSX.Element {
   const live = useCallback(() => liveDependencies(paper.id), [paper.id]);
-  const { state, today, retry } = useEdition(dependencies ?? live);
+  const current = dependencies ?? live;
+  const { state, today, retry, printNow, show } = useEdition(current);
   useEffect(() => {
     if (state.kind !== "loading") {
       morningNotification?.editionSettled();
@@ -589,16 +981,21 @@ export function EditionScreen({
       return <OnItsWay paperName={paper.name} delivery={delivery} asksSites={asksSites} />;
     }
     case "ready":
-      // Another day's Edition starts at its masthead, not where the reader left the last one.
+      // Another Edition starts at its masthead, not where the reader left the last one.
       return (
         <PrintedEdition
-          key={state.bundle.date}
+          key={state.bundle.edition.cutoff}
           bundle={state.bundle}
           notice={state.notice}
-          isTodays={state.bundle.date === today}
+          isTodays={paperDay(state.bundle) === today}
           own={own}
           delivery={delivery}
           first={first}
+          backPage={backPage}
+          parked={parked}
+          yourDay={yourDay}
+          isOver={() => isOutOfDate(state.bundle, current())}
+          printing={{ printNow, show }}
         />
       );
     case "error":
@@ -628,9 +1025,14 @@ export function EditionScreen({
 
 const styles = StyleSheet.create({
   content: { paddingBottom: space.xxl },
-  column: { width: "100%", maxWidth: paperMeasure, alignSelf: "center", paddingHorizontal: space.l },
+  column: { alignSelf: "center" },
+  foot: { marginTop: space.xl, gap: space.m },
+  footRow: { gap: space.xl },
+  footBeside: { flexDirection: "row" },
   notice: { textAlign: "center", marginTop: space.m },
+  aboveRule: { marginBottom: space.m },
   lead: { paddingVertical: space.l },
+  reading: { width: "100%", maxWidth: articleMeasure, alignSelf: "center" },
   after: { marginTop: space.l },
   nothingToday: { marginTop: space.xl },
   sectionStory: { paddingVertical: space.l },

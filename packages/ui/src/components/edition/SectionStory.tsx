@@ -11,8 +11,6 @@ export type SectionStoryProps = StoryOpening & {
   section?: string;
   headline: string;
   standfirst?: string;
-  /** The most lines the standfirst takes. */
-  summaryLines?: number;
   source: string;
   renderImage: () => ReactNode;
 };
@@ -22,7 +20,6 @@ export function SectionStory({
   section,
   headline,
   standfirst,
-  summaryLines,
   source,
   renderImage,
   wrapZoomSource,
@@ -34,11 +31,7 @@ export function SectionStory({
         <View style={styles.text}>
           <StorySection name={section} />
           <Type role="headline">{headline}</Type>
-          {standfirst ? (
-            <Type role="summary" numberOfLines={summaryLines}>
-              {standfirst}
-            </Type>
-          ) : null}
+          {standfirst ? <Type role="summary">{standfirst}</Type> : null}
           <Type role="credit" tone="muted">
             {source}
           </Type>

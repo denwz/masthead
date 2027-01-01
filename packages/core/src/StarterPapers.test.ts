@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { findStarterPaper, paperOf, starterPapers } from "./StarterPapers.ts";
+import { findStarterPaper, paperOf, starterPapers, starterSources } from "./StarterPapers.ts";
 
 describe("the Starter Papers", () => {
   it("are the four Papers of decision 2, in shelf order", () => {
@@ -47,14 +47,27 @@ describe("the Starter Papers", () => {
   it("keep NASA, ESO and NSF out of The Morning Brief, so it doesn't print most of the Ledger (spec 015)", () => {
     const technology = findStarterPaper("morning-brief")?.sections.find((section) => section.id === "technology");
     assert.equal(technology?.name, "Science and technology");
-    assert.deepEqual(technology?.sourceIds, [
-      "eff",
-      "conversation-tech",
-      "post-parliament",
-      "ncsc",
-      "futurity",
-      "epoch-ai",
-    ]);
+    assert.deepEqual(technology?.sourceIds, ["eff", "conversation-tech", "post-parliament", "ncsc", "futurity"]);
+  });
+
+  it("give AI a Section of The Morning Brief, and none of the Ledger (spec 015, part B)", () => {
+    const aiIn = (id: string) => findStarterPaper(id)?.sections.find((section) => section.name === "AI");
+    assert.deepEqual(aiIn("morning-brief")?.sourceIds, ["epoch-ai", "conversation-ai"]);
+    assert.equal(aiIn("technology-ledger"), undefined);
+  });
+
+  it("count Today's Document for less in The Morning Brief only, and name only sources of the Paper (decision 18)", () => {
+    assert.deepEqual(
+      starterPapers.map((paper) => paper.occasionalSourceIds ?? []),
+      [["nara-todays-document"], [], [], []],
+    );
+    for (const paper of starterPapers) {
+      const sourceIds = paper.sections.flatMap((section) => section.sourceIds);
+      assert.ok(
+        (paper.occasionalSourceIds ?? []).every((sourceId) => sourceIds.includes(sourceId)),
+        paper.id,
+      );
+    }
   });
 
   it("deliver at 06:30 in London (decision 5)", () => {
@@ -69,6 +82,22 @@ describe("findStarterPaper", () => {
   it("finds a Starter Paper by id, and nothing for a retired Paper", () => {
     assert.equal(findStarterPaper("world-desk")?.name, "The World Desk");
     assert.equal(findStarterPaper("masthead-daily"), null);
+  });
+});
+
+describe("starterSources", () => {
+  it("places every source in its Section, at normal trust unless the Paper counts it as occasional", () => {
+    const morningBrief = findStarterPaper("morning-brief");
+    assert.ok(morningBrief !== null);
+    const sources = starterSources(morningBrief);
+    assert.deepEqual(
+      sources.map(({ sourceId, sectionId }) => [sectionId, sourceId]),
+      morningBrief.sections.flatMap((section) => section.sourceIds.map((sourceId) => [section.id, sourceId])),
+    );
+    assert.deepEqual(
+      sources.filter((source) => source.trust !== "normal"),
+      [{ sourceId: "nara-todays-document", trust: "occasional", sectionId: "culture" }],
+    );
   });
 });
 

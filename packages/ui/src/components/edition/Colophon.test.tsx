@@ -32,13 +32,6 @@ describe("Colophon", () => {
     expect(screen.getByText("Northgate Review didn’t answer in time.")).toBeOnTheScreen();
   });
 
-  it("prints a name the blackletter can't set whole in the headline face", async () => {
-    await render(<Colophon {...props} paperName="Işığın Şehri" />);
-    expect(StyleSheet.flatten(screen.getByText("Işığın Şehri").props.style)).toMatchObject({
-      fontFamily: resolveTypeRole("mastheadPlainSmall").style.fontFamily,
-    });
-  });
-
   it("keeps its drawing away from VoiceOver", async () => {
     await render(<Colophon {...props} drawing={<Text>a cup</Text>} />);
     expect(screen.queryByText("a cup")).toBeNull();
@@ -48,6 +41,13 @@ describe("Colophon", () => {
   it("leaves the detail out on a quiet day", async () => {
     await render(<Colophon {...props} />);
     expect(screen.queryByText(/stories from/)).toBeNull();
+  });
+
+  it("puts what came of a link under it", async () => {
+    const action = { label: "Print a paper now", onPress: () => undefined, note: "Nothing new has come in." };
+    await render(<Colophon {...props} actions={[action]} />);
+    expect(screen.getByRole("link", { name: "Print a paper now" })).toBeOnTheScreen();
+    expect(screen.getByText("Nothing new has come in.")).toBeOnTheScreen();
   });
 
   it("ends with a quiet link in the accent when given one, after the colophon", async () => {

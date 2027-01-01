@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
+import { parkedSection } from "@slowpaper/core";
 
 import {
   clockTime,
@@ -51,6 +52,7 @@ describe("the Edition's words", () => {
     const section = { sectionId: "news", name: "News", page: 2 };
     expect(indexDetail({ ...section, storyCount: 5 })).toBe("5 stories, page 2");
     expect(indexDetail({ ...section, storyCount: 1 })).toBe("1 story, page 2");
+    expect(indexDetail({ ...section, sectionId: parkedSection.id, storyCount: 3 })).toBe("3 links, page 2");
   });
 
   it("names the Sections that got nothing in one sentence", () => {
@@ -70,12 +72,17 @@ describe("the Edition's words", () => {
     );
   });
 
+  it("names the day of the next edition when it isn't the next day's", () => {
+    const friday = { ...end, nextDelivery: end.nextDelivery + 3 * 24 * 60 * 60 * 1000 };
+    expect(colophon(friday).nextLine).toBe("Next edition Friday 06:30.");
+  });
+
   it("names the paper shown while today's is late", () => {
-    expect(lateLine("2026-12-13")).toBe("Today’s paper is running late. This is the paper for Sunday, 13 December.");
+    expect(lateLine("2026-12-13")).toBe("Your paper is running late. This is the paper for Sunday, 13 December.");
   });
 
   it("tells an offline reader which paper they have", () => {
-    expect(offlineLine("2026-12-14", true)).toBe("You’re offline. Today’s paper is already here.");
+    expect(offlineLine("2026-12-14", true)).toBe("You’re offline. Your paper is already here.");
     expect(offlineLine("2026-12-13", false)).toBe("You’re offline. This is the paper for Sunday, 13 December.");
   });
 });
@@ -88,6 +95,7 @@ describe("the opening line", () => {
     timezone: "Europe/London",
     storyCount: 40,
     minutes: 7,
+    parkedCount: 0,
   };
 
   it("greets the reader and says how much there is", () => {
@@ -96,6 +104,13 @@ describe("the opening line", () => {
     expect(openingLine({ ...row, storyCount: 6, minutes: 1 })).toMatch(/Six stories today, about a minute to look/);
     expect(openingLine({ ...row, storyCount: 112, minutes: 16 })).toMatch(/112 stories today, about sixteen minutes/);
     expect(openingLine({ ...row, storyCount: 1, minutes: 1 })).toMatch(/One story today, about a minute to look/);
+  });
+
+  it("says where the pages are that the reader parked", () => {
+    expect(openingLine({ ...row, parkedCount: 3 })).toMatch(
+      / to look through\. Your three parked pages are on page two\.$/,
+    );
+    expect(openingLine({ ...row, parkedCount: 1 })).toMatch(/ Your parked page is on page two\.$/);
   });
 
   it("greets for the time the Edition arrived, where it is read", () => {

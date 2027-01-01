@@ -2,14 +2,12 @@ import { StyleSheet, View } from "react-native";
 
 import { type PaletteTone, usePalette } from "../tokens/Palette";
 
-/** Hairline between stories, thin under a masthead or section, heavy above one. */
-export type RuleWeight = "hairline" | "thin" | "heavy";
+/** Hairline between stories, thin under a nameplate, double under the date and above a Section and the end. */
+export type RuleWeight = "hairline" | "thin" | "double";
 
-const thickness: Record<RuleWeight, number> = {
-  hairline: StyleSheet.hairlineWidth,
-  thin: StyleSheet.hairlineWidth * 2,
-  heavy: 3,
-};
+/** At most a point, or a browser would print the double line as one. */
+const line = Math.min(StyleSheet.hairlineWidth * 2, 1);
+const thickness: Record<RuleWeight, number> = { hairline: StyleSheet.hairlineWidth, thin: line, double: 4 };
 
 export type RuleProps = {
   weight?: RuleWeight;
@@ -22,7 +20,12 @@ export function Rule({ weight = "hairline", tone = "rule" }: RuleProps): React.J
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={{ height: thickness[weight], backgroundColor: palette[tone] }}
+      style={[
+        { height: thickness[weight] },
+        weight === "double"
+          ? { borderTopWidth: line, borderBottomWidth: line, borderColor: palette[tone] }
+          : { backgroundColor: palette[tone] },
+      ]}
     />
   );
 }

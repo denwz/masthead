@@ -7,7 +7,7 @@ export const start = Date.UTC(2027, 2, 27, 5, 0);
 export function article(overrides: Partial<Article> & Pick<Article, "id">): Article {
   return {
     sourceId: "source-a",
-    canonicalUrl: `https://news.example/${overrides.id}`,
+    canonicalUrl: `https://${overrides.sourceId ?? "source-a"}.example/${overrides.id}`,
     title: `Headline ${overrides.id}`,
     standfirst: null,
     excerptTruncated: false,

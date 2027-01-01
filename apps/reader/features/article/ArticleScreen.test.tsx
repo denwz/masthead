@@ -213,7 +213,7 @@ describe("ArticleScreen", () => {
   it("says a story the paper does not hold is not in today's paper, with the way back", async () => {
     await open("not-a-story");
 
-    expect(screen.getByRole("header", { name: "Not in today’s paper" })).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Not in your latest paper" })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Back to The Morning Brief" }));
     expect(router.back).toHaveBeenCalledTimes(1);
   });
@@ -246,7 +246,7 @@ describe("ArticleScreen opened from a link, before the Edition is printed", () =
         <ArticleScreen storyKey="news-4" shown={() => null} />
       </SafeAreaProvider>,
     );
-    expect(await screen.findByRole("button", { name: "Open today’s paper" })).toBeOnTheScreen();
+    expect(await screen.findByRole("button", { name: "Open your latest paper" })).toBeOnTheScreen();
   });
 
   it("says the story is not in the paper when the saved Edition cannot be read, and logs why", async () => {
@@ -257,7 +257,7 @@ describe("ArticleScreen opened from a link, before the Edition is printed", () =
         <ArticleScreen storyKey="news-4" shown={() => null} />
       </SafeAreaProvider>,
     );
-    expect(await screen.findByRole("header", { name: "Not in today’s paper" })).toBeOnTheScreen();
+    expect(await screen.findByRole("header", { name: "Not in your latest paper" })).toBeOnTheScreen();
     expect(logged).toHaveBeenCalled();
     logged.mockRestore();
   });
@@ -416,5 +416,124 @@ describe("a story printed whole (spec 014)", () => {
   it("leaves a story without a full text as it was", async () => {
     await open("news-4");
     expect(screen.getByRole("link", { name: "Read the full story at Valley Post" })).toBeOnTheScreen();
+  });
+});
+
+describe("a story from its publisher's page (spec 024)", () => {
+  const words = "The harbour wall held through the night, although the water stood higher than in any year since.";
+  const standfirst = "Eleven councils will pool their sea-defence budgets";
+  const page =
+    `<html><head><meta name="author" content="Ida Pell"></head><body><article><p>${standfirst} this winter.</p>` +
+    `${`<p>${words}</p>`.repeat(6)}<img src="a.jpg"><p>Read <a href="/plan">the plan</a>.</p></article></body></html>`;
+  const button = { name: "Read the full story at The Harbour Courier" };
+  const asking = "Getting the rest from The Harbour Courier…";
+  let answer: (response: Response) => void = () => undefined;
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    process.env.EXPO_PUBLIC_READ_HERE = "1";
+    jest.spyOn(console, "info").mockImplementation(() => undefined);
+    jest.spyOn(globalThis, "fetch").mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    );
+    const bundle = fixtureBundle();
+    const [lead, ...rest] = bundle.edition.frontPage as [EditionBundle["edition"]["frontPage"][number]];
+    const frontPage = [{ ...lead, article: { ...lead.article, standfirst: `${standfirst}…` } }, ...rest];
+    rememberEdition({ ...bundle, textsPath: null, edition: { ...bundle.edition, frontPage } });
+    await showFullTexts(
+      { ...bundle, textsPath: "none.json" },
+      {
+        textsStore: mockTextsStore,
+        fetchTexts: async () => ({ kind: "fetched", json: { version: 1, texts: {} } }),
+        log: () => undefined,
+        note: () => undefined,
+      },
+    );
+    mockTextsStore.write.mockClear();
+  });
+
+  afterEach(() => {
+    delete process.env.EXPO_PUBLIC_READ_HERE;
+  });
+
+  async function openAndAsk(): Promise<void> {
+    await open("lead");
+    await nextFrame();
+  }
+
+  it("says where the rest comes from, then goes on under the first lines, to an honest end", async () => {
+    await openAndAsk();
+    expect(screen.getByText(asking)).toBeOnTheScreen();
+    expect(screen.queryByRole("link", button)).toBeNull();
+
+    await act(async () => answer(new Response(page)));
+    expect(await screen.findByText(`${standfirst} this winter.`)).toBeOnTheScreen();
+    expect(screen.getAllByText(new RegExp(`^${standfirst}`))).toHaveLength(1);
+    expect(screen.queryByText(asking)).toBeNull();
+    expect(screen.queryByRole("link", button)).toBeNull();
+    expect(
+      screen.getByText(
+        "This story by Ida Pell first appeared at The Harbour Courier. Your phone fetched it from there for you, " +
+          "and doesn’t keep it. Pictures inside the story are left out.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole("link", { name: "See it at The Harbour Courier" })).toBeOnTheScreen();
+    expect(mockTextsStore.write).not.toHaveBeenCalled();
+    expect(mockSavedStore.write).not.toHaveBeenCalled();
+  });
+
+  it("asks for the publisher's visit counter once, without a cookie, and only when the whole story is there", async () => {
+    const bundle = shownEdition() as EditionBundle;
+    const [lead, ...rest] = bundle.edition.frontPage as [EditionBundle["edition"]["frontPage"][number]];
+    const article = { ...lead.article, canonicalUrl: "https://theconversation.com/the-wall-298620" };
+    const edition = { ...bundle.edition, frontPage: [{ ...lead, article }, ...rest] };
+    rememberEdition({ ...bundle, noWholeStories: [], edition });
+    await openAndAsk();
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+
+    const counter = "https://counter.theconversation.com/content/298620/count";
+    await act(async () => answer(new Response(page.replace("</body>", `<script src="${counter}"></script></body>`))));
+    expect(await screen.findByText(`${standfirst} this winter.`)).toBeOnTheScreen();
+    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
+    expect(globalThis.fetch).toHaveBeenLastCalledWith(
+      `${counter}.gif`,
+      expect.objectContaining({ credentials: "omit" }),
+    );
+    await act(async () => answer(new Response("GIF89a")));
+    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("gives the button when the story isn't free", async () => {
+    await openAndAsk();
+    await act(async () =>
+      answer(new Response(page.replace("<body>", '<script>{"isAccessibleForFree":false}</script>'))),
+    );
+    expect(await screen.findByRole("link", button)).toBeOnTheScreen();
+    expect(screen.queryByText(asking)).toBeNull();
+    expect(screen.queryByText(words)).toBeNull();
+  });
+
+  it("gives the button at once, and asks nobody, for a publisher on the list and in a locked build", async () => {
+    const bundle = shownEdition() as EditionBundle;
+    rememberEdition({ ...bundle, noWholeStories: ["example.org"] });
+    await open("lead");
+    expect(screen.getByRole("link", button)).toBeOnTheScreen();
+    await screen.unmount();
+
+    delete process.env.EXPO_PUBLIC_READ_HERE;
+    rememberEdition(bundle);
+    await open("lead");
+    expect(screen.getByRole("link", button)).toBeOnTheScreen();
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it("stops asking when the reader goes back", async () => {
+    await openAndAsk();
+    const { signal } = jest.mocked(globalThis.fetch).mock.calls[0]?.[1] as { signal: AbortSignal };
+    await screen.unmount();
+    expect(signal.aborted).toBe(true);
   });
 });
