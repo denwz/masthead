@@ -16,7 +16,7 @@ const displayRoles = [
 ] as const;
 const storyRoles = ["standfirst", "summary", "summaryColumn"] as const;
 const labelRoles = ["dateline", "sectionLabel", "byline", "credit", "storyCredit"] as const;
-const squareRoles = ["squareLetter", "squareNumber"] as const;
+const squareRoles = ["squareLetter", "squareOwn", "squareNumber"] as const;
 const articleRoles = ["body", "bodyEmphasis", "bodyStrong", "caption"] as const;
 
 describe("type roles", () => {

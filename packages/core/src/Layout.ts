@@ -131,8 +131,9 @@ export type LayoutRow =
   /** The names of the Sections that got no story today, on their own page or on the Front Page. */
   | { kind: "nothingToday"; key: "nothing"; sections: string[] }
   | { kind: "quietEdition"; key: "quiet"; parkedCount: number }
-  /** A piece of the back page (docs/specs/023-the-back-page.md): the small crossword, or the fact of the day. */
+  /** A piece of the back page (docs/specs/023-the-back-page.md): the small crossword, the sudoku, or the fact of the day. */
   | { kind: "crossword"; key: "crossword" }
+  | { kind: "sudoku"; key: "sudoku" }
   | { kind: "didYouKnow"; key: "didYouKnow" }
   | {
       kind: "end";
@@ -628,7 +629,10 @@ export function layoutEdition(
     : rows.toSpliced(1, 0, { kind: "opening", key: "opening", ...opening }, ...yourDay);
 }
 
+/** What can stand at the end of the paper, before the colophon. */
+export type BackPagePiece = "crossword" | "sudoku" | "didYouKnow";
+
 /** The paper's rows with these pieces of the back page after the last story, before the end. */
-export function withBackPage(rows: readonly LayoutRow[], pieces: readonly ("crossword" | "didYouKnow")[]): LayoutRow[] {
+export function withBackPage(rows: readonly LayoutRow[], pieces: readonly BackPagePiece[]): LayoutRow[] {
   return rows.toSpliced(-1, 0, ...pieces.map((kind) => ({ kind, key: kind }) as LayoutRow));
 }
