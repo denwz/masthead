@@ -8,7 +8,7 @@ export const makeItYours = { title: "Make it yours", line: "Choose its name, sec
 export const doneLabel = "Done";
 export const cancelLabel = "Cancel";
 export const saveLabel = "Save";
-export const changesLine = "Changes print in tomorrow’s paper.";
+export const changesLine = "Changes print in your next paper.";
 /** While the reader makes their copy: it prints, with every change, once they are done. */
 export const firstPrintLine = "Your paper prints when you’re done.";
 export const sectionsHeading = "Sections";

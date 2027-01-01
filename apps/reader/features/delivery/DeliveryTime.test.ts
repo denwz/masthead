@@ -28,7 +28,7 @@ describe("the delivery time", () => {
     store.choose("07:15");
     expect(store.current()).toBe("07:15");
     expect(listener).toHaveBeenCalledTimes(1);
-    expect(written).toEqual(['{"time":"07:15"}']);
+    expect(written).toEqual(['{"time":"07:15","days":[1,2,3,4,5,6,0]}']);
     expect(deliveryTimeFrom(file(written[0] as string).stored, jest.fn()).current()).toBe("07:15");
   });
 
@@ -39,7 +39,7 @@ describe("the delivery time", () => {
     expect(store.current()).toBe("00:00");
     store.step(-1);
     store.choose("23:45");
-    expect(written).toEqual(['{"time":"00:00"}', '{"time":"23:45"}']);
+    expect(written.map((text) => (JSON.parse(text) as { time: string }).time)).toEqual(["00:00", "23:45"]);
   });
 
   it("refuses a time that is not a quarter hour", () => {
@@ -87,9 +87,50 @@ describe("the delivery time", () => {
   });
 });
 
+describe("the days a paper comes on (spec 021, step 3)", () => {
+  it("are all seven at first, also for a reader who only chose a time", () => {
+    expect(deliveryTimeFrom(file(null).stored, jest.fn()).days()).toEqual([1, 2, 3, 4, 5, 6, 0]);
+    const log = jest.fn();
+    expect(deliveryTimeFrom(file('{"time":"07:15"}').stored, log).days()).toEqual([1, 2, 3, 4, 5, 6, 0]);
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it("are kept with the time, in the order of the week", () => {
+    const { stored, written } = file('{"time":"07:15"}');
+    const store = deliveryTimeFrom(stored, jest.fn());
+    const listener = jest.fn();
+    store.subscribe(listener);
+    store.chooseDays([5, 1]);
+    expect(store.days()).toEqual([1, 5]);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(written).toEqual(['{"time":"07:15","days":[1,5]}']);
+    store.choose("08:30");
+    expect(deliveryTimeFrom(file(written[1] as string).stored, jest.fn()).days()).toEqual([1, 5]);
+  });
+
+  it("are never none", () => {
+    const { stored, written } = file('{"time":"07:15","days":[1]}');
+    const store = deliveryTimeFrom(stored, jest.fn());
+    store.chooseDays([]);
+    expect(store.days()).toEqual([1]);
+    expect(written).toEqual([]);
+  });
+
+  it("are all seven when the file holds no usable ones, and it says why", () => {
+    const log = jest.fn();
+    expect(deliveryTimeFrom(file('{"time":"07:15","days":[9]}').stored, log).days()).toHaveLength(7);
+    expect(deliveryTimeFrom(file('{"time":"07:15","days":"Monday"}').stored, log).days()).toHaveLength(7);
+    expect(log.mock.calls.map((call) => call[0])).toEqual([
+      "The delivery days [9] are not days of the week",
+      'The delivery days "Monday" are not days of the week',
+    ]);
+  });
+});
+
 describe("readerClock", () => {
-  it("is the delivery time in the timezone the phone is in", () => {
-    expect(readerClock("07:15", "Asia/Kolkata")).toEqual({ deliveryTime: "07:15", timezone: "Asia/Kolkata" });
-    expect(readerClock("07:15").timezone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  it("is the delivery time and days in the timezone the phone is in", () => {
+    const kolkata = { deliveryTime: "07:15", timezone: "Asia/Kolkata", days: [1] };
+    expect(readerClock("07:15", [1], "Asia/Kolkata")).toEqual(kolkata);
+    expect(readerClock("07:15", [1]).timezone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
   });
 });

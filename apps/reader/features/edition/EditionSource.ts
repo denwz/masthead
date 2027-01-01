@@ -1,4 +1,4 @@
-import { parseEditionBundle, readerHour } from "@slowpaper/core";
+import { parseEditionBundle, readerHour, standsIn } from "@slowpaper/core";
 
 import { deviceHasNetwork, type NetworkCheck } from "../app-shell/Network";
 
@@ -97,7 +97,8 @@ const earlierHours = 6;
  * The reader's Edition of a Paper, or the reader's story pool, for a delivery (docs/specs/010-your-morning.md,
  * item 4): the hourly file of the UTC hour that starts one hour before it. When that file is missing, the
  * latest instead, but only if it was cut off before the delivery; otherwise the newest of the six hours before.
- * The time limit covers all of these together.
+ * A reader with papers on a few days a week can come back when that hour's file has been deleted. The latest stands in
+ * for it then (docs/specs/021-your-whole-morning.md, step 3). The time limit covers all of these together.
  */
 export async function fetchForDelivery(
   base: string,
@@ -124,7 +125,7 @@ export async function fetchForDelivery(
     return latest;
   }
   const cutoff = cutoffOf(latest.json);
-  if (cutoff === null || cutoff < delivery) {
+  if (cutoff === null || cutoff < delivery || standsIn(cutoff, delivery)) {
     return latest;
   }
   for (let hoursBack = 1; hoursBack <= earlierHours; hoursBack += 1) {
@@ -137,6 +138,16 @@ export async function fetchForDelivery(
     kind: "failed",
     reason: `${hourly.reason}, the latest was cut off after the delivery at ${new Date(delivery).toISOString()}, and the ${earlierHours} hours before are missing too`,
   };
+}
+
+/** The newest file of a Paper, or of the story pool, whatever the reader's delivery time. */
+export function fetchLatest(
+  base: string,
+  paperId: string,
+  fetchImpl: Fetcher = fetch,
+  hasNetwork: NetworkCheck = deviceHasNetwork,
+): Promise<FetchedJson> {
+  return fetchJson(`${base}/papers/${paperId}/latest.json`, fetchImpl, hasNetwork);
 }
 
 /** Full texts come after the paper and nobody waits for them, so a slow connection gets time to bring them. */

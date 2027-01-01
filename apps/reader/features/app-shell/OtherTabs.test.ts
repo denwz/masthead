@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { park, waitingLinks } from "@slowpaper/core";
+import { paperOfSubjects, park, waitingLinks } from "@slowpaper/core";
 
 import { ownPaperStoreFrom } from "../own/OwnPaperStore";
 import { parkedStoreFrom, type ParkedStore } from "../parked/ParkedStore";
@@ -70,5 +70,16 @@ describe("Slowpaper open in two tabs", () => {
     const own = await two.edit({ kind: "setTrust", sourceId: "futurity", trust: "trusted" }, "morning-brief");
     expect(own.paper.name).toBe("My Brief");
     expect(own.paper.sources.find(({ sourceId }) => sourceId === "futurity")?.trust).toBe("trusted");
+  });
+
+  it("keeps the first paper started in the other tab", async () => {
+    const [one, two] = [documentFile("own-paper"), documentFile("own-paper")].map((file) =>
+      ownPaperStoreFrom(file, noLog),
+    ) as [ReturnType<typeof ownPaperStoreFrom>, ReturnType<typeof ownPaperStoreFrom>];
+    expect([one.current(), two.current()]).toEqual([null, null]);
+    const first = paperOfSubjects(["world"]);
+    await one.start(first);
+    await expect(two.start(paperOfSubjects(["arts"]))).rejects.toThrow("has a paper of their own already");
+    expect(two.current()).toEqual(one.current());
   });
 });

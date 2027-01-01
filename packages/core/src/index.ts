@@ -34,7 +34,7 @@ export { distinctArticles } from "./Duplicates.ts";
 export { readAhead } from "./ArticleText.ts";
 export { sourceNames } from "./SourceNames.ts";
 export { assembleEdition } from "./Assemble.ts";
-export type { DeliveryClock } from "./Delivery.ts";
+export type { DeliveryClock, Weekday } from "./Delivery.ts";
 export {
   arrivals,
   arrivalsAhead,
@@ -49,10 +49,11 @@ export {
   onTimeMs,
   ownDelivery,
   readerHour,
+  standsIn,
   stepDeliveryTime,
   wallClock,
 } from "./Delivery.ts";
-export { forReader, readerDate, retime } from "./Reader.ts";
+export { deliveredDate, forReader, printedNow, readerDate, retime } from "./Reader.ts";
 export type { StoryFactors } from "./Scoring.ts";
 export { scoreStory } from "./Scoring.ts";
 export { indexStoriesBySource, storiesForPaper } from "./StoryIndex.ts";
@@ -60,6 +61,7 @@ export type { EditionBundle, ParsedEditionBundle, PrintedFeed, PrintedRules } fr
 export {
   editionBundleVersion,
   editionDate,
+  paperDay,
   findEditionItem,
   itemsOf,
   parseEditionBundle,
@@ -96,6 +98,7 @@ export {
   parseSharedPage,
   pastLinks,
   printParked,
+  printWaiting,
   siteOf,
   takeOutLink,
   titleLink,
@@ -120,6 +123,7 @@ export { namesPerLine } from "./TextFit.ts";
 export type { AcrossStory, MainBlock } from "./WidePage.ts";
 export type { StarterPaper, StarterSection } from "./StarterPapers.ts";
 export { findStarterPaper, paperOf, starterPapers } from "./StarterPapers.ts";
+export { paperOfSubjects, subjects, subjectsAtFirst } from "./Subjects.ts";
 export type { ParsedShelf, Shelf, ShelfEntry, ShelfFrontPage } from "./Shelf.ts";
 export { parseShelf, printShelf, shelfFrontPage, shelfNextCount, shelfVersion } from "./Shelf.ts";
 export type { OwnPaper, PaperEdit, ParsedOwnPaper } from "./OwnPaper.ts";

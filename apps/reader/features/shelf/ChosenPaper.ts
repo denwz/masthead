@@ -10,8 +10,8 @@ export type ReadPaper = { id: string; name: string };
 /** The Paper the reader picked from the shelf (docs/specs/007-starter-papers.md, item 5). */
 export type ChosenPaper = {
   /**
-   * The chosen Paper; null before the reader has picked one, or when the choice is no longer printed or is
-   * their own Paper and it could not be read.
+   * The chosen Paper, or the reader's own when no choice is known; null for a new reader, or when the choice is no
+   * longer printed or is their own Paper and it could not be read.
    */
   current: () => ReadPaper | null;
   /** Remembers the choice at once for this run, then on the phone. */
@@ -71,14 +71,11 @@ export function chosenPaperFrom(file: ChosenPaperFile, log: Log, own: OwnPaperSt
       text = file.readSync();
     } catch (cause) {
       log("The chosen Paper could not be read", cause);
-      return null;
+      return paperNamed(ownPaperId, own);
     }
-    const paperId = text === null ? null : storedPaperId(text, log);
-    if (paperId === null) {
-      return null;
-    }
-    // A Paper that is no longer printed, such as The Masthead Daily, counts as no choice: the shelf opens.
-    const chosen = paperNamed(paperId, own);
+    const paperId = (text === null ? null : storedPaperId(text, log)) ?? ownPaperId;
+    // A Paper that is no longer printed, such as The Masthead Daily, counts as no choice.
+    const chosen = paperNamed(paperId, own) ?? paperNamed(ownPaperId, own);
     const from = paperId === ownPaperId ? (own.keptAside()?.from ?? null) : null;
     if (chosen !== null || from === null) {
       return chosen;

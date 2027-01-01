@@ -5,6 +5,7 @@ import {
   findEditionItem,
   printedStory,
   readingOf,
+  paperDay,
 } from "@slowpaper/core";
 import {
   Article,
@@ -174,7 +175,7 @@ function Story({ bundle, item }: { bundle: EditionBundle; item: EditionItem }): 
           headline={printed?.title ?? article.title}
           source={source}
           byline={article.byline ?? undefined}
-          published={published(article.publishedAt, { date: bundle.date, timezone: bundle.paper.timezone })}
+          published={published(article.publishedAt, { date: paperDay(bundle), timezone: bundle.paper.timezone })}
           standfirst={printed?.standfirst === null ? undefined : (articleStandfirst(article) ?? undefined)}
           renderImage={
             imageUrl === null

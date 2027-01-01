@@ -94,14 +94,14 @@ describe("WhyScreen", () => {
 
   it("says a story the Edition does not hold is not in today's paper, and closes", async () => {
     await openWhy("not-a-story");
-    expect(screen.getByRole("header", { name: "Not in today’s paper" })).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Not in your latest paper" })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Close" }));
     expect(router.back).toHaveBeenCalledTimes(1);
   });
 
   it("says the same when there is no Edition in memory", async () => {
     await openWhy("lead", null);
-    expect(screen.getByRole("header", { name: "Not in today’s paper" })).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Not in your latest paper" })).toBeOnTheScreen();
   });
 
   it("closes on the escape gesture", async () => {

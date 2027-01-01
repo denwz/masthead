@@ -28,7 +28,7 @@ const deliveryTime = "06:30";
 const timezone = "Europe/London";
 
 /** The Starter Papers in shelf order, which never changes with what readers pick (tenet 1). */
-export const starterPapers: readonly StarterPaper[] = [
+export const starterPapers: readonly [StarterPaper, ...StarterPaper[]] = [
   {
     id: "morning-brief",
     name: "The Morning Brief",
