@@ -5,7 +5,7 @@ import NetInfo, { type NetInfoState } from "@react-native-community/netinfo";
 import { Platform } from "react-native";
 
 import easConfig from "../../eas.json";
-import { mayReadPage, printedPage, readStoryPage } from "./ReadHere";
+import { countVisit, mayReadPage, printedPage, readStoryPage } from "./ReadHere";
 
 jest.mock("@react-native-community/netinfo", () => ({
   __esModule: true,
@@ -106,6 +106,36 @@ describe("readStoryPage", () => {
     jest.mocked(NetInfo.fetch).mockResolvedValueOnce({ isConnected: false } as NetInfoState);
     await expect(readStoryPage(lead, [], signal)).resolves.toMatchObject({ kind: "elsewhere" });
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("a publisher's visit counter (spec 024, item 6)", () => {
+  const story = { ...lead, canonicalUrl: "https://theconversation.com/the-wall-298620" };
+  const script = '<script async src="https://counter.theconversation.com/content/298620/count"></script>';
+
+  beforeEach(() => {
+    process.env.EXPO_PUBLIC_READ_HERE = "1";
+  });
+
+  it("is found on the page of a publisher who asks for it, and on no other", async () => {
+    answers(page.replace("</article>", `</article>${script}`));
+    await expect(readStoryPage(story, [], signal)).resolves.toMatchObject({
+      kind: "whole",
+      counter: "https://counter.theconversation.com/content/298620/count.gif",
+    });
+    await expect(readStoryPage(lead, [], signal)).resolves.toMatchObject({ kind: "whole", counter: null });
+  });
+
+  it("is a condition: without it the story opens at its publisher", async () => {
+    answers(page);
+    await expect(readStoryPage(story, [], signal)).resolves.toMatchObject({ kind: "elsewhere" });
+  });
+
+  it("changes nothing for the reader when it doesn't answer", async () => {
+    const info = jest.spyOn(console, "info").mockImplementation(() => undefined);
+    answers("", { status: 503 });
+    await expect(countVisit("https://counter.example/content/1/count.gif")).resolves.toBeUndefined();
+    expect(info).toHaveBeenCalledWith("A publisher's visit counter answered 503");
   });
 });
 

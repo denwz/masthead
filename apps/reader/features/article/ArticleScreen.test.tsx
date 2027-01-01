@@ -485,6 +485,27 @@ describe("a story from its publisher's page (spec 024)", () => {
     expect(mockSavedStore.write).not.toHaveBeenCalled();
   });
 
+  it("asks for the publisher's visit counter once, without a cookie, and only when the whole story is there", async () => {
+    const bundle = shownEdition() as EditionBundle;
+    const [lead, ...rest] = bundle.edition.frontPage as [EditionBundle["edition"]["frontPage"][number]];
+    const article = { ...lead.article, canonicalUrl: "https://theconversation.com/the-wall-298620" };
+    const edition = { ...bundle.edition, frontPage: [{ ...lead, article }, ...rest] };
+    rememberEdition({ ...bundle, noWholeStories: [], edition });
+    await openAndAsk();
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+
+    const counter = "https://counter.theconversation.com/content/298620/count";
+    await act(async () => answer(new Response(page.replace("</body>", `<script src="${counter}"></script></body>`))));
+    expect(await screen.findByText(`${standfirst} this winter.`)).toBeOnTheScreen();
+    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
+    expect(globalThis.fetch).toHaveBeenLastCalledWith(
+      `${counter}.gif`,
+      expect.objectContaining({ credentials: "omit" }),
+    );
+    await act(async () => answer(new Response("GIF89a")));
+    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
+  });
+
   it("gives the button when the story isn't free", async () => {
     await openAndAsk();
     await act(async () =>
