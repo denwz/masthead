@@ -44,7 +44,9 @@ node web/offline.js dist   # adds the worker that keeps the app's files in the b
 python3 -m http.server 8092 --bind localhost --directory dist
 ```
 
-The Slowpaper button lets that website read the sites you follow. In Chrome or Edge, open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and pick `apps/reader/button`. It works only at `http://localhost:8092`.
+After a new export, close every tab with Slowpaper before you open it again: until then the browser keeps showing the old one.
+
+The Slowpaper button for Chrome and Edge parks the page you're on, and lets that website read the sites you follow. Put it in a folder with `node button/build.js /tmp/slowpaper-button`. Then open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and pick that folder. It works only at `http://localhost:8092`.
 
 If `pod install` fails with `Unicode Normalization not appropriate for ASCII-8BIT`, the shell isn't using UTF-8: run `export LANG=en_US.UTF-8` first.
 
