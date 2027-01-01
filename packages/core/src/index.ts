@@ -68,6 +68,20 @@ export {
   toEditionBundle,
 } from "./Bundle.ts";
 export type { MoonDay, MoonPhase, YearDay } from "./Almanac.ts";
+export type { Crossword, CrosswordCursor, CrosswordLetters, CrosswordWord, WordDirection } from "./Crossword.ts";
+export {
+  crosswordOn,
+  crosswordWords,
+  deleteLetter,
+  isSolved,
+  isWordSquare,
+  noLetters,
+  tapSquare,
+  typeLetter,
+  withCrossword,
+  wordAt,
+  wrongSquares,
+} from "./Crossword.ts";
 export type { PageToPark, Parked, ParkedLink, ParsedParked, ParsedSharedPage } from "./Parked.ts";
 export {
   keepLink,
@@ -124,7 +138,9 @@ export {
 } from "./OwnPaper.ts";
 export type { FeedStory, MissingFeed, PrintedFeeds, SeenStories } from "./ReaderFeeds.ts";
 export { feedArticles, feedSourceId, mostReaderFeeds, seenByReader, silenceOf } from "./ReaderFeeds.ts";
-export { declinedSites, isDeclined, noWholeStories } from "./DeclinedSites.ts";
+export { declinedSites, isDeclined, noWholeStories, sitesWithoutPictures } from "./DeclinedSites.ts";
+export type { ParsedSiteLists, PublishedSiteLists, SiteLists, SuggestedSite } from "./SiteLists.ts";
+export { parseSiteLists, siteListsPath, siteListsVersion } from "./SiteLists.ts";
 export type { ParsedStoryPool, StoryPool } from "./Pool.ts";
 export { parseStoryPool, poolPaperId, printOwnEdition, storyPoolVersion } from "./Pool.ts";
 export type { FullText, FullTexts, Licence, ParsedFullTexts, TextBlock, TextBlockKind, TextRun } from "./FullText.ts";

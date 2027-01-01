@@ -1,8 +1,15 @@
 import type { Paper, PaperEdit, Rule } from "@slowpaper/core";
-import { EditorHeading, EditorRow, space, TextLink, Type } from "@slowpaper/ui";
+import { EditorHeading, EditorRow, space, TextLink, Type, WordSwitch } from "@slowpaper/ui";
 import { StyleSheet } from "react-native";
 
 import { router } from "../app-shell/Router";
+import { type CrosswordStore, crosswordStore, useCrossword } from "../crossword/CrosswordStore";
+import {
+  crosswordHeading,
+  crosswordSwitch,
+  crosswordSwitchLine,
+  crosswordSwitchWords,
+} from "../crossword/CrosswordWords";
 import { knownNames, nameOf } from "./Catalogue";
 import { EditorPage, NoPaper } from "./EditorPage";
 import { editingFrom, makeEdit, useEditedPaper } from "./EditSession";
@@ -49,17 +56,21 @@ export function PaperEditor({
   names,
   isCopy = false,
   edit = makeEdit,
+  crossword = crosswordStore,
 }: {
   paper: Paper;
   names: Record<string, string>;
   /** Made from the Starter Paper being read, so it prints once the reader is done. */
   isCopy?: boolean;
   edit?: (change: PaperEdit) => void;
+  /** The crossword's switch, which holds for every paper; tests pass their own. */
+  crossword?: CrosswordStore;
 }): React.JSX.Element {
   const leftOut = paper.rules.flatMap((rule) => {
     const text = leftOutText(rule, names);
     return text === null ? [] : [{ rule, text }];
   });
+  const { isOn } = useCrossword(crossword);
   return (
     <EditorPage
       back={{ label: doneLabel, onPress: close }}
@@ -110,6 +121,17 @@ export function PaperEditor({
         role="button"
         onPress={() => router.push({ pathname: "/edit/field", params: { kind: "leaveOut" } })}
       />
+      <EditorHeading title={crosswordHeading} />
+      <WordSwitch
+        label={crosswordSwitch}
+        on={isOn}
+        onWord={crosswordSwitchWords.on}
+        offWord={crosswordSwitchWords.off}
+        onChange={crossword.turn}
+      />
+      <Type role="summary" tone="muted">
+        {crosswordSwitchLine}
+      </Type>
       <Type role="summary" tone="muted" style={styles.closing}>
         {closingLine}
       </Type>

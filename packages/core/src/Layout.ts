@@ -134,6 +134,8 @@ export type LayoutRow =
   /** The names of the Sections that got no story today, on their own page or on the Front Page. */
   | { kind: "nothingToday"; key: "nothing"; sections: string[] }
   | { kind: "quietEdition"; key: "quiet"; parkedCount: number }
+  /** The small crossword of the back page, on Saturdays (docs/specs/023-the-back-page.md). */
+  | { kind: "crossword"; key: "crossword" }
   | {
       kind: "end";
       key: "end";

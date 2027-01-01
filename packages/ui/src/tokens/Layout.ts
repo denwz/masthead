@@ -45,3 +45,9 @@ export const pressedOpacity = 0.6;
 
 /** Width of the label column in the "Why is this here?" ledger: room for "Reported by" in the byline face. */
 export const ledgerLabelWidth = 84;
+
+/** Side of a crossword's square, in points: the widest it gets, and the narrowest on the smallest iPhone. */
+export const crosswordSquare = { widest: 64, narrowest: 32 } as const;
+
+/** Room between two letter keys of a game, in points. */
+export const keyGap = space.xs;

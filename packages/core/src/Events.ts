@@ -65,7 +65,12 @@ function similarity(a: Entry, b: Entry): number {
 }
 
 /** Every two stories that look like one event: those of different publishers first, then the most alike. */
-function likelyPairs(entries: readonly Entry[], holders: ReadonlyMap<string, Entry[]>, language: string): Pair[] {
+function likelyPairs(
+  entries: readonly Entry[],
+  holders: ReadonlyMap<string, Entry[]>,
+  language: string,
+  publishers?: ReadonlyMap<string, string>,
+): Pair[] {
   const mostHolders = Math.max(event.tellingStories, event.tellingShare * entries.length);
   const pairs: Pair[] = [];
   for (const a of entries) {
@@ -89,7 +94,8 @@ function likelyPairs(entries: readonly Entry[], holders: ReadonlyMap<string, Ent
         Math.abs(a.first.publishedAt - b.first.publishedAt) <= constants.clusterWindowMs &&
         !nameOthers(a, b, language)
       ) {
-        pairs.push({ a, b, similarity: similarity(a, b), samePublisher: isSamePublisher(a.first, b.first) });
+        const samePublisher = isSamePublisher(a.first, b.first, publishers);
+        pairs.push({ a, b, similarity: similarity(a, b), samePublisher });
       }
     }
   }
@@ -104,8 +110,8 @@ function likelyPairs(entries: readonly Entry[], holders: ReadonlyMap<string, Ent
     );
 }
 
-function isShared(group: readonly Entry[]): boolean {
-  return group.some((entry) => !isSamePublisher(entry.first, (group[0] as Entry).first));
+function isShared(group: readonly Entry[], publishers?: ReadonlyMap<string, string>): boolean {
+  return group.some((entry) => !isSamePublisher(entry.first, (group[0] as Entry).first, publishers));
 }
 
 /**
@@ -114,12 +120,17 @@ function isShared(group: readonly Entry[]): boolean {
  * Two stories of one publisher join only around an event that another publisher has too: by themselves they may share
  * a template, such as twelve horoscopes.
  */
-function grouped(entries: readonly Entry[], pairs: readonly Pair[], language: string): Set<Entry[]> {
+function grouped(
+  entries: readonly Entry[],
+  pairs: readonly Pair[],
+  language: string,
+  publishers?: ReadonlyMap<string, string>,
+): Set<Entry[]> {
   const groupOf = new Map(entries.map((entry) => [entry, [entry]]));
   for (const { a, b, samePublisher } of pairs) {
     const group = groupOf.get(a) as Entry[];
     const other = groupOf.get(b) as Entry[];
-    if (group === other || (samePublisher && !isShared(group) && !isShared(other))) {
+    if (group === other || (samePublisher && !isShared(group, publishers) && !isShared(other, publishers))) {
       continue;
     }
     if (group.some((one) => other.some((two) => nameOthers(one, two, language)))) {
@@ -165,6 +176,7 @@ export function joinEvents(
   languageOf: (article: Article) => string | null,
   newAfter: number,
   printed: readonly Article[] = [],
+  publishers?: ReadonlyMap<string, string>,
 ): Story[] {
   const wasPrinted = printedCopiesOf(printed);
   const known = new Set(stories.flatMap((story) => story.articles.map((article) => article.id)));
@@ -204,7 +216,8 @@ export function joinEvents(
     namesInHeadlines(texts, language, startOf).forEach((names, index) => {
       (entries[index] as Entry).names = names;
     });
-    for (const group of grouped(entries, likelyPairs(entries, holders, language), language)) {
+    const pairs = likelyPairs(entries, holders, language, publishers);
+    for (const group of grouped(entries, pairs, language, publishers)) {
       joined.push(...toldAgain(group, wasPrinted, newAfter));
     }
   }

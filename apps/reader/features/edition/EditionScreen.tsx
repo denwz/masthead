@@ -20,6 +20,7 @@ import {
   waitingLinks,
   retime,
   type WideRow,
+  withCrossword,
   type YearDay,
 } from "@slowpaper/core";
 import {
@@ -75,6 +76,8 @@ import { aboutSlowpaper } from "../about/AboutWords";
 import { type Href, Link, router } from "../app-shell/Router";
 import { useReduceMotion } from "../app-shell/useReduceMotion";
 import { useWhenActive } from "../app-shell/useWhenActive";
+import { CrosswordInPaper, hasCrossword } from "../crossword/CrosswordInPaper";
+import { type CrosswordStore, crosswordStore, useCrossword } from "../crossword/CrosswordStore";
 import {
   type DeliveryTime,
   deliveryTime,
@@ -301,6 +304,7 @@ type RowContext = {
   /** The reader's own sources that this paper went without, and why (spec 017, item 7). */
   missing: string[];
   reduceMotion: boolean;
+  crossword: CrosswordStore;
   parked: ParkedStore;
   yourDay: YourDaySources;
   /** What the weather goes by to know that the reader has just turned it on. */
@@ -613,6 +617,12 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
           <StateMessage title={quietEdition.title} body={quietEdition.body(row.parkedCount)} />
         </Column>
       );
+    case "crossword":
+      return (
+        <Column>
+          <CrosswordInPaper date={paperDay(context.bundle)} width={context.page.width} store={context.crossword} />
+        </Column>
+      );
     case "end": {
       const words = colophon(row);
       return (
@@ -677,6 +687,7 @@ function PrintedEdition({
   own,
   delivery,
   first,
+  crossword,
   parked,
   yourDay,
   isOver,
@@ -688,6 +699,7 @@ function PrintedEdition({
   own: OwnPaperStore;
   delivery: DeliveryTime;
   first: FirstEdition;
+  crossword: CrosswordStore;
   parked: ParkedStore;
   yourDay: YourDaySources;
   /** Whether the next paper has come since this one, which is then about to take its place. */
@@ -717,7 +729,8 @@ function PrintedEdition({
   // Without permission there is no day to print, and so no column for it.
   const dayHolds = useYourDayHolds(yourDay);
   const settledFor = useSettledFor(yourDay.weather);
-  const rows = layoutEdition(bundle, layout, parkedFor(useParked(parked), bundle, fillsIn), dayHolds);
+  const laidOut = layoutEdition(bundle, layout, parkedFor(useParked(parked), bundle, fillsIn), dayHolds);
+  const rows = hasCrossword(paperDay(bundle), useCrossword(crossword).isOn) ? withCrossword(laidOut) : laidOut;
 
   const { onScroll, letGo } = useKeptPlace(list, { rows, layout }, width, insets.top);
 
@@ -746,6 +759,7 @@ function PrintedEdition({
     keptAside: own.keptAside()?.from === bundle.paper.id ? ownPaperKeptAside(bundle.paper.name) : null,
     missing: missingLines(bundle.paper.rules?.sources ?? []),
     reduceMotion,
+    crossword,
     parked,
     yourDay,
     settledFor,
@@ -905,6 +919,7 @@ export function EditionScreen({
   own = ownPaperStore,
   delivery = deliveryTime,
   first = firstEdition,
+  crossword = crosswordStore,
   parked = parkedStore,
   yourDay = ownDay,
 }: {
@@ -917,6 +932,8 @@ export function EditionScreen({
   delivery?: DeliveryTime;
   /** Which day was the reader's first; tests pass their own. */
   first?: FirstEdition;
+  /** The crossword's switch and the reader's letters; tests pass their own. */
+  crossword?: CrosswordStore;
   /** The pages the reader parked; tests pass their own. */
   parked?: ParkedStore;
   /** The reader's appointments and weather; tests pass their own. */
@@ -948,6 +965,7 @@ export function EditionScreen({
           own={own}
           delivery={delivery}
           first={first}
+          crossword={crossword}
           parked={parked}
           yourDay={yourDay}
           isOver={() => isOutOfDate(state.bundle, current())}

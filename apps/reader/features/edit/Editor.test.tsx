@@ -24,11 +24,15 @@ import { forgetCatalogue, knownNames, loadCatalogue, sitesThatDeclined } from ".
 import { applyEdit, beginEditing, editingFrom, finishEditing, makeEdit } from "./EditSession";
 import { budgetLabel, printedIn, removeSectionQuestion, wholeWordsLine } from "./EditWords";
 import { Field, fieldEdit, isFieldKind } from "./FieldScreen";
+import { crosswordStoreFrom } from "../crossword/CrosswordStore";
 import { PaperEditor } from "./PaperEditorScreen";
 import { SectionEditor } from "./SectionEditorScreen";
 
 jest.mock("../own/OwnPaperFile", () => ({
   ownPaperFile: { readSync: () => null, write: async () => undefined, keepAside: () => undefined },
+}));
+jest.mock("../crossword/CrosswordFile", () => ({
+  crosswordFile: { readSync: () => null, write: async () => undefined },
 }));
 jest.mock("../shelf/ChosenPaperFile", () => ({
   chosenPaperFile: { readSync: () => null, write: async () => undefined },
@@ -96,6 +100,19 @@ describe("the Paper page", () => {
     await show(<PaperEditor paper={paper} names={names} edit={edit} />);
     await fireEvent.press(screen.getByRole("button", { name: "Bring back Futurity" }));
     expect(edit).toHaveBeenCalledWith({ kind: "bringBack", rule: { kind: "mute_source", sourceId: "futurity" } });
+  });
+
+  it("leaves the crossword out of every paper, and not only of this one", async () => {
+    const edit = jest.fn<(change: PaperEdit) => void>();
+    const crossword = crosswordStoreFrom({ readSync: () => null, write: async () => undefined }, jest.fn());
+    await show(<PaperEditor paper={paper} names={names} edit={edit} crossword={crossword} />);
+    const control = screen.getByRole("switch", { name: "Print a crossword on Saturdays" });
+    expect(control).toBeChecked();
+    expect(screen.getByText(/clues are written by Claude, an AI/)).toBeOnTheScreen();
+    await fireEvent.press(control);
+    expect(control).not.toBeChecked();
+    expect(crossword.current().isOn).toBe(false);
+    expect(edit).not.toHaveBeenCalled();
   });
 
   it("says when the Paper has no Sections", async () => {

@@ -43,6 +43,8 @@ const roles = {
   storyCredit: { font: text, size: 14, lineHeight: 20, maxScale: 2 },
   byline: { font: text, size: 14, lineHeight: 19, maxScale: 2 },
   caption: { font: italic, size: 14, lineHeight: 19 },
+  squareLetter: { font: headline, size: 26, lineHeight: 34, maxScale: 1.3 },
+  squareNumber: { font: strong, size: 11, lineHeight: 14, maxScale: 1.3 },
   credit: { font: text, size: 13, lineHeight: 18, maxScale: 2 },
 } satisfies Record<string, TypeRole>;
 
@@ -61,7 +63,7 @@ const headlineFace = { tallest: 1.23, line: 1.3 };
  * tails of a shortened text would. The box is that much larger, and its margins take the room back.
  */
 function roomAround({ font, size, lineHeight, maxScale = 1 }: TypeRole): TextStyle {
-  if (font !== headline || lineHeight === undefined) {
+  if (font !== headline || lineHeight === undefined || lineHeight >= headlineFace.line * size) {
     return {};
   }
   const above = Math.ceil((headlineFace.tallest * size - lineHeight) * maxScale);

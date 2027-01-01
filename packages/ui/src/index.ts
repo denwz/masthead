@@ -45,6 +45,12 @@ export {
   WordChoice,
   type WordChoiceProps,
 } from "./components/editor/Editor";
+export {
+  type CrosswordClue,
+  type CrosswordSquare,
+  CrosswordView,
+  type CrosswordViewProps,
+} from "./components/games/CrosswordView";
 export { StoryReading, type StoryReadingProps } from "./components/StoryReading";
 export { Rule, type RuleProps, type RuleWeight } from "./components/Rule";
 export { PaperShelf, type PaperShelfProps, paperShelfTestId, type ShelfPageEntry } from "./components/shelf/PaperShelf";
