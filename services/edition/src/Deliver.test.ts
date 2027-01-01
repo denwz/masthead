@@ -10,7 +10,10 @@ import {
   parseEditionBundle,
   parseFullTexts,
   parseShelf,
+  parseSiteLists,
   parseStoryPool,
+  siteListsPath,
+  siteListsVersion,
   type StarterPaper,
   starterPapers,
 } from "@slowpaper/core";
@@ -67,6 +70,7 @@ describe("deliver", () => {
       storage,
       papers: [harbourGazette],
       withdrawnSources: [],
+      siteLists: { version: siteListsVersion, countries: {} },
       clock: () => now,
       log: (message) => logged.push(message),
       note: () => undefined,
@@ -213,6 +217,7 @@ describe("deliver", () => {
       publishedLate: [],
       shelf: "unchanged",
       pool: "unchanged",
+      siteLists: "unchanged",
       textsFailed: [],
       withdrawal: "unchanged",
       removed: 0,
@@ -504,6 +509,51 @@ describe("deliver", () => {
 
     assert.equal((await deliver(dependencies(buildTime + 15 * minute))).pool, "unchanged");
     assert.equal((await deliver(dependencies(buildTime + hour))).pool, "published");
+  });
+
+  it("writes the lists of suggested sites when they change, and the pool names what they hold (spec 022)", async () => {
+    const site = {
+      url: "https://courier.example/rss",
+      name: "The Courier",
+      publisher: "The Courier",
+      language: "en",
+      about: "Regional, the harbour",
+      small: false,
+      ticked: true,
+      termsRead: "2027-01-01",
+    };
+    const siteLists = { version: siteListsVersion, countries: { NL: [site] } } as const;
+    const listsNamed = async (): Promise<unknown> => {
+      const parsed = parseStoryPool(JSON.parse((await storage.get(latestPath(poolId))) as string));
+      return parsed.ok && parsed.pool.siteLists;
+    };
+    const run = async (now: number, overrides: Partial<DeliveryDependencies>): Promise<string> =>
+      (await deliver(dependencies(now, overrides))).siteLists;
+
+    assert.equal(await run(buildTime, { siteLists }), "written");
+    assert.deepEqual(parseSiteLists(JSON.parse((await storage.get(siteListsPath)) as string)), {
+      ok: true,
+      lists: siteLists,
+    });
+    assert.equal(await storage.cacheControl(siteListsPath), "public, max-age=60");
+    const first = await listsNamed();
+    assert.match(String(first), /^[0-9a-f]{16}$/);
+
+    assert.equal(await run(buildTime + hour, { siteLists }), "unchanged");
+    assert.equal(await listsNamed(), first);
+
+    assert.equal(await run(buildTime + 2 * hour, {}), "written");
+    assert.notEqual(await listsNamed(), first);
+  });
+
+  it("publishes the pool without naming the lists when they can't be written, and says so", async () => {
+    const report = await deliver(dependencies(buildTime, { storage: refusing(/site-lists/) }));
+
+    assert.equal(report.siteLists, "failed");
+    assert.equal(report.pool, "published");
+    const parsed = parseStoryPool(JSON.parse((await storage.get(latestPath(poolId))) as string));
+    assert.equal(parsed.ok && parsed.pool.siteLists, null);
+    assert.match(logged.join("\n"), /Writing the lists of suggested sites failed/);
   });
 
   it("publishes a pool a stopped run left as it is", async () => {

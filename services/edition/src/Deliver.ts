@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import {
   constants,
   type Edition,
@@ -8,6 +10,8 @@ import {
   parseShelf,
   printShelf,
   type Shelf,
+  type SiteLists,
+  siteListsPath,
   type StarterPaper,
   type StoryPool,
 } from "@slowpaper/core";
@@ -41,6 +45,8 @@ export type DeliveryDependencies = {
   papers: readonly StarterPaper[];
   /** The sources whose publisher asked us to stop (spec 015, item 5). */
   withdrawnSources: readonly string[];
+  /** The news sites we suggest per country (spec 022, item 8). */
+  siteLists: SiteLists;
   clock: () => number;
   /** The hour to deliver; the hour of the clock when not given. */
   hour?: string;
@@ -62,6 +68,8 @@ export type DeliveryReport = {
   shelf: "written" | "unchanged" | "failed";
   /** What became of the hour's story pool: a failure fails the run, after every Paper has had its turn. */
   pool: "published" | "unchanged" | "failed";
+  /** What became of the lists of suggested sites. They are written with the hour's pool, which names what they hold. */
+  siteLists: "written" | "unchanged" | "failed";
   /**
    * Papers, or the pool, published without the full texts they should have (spec 014), and "withdrawal" when the
    * texts of a source that no longer allows them could not be deleted: each fails the run.
@@ -309,6 +317,29 @@ async function writeShelf(
 }
 
 /**
+ * Writes the lists of suggested sites when they changed (spec 022, item 8), and gives the name the pool carries for
+ * what they hold; null when that failed. The pool is never held up by them: a phone keeps the lists it has.
+ */
+async function writeSiteLists(
+  { storage, siteLists, log, note }: DeliveryDependencies,
+  report: DeliveryReport,
+): Promise<string | null> {
+  const json = `${JSON.stringify(siteLists)}\n`;
+  try {
+    if ((await storage.get(siteListsPath)) !== json) {
+      await storage.put(siteListsPath, json, { cacheControl: latestCacheControl, overwrite: true });
+      report.siteLists = "written";
+      note("Wrote the lists of suggested sites.");
+    }
+    return createHash("sha256").update(json).digest("hex").slice(0, 16);
+  } catch (cause) {
+    log("Writing the lists of suggested sites failed", cause);
+    report.siteLists = "failed";
+    return null;
+  }
+}
+
+/**
  * Publishes the hour's story pool (spec 010, item 2), unless it is already published: at its hourly path, and
  * as the latest unless a later hour is already published. Its date is the Starter Papers' local day.
  */
@@ -324,7 +355,7 @@ async function publishPool(
   const cutoff = hourCutoff(hour, clock());
   const built = await buildStoryPool(db, cutoff, papers[0]?.timezone ?? "UTC");
   const textsPath = await textsPathFor(dependencies, report, poolId, hour, pooledArticleIds(built));
-  const pool: StoryPool = { ...built, textsPath };
+  const pool: StoryPool = { ...built, textsPath, siteLists: await writeSiteLists(dependencies, report) };
   const builtAt = clock();
   const path = hourPath(poolId, hour);
   const json = await putHour(storage, path, `${JSON.stringify(pool)}\n`);
@@ -398,6 +429,7 @@ export async function deliver(dependencies: DeliveryDependencies): Promise<Deliv
     publishedLate: [],
     shelf: "unchanged",
     pool: "unchanged",
+    siteLists: "unchanged",
     textsFailed: [],
     withdrawal: "unchanged",
     removed: 0,

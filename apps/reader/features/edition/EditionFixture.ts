@@ -36,5 +36,7 @@ export function fixturePool(): StoryPool {
     textsPath: fixtureBundle.textsPath,
     declinedSites: [],
     noWholeStories,
+    sitesWithoutPictures: [],
+    siteLists: null,
   };
 }

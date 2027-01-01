@@ -9,7 +9,7 @@ import { copiesOf, distinctArticles } from "./Duplicates.ts";
 import { generalFeeds } from "./GeneralFeeds.ts";
 import { compareText } from "./Order.ts";
 import { ownPaperId } from "./OwnPaper.ts";
-import { isSamePublisher, onePerPublisher } from "./Publishers.ts";
+import { isSamePublisher, onePerPublisher, publishersIn } from "./Publishers.ts";
 import { mutedIn } from "./Rules.ts";
 import { type StoryFactors, scoreStory } from "./Scoring.ts";
 import { printedCopiesOf, suggestedIn } from "./SuggestedSites.ts";
@@ -59,7 +59,12 @@ function mainStory(inRank: readonly Candidate[], dayStart: number): Candidate | 
  * publishers and Sections as there are. In the reader's own Paper, places still empty after that go to more Stories
  * from a publisher already there.
  */
-function chooseFrontPage(placed: readonly Placed[], isOwnPaper: boolean, main: Candidate | undefined): Placed[] {
+function chooseFrontPage(
+  placed: readonly Placed[],
+  isOwnPaper: boolean,
+  main: Candidate | undefined,
+  publishers: ReadonlyMap<string, string>,
+): Placed[] {
   const { share, min, max, varied, most } = constants.frontPage;
   const size = Math.min(max, Math.max(min, Math.round(placed.length * share)));
   const byRank = (a: Placed, b: Placed): number =>
@@ -82,7 +87,7 @@ function chooseFrontPage(placed: readonly Placed[], isOwnPaper: boolean, main: C
         inOrder,
         (entry) =>
           inSection(entry) < perSection &&
-          countLike((item) => isSamePublisher(item.article, entry.article)) < perPublisher,
+          countLike((item) => isSamePublisher(item.article, entry.article, publishers)) < perPublisher,
       );
     }
   }
@@ -121,6 +126,7 @@ export function assembleEdition(
   const suggested = suggestedIn(paper);
   const isSuggested = (article: Article): boolean => suggested.has(article.sourceId);
   const hasSuggested = suggested.size > 0;
+  const publishers = publishersIn(paper.sources);
   const sourceOf = (article: Article): PaperSource => sources.get(article.sourceId) as PaperSource;
   const trustOf = (sourceId: string): PaperSource["trust"] => (sources.get(sourceId) as PaperSource).trust;
   const windowStart = previousEdition?.cutoff ?? cutoff - constants.firstEditionLookbackMs;
@@ -209,7 +215,10 @@ export function assembleEdition(
         score: scoreStory(factors, cutoff),
         newestPublishedAt: factors.newestPublishedAt,
         publishers: hasSuggested
-          ? onePerPublisher([...own, ...(story.event ?? []).filter((one) => mayPrint(one) && datedAt(one) >= dayStart)])
+          ? onePerPublisher(
+              [...own, ...(story.event ?? []).filter((one) => mayPrint(one) && datedAt(one) >= dayStart)],
+              publishers,
+            )
           : [],
         reasons: [
           reason,
@@ -250,7 +259,7 @@ export function assembleEdition(
     if (item.sourceId === article.sourceId) {
       return true;
     }
-    if (isSuggested(article) && isSamePublisher(item, article)) {
+    if (isSuggested(article) && isSamePublisher(item, article, publishers)) {
       return true;
     }
     const site = isAdded(item) || isAdded(article) ? cappedSiteOf(article.canonicalUrl) : undefined;
@@ -279,7 +288,7 @@ export function assembleEdition(
     );
   }
 
-  const frontPage = chooseFrontPage([...placed.values()].flat(), paper.id === ownPaperId, main);
+  const frontPage = chooseFrontPage([...placed.values()].flat(), paper.id === ownPaperId, main, publishers);
 
   /** Who else has the event, seen from the article that is shown. */
   const eventReason = ({ article, candidate }: Placed): Reason[] =>
@@ -287,7 +296,7 @@ export function assembleEdition(
       ? [
           {
             kind: "event",
-            alsoIn: onePerPublisher([article, ...candidate.publishers])
+            alsoIn: onePerPublisher([article, ...candidate.publishers], publishers)
               .slice(1)
               .map((other) => other.sourceId),
           },
