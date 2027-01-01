@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
   key: {
     width: touchTarget,
     height: touchTarget,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: StyleSheet.hairlineWidth * 2,
     alignItems: "center",
     justifyContent: "center",
   },

@@ -192,7 +192,7 @@ describe("useKeptPlace", () => {
     for (const [turn, width] of [420, 402, 420].entries()) {
       await turnTo(width);
       expect(scrollToIndex).toHaveBeenCalledTimes(turn + 1);
-      expect(scrollToIndex.mock.lastCall?.[0].index).toBe(news);
+      expect(scrollToIndex.mock.lastCall?.[0].index).toBe(indexOf(width, isNewsHead));
     }
   });
 

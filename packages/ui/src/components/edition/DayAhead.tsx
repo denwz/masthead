@@ -11,10 +11,12 @@ export type DayAheadProps = {
   empty: string;
   /** What didn't fit, such as "and 2 more". A tap anywhere in the block shows it. */
   more?: { label: string; onPress: () => void };
+  /** In the reader's own column beside the news, under a larger heading, where a long title takes a second line. */
+  isBesideNews?: boolean;
 };
 
-/** The reader's own appointments above the news (docs/specs/021-your-whole-morning.md, step 2). */
-export function DayAhead({ heading, entries, empty, more }: DayAheadProps): React.JSX.Element {
+/** The reader's own appointments above the news or beside it (docs/specs/021-your-whole-morning.md, step 2). */
+export function DayAhead({ heading, entries, empty, more, isBesideNews = false }: DayAheadProps): React.JSX.Element {
   const isStacked = useWindowDimensions().fontScale >= singleColumnFontScale;
   return (
     <View>
@@ -22,9 +24,13 @@ export function DayAhead({ heading, entries, empty, more }: DayAheadProps): Reac
         accessible={false}
         disabled={more === undefined}
         onPress={more?.onPress}
-        style={({ pressed }) => [styles.block, pressed && styles.pressed]}
+        style={({ pressed }) => [isBesideNews ? styles.beside : styles.block, pressed && styles.pressed]}
       >
-        <Type role="sectionLabel" tone="accent" accessibilityRole="header">
+        <Type
+          role={isBesideNews ? "sectionTitle" : "sectionLabel"}
+          tone={isBesideNews ? "ink" : "accent"}
+          accessibilityRole="header"
+        >
           {heading}
         </Type>
         {entries.length === 0 ? <Type role="summary">{empty}</Type> : null}
@@ -33,7 +39,11 @@ export function DayAhead({ heading, entries, empty, more }: DayAheadProps): Reac
             <Type role="byline" tone="muted" style={isStacked ? null : styles.time}>
               {time}
             </Type>
-            <Type role="summary" numberOfLines={isStacked ? undefined : 1} style={isStacked ? null : styles.title}>
+            <Type
+              role="summary"
+              numberOfLines={isStacked ? undefined : isBesideNews ? 2 : 1}
+              style={isStacked ? null : styles.title}
+            >
               {title}
             </Type>
           </View>
@@ -44,12 +54,13 @@ export function DayAhead({ heading, entries, empty, more }: DayAheadProps): Reac
           </Type>
         )}
       </Pressable>
-      <Rule />
+      {isBesideNews ? null : <Rule />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  beside: { gap: space.xs },
   block: { paddingVertical: space.m, gap: space.xs },
   pressed: { opacity: pressedOpacity },
   entry: { flexDirection: "row", alignItems: "baseline", gap: space.m },
