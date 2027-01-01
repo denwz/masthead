@@ -1,6 +1,6 @@
 # 023 — The back page
 
-Status: Steps A and B are built: the Saturday crossword, Did you know with the first 50 facts, and a daily sudoku. Being built: facts by the subjects in the reader's paper, and the list of withdrawn facts.
+Status: Steps A and B are built: the Saturday crossword, Did you know with 140 facts, 90 of them for the nine subjects a new reader can choose, the list of withdrawn facts, and a daily sudoku. Next: codeword and word search, more facts, and facts by country.
 Milestone: before the first public beta
 Design: a private page with samples to play, in English, Dutch and Turkish. The look follows the one Deniz chooses for the whole app.
 
@@ -52,7 +52,7 @@ A. The Saturday crossword, and beside it Did you know with the first 50 facts, e
 - [ ] Given the year's codewords, then a test proves that each has one answer.
 - [ ] Given the words the paper hides or asks for, then none is on the list of rude or grim words of its language, and a feed in a language without such a list gives no words. A day with fewer than six good headline words prints no word search.
 - [x] Given a 375 x 667 screen, then every square is at least 32 points wide and every key 44 high.
-- [ ] The first story comes as fast as before, every tap answers within 100 ms, and `pnpm budget` passes: the crosswords and the year's sudokus are part of the code (about 4 and 30 KB), and the larger stock ships as files beside it: about 1 MB of facts, and the codewords.
+- [ ] The first story comes as fast as before, every tap answers within 100 ms, and `pnpm budget` passes: the crosswords are part of the code (about 4 KB), and the larger stock ships as files beside it: the sudokus (30 KB a year), the facts (54 KB now, about 1 MB for a year), and the codewords.
 
 ## States
 
