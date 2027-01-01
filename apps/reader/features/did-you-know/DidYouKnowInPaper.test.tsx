@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import type { Fact } from "@slowpaper/core";
 import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import * as WebBrowser from "expo-web-browser";
 import { Linking } from "react-native";
 
@@ -79,6 +79,16 @@ describe("DidYouKnowInPaper", () => {
     await print({ ...withSpace, date: "2027-01-03" }, store);
     expect(screen.getByText("Three hearts")).toBeOnTheScreen();
     expect(store.current().facts).toEqual({ "three-rings": "2027-01-02", "three-hearts": "2027-01-03" });
+  });
+
+  it("doesn't answer when another tab keeps the fact of the next day's paper, or the two would never stop", async () => {
+    const store = backPageInMemory();
+    const keepFact = jest.spyOn(store, "keepFact");
+    await print({}, store);
+    expect(keepFact).toHaveBeenCalledTimes(1);
+    await act(async () => store.keepFact(fixture.paper.id, { date: "2027-01-03", factId: "steam" }));
+    expect(keepFact).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("Three hearts")).toBeOnTheScreen();
   });
 
   it("prints no fact that was withdrawn", async () => {

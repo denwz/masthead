@@ -5,7 +5,7 @@ import { AccessibilityInfo, Linking } from "react-native";
 
 import { pageFailed } from "../about/AboutWords";
 import { showPublisherPage } from "../article/PublisherPage";
-import { type BackPageStore, backPageStore, useBackPage } from "../back-page/BackPageStore";
+import { type BackPageStore, backPageStore } from "../back-page/BackPageStore";
 import { didYouKnow, noMailApp, reasonLine, reportUrl, somethingWrong, writtenByLine } from "./DidYouKnowWords";
 import { facts } from "./Facts";
 
@@ -14,41 +14,54 @@ function subjectsIn(sections: EditionBundle["paper"]["sections"]): EditionBundle
   return sections.filter(({ id, name }) => subjects.some((subject) => subject.id === id && subject.name === name));
 }
 
-/**
- * The fact of this paper, for its date and its Sections, with the page it was written from and a way to say that it's
- * wrong. The phone chooses it and keeps which ones it printed; no server learns of either.
- */
-export function DidYouKnowInPaper({
-  bundle,
-  store = backPageStore,
-  stock = facts,
-}: {
+type DidYouKnowInPaperProps = {
   bundle: Pick<EditionBundle, "date" | "printedOn" | "paper" | "withdrawnFacts">;
   /** Which facts were printed; tests pass their own. */
   store?: BackPageStore;
   /** The facts to choose from; tests pass their own. */
   stock?: readonly Fact[];
-}): React.JSX.Element | null {
+};
+
+/**
+ * The fact of this paper, for its date and its Sections, with the page it was written from and a way to say that it's
+ * wrong. The phone chooses it and keeps which ones it printed; no server learns of either.
+ */
+export function DidYouKnowInPaper(props: DidYouKnowInPaperProps): React.JSX.Element {
+  const { paper, withdrawnFacts } = props.bundle;
+  return <ChosenFact key={JSON.stringify([paperDay(props.bundle), paper, withdrawnFacts])} {...props} />;
+}
+
+/**
+ * Chosen once, when this paper comes to its end, and not again when another tab of the browser keeps a fact for its own
+ * paper: two tabs with papers of different days would go on answering each other.
+ */
+function ChosenFact({
+  bundle,
+  store = backPageStore,
+  stock = facts,
+}: DidYouKnowInPaperProps): React.JSX.Element | null {
   const palette = usePalette();
   const [problem, setProblem] = useState<string | null>(null);
-  const { facts: printed, factOfPaper } = useBackPage(store);
   const date = paperDay(bundle);
   const paperId = bundle.paper.id;
-  const last = factOfPaper[paperId];
-  const kept = last?.date === date ? last.factId : null;
   const chosen = subjectsIn(bundle.paper.sections);
-  const fact = factOn(date, stock, {
-    subjects: chosen.map(({ id }) => id),
-    printed,
-    kept,
-    withdrawn: bundle.withdrawnFacts,
+  const [{ fact, isKept }] = useState(() => {
+    const { facts: printed, factOfPaper } = store.current();
+    const last = factOfPaper[paperId];
+    const kept = last?.date === date ? last.factId : null;
+    const found = factOn(date, stock, {
+      subjects: chosen.map(({ id }) => id),
+      printed,
+      kept,
+      withdrawn: bundle.withdrawnFacts,
+    });
+    return { fact: found, isKept: found?.id === kept };
   });
-  const factId = fact?.id ?? null;
   useEffect(() => {
-    if (factId !== null && factId !== kept) {
-      store.keepFact(paperId, { date, factId });
+    if (fact !== null && !isKept) {
+      store.keepFact(paperId, { date, factId: fact.id });
     }
-  }, [store, paperId, date, factId, kept]);
+  }, [store, paperId, date, fact, isKept]);
   if (fact === null) {
     return null;
   }
