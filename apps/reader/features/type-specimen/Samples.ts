@@ -63,5 +63,8 @@ export const specimenSamples: SpecimenSample[] = [
     text: "Sandbags along the harbour wall at Kesterby last February.",
     tone: "muted",
   },
+  { role: "squareLetter", name: "Letter in a square", text: "Q" },
+  { role: "squareOwn", name: "The reader’s own digit in a square", text: "7" },
+  { role: "squareNumber", name: "Number in a square", text: "12", tone: "muted" },
   { role: "credit", name: "Credit", text: "Photograph: Ida Pell", tone: "muted" },
 ];

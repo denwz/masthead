@@ -18,6 +18,8 @@ export type ReaderFeed = {
   language: string | null;
   /** True for a site we suggested and the reader ticked (docs/specs/022-news-from-your-country.md, item 5). */
   suggested?: true;
+  /** Who publishes a site we suggested, so that two of its sites count as one (spec 022, item 7). */
+  publisher?: string;
 };
 
 /** One of the reader's sources, with the trust they gave it and, optionally, the Section it feeds. */
@@ -73,6 +75,8 @@ export type Article = {
 export type Story = {
   key: string;
   articles: Article[];
+  /** All there is about its event, also what it leaves out as told before (spec 022, item 7). Only when there is more. */
+  event?: Article[];
 };
 
 /** Why an item is in the Edition. Structured, so the client writes the words. */
@@ -93,7 +97,7 @@ export type Reason =
 
 export type EditionItem = {
   storyKey: string;
-  /** The Article shown for the Story, chosen by the reader's trust and the Article's quality. */
+  /** The Article shown for the Story, chosen by the reader's trust and the Article's quality; the newest for a main story. */
   article: Article;
   score: number;
   reasons: Reason[];

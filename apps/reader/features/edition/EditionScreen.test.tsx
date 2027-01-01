@@ -6,6 +6,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import {
   type EditionBundle,
+  factOn,
   feedSourceId,
   findStarterPaper,
   ownPaperId,
@@ -16,7 +17,9 @@ import {
 import { articleMeasure, columnGap, paperMeasure, resolveTypeRole, space } from "@slowpaper/ui";
 
 import { router } from "../app-shell/Router";
+import { backPageStoreFrom } from "../back-page/BackPageStore";
 import { deliveryTimeFrom, phoneTimezone } from "../delivery/DeliveryTime";
+import { facts } from "../did-you-know/Facts";
 import { editingFrom } from "../edit/EditSession";
 import { fileInMemory, storeInMemory } from "../parked/ParkedFixture";
 import type { PhoneCalendar } from "../your-day/PhoneCalendar";
@@ -43,6 +46,10 @@ const windowDimensions = useWindowDimensions as jest.MockedFunction<typeof useWi
 
 jest.mock("../delivery/DeliveryTimeFile", () => ({
   deliveryTimeFile: { readSync: () => null, write: async () => undefined },
+}));
+
+jest.mock("../back-page/BackPageFile", () => ({
+  backPageFile: { readSync: () => null, write: async () => undefined },
 }));
 
 jest.mock("../own/OwnPaperFile", () => ({
@@ -330,6 +337,70 @@ describe("EditionScreen", () => {
     expect(screen.getByText("Day 348 of the year. Seventeen to go.")).toBeOnTheScreen();
   });
 
+  it("prints the crossword, the sudoku and the fact before the end of a Saturday's paper, until the reader leaves them out", async () => {
+    const days = 19;
+    const { cutoff, nextDelivery } = fixture.edition;
+    const saturdays = {
+      ...fixture,
+      date: "2027-01-02",
+      edition: { ...fixture.edition, cutoff: cutoff + days * dayMs, nextDelivery: nextDelivery + days * dayMs },
+    };
+    const backPage = backPageStoreFrom({ readSync: () => null, write: async () => undefined }, jest.fn());
+    const deps = { ...source({ kind: "fetched", json: saturdays })(), now: duringToday + days * dayMs };
+    await render(
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
+        <EditionScreen paper={morningBrief} dependencies={() => deps} backPage={backPage} />
+      </SafeAreaProvider>,
+    );
+    expect(await screen.findByRole("header", { name: "The Saturday crossword" })).toBeOnTheScreen();
+    const page = JSON.stringify(screen.toJSON());
+    expect(page.indexOf("The Saturday crossword")).toBeLessThan(page.indexOf("Each row, column and block"));
+    expect(page.indexOf("Each row, column and block")).toBeLessThan(page.indexOf("Did you know"));
+    expect(page.indexOf("Did you know")).toBeLessThan(page.indexOf("That’s the paper for Saturday"));
+    await act(() => backPage.turn("crossword", false));
+    expect(screen.queryByText("The Saturday crossword")).toBeNull();
+    expect(screen.getByRole("header", { name: "Sudoku" })).toBeOnTheScreen();
+    await act(() => backPage.turn("sudoku", false));
+    expect(screen.queryByText("Sudoku")).toBeNull();
+    expect(screen.getByRole("header", { name: "Did you know" })).toBeOnTheScreen();
+    await act(() => backPage.turn("didYouKnow", false));
+    expect(screen.queryByText("Did you know")).toBeNull();
+    expect(screen.getByText("That’s the paper for Saturday, 2 January.")).toBeOnTheScreen();
+  });
+
+  it("prints Saturday's crossword, sudoku and fact in a paper made early on Saturday, before the day's own is due", async () => {
+    const days = 18;
+    const { cutoff, nextDelivery } = fixture.edition;
+    const early = {
+      ...fixture,
+      date: "2027-01-01",
+      printedOn: "2027-01-02",
+      edition: { ...fixture.edition, cutoff: cutoff + days * dayMs, nextDelivery: nextDelivery + days * dayMs },
+    };
+    const backPage = backPageStoreFrom({ readSync: () => null, write: async () => undefined }, jest.fn());
+    const deps = { ...source({ kind: "fetched", json: early })(), now: duringToday + days * dayMs };
+    await render(
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
+        <EditionScreen paper={morningBrief} dependencies={() => deps} backPage={backPage} />
+      </SafeAreaProvider>,
+    );
+    expect(await screen.findByRole("header", { name: "The Saturday crossword" })).toBeOnTheScreen();
+    expect(screen.getByText(factOn("2027-01-02", facts)?.title ?? "no fact")).toBeOnTheScreen();
+    for (const button of screen.getAllByRole("button", { name: "Show the answers" })) {
+      await fireEvent.press(button);
+    }
+    const { crossword, sudoku } = backPage.current().filled;
+    expect([crossword?.date, sudoku?.date]).toEqual(["2027-01-02", "2027-01-02"]);
+  });
+
+  it("prints the sudoku and the fact, and no crossword, on another day", async () => {
+    await print(today);
+    expect(await screen.findByText("That’s the paper for Monday, 14 December.")).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Sudoku" })).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Did you know" })).toBeOnTheScreen();
+    expect(screen.queryByText("The Saturday crossword")).toBeNull();
+  });
+
   it("says today's paper is late above yesterday's, and brings today's in when it is published", async () => {
     jest.useFakeTimers();
     const yesterday = {
@@ -561,8 +632,10 @@ describe("EditionScreen", () => {
     await print(source({ kind: "fetched", json: quiet }));
     expect(await screen.findByText("A quiet day.")).toBeOnTheScreen();
     expect(screen.getByText("That’s the paper for Monday, 14 December.")).toBeOnTheScreen();
-    // The only links on a quiet day are the ones after the colophon: there are no stories to open.
+    // The only links on a quiet day are those of the fact and the ones after the colophon: there are no stories to open.
     expect(screen.getAllByRole("link")).toEqual([
+      screen.getByRole("link", { name: /, (Wikipedia|NASA)$/ }),
+      screen.getByRole("link", { name: "Something wrong?" }),
       screen.getByRole("link", { name: "Change the time" }),
       screen.getByRole("link", { name: "Read another paper" }),
       screen.getByRole("link", { name: "Edit this paper" }),

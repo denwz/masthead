@@ -9,7 +9,7 @@ import { copiesOf, distinctArticles } from "./Duplicates.ts";
 import { generalFeeds } from "./GeneralFeeds.ts";
 import { compareText } from "./Order.ts";
 import { ownPaperId } from "./OwnPaper.ts";
-import { isSamePublisher, onePerPublisher } from "./Publishers.ts";
+import { isSamePublisher, onePerPublisher, publishersIn } from "./Publishers.ts";
 import { mutedIn } from "./Rules.ts";
 import { type StoryFactors, scoreStory } from "./Scoring.ts";
 import { printedCopiesOf, suggestedIn } from "./SuggestedSites.ts";
@@ -27,10 +27,8 @@ type Candidate = {
   section: Section;
   score: number;
   newestPublishedAt: number;
-  /** Every article the Paper has about the Story, copies too. */
-  own: Article[];
-  /** How many publishers those are from; 0 in a Paper without a site we suggested. */
-  publishers: number;
+  /** One article from each publisher that has the event, now or in the last day; none without a site we suggested. */
+  publishers: Article[];
   reasons: Reason[];
 };
 
@@ -46,13 +44,14 @@ function ranked(a: Candidate, b: Candidate): number {
   );
 }
 
-/** The day's event that most publishers have, when two or more do (spec 022, item 7); between equals, the first by rank. */
-function mainStory(inRank: readonly Candidate[], cutoff: number): Candidate | undefined {
-  const ofToday = inRank.filter(
-    ({ isNew, newestPublishedAt }) => isNew && newestPublishedAt >= cutoff - constants.mainStoryMaxAgeMs,
-  );
-  const most = Math.max(2, ...ofToday.map((candidate) => candidate.publishers));
-  return ofToday.find((candidate) => candidate.publishers === most);
+/**
+ * The event with news that most publishers have, when two or more do (spec 022, item 7); between equals, the first by
+ * rank.
+ */
+function mainStory(inRank: readonly Candidate[], dayStart: number): Candidate | undefined {
+  const withNews = inRank.filter(({ isNew, newestPublishedAt }) => isNew && newestPublishedAt >= dayStart);
+  const most = Math.max(2, ...withNews.map(({ publishers }) => publishers.length));
+  return withNews.find(({ publishers }) => publishers.length === most);
 }
 
 /**
@@ -60,7 +59,12 @@ function mainStory(inRank: readonly Candidate[], cutoff: number): Candidate | un
  * publishers and Sections as there are. In the reader's own Paper, places still empty after that go to more Stories
  * from a publisher already there.
  */
-function chooseFrontPage(placed: readonly Placed[], isOwnPaper: boolean, main: Candidate | undefined): Placed[] {
+function chooseFrontPage(
+  placed: readonly Placed[],
+  isOwnPaper: boolean,
+  main: Candidate | undefined,
+  publishers: ReadonlyMap<string, string>,
+): Placed[] {
   const { share, min, max, varied, most } = constants.frontPage;
   const size = Math.min(max, Math.max(min, Math.round(placed.length * share)));
   const byRank = (a: Placed, b: Placed): number =>
@@ -83,7 +87,7 @@ function chooseFrontPage(placed: readonly Placed[], isOwnPaper: boolean, main: C
         inOrder,
         (entry) =>
           inSection(entry) < perSection &&
-          countLike((item) => isSamePublisher(item.article, entry.article)) < perPublisher,
+          countLike((item) => isSamePublisher(item.article, entry.article, publishers)) < perPublisher,
       );
     }
   }
@@ -122,10 +126,12 @@ export function assembleEdition(
   const suggested = suggestedIn(paper);
   const isSuggested = (article: Article): boolean => suggested.has(article.sourceId);
   const hasSuggested = suggested.size > 0;
+  const publishers = publishersIn(paper.sources);
   const sourceOf = (article: Article): PaperSource => sources.get(article.sourceId) as PaperSource;
   const trustOf = (sourceId: string): PaperSource["trust"] => (sources.get(sourceId) as PaperSource).trust;
   const windowStart = previousEdition?.cutoff ?? cutoff - constants.firstEditionLookbackMs;
   const fillStart = cutoff - constants.fillLookbackMs;
+  const dayStart = cutoff - constants.mainStoryMaxAgeMs;
   const printed = [...(previousEdition === null ? [] : [previousEdition]), ...earlierEditions].flatMap(itemsOf);
   const printedKeys = new Set(printed.map((item) => item.storyKey));
   const wasPrinted = (hasSuggested ? printedCopiesOf : copiesOf)(printed.map((item) => item.article));
@@ -149,6 +155,7 @@ export function assembleEdition(
       compareText(a.id, b.id);
   /** A feed's own date, but never later than when the article was first seen, so a future date earns nothing. */
   const datedAt = (article: Article): number => Math.min(article.publishedAt, article.firstSeenAt);
+  const newestFirst = (a: Article, b: Article): number => datedAt(b) - datedAt(a) || compareText(a.id, b.id);
 
   const wordFor = (section: Section, articles: readonly Article[]) =>
     sectionKeywords.find(
@@ -173,13 +180,13 @@ export function assembleEdition(
       : { kind: "section", sectionId: section.id, via: "source", sourceId: feeding.sourceId };
   };
 
+  const mayPrint = (article: Article): boolean =>
+    sources.has(article.sourceId) &&
+    article.firstSeenAt <= cutoff &&
+    !excluded.some((words) => holdsPhrase(wordsOf(article), words));
+
   const candidates = stories.flatMap((story): Candidate[] => {
-    const own = story.articles.filter(
-      (article) =>
-        sources.has(article.sourceId) &&
-        article.firstSeenAt <= cutoff &&
-        !excluded.some((words) => holdsPhrase(wordsOf(article), words)),
-    );
+    const own = story.articles.filter(mayPrint);
     const isNew = own.some((article) => article.firstSeenAt > windowStart && !wasPrinted(article));
     const canFill = (): boolean =>
       own.some((article) => article.firstSeenAt > fillStart) && !printedKeys.has(story.key) && !own.some(wasPrinted);
@@ -207,8 +214,12 @@ export function assembleEdition(
         section,
         score: scoreStory(factors, cutoff),
         newestPublishedAt: factors.newestPublishedAt,
-        own,
-        publishers: hasSuggested ? onePerPublisher(own).length : 0,
+        publishers: hasSuggested
+          ? onePerPublisher(
+              [...own, ...(story.event ?? []).filter((one) => mayPrint(one) && datedAt(one) >= dayStart)],
+              publishers,
+            )
+          : [],
         reasons: [
           reason,
           { kind: "trust", sourceId: best.sourceId, tier: factors.trust },
@@ -248,7 +259,7 @@ export function assembleEdition(
     if (item.sourceId === article.sourceId) {
       return true;
     }
-    if (isSuggested(article) && isSamePublisher(item, article)) {
+    if (isSuggested(article) && isSamePublisher(item, article, publishers)) {
       return true;
     }
     const site = isAdded(item) || isAdded(article) ? cappedSiteOf(article.canonicalUrl) : undefined;
@@ -256,8 +267,9 @@ export function assembleEdition(
   };
   const leftOver: Candidate[] = [];
   const inRank = candidates.sort(ranked);
-  const main = hasSuggested ? mainStory(inRank, cutoff) : undefined;
-  for (const candidate of main === undefined ? inRank : [main, ...inRank.filter((other) => other !== main)]) {
+  const mostHave = hasSuggested ? mainStory(inRank, dayStart) : undefined;
+  const main = mostHave && { ...mostHave, shownOrder: [...mostHave.shownOrder].sort(newestFirst) };
+  for (const candidate of main === undefined ? inRank : [main, ...inRank.filter((other) => other !== mostHave)]) {
     const isPlaced = place(
       candidate,
       (article, items) =>
@@ -276,15 +288,15 @@ export function assembleEdition(
     );
   }
 
-  const frontPage = chooseFrontPage([...placed.values()].flat(), paper.id === ownPaperId, main);
+  const frontPage = chooseFrontPage([...placed.values()].flat(), paper.id === ownPaperId, main, publishers);
 
   /** Who else has the event, seen from the article that is shown. */
   const eventReason = ({ article, candidate }: Placed): Reason[] =>
-    candidate.publishers > 1
+    candidate.publishers.length > 1
       ? [
           {
             kind: "event",
-            alsoIn: onePerPublisher([article, ...candidate.own])
+            alsoIn: onePerPublisher([article, ...candidate.publishers], publishers)
               .slice(1)
               .map((other) => other.sourceId),
           },

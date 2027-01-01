@@ -49,6 +49,9 @@ function inRows([row, ...others]: WideRow[], top: number, layout: LayoutOptions)
 function anchorsIn(row: LayoutRow, layout: LayoutOptions): Anchor[] {
   switch (row.kind) {
     case "sectionHead":
+    case "crossword":
+    case "sudoku":
+    case "didYouKnow":
     case "parkedLink":
       return [{ key: row.key, top: 0 }];
     case "lead":

@@ -48,7 +48,7 @@ describe("waiting for the reader's feeds", () => {
     });
     await jest.advanceTimersByTimeAsync(poolAfterMs);
     const done = jest.fn();
-    const brought = feeds.brought([]).then(done);
+    const brought = feeds.brought({ declinedSites: [], sitesWithoutPictures: [] }).then(done);
     if (waitMs > 0) {
       await jest.advanceTimersByTimeAsync(waitMs - 1);
       expect(done).not.toHaveBeenCalled();
@@ -67,7 +67,7 @@ describe("a site that asked us to stop today", () => {
     ["where the feed led to", "publisher.example"],
   ])("is left out by %s", async (_what, site) => {
     const feeds = asked(async () => ({ kind: "fetched", url: "https://publisher.example/rss", body }));
-    const brought = feeds.brought([site]);
+    const brought = feeds.brought({ declinedSites: [site], sitesWithoutPictures: [] });
     await jest.runAllTimersAsync();
     expect(await brought).toEqual({ stories: new Map(), missing: { [sourceId]: "declined" } });
   });
@@ -75,7 +75,23 @@ describe("a site that asked us to stop today", () => {
 
 it("prints the rest of the paper when a saved address is broken", async () => {
   const feeds = asked(async () => ({ kind: "refused", reason: "is not an address" }), "nos.example/rss");
-  const brought = feeds.brought(["other.example"]);
+  const brought = feeds.brought({ declinedSites: ["other.example"], sitesWithoutPictures: [] });
   await jest.runAllTimersAsync();
   expect((await brought).missing).toEqual({ [feedSourceId("nos.example/rss")]: "noAnswer" });
+});
+
+describe("a site whose pictures are switched off today", () => {
+  const picture = "https://publisher.example/haven.jpg";
+  const pictured = body.replace("</item>", `<enclosure url="${picture}" type="image/jpeg" length="1"/></item>`);
+
+  it.each([
+    ["nobody's", "other.example", picture],
+    ["the feed's own address", "nos.example", null],
+    ["where the feed led to", "publisher.example", null],
+  ])("keeps its stories and loses its pictures, by %s", async (_what, site, imageUrl) => {
+    const feeds = asked(async () => ({ kind: "fetched", url: "https://publisher.example/rss", body: pictured }));
+    const brought = feeds.brought({ declinedSites: [], sitesWithoutPictures: [site] });
+    await jest.runAllTimersAsync();
+    expect((await brought).stories.get(sourceId)).toEqual([expect.objectContaining({ title: "Haven", imageUrl })]);
+  });
 });
