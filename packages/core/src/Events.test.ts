@@ -328,7 +328,7 @@ describe("joinEvents", () => {
     const fresh = storm("fresh", { firstSeenAt: start });
     assert.deepEqual(
       joinEvents([old, older, fresh], () => "en", start - hour),
-      [fresh],
+      [{ ...fresh, event: [older, old, fresh].flatMap((entry) => entry.articles) }],
     );
     const [quiet] = joinEvents([old, older], () => "en", start - hour) as [Story];
     assert.equal(quiet.key, "older");
@@ -340,7 +340,7 @@ describe("joinEvents", () => {
     const [fresh] = (storm("fresh", {}) as Story).articles as [Article];
     assert.deepEqual(
       joinEvents([story("old", [old, fresh])], () => "en", start - hour),
-      [story("fresh", [fresh])],
+      [{ ...story("fresh", [fresh]), event: [old, fresh] }],
     );
   });
 
@@ -357,7 +357,9 @@ describe("joinEvents", () => {
     assert.deepEqual(told([old]), []);
     assert.deepEqual(told([story("printed", [printed]), old]), []);
     assert.deepEqual(told([old, copy]), []);
-    assert.deepEqual(told([old, fresh]), [fresh]);
+    const [again] = told([old, fresh]) as [Story];
+    assert.deepEqual(again.articles, fresh.articles);
+    assert.equal(again.event?.length, 3);
     assert.deepEqual(told([fresh], null), [fresh]);
   });
 });

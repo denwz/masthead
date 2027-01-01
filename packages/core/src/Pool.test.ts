@@ -53,6 +53,8 @@ const pool: StoryPool = {
   textsPath: "papers/full-texts/2026-12-20T06Z-pool.json",
   declinedSites: ["courier.example"],
   noWholeStories: ["gazette.example"],
+  sitesWithoutPictures: [],
+  siteLists: "1f2e3d",
 };
 
 const own = editPaper(
@@ -207,6 +209,16 @@ describe("printing with sites we suggested (spec 022)", () => {
     assert.equal(itemsOf(both.edition).filter((item) => item.article.sourceId.startsWith("feed:")).length, 2);
   });
 
+  it("counts the sites of one publisher once by its name, also at two addresses", () => {
+    const [first, second, third] = sites as [(typeof sites)[number], (typeof sites)[number], (typeof sites)[number]];
+    const from = [first, { ...second, publisher: "Halcyon Media" }, { ...third, publisher: "Halcyon Media" }].reduce(
+      (edited, feed) => editPaper(edited, { kind: "addFeed", sectionId: "world", feed }),
+      own,
+    );
+    const [lead] = print([newest, ...sinking], null, from).edition.frontPage;
+    assert.ok(lead?.reasons.every((reason) => reason.kind !== "event"));
+  });
+
   it("prints at most two stories of a site, also when places stay empty", () => {
     const many = ["Alpha", "Bravo", "Charlie", "Delta"].map((word) => told(word, one, word, { standfirst: null }));
     const { edition } = printOwnEdition(ticked, { ...pool, stories: [] }, null, [], { articles: many, missing: {} });
@@ -354,6 +366,42 @@ describe("printing with sites we suggested (spec 022)", () => {
     );
   });
 
+  describe("an event that goes on", () => {
+    const [first, second] = sinking as [Article, Article];
+    const yesterday = { ...print([first]).edition, cutoff: start - 12 * hour };
+    const seenBefore = { ...second, firstSeenAt: start - 13 * hour, publishedAt: start - 13 * hour };
+    const followUp = told("f3", one, "Ferry Halcyon sinks outside Norwick harbour, captain held", {
+      publishedAt: start - 7 * hour,
+    });
+    const small = [
+      told("g1", one, "Norwick museum opens a garden of roses", { standfirst: null, publishedAt: start - hour }),
+      told("g2", two, "Roses for the new garden of Norwick museum", { standfirst: null, publishedAt: start - hour }),
+    ];
+
+    it("leads with what is new, and counts every publisher that had it in the last day", () => {
+      const [lead] = print([first, seenBefore, followUp, ...small], yesterday).edition.frontPage;
+      assert.equal(lead?.article.id, "f3");
+      assert.deepEqual(new Set(lead?.reasons.find((reason) => reason.kind === "event")?.alsoIn), new Set([two, three]));
+    });
+
+    it("doesn't count a publisher that had it longer ago, or that the reader left out", () => {
+      const longAgo = { ...seenBefore, firstSeenAt: start - 30 * hour, publishedAt: start - 30 * hour };
+      const [lead] = print([first, longAgo, followUp, ...small], yesterday).edition.frontPage;
+      assert.ok(["g1", "g2"].includes(lead?.article.id as string));
+      const [alone] = print([first, longAgo, followUp], yesterday).edition.frontPage;
+      assert.deepEqual(alone?.reasons.find((reason) => reason.kind === "event")?.alsoIn, [two]);
+      const without = editPaper(ticked, { kind: "leaveOutSource", sourceId: three });
+      const [other] = print([first, seenBefore, followUp, ...small], yesterday, without).edition.frontPage;
+      assert.ok(["g1", "g2"].includes(other?.article.id as string));
+    });
+
+    it("prints the newest report when it leads, whatever a trusted site has", () => {
+      const trusting = editPaper(ticked, { kind: "setTrust", sourceId: two, trust: "trusted" });
+      const later = { ...second, publishedAt: start - 2 * hour };
+      assert.equal(print([first, later], null, trusting).edition.frontPage[0]?.article.id, "f2");
+    });
+  });
+
   it("gives an event only one publisher has no head start", () => {
     const { edition } = print([newest]);
     assert.ok(itemsOf(edition).every((item) => item.reasons.every((reason) => reason.kind !== "event")));
@@ -390,6 +438,13 @@ describe("parseStoryPool", () => {
     const { noWholeStories: _sites, ...before } = json;
     const result = parseStoryPool(before);
     assert.deepEqual(result.ok && result.pool.noWholeStories, noWholeStories);
+  });
+
+  it("reads a pool from before it had suggested sites, and one that couldn't name their lists", () => {
+    const { sitesWithoutPictures: _sites, siteLists: _lists, ...before } = json;
+    const expected = { ok: true, pool: { ...pool, siteLists: null } };
+    assert.deepEqual(parseStoryPool(before), expected);
+    assert.deepEqual(parseStoryPool({ ...json, siteLists: null }), expected);
   });
 
   it("refuses another version, a source without a name and a story without articles", () => {

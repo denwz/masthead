@@ -17,6 +17,13 @@ export const noWholeStories: readonly string[] = [
   "theconversation.com",
 ];
 
+/**
+ * Sites the reader added whose pictures the paper leaves out, because their terms rule them out or the publisher asked
+ * (docs/specs/022-news-from-your-country.md, item 6): the address of the feed, written like the lists above. The story
+ * pool carries it, and the phone drops the pictures as the feed comes in.
+ */
+export const sitesWithoutPictures: readonly string[] = [];
+
 /** Whether this address is on one of the lists above. Something that isn't an address has no publisher. */
 export function isDeclined(address: string, sites: readonly string[]): boolean {
   let url: URL;
