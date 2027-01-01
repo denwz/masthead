@@ -1,8 +1,18 @@
-import type { Article } from "./Domain.ts";
+import type { Article, PaperSource } from "./Domain.ts";
 import { sourceNames } from "./SourceNames.ts";
 
 /** Our names put the edition or subject of a feed in brackets after its publisher: "The Conversation (UK edition)". */
-const publishers = new Map(Object.entries(sourceNames).map(([id, name]) => [id, name.replace(/ \([^)]*\)$/, "")]));
+const ourPublishers: ReadonlyMap<string, string> = new Map(
+  Object.entries(sourceNames).map(([id, name]) => [id, name.replace(/ \([^)]*\)$/, "")]),
+);
+
+/** The publisher's name by source id: of our own feeds, and of the sites we suggested that are in this Paper. */
+export function publishersIn(sources: readonly PaperSource[]): ReadonlyMap<string, string> {
+  const named = sources.flatMap(({ sourceId, feed }): [string, string][] =>
+    feed?.publisher === undefined ? [] : [[sourceId, feed.publisher]],
+  );
+  return named.length === 0 ? ourPublishers : new Map([...ourPublishers, ...named]);
+}
 
 /**
  * The host with a dot in front, so that one site's name can't end another's. It is cut out of the address, because
@@ -13,10 +23,14 @@ function siteOf(article: Article): string {
 }
 
 /**
- * Whether two articles come from one publisher (spec 015, item 6): by the publisher's name for our own feeds, and by
- * the site a story opens at for those the reader added, which have no such name.
+ * Whether two articles come from one publisher (spec 015, item 6): by the publisher's name where both have one, and by
+ * the site a story opens at otherwise, because a feed the reader typed in has no such name.
  */
-export function isSamePublisher(a: Article, b: Article): boolean {
+export function isSamePublisher(
+  a: Article,
+  b: Article,
+  publishers: ReadonlyMap<string, string> = ourPublishers,
+): boolean {
   if (a.sourceId === b.sourceId) {
     return true;
   }
@@ -31,10 +45,10 @@ export function isSamePublisher(a: Article, b: Article): boolean {
 }
 
 /** The first article of each publisher among these. */
-export function onePerPublisher(articles: readonly Article[]): Article[] {
+export function onePerPublisher(articles: readonly Article[], publishers: ReadonlyMap<string, string>): Article[] {
   const firsts: Article[] = [];
   for (const article of articles) {
-    if (!firsts.some((first) => isSamePublisher(first, article))) {
+    if (!firsts.some((first) => isSamePublisher(first, article, publishers))) {
       firsts.push(article);
     }
   }
