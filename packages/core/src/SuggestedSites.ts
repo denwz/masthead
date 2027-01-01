@@ -11,7 +11,7 @@ const endsSentence = /[.!?؟۔।॥。！？]["'”’»)\]」』）]*$/u;
 /**
  * A story from a site we suggested, with a summary of whole sentences up to our limit, or none when the first is
  * longer (docs/specs/022-news-from-your-country.md, item 5). What the feed cut off in the middle of a sentence is left
- * out. A publisher we agreed limits with keeps its summary whole.
+ * out. A publisher in CappedSites.ts keeps its summary whole.
  */
 export function withShortSummary(article: Article): Article {
   const { standfirst, excerptTruncated } = article;
