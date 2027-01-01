@@ -95,19 +95,22 @@ function isCall(block: TextBlock): boolean {
 }
 
 /** The subjects below a story, as links to more of the same. */
-const subjects = /^(?:#\S|(?:etiketler|onderwerpen|schlagwörter|tags|themen|topics|İlgili Konular)(?![\p{L}]))/iu;
+const subjects = new RegExp(
+  String.raw`^(?:#\S|(?:etiketler|onderwerpen|schlagwörter|tags|themen|topics|İlgili Konular)(?![\p{L}]))`,
+  "iu",
+);
 
 function isSubjects(block: TextBlock): boolean {
   return subjects.test(textOf(block).trim()) && block.runs.some((run) => run.url !== undefined);
 }
 
+const byWord = new RegExp(String.raw`^(?:geschreven door|(?:by|door|von)(?!\p{L}))[\s:—–-]*`, "iu");
+const letter = new RegExp(String.raw`\p{L}`, "u");
+
 /** The author's name, without the "by" that some pages put in it. Null when nothing is left. */
 export function authorIn(byline: string | null): string | null {
-  const name = (byline ?? "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/^(?:geschreven door|(?:by|door|von)(?!\p{L}))[\s:—–-]*/iu, "");
-  return /\p{L}/u.test(name) ? name : null;
+  const name = (byline ?? "").replace(/\s+/g, " ").trim().replace(byWord, "");
+  return letter.test(name) ? name : null;
 }
 
 /** The story without the lines that a page prints above, between and below its paragraphs. */

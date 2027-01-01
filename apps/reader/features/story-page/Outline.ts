@@ -36,8 +36,10 @@ const mostButtons = 30;
 
 const sentenceEnd = /[.!?…]["”’»)]*$/;
 
+const notLetters = new RegExp(String.raw`[^\p{L}\p{N}]+`, "gu");
+
 export function lettersOf(text: string): string {
-  return text.replace(/[^\p{L}\p{N}]+/gu, "").toLowerCase();
+  return text.replace(notLetters, "").toLowerCase();
 }
 
 /** The page in the order it is read. */
