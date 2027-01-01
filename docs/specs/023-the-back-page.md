@@ -1,6 +1,6 @@
 # 023 — The back page
 
-Status: Steps A and B are being built. Built: the Saturday crossword, Did you know with the first 50 facts, and a daily sudoku.
+Status: Steps A and B are built: the Saturday crossword, Did you know with the first 50 facts, and a daily sudoku. Being built: facts by the subjects in the reader's paper, and the list of withdrawn facts.
 Milestone: before the first public beta
 Design: a private page with samples to play, in English, Dutch and Turkish. The look follows the one Deniz chooses for the whole app.
 
@@ -14,13 +14,13 @@ A printed paper ended with something to do and something to tell at the table. O
 
 ## What to build
 
-**1. Did you know.** The last thing in the paper: a title, two or three sentences (240 characters at most), the source with its link, and why it's here: "Because you follow Nature."
-- **Choosing.** The reader's countries and subjects take turns. A fact that belongs to today's date goes first. None comes back until all that fit the reader have been printed. The first batch has 40 that take turns and 10 for a date, so it repeats after 40 days. While everybody gets the same facts, the date alone decides and nothing is kept.
+**1. Did you know.** The last thing in the paper: a title, two or three sentences (240 characters at most), the source with its link, and why it's here: "Because Nature is in your paper", with the name the reader gave that Section.
+- **Choosing.** The subjects of the Sections in the reader's paper and the facts for everybody take turns; countries join when a paper can have them. A fact that belongs to today's date goes first. One that was never printed on this phone goes before one that was, and then the one from longest ago, so none comes back until all that fit the reader have been printed, also when facts are added. A paper that is opened again keeps its fact. The phone keeps the id and the last date of each fact it printed.
 - **Private.** Every phone has the whole collection and chooses by itself, so our server never learns subjects or places.
-- **Stock for a year:** 370 for everybody, 60 for each of the 27 subjects, 30 for each of the first 20 countries: 2,590. The subjects are a proposal that Deniz hasn't confirmed: each one added is 60 more facts. So a reader who chose nothing also has a new one every day. Until the app lets readers choose subjects and countries (specs 018 and 022), only general and dated facts print, and the line says "For everybody, today".
+- **Stock for a year:** 370 for everybody, 60 for each of the 27 subjects, 30 for each of the first 20 countries: 2,590. The subjects are a proposal that Deniz hasn't confirmed: each one added is 60 more facts. So a reader who chose nothing also has a new one every day. The nine subjects a new reader can choose (spec 021, step 6) come first. A paper without any of them gets general and dated facts, and the line says "For everybody, today".
 - **True.** Each fact is written from an opened source, in our own words. A second check, by someone or a Claude that didn't write it, looks up every claim in that source. What the source doesn't say goes out. No health advice, no living private people, nothing cruel. Deniz reads the first 50 before any are printed, and a sample of the later ones.
 - **Said openly.** Under each fact: "Written by Claude, an AI, from this page:" and the link. One switch under Edit takes the facts out (docs/02 §5).
-- **When one is wrong:** "Something wrong?" opens an email. A short list of withdrawn facts, the same for every phone, comes with the paper. The list isn't built yet, and is needed before the public beta.
+- **When one is wrong:** "Something wrong?" opens an email. A short list of withdrawn facts, the same for every phone, comes with the paper (`withdrawnFacts` in packages/core): add the fact's id there, and the next paper on every phone is without it.
 
 **2. Games, picked under Edit.** The crossword is on from the start, on Saturdays. A paper prints two games at most, before Did you know.
 
@@ -46,7 +46,7 @@ A. The Saturday crossword, and beside it Did you know with the first 50 facts, e
 - [x] Given the crosswords, then a test proves that every word has its own clue, no clue holds an answer of its crossword, and no answer comes back within 13 weeks. Every answer is on our cleaned word list, checked by a script when a batch is made: the list was chosen with word counts that we may use but not pass on, so it isn't in this repository.
 - [x] Given letters filled in, then they are still there after the app was closed, until the next crossword. Given the switch under Edit turned off, then no paper prints one.
 - [ ] Given any choice of subjects and countries, then 366 days in a row bring no fact twice, and each shows its source and its reason.
-- [ ] Given a withdrawn fact, then the phone doesn't print it again.
+- [x] Given a withdrawn fact, then the phone doesn't print it again once it has a newer paper.
 - [ ] Given any choice, then our server gets the same requests as without it, checked by a test.
 - [x] Given the year's sudokus, then a test proves that each has one answer, which certain steps alone lead to.
 - [ ] Given the year's codewords, then a test proves that each has one answer.

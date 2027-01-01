@@ -643,7 +643,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
     case "didYouKnow":
       return (
         <Column>
-          <DidYouKnowInPaper date={paperDay(context.bundle)} />
+          <DidYouKnowInPaper bundle={context.bundle} store={context.backPage} />
         </Column>
       );
     case "end": {

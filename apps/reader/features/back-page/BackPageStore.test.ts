@@ -23,6 +23,7 @@ function file(text: string | null, write: BackPageFile["write"] = async () => un
 const untouched = {
   prints: { crossword: true, sudoku: true, didYouKnow: true },
   filled: { crossword: null, sudoku: null },
+  facts: {},
 };
 
 describe("the back page on the phone", () => {
@@ -40,12 +41,14 @@ describe("the back page on the phone", () => {
     expect(store.current()).toEqual({
       prints: { crossword: false, sudoku: true, didYouKnow: true },
       filled: { crossword: filled, sudoku: null },
+      facts: {},
     });
     expect(listener).toHaveBeenCalledTimes(2);
     await settled();
     expect(backPageStoreFrom(file(written.at(-1) as string).stored, jest.fn()).current()).toEqual({
       prints: { crossword: false, sudoku: true, didYouKnow: true },
       filled: { crossword: filled, sudoku: null },
+      facts: {},
     });
   });
 
@@ -105,6 +108,17 @@ describe("the back page on the phone", () => {
     expect(backPageStoreFrom(file(text).stored, jest.fn()).current()).toEqual({
       prints: { crossword: false, sudoku: true, didYouKnow: true },
       filled: { crossword: null, sudoku: digits },
+      facts: {},
     });
+  });
+
+  it("keeps the date of each fact that was printed, and leaves out what isn't a date", async () => {
+    const { stored, written } = file('{"prints":{},"facts":{"three-hearts":"2027-01-02","ceres":"today","swift":3}}');
+    const store = backPageStoreFrom(stored, jest.fn());
+    store.keepFact("snow", "2027-01-03");
+    const facts = { "three-hearts": "2027-01-02", snow: "2027-01-03" };
+    expect(store.current()).toEqual({ ...untouched, facts });
+    await settled();
+    expect(backPageStoreFrom(file(written.at(-1) as string).stored, jest.fn()).current().facts).toEqual(facts);
   });
 });

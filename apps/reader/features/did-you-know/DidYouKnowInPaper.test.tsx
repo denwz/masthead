@@ -1,22 +1,37 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import type { Fact } from "@slowpaper/core";
+import fixture from "@slowpaper/core/fixtures/EditionBundle.json";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import * as WebBrowser from "expo-web-browser";
 import { Linking } from "react-native";
 
+import { type BackPageStore, backPageStoreFrom } from "../back-page/BackPageStore";
 import { DidYouKnowInPaper } from "./DidYouKnowInPaper";
 
 jest.mock("expo-web-browser", () => ({ openBrowserAsync: jest.fn(async () => ({ type: "dismiss" })) }));
 
 const source = { name: "Octopus, Wikipedia", url: "https://example.org/octopus" };
 const stock: Fact[] = [
-  { title: "Three hearts", text: "An octopus has three hearts.", source },
-  { title: "Steam under the street", text: "It opened today.", source, day: "01-10" },
+  { id: "three-hearts", title: "Three hearts", text: "An octopus has three hearts.", source },
+  { id: "steam", title: "Steam under the street", text: "It opened today.", source, day: "01-10" },
+  { id: "three-rings", title: "Three rings", text: "A planet has rings.", source, subject: "space" },
 ];
 
-async function print(date = "2027-01-02"): Promise<void> {
-  await render(<DidYouKnowInPaper date={date} stock={stock} />);
+type Printed = Parameters<typeof DidYouKnowInPaper>[0]["bundle"];
+
+function inMemory(text: string | null = null): BackPageStore {
+  return backPageStoreFrom({ readSync: () => text, write: async () => undefined }, jest.fn());
 }
+
+async function print(given: Partial<Printed> = {}, store = inMemory()): Promise<BackPageStore> {
+  const bundle = { date: "2027-01-02", paper: fixture.paper as Printed["paper"], withdrawnFacts: [], ...given };
+  await render(<DidYouKnowInPaper bundle={bundle} store={store} stock={stock} />);
+  return store;
+}
+
+const withSpace: Partial<Printed> = {
+  paper: { ...(fixture.paper as Printed["paper"]), sections: [{ id: "space", name: "Stars and planets" }] },
+};
 
 describe("DidYouKnowInPaper", () => {
   afterEach(() => {
@@ -31,9 +46,33 @@ describe("DidYouKnowInPaper", () => {
   });
 
   it("gives the date as the reason for a fact of the day", async () => {
-    await print("2027-01-10");
+    await print({ date: "2027-01-10" });
     expect(screen.getByText("Steam under the street")).toBeOnTheScreen();
     expect(screen.getByText("Because of today’s date")).toBeOnTheScreen();
+  });
+
+  it("names the reader's Section as the reason for a fact about its subject", async () => {
+    await print(withSpace);
+    expect(screen.getByText("Three rings")).toBeOnTheScreen();
+    expect(screen.getByText("Because Stars and planets is in your paper")).toBeOnTheScreen();
+  });
+
+  it("keeps the fact of a paper that is opened again, and brings another the next day", async () => {
+    const store = await print(withSpace);
+    expect(store.current().facts).toEqual({ "three-rings": "2027-01-02" });
+    await screen.unmount();
+    await print(withSpace, store);
+    expect(screen.getByText("Three rings")).toBeOnTheScreen();
+    await screen.unmount();
+    await print({ ...withSpace, date: "2027-01-03" }, store);
+    expect(screen.getByText("Three hearts")).toBeOnTheScreen();
+    expect(store.current().facts).toEqual({ "three-rings": "2027-01-02", "three-hearts": "2027-01-03" });
+  });
+
+  it("prints no fact that was withdrawn", async () => {
+    await print({ ...withSpace, withdrawnFacts: ["three-rings"] });
+    expect(screen.queryByText("Three rings")).toBeNull();
+    expect(screen.getByText("Three hearts")).toBeOnTheScreen();
   });
 
   it("opens the source inside the app, and says when it didn't open", async () => {

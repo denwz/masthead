@@ -1,4 +1,4 @@
-import type { BackPagePiece } from "@slowpaper/core";
+import type { BackPagePiece, PrintedFacts } from "@slowpaper/core";
 import { useSyncExternalStore } from "react";
 
 import { type BackPageFile, backPageFile } from "./BackPageFile";
@@ -13,8 +13,12 @@ export type FilledGame = {
 
 export type Game = Exclude<BackPagePiece, "didYouKnow">;
 
-/** Which pieces papers print, and the last game of each kind that the reader began. */
-export type KeptBackPage = { prints: Record<BackPagePiece, boolean>; filled: Record<Game, FilledGame | null> };
+/** Which pieces papers print, the last game of each kind that the reader began, and which facts were printed. */
+export type KeptBackPage = {
+  prints: Record<BackPagePiece, boolean>;
+  filled: Record<Game, FilledGame | null>;
+  facts: PrintedFacts;
+};
 
 export type BackPageStore = {
   current: () => KeptBackPage;
@@ -22,6 +26,8 @@ export type BackPageStore = {
   turn: (piece: BackPagePiece, isOn: boolean) => void;
   /** Keeps what was filled in in this game, in place of an earlier one of its kind. */
   fill: (game: Game, filled: FilledGame) => void;
+  /** Keeps that the paper of this date printed this fact, so that the next papers bring others. */
+  keepFact: (id: string, date: string) => void;
   subscribe: (listener: () => void) => () => void;
 };
 
@@ -30,6 +36,7 @@ type Log = (message: string, cause?: unknown) => void;
 const atFirst: KeptBackPage = {
   prints: { crossword: true, sudoku: true, didYouKnow: true },
   filled: { crossword: null, sudoku: null },
+  facts: {},
 };
 
 /** What can stand in the squares of each game. */
@@ -53,6 +60,14 @@ function filledFrom(json: unknown, game: Game): FilledGame | null {
     : null;
 }
 
+function factsFrom(json: unknown): PrintedFacts {
+  return isRecord(json)
+    ? Object.fromEntries(
+        Object.entries(json).filter((entry): entry is [string, string] => /^\d{4}-\d\d-\d\d$/.test(String(entry[1]))),
+      )
+    : {};
+}
+
 function keptFrom(text: string): KeptBackPage | null {
   const json: unknown = JSON.parse(text);
   if (!isRecord(json) || !isRecord(json.prints)) {
@@ -63,6 +78,7 @@ function keptFrom(text: string): KeptBackPage | null {
   return {
     prints: { crossword: crossword !== false, sudoku: sudoku !== false, didYouKnow: didYouKnow !== false },
     filled: { crossword: filledFrom(json.filled, "crossword"), sudoku: filledFrom(json.filled, "sudoku") },
+    facts: factsFrom(json.facts),
   };
 }
 
@@ -103,6 +119,7 @@ export function backPageStoreFrom(file: BackPageFile, log: Log): BackPageStore {
     current,
     turn: (piece, isOn) => set({ ...current(), prints: { ...current().prints, [piece]: isOn } }),
     fill: (game, filled) => set({ ...current(), filled: { ...current().filled, [game]: filled } }),
+    keepFact: (id, date) => set({ ...current(), facts: { ...current().facts, [id]: date } }),
     subscribe: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);

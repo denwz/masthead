@@ -16,6 +16,7 @@ import {
   type StoryPool,
   storyPoolVersion,
   toEditionBundle,
+  withdrawnFacts,
 } from "@slowpaper/core";
 import { article, type Database, source } from "@slowpaper/db";
 import { and, eq, gt, inArray, isNotNull, lte } from "drizzle-orm";
@@ -129,6 +130,7 @@ export async function buildStoryPool(db: Database, cutoff: number, timezone: str
     textsPath: null,
     declinedSites,
     noWholeStories,
+    withdrawnFacts,
     sitesWithoutPictures,
     siteLists: null,
   };

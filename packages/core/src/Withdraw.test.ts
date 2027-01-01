@@ -71,6 +71,7 @@ describe("a story pool without a withdrawn source", () => {
       textsPath: null,
       declinedSites: [],
       noWholeStories: [],
+      withdrawnFacts: [],
       sitesWithoutPictures: [],
       siteLists: null,
     } as const;

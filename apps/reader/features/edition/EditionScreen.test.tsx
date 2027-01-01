@@ -6,7 +6,6 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import {
   type EditionBundle,
-  factOn,
   feedSourceId,
   findStarterPaper,
   ownPaperId,
@@ -19,7 +18,6 @@ import { articleMeasure, columnGap, paperMeasure, resolveTypeRole, space } from 
 import { router } from "../app-shell/Router";
 import { backPageStoreFrom } from "../back-page/BackPageStore";
 import { deliveryTimeFrom, phoneTimezone } from "../delivery/DeliveryTime";
-import { facts } from "../did-you-know/Facts";
 import { editingFrom } from "../edit/EditSession";
 import { fileInMemory, storeInMemory } from "../parked/ParkedFixture";
 import type { PhoneCalendar } from "../your-day/PhoneCalendar";
@@ -385,7 +383,7 @@ describe("EditionScreen", () => {
       </SafeAreaProvider>,
     );
     expect(await screen.findByRole("header", { name: "The Saturday crossword" })).toBeOnTheScreen();
-    expect(screen.getByText(factOn("2027-01-02", facts)?.title ?? "no fact")).toBeOnTheScreen();
+    expect(Object.values(backPage.current().facts)).toEqual(["2027-01-02"]);
     for (const button of screen.getAllByRole("button", { name: "Show the answers" })) {
       await fireEvent.press(button);
     }
