@@ -73,6 +73,8 @@ export type Article = {
 export type Story = {
   key: string;
   articles: Article[];
+  /** All there is about its event, also what it leaves out as told before (spec 022, item 7). Only when there is more. */
+  event?: Article[];
 };
 
 /** Why an item is in the Edition. Structured, so the client writes the words. */

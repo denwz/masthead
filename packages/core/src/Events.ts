@@ -137,7 +137,7 @@ function grouped(entries: readonly Entry[], pairs: readonly Pair[], language: st
 
 /**
  * One Story for a group, or none when the last Editions told the event and nothing is new. When something is, only the
- * new articles stay, so the paper doesn't show yesterday's.
+ * new articles stay, so the paper doesn't show yesterday's; the others still tell how many publishers have the event.
  */
 function toldAgain(group: readonly Entry[], wasPrinted: (article: Article) => boolean, newAfter: number): Story[] {
   const [first] = group as [Entry];
@@ -147,8 +147,11 @@ function toldAgain(group: readonly Entry[], wasPrinted: (article: Article) => bo
     return [];
   }
   const told = fresh.length > 0 ? fresh : articles;
-  const isUnchanged = group.length === 1 && told.length === articles.length;
-  return isUnchanged ? [first.story] : [{ key: (told[0] as Article).id, articles: told }];
+  const isAll = told.length === articles.length;
+  if (group.length === 1 && isAll) {
+    return [first.story];
+  }
+  return [{ key: (told[0] as Article).id, articles: told, ...(isAll ? {} : { event: articles }) }];
 }
 
 /**

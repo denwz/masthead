@@ -354,6 +354,40 @@ describe("printing with sites we suggested (spec 022)", () => {
     );
   });
 
+  describe("an event that goes on", () => {
+    const [first, second] = sinking as [Article, Article];
+    const yesterday = { ...print([first]).edition, cutoff: start - 12 * hour };
+    const seenBefore = { ...second, firstSeenAt: start - 13 * hour, publishedAt: start - 13 * hour };
+    const followUp = told("f3", one, "Ferry Halcyon sinks outside Norwick harbour, captain held", {
+      publishedAt: start - 7 * hour,
+    });
+    const small = [
+      told("g1", one, "Norwick museum opens a garden of roses", { standfirst: null, publishedAt: start - hour }),
+      told("g2", two, "Roses for the new garden of Norwick museum", { standfirst: null, publishedAt: start - hour }),
+    ];
+
+    it("leads with what is new, and counts every publisher that had it in the last day", () => {
+      const [lead] = print([first, seenBefore, followUp, ...small], yesterday).edition.frontPage;
+      assert.equal(lead?.article.id, "f3");
+      assert.deepEqual(new Set(lead?.reasons.find((reason) => reason.kind === "event")?.alsoIn), new Set([two, three]));
+    });
+
+    it("doesn't count a publisher that had it longer ago, or that the reader left out", () => {
+      const longAgo = { ...seenBefore, firstSeenAt: start - 30 * hour, publishedAt: start - 30 * hour };
+      const [lead] = print([first, longAgo, followUp, ...small], yesterday).edition.frontPage;
+      assert.ok(["g1", "g2"].includes(lead?.article.id as string));
+      const without = editPaper(ticked, { kind: "leaveOutSource", sourceId: three });
+      const [other] = print([first, seenBefore, followUp, ...small], yesterday, without).edition.frontPage;
+      assert.ok(["g1", "g2"].includes(other?.article.id as string));
+    });
+
+    it("prints the newest report when it leads, whatever a trusted site has", () => {
+      const trusting = editPaper(ticked, { kind: "setTrust", sourceId: two, trust: "trusted" });
+      const later = { ...second, publishedAt: start - 2 * hour };
+      assert.equal(print([first, later], null, trusting).edition.frontPage[0]?.article.id, "f2");
+    });
+  });
+
   it("gives an event only one publisher has no head start", () => {
     const { edition } = print([newest]);
     assert.ok(itemsOf(edition).every((item) => item.reasons.every((reason) => reason.kind !== "event")));
