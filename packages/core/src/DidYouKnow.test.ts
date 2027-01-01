@@ -26,7 +26,7 @@ function printedOn(
   const kept: Record<string, string> = { ...printed };
   const ids = Array.from({ length: days }, (_, day) => {
     const date = dateAfter(day, from);
-    const id = factOn(date, facts, { subjects, printed: kept, withdrawn: [] })?.id ?? "none";
+    const id = factOn(date, facts, { subjects, printed: kept, kept: null, withdrawn: [] })?.id ?? "none";
     kept[id] = date;
     return id;
   });
@@ -35,7 +35,7 @@ function printedOn(
 type Reading = { subjects: string[]; facts: Fact[]; from: string; printed: PrintedFacts };
 
 describe("factOn", () => {
-  const nobody = { subjects: [], printed: {}, withdrawn: [] };
+  const nobody = { subjects: [], printed: {}, kept: null, withdrawn: [] };
 
   it("gives the fact of the day first, each year", () => {
     assert.equal(factOn("2027-01-01", stock, nobody), newYear);
@@ -65,17 +65,22 @@ describe("factOn", () => {
     assert.deepEqual(ids, ["four", "five", "one"]);
   });
 
-  it("keeps the fact of a paper that is opened again, unless it doesn't fit that paper", () => {
-    const printed = { "space 1": "2027-01-02", one: "2027-01-01" };
-    const reader = { ...nobody, printed };
+  it("keeps the fact a paper has, also when another paper of that day has another, unless it no longer fits", () => {
+    const printed = { one: "2027-01-02", "space 1": "2027-01-02" };
+    const reader = { ...nobody, printed, kept: "space 1" };
     assert.equal(factOn("2027-01-02", stock, { ...reader, subjects: ["nature", "space"] })?.id, "space 1");
-    assert.equal(factOn("2027-01-01", everybody, reader)?.id, "one");
+    assert.equal(factOn("2027-01-02", stock, { ...reader, subjects: ["nature"] })?.id, "one");
+  });
+
+  it("gives a second paper of the same day the fact of the first when it fits, so that only one is used up", () => {
+    const reader = { ...nobody, printed: { "space 1": "2027-01-02", one: "2027-01-01" } };
+    assert.equal(factOn("2027-01-02", stock, { ...reader, subjects: ["nature", "space"] })?.id, "space 1");
     assert.equal(factOn("2027-01-02", stock, reader)?.id, "two");
   });
 
   it("never gives one that was withdrawn, also not in the paper that had it", () => {
     const printed = { one: "2027-01-02" };
-    assert.equal(factOn("2027-01-02", stock, { ...nobody, printed, withdrawn: ["one"] })?.id, "two");
+    assert.equal(factOn("2027-01-02", stock, { ...nobody, printed, kept: "one", withdrawn: ["one"] })?.id, "two");
     assert.equal(factOn("2027-01-01", stock, { ...nobody, withdrawn: ["new year"] })?.id, "one");
   });
 

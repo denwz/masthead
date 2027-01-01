@@ -9,7 +9,7 @@ export const writtenByLine = "Written by Claude, an AI, from this page:";
 export const somethingWrong = "Something wrong?";
 export const noMailApp = `This device has no mail app set up. Our address is ${supportAddress}.`;
 
-/** Why the fact is here, with the name the reader's paper gives to the Section it is for. */
+/** Why the fact is here, with the name of the Section it is for. */
 export function reasonLine({ day }: Fact, sectionName: string | undefined): string {
   if (day !== undefined) {
     return "Because of today’s date";

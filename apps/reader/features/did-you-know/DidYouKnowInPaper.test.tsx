@@ -5,7 +5,8 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import * as WebBrowser from "expo-web-browser";
 import { Linking } from "react-native";
 
-import { type BackPageStore, backPageStoreFrom } from "../back-page/BackPageStore";
+import { backPageInMemory } from "../back-page/BackPageFixture";
+import type { BackPageStore } from "../back-page/BackPageStore";
 import { DidYouKnowInPaper } from "./DidYouKnowInPaper";
 
 jest.mock("expo-web-browser", () => ({ openBrowserAsync: jest.fn(async () => ({ type: "dismiss" })) }));
@@ -19,18 +20,14 @@ const stock: Fact[] = [
 
 type Printed = Parameters<typeof DidYouKnowInPaper>[0]["bundle"];
 
-function inMemory(text: string | null = null): BackPageStore {
-  return backPageStoreFrom({ readSync: () => text, write: async () => undefined }, jest.fn());
-}
-
-async function print(given: Partial<Printed> = {}, store = inMemory()): Promise<BackPageStore> {
+async function print(given: Partial<Printed> = {}, store = backPageInMemory()): Promise<BackPageStore> {
   const bundle = { date: "2027-01-02", paper: fixture.paper as Printed["paper"], withdrawnFacts: [], ...given };
   await render(<DidYouKnowInPaper bundle={bundle} store={store} stock={stock} />);
   return store;
 }
 
 const withSpace: Partial<Printed> = {
-  paper: { ...(fixture.paper as Printed["paper"]), sections: [{ id: "space", name: "Stars and planets" }] },
+  paper: { ...(fixture.paper as Printed["paper"]), sections: [{ id: "space", name: "Space" }] },
 };
 
 describe("DidYouKnowInPaper", () => {
@@ -54,7 +51,22 @@ describe("DidYouKnowInPaper", () => {
   it("names the reader's Section as the reason for a fact about its subject", async () => {
     await print(withSpace);
     expect(screen.getByText("Three rings")).toBeOnTheScreen();
-    expect(screen.getByText("Because Stars and planets is in your paper")).toBeOnTheScreen();
+    expect(screen.getByText("Because Space is in your paper")).toBeOnTheScreen();
+  });
+
+  it("prints a fact for everybody when the reader gave the Section another name", async () => {
+    await print({ paper: { ...(fixture.paper as Printed["paper"]), sections: [{ id: "space", name: "Football" }] } });
+    expect(screen.getByText("Three hearts")).toBeOnTheScreen();
+  });
+
+  it("keeps each paper's own fact when the reader goes from one to another and back", async () => {
+    const store = await print(withSpace);
+    await screen.unmount();
+    await print({ paper: { ...(fixture.paper as Printed["paper"]), id: "world-desk" } }, store);
+    expect(screen.getByText("Three hearts")).toBeOnTheScreen();
+    await screen.unmount();
+    await print(withSpace, store);
+    expect(screen.getByText("Three rings")).toBeOnTheScreen();
   });
 
   it("keeps the fact of a paper that is opened again, and brings another the next day", async () => {

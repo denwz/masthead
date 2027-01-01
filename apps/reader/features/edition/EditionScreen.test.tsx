@@ -16,7 +16,7 @@ import {
 import { articleMeasure, columnGap, paperMeasure, resolveTypeRole, space } from "@slowpaper/ui";
 
 import { router } from "../app-shell/Router";
-import { backPageStoreFrom } from "../back-page/BackPageStore";
+import { backPageInMemory } from "../back-page/BackPageFixture";
 import { deliveryTimeFrom, phoneTimezone } from "../delivery/DeliveryTime";
 import { editingFrom } from "../edit/EditSession";
 import { fileInMemory, storeInMemory } from "../parked/ParkedFixture";
@@ -343,7 +343,7 @@ describe("EditionScreen", () => {
       date: "2027-01-02",
       edition: { ...fixture.edition, cutoff: cutoff + days * dayMs, nextDelivery: nextDelivery + days * dayMs },
     };
-    const backPage = backPageStoreFrom({ readSync: () => null, write: async () => undefined }, jest.fn());
+    const backPage = backPageInMemory();
     const deps = { ...source({ kind: "fetched", json: saturdays })(), now: duringToday + days * dayMs };
     await render(
       <SafeAreaProvider initialMetrics={phoneMetrics}>
@@ -375,7 +375,7 @@ describe("EditionScreen", () => {
       printedOn: "2027-01-02",
       edition: { ...fixture.edition, cutoff: cutoff + days * dayMs, nextDelivery: nextDelivery + days * dayMs },
     };
-    const backPage = backPageStoreFrom({ readSync: () => null, write: async () => undefined }, jest.fn());
+    const backPage = backPageInMemory();
     const deps = { ...source({ kind: "fetched", json: early })(), now: duringToday + days * dayMs };
     await render(
       <SafeAreaProvider initialMetrics={phoneMetrics}>

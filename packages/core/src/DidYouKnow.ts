@@ -24,6 +24,8 @@ type FactReader = {
   /** The ids of the Sections in the paper. */
   subjects: readonly string[];
   printed: PrintedFacts;
+  /** The id of the fact that this paper already has; null before it was printed with one. */
+  kept: string | null;
   withdrawn: readonly string[];
 };
 
@@ -33,20 +35,21 @@ function longestAgo<T>(all: readonly T[], dateOf: (one: T) => string): T | null 
 }
 
 /**
- * The fact of a paper's date "YYYY-MM-DD": the one that belongs to that day, or the one this phone already printed for
- * it, or else the next. A fact that was never printed goes before one that was, and the reader's subjects and the facts
- * for everybody take turns.
+ * The fact of a paper's date "YYYY-MM-DD": the one the paper already has, or the one that belongs to that day, or the one
+ * that another paper on this phone has today, or else the next. A fact that was never printed goes before one that was,
+ * and the reader's subjects and the facts for everybody take turns.
  */
 export function factOn(
   date: string,
   facts: readonly Fact[],
-  { subjects, printed, withdrawn }: FactReader,
+  { subjects, printed, kept, withdrawn }: FactReader,
 ): Fact | null {
   const fitting = facts.filter(
     ({ id, subject }) => !withdrawn.includes(id) && (subject === undefined || subjects.includes(subject)),
   );
   const dateOf = ({ id }: Fact): string => printed[id] ?? "";
   const ofTheDay =
+    fitting.find(({ id }) => id === kept) ??
     fitting.find(({ day }) => day === date.slice(5)) ??
     fitting.find((fact) => fact.day === undefined && dateOf(fact) === date);
   if (ofTheDay !== undefined) {

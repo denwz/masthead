@@ -1,4 +1,4 @@
-import { type EditionBundle, type Fact, factOn, paperDay } from "@slowpaper/core";
+import { type EditionBundle, type Fact, factOn, paperDay, subjects } from "@slowpaper/core";
 import { DidYouKnowView, usePalette } from "@slowpaper/ui";
 import { useEffect, useState } from "react";
 import { AccessibilityInfo, Linking } from "react-native";
@@ -8,6 +8,11 @@ import { showPublisherPage } from "../article/PublisherPage";
 import { type BackPageStore, backPageStore, useBackPage } from "../back-page/BackPageStore";
 import { didYouKnow, noMailApp, reasonLine, reportUrl, somethingWrong, writtenByLine } from "./DidYouKnowWords";
 import { facts } from "./Facts";
+
+/** The subjects we have facts for. A Section that the reader gave another name may be about something else by now. */
+function subjectsIn(sections: EditionBundle["paper"]["sections"]): EditionBundle["paper"]["sections"] {
+  return sections.filter(({ id, name }) => subjects.some((subject) => subject.id === id && subject.name === name));
+}
 
 /**
  * The fact of this paper, for its date and its Sections, with the page it was written from and a way to say that it's
@@ -26,20 +31,24 @@ export function DidYouKnowInPaper({
 }): React.JSX.Element | null {
   const palette = usePalette();
   const [problem, setProblem] = useState<string | null>(null);
-  const printed = useBackPage(store).facts;
+  const { facts: printed, factOfPaper } = useBackPage(store);
   const date = paperDay(bundle);
-  const { sections } = bundle.paper;
+  const paperId = bundle.paper.id;
+  const last = factOfPaper[paperId];
+  const kept = last?.date === date ? last.factId : null;
+  const chosen = subjectsIn(bundle.paper.sections);
   const fact = factOn(date, stock, {
-    subjects: sections.map(({ id }) => id),
+    subjects: chosen.map(({ id }) => id),
     printed,
+    kept,
     withdrawn: bundle.withdrawnFacts,
   });
-  const toKeep = fact === null || printed[fact.id] === date ? null : fact.id;
+  const factId = fact?.id ?? null;
   useEffect(() => {
-    if (toKeep !== null) {
-      store.keepFact(toKeep, date);
+    if (factId !== null && factId !== kept) {
+      store.keepFact(paperId, { date, factId });
     }
-  }, [store, toKeep, date]);
+  }, [store, paperId, date, factId, kept]);
   if (fact === null) {
     return null;
   }
@@ -74,7 +83,7 @@ export function DidYouKnowInPaper({
       label={didYouKnow}
       title={fact.title}
       text={fact.text}
-      reason={reasonLine(fact, sections.find(({ id }) => id === fact.subject)?.name)}
+      reason={reasonLine(fact, chosen.find(({ id }) => id === fact.subject)?.name)}
       writtenBy={writtenByLine}
       source={{ label: fact.source.name, onPress: () => void openSource() }}
       report={{ label: somethingWrong, onPress: () => void report() }}
