@@ -34,6 +34,8 @@ export type PaperEdit =
   | { kind: "addSource"; sectionId: string; sourceId: string }
   /** A feed the reader found by its address (spec 017). */
   | { kind: "addFeed"; sectionId: string; feed: ReaderFeed }
+  /** Sites for one country, into the Section of that name or a new one (docs/specs/022-news-from-your-country.md, item 3). */
+  | { kind: "addSites"; section: string; feeds: readonly ReaderFeed[] }
   /** Feeds get their own language wrong, so the reader can correct it (spec 017, item 5). */
   | { kind: "setLanguage"; sourceId: string; language: string | null }
   | { kind: "removeSource"; sourceId: string }
@@ -192,6 +194,14 @@ export function editPaper(paper: Paper, edit: PaperEdit): Paper {
     }
     case "addSource":
       return withSource(paper, { sourceId: edit.sourceId, trust: "normal", sectionId: edit.sectionId });
+    case "addSites": {
+      const name = named(edit.section, "name");
+      const withSection = paper.sections.some((section) => section.name === name)
+        ? paper
+        : editPaper(paper, { kind: "addSection", name });
+      const { id: sectionId } = withSection.sections.find((section) => section.name === name) as Section;
+      return edit.feeds.reduce((next, feed) => editPaper(next, { kind: "addFeed", sectionId, feed }), withSection);
+    }
     case "addFeed": {
       if (paper.sources.filter((source) => source.feed !== undefined).length >= mostReaderFeeds) {
         throw new Error(`A paper holds at most ${mostReaderFeeds} sources of the reader's own.`);

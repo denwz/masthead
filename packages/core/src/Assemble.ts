@@ -299,6 +299,7 @@ export function assembleEdition(
             alsoIn: onePerPublisher([article, ...candidate.publishers], publishers)
               .slice(1)
               .map((other) => other.sourceId),
+            ...(candidate === main ? { leads: true } : {}),
           },
         ]
       : [];

@@ -121,6 +121,44 @@ describe("explanation", () => {
     expect(rulesWords(bundle)?.shared.join(" ")).not.toContain("added yourself");
   });
 
+  it("says that a site was ticked on a list, who has the event, and why it leads (spec 022, item 7)", () => {
+    const { rules } = bundle.paper;
+    const own: EditionBundle = {
+      ...bundle,
+      paper: {
+        ...bundle.paper,
+        id: ownPaperId,
+        rules: rules && {
+          ...rules,
+          sources: rules.sources.map((source) =>
+            source.sourceId === story("lead").article.sourceId
+              ? { ...source, feed: { language: "en", missing: null, suggested: true } }
+              : source,
+          ),
+        },
+      },
+    };
+    const also = (alsoIn: string[], leads?: true): EditionItem =>
+      withReasons("lead", [...story("lead").reasons, { kind: "event", alsoIn, ...(leads ? { leads } : {}) }]);
+    const main = explanation(own, also(["valley-post", "meridian-weekly"], true));
+    expect(text(main, "Added by you")).toBe("You ticked The Harbour Courier on one of our lists.");
+    expect(text(main, "Place")).toBe(
+      "It leads the front page, because no other new story is in more of the publishers in your paper. Not because its score is highest.",
+    );
+    expect(text(main, "Reported by")).toBe(
+      `3 publishers in your paper have this: The Harbour Courier, Valley Post and ${bundle.sources["meridian-weekly"]}. This is the newest report.`,
+    );
+    const other = explanation(own, also(["valley-post"]));
+    expect(text(other, "Reported by")).toBe(
+      "2 publishers in your paper have this: The Harbour Courier and Valley Post.",
+    );
+    expect(text(other, "Place")).toMatch(/^On the front page, 1st of 5\./);
+    expect(text(explanation(own, also(["nowhere"])), "Reported by")).toBeUndefined();
+    const shared = rulesWords(own)?.shared.join(" ");
+    expect(shared).toContain("The front page leads with the new story that most publishers in the paper have");
+    expect(shared).not.toContain("added yourself");
+  });
+
   it("says who counts a source for more or less when the Paper's sources differ", () => {
     const rules = bundle.paper.rules;
     if (rules === null) {

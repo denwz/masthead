@@ -15,6 +15,7 @@ import { ownPaperStore } from "../own/OwnPaperStore";
 import { editionSource, textsSource } from "./EditionSource";
 import type { EditionDependencies } from "./OpenEdition";
 import { earlierEditionsStore, feedMemoryStore, savedEditionStore, savedTextsStore } from "./SavedEdition";
+import { renewSiteLists } from "./SiteListsFile";
 
 function log(message: string, cause?: unknown): void {
   console.error(message, ...(cause === undefined ? [] : [cause]));
@@ -39,6 +40,9 @@ export function liveDependencies(paperId: string, patience: FeedPatience = openi
     own: ownPaperStore,
     storesOf,
     feeds: { ask: askSite, patience, memory: feedMemoryStore(ownPaperId), now: Date.now },
+    renewSiteLists: (published) => {
+      renewSiteLists(published, { note }).catch((cause: unknown) => log("The lists of sites were not renewed", cause));
+    },
     readerClock,
     clock: () => performance.now(),
     note,

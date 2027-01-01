@@ -109,6 +109,7 @@ function phone(sites: Record<string, Site>) {
     },
     storesOf,
     feeds: { ask, patience, memory: file("feeds"), now: () => now },
+    renewSiteLists: jest.fn(),
     readerClock: () => clock,
     clock: () => performance.now(),
     note: (message) => notes.push(message),

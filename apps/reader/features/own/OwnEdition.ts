@@ -74,6 +74,8 @@ export type OwnEditionDependencies = {
     memory: SavedEditionStore;
     now: () => number;
   };
+  /** Brings the lists of sites we suggest up to date with the pool, beside the printing (spec 022, item 8). */
+  renewSiteLists: (published: string | null) => void;
   /** The reader's delivery time and the phone's timezone now, which date the paper being printed. */
   readerClock: () => DeliveryClock;
   clock: () => number;
@@ -228,6 +230,7 @@ async function printFrom(
   if (!parsed.ok) {
     return { kind: "failed", reason: `The story pool is unusable: ${parsed.reason}` };
   }
+  dependencies.renewSiteLists(parsed.pool.siteLists);
   const own = dependencies.own.current();
   if (own === null) {
     return { kind: "failed", reason: "There is no paper of your own to print" };

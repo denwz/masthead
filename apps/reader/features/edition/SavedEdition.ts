@@ -41,6 +41,11 @@ export function feedMemoryStore(paperId: string): SavedEditionStore {
   return savedEditionStore(`${paperId}-feeds`);
 }
 
+/** The lists of sites we suggest per country, as last fetched (docs/specs/022-news-from-your-country.md, item 8). */
+export function siteListsStore(): SavedEditionStore {
+  return savedEditionStore("site-lists");
+}
+
 /** Removes the one Edition spec 004 kept, of The Masthead Daily, which is no longer printed (spec 007, item 8). */
 export function removeRetiredSavedEdition(): void {
   try {

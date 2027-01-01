@@ -182,7 +182,7 @@ describe("printing with sites we suggested (spec 022)", () => {
     assert.ok(["f1", "f2"].includes(lead?.article.id as string));
     assert.deepEqual(
       lead?.reasons.find((reason) => reason.kind === "event"),
-      { kind: "event", alsoIn: [lead?.article.id === "f1" ? three : two] },
+      { kind: "event", alsoIn: [lead?.article.id === "f1" ? three : two], leads: true },
     );
     assert.equal(itemsOf(edition).filter((item) => ["f1", "f2"].includes(item.article.id)).length, 1);
   });

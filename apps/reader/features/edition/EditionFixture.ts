@@ -1,5 +1,11 @@
 import fixtureBundle from "@slowpaper/core/fixtures/EditionBundle.json";
-import { noWholeStories, type StoryPool, storyPoolVersion } from "@slowpaper/core";
+import {
+  noWholeStories,
+  type PublishedSiteLists,
+  siteListsVersion,
+  type StoryPool,
+  storyPoolVersion,
+} from "@slowpaper/core";
 
 import type { FetchedJson } from "./EditionSource";
 import fixtureTexts from "./FullTextsFixture.json";
@@ -40,3 +46,22 @@ export function fixturePool(): StoryPool {
     siteLists: null,
   };
 }
+
+/** Made-up sites for one country, for a development build without published Editions. */
+export const fixtureSiteLists: PublishedSiteLists = {
+  version: siteListsVersion,
+  name: "fixture",
+  countries: {
+    NL: [
+      { name: "Havenpost", about: "Public broadcaster", language: "nl", small: false, ticked: true },
+      { name: "De Dijk", about: "National newspaper", language: "nl", small: false, ticked: true },
+      { name: "The Canal Times", about: "National", language: "en", small: false, ticked: false },
+      { name: "Het Eiland", about: "Regional, the islands", language: "nl", small: true, ticked: false },
+    ].map((site, index) => ({
+      ...site,
+      url: `https://site-${index + 1}.example/rss`,
+      publisher: site.name,
+      termsRead: "2027-01-01",
+    })),
+  },
+};

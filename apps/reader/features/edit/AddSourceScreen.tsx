@@ -258,6 +258,7 @@ function FoundSitePage({
   found,
   paper,
   sectionId,
+  country,
   onAdd,
   onChange,
   onBack,
@@ -265,6 +266,7 @@ function FoundSitePage({
   found: FoundSite;
   paper: Paper;
   sectionId: string;
+  country: string | undefined;
   onAdd: () => void;
   onChange: () => void;
   onBack: () => void;
@@ -298,7 +300,7 @@ function FoundSitePage({
       </Type>
       {refusal === null ? (
         <>
-          <TextLink label={addTo(sectionName(sectionId))} role="button" onPress={onAdd} />
+          <TextLink label={addTo(country ?? sectionName(sectionId))} role="button" onPress={onAdd} />
           <TextLink label={changeLabel} role="button" onPress={onChange} />
         </>
       ) : (
@@ -411,6 +413,7 @@ function CheckedSources({
 export function AddSource({
   paper,
   sectionId,
+  country,
   catalogue,
   retry,
   edit = makeEdit,
@@ -418,6 +421,8 @@ export function AddSource({
 }: {
   paper: Paper;
   sectionId: string;
+  /** The name of a country whose Section takes the site, made with it when it isn't there yet (spec 022, item 10). */
+  country?: string;
   catalogue: CatalogueState;
   retry: () => void;
   edit?: (change: PaperEdit) => void;
@@ -439,9 +444,16 @@ export function AddSource({
         found={found}
         paper={paper}
         sectionId={sectionId}
+        country={country}
         onAdd={() => {
-          edit({ kind: "addFeed", sectionId, feed: { url: found.feed.url, name, language: found.language } });
-          close();
+          const feed = { url: found.feed.url, name, language: found.language };
+          if (country === undefined) {
+            edit({ kind: "addFeed", sectionId, feed });
+            close();
+          } else {
+            edit({ kind: "addSites", section: country, feeds: [feed] });
+            router.dismissTo("/edit");
+          }
         }}
         onChange={() => show({ ...search, isChanging: true })}
         onBack={() => show({ kind: "typing" })}
@@ -453,26 +465,30 @@ export function AddSource({
     <EditorPage
       key="add"
       back={{ label: cancelLabel, onPress: close }}
-      title={addSourceTitle(section?.name ?? paper.name)}
+      title={addSourceTitle(country ?? section?.name ?? paper.name)}
       testID="add-source"
     >
       <SiteField search={search} typed={typed} onType={setTyped} start={start} stop={() => show({ kind: "typing" })} />
-      <EditorHeading title={checkedHeading} />
-      <Type role="summary" tone="muted" style={styles.checkedLine}>
-        {addSourceLine}
-      </Type>
-      <CheckedSources paper={paper} sectionId={sectionId} catalogue={catalogue} retry={retry} edit={edit} />
+      {country === undefined ? (
+        <>
+          <EditorHeading title={checkedHeading} />
+          <Type role="summary" tone="muted" style={styles.checkedLine}>
+            {addSourceLine}
+          </Type>
+          <CheckedSources paper={paper} sectionId={sectionId} catalogue={catalogue} retry={retry} edit={edit} />
+        </>
+      ) : null}
     </EditorPage>
   );
 }
 
-export function AddSourceScreen({ sectionId }: { sectionId: string }): React.JSX.Element {
+export function AddSourceScreen({ sectionId, country }: { sectionId: string; country?: string }): React.JSX.Element {
   const paper = useEditedPaper();
   const { state, retry } = useCatalogue();
   return paper === null ? (
     <NoPaper />
   ) : (
-    <AddSource paper={paper} sectionId={sectionId} catalogue={state} retry={retry} />
+    <AddSource paper={paper} sectionId={sectionId} country={country} catalogue={state} retry={retry} />
   );
 }
 
