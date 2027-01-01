@@ -3,7 +3,13 @@ import { Image } from "expo-image";
 
 import { askSite } from "../feeds/AskSite";
 import { type FeedPatience, openingPatience } from "../feeds/AskFeeds";
-import { ownEditionSource, poolSource } from "../own/OwnEdition";
+import {
+  latestPoolSource,
+  ownEditionNow,
+  type OwnEditionDependencies,
+  ownEditionSource,
+  poolSource,
+} from "../own/OwnEdition";
 import { readerClock } from "../delivery/DeliveryTime";
 import { ownPaperStore } from "../own/OwnPaperStore";
 import { editionSource, textsSource } from "./EditionSource";
@@ -28,25 +34,20 @@ function storesOf(paperId: string): Pick<EditionDependencies, "store" | "earlier
  */
 export function liveDependencies(paperId: string, patience: FeedPatience = openingPatience): EditionDependencies {
   const clock = readerClock();
+  const own: OwnEditionDependencies = {
+    fetchPool: poolSource(),
+    own: ownPaperStore,
+    storesOf,
+    feeds: { ask: askSite, patience, memory: feedMemoryStore(ownPaperId), now: Date.now },
+    readerClock,
+    clock: () => performance.now(),
+    note,
+  };
   return {
     ...storesOf(paperId),
-    fetchEdition:
-      paperId === ownPaperId
-        ? ownEditionSource({
-            fetchPool: poolSource(),
-            own: ownPaperStore,
-            storesOf,
-            feeds: {
-              ask: askSite,
-              patience,
-              memory: feedMemoryStore(paperId),
-              now: Date.now,
-            },
-            readerClock,
-            clock: () => performance.now(),
-            note,
-          })
-        : editionSource(paperId),
+    ...(paperId === ownPaperId
+      ? { fetchEdition: ownEditionSource(own), fetchNow: ownEditionNow(own, latestPoolSource()) }
+      : { fetchEdition: editionSource(paperId) }),
     now: Date.now(),
     clock,
     log,

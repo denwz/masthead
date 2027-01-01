@@ -191,6 +191,17 @@ export const beingPrinted = {
   body: "The sites you added are sending their stories. It takes a few seconds.",
 };
 
+/** "Print a paper now", at the end of the reader's own Paper (docs/specs/021-your-whole-morning.md, step 3). */
+export const printNowWords = {
+  action: "Print a paper now",
+  printing: "Printing your paper…",
+  printed: "Your new paper is printed.",
+  nothingNew: "Nothing new has come in since this paper. We look for stories every hour.",
+  stillWaiting: "No new stories yet, so what you parked waits for the next paper. We look for stories every hour.",
+  offline: "You’re offline. A new paper needs a connection.",
+  failed: "Your new paper didn’t come through. Try again in a moment.",
+};
+
 export const pressesJammed = {
   title: "The presses jammed.",
   body: "Your paper didn’t come through. It may take a moment to set right.",

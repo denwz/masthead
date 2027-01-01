@@ -2,8 +2,10 @@ import {
   type DeliveryClock,
   type EditionBundle,
   forReader,
+  itemsOf,
   lastDelivery,
   parseEditionBundle,
+  printedNow,
   retime,
   standsIn,
 } from "@slowpaper/core";
@@ -33,6 +35,8 @@ export type EditionDependencies = {
   earlierStore: SavedEditionStore;
   /** The reader's Edition for a delivery (docs/specs/010-your-morning.md, item 4). */
   fetchEdition: (delivery: number) => Promise<FetchedJson>;
+  /** The reader's own Paper from the newest stories, whatever the time (spec 021, step 3). A ready-made Paper has none. */
+  fetchNow?: () => Promise<FetchedJson>;
   now: number;
   /** The reader's delivery time and the phone's timezone, which date and time every Edition (items 5 to 7). */
   clock: DeliveryClock;
@@ -72,7 +76,8 @@ function isLaterPaper(fetched: EditionBundle, saved: EditionBundle): boolean {
 }
 
 /**
- * The saved Edition as the reader reads it now: its date stays, and the next one comes at the reader's
+ * The saved Edition as the reader reads it now, read again before another takes its place: they can have printed one
+ * while that was on its way (spec 021, step 3). Its date stays, and the next one comes at the reader's
  * delivery time where the phone is now (items 6 and 7).
  */
 async function readSaved(dependencies: EditionDependencies): Promise<EditionBundle | null> {
@@ -106,28 +111,36 @@ async function readSavedAsPrinted({ store, log }: EditionDependencies): Promise<
   return parsed.bundle;
 }
 
-/** Saves an Edition in the place of the one it replaces, which is kept among the earlier ones. */
+/** Saves an Edition in the place of the one it replaces, which is kept among the earlier ones. False when it can't. */
 async function save(
   { store, earlierStore, log, note }: EditionDependencies,
   bundle: EditionBundle,
   replaced: EditionBundle | null,
-): Promise<void> {
+): Promise<boolean> {
   if (replaced !== null) {
     await keepReplaced(earlierStore, replaced, note);
   }
   try {
     await store.write(JSON.stringify(bundle));
+    return true;
   } catch (cause) {
     log("Today's Edition could not be saved for offline reading", cause);
+    return false;
   }
 }
 
-/** Fetches and checks today's Edition: the bundle, "offline", or the reason it cannot be used. */
-async function fetchBundle(
-  dependencies: EditionDependencies,
-): Promise<{ kind: "bundle"; bundle: EditionBundle } | { kind: "offline" } | { kind: "unusable" }> {
+type FetchedBundle = { kind: "bundle"; bundle: EditionBundle } | { kind: "offline" } | { kind: "unusable" };
+
+/** Today's Edition, "offline", or that it cannot be used. */
+async function fetchBundle(dependencies: EditionDependencies): Promise<FetchedBundle> {
   const delivery = lastDelivery(dependencies.clock, dependencies.now);
-  const fetched = await dependencies.fetchEdition(delivery);
+  const fetched = checkedBundle(await dependencies.fetchEdition(delivery), dependencies);
+  return fetched.kind === "bundle"
+    ? { ...fetched, bundle: forReader(fetched.bundle, dependencies.clock, delivery) }
+    : fetched;
+}
+
+function checkedBundle(fetched: FetchedJson, dependencies: EditionDependencies): FetchedBundle {
   if (fetched.kind === "offline") {
     dependencies.note("Today's Edition could not be fetched: offline", fetched.cause);
     return { kind: "offline" };
@@ -144,7 +157,7 @@ async function fetchBundle(
   if (parsed.unknownReasons.length > 0) {
     dependencies.note(`Today's Edition has reasons this app leaves out: ${parsed.unknownReasons.join(", ")}`);
   }
-  return { kind: "bundle", bundle: forReader(parsed.bundle, dependencies.clock, delivery) };
+  return { kind: "bundle", bundle: parsed.bundle };
 }
 
 /**
@@ -160,9 +173,10 @@ export async function openEdition(dependencies: EditionDependencies): Promise<Op
   }
   const fetched = await fetchBundle(dependencies);
   if (fetched.kind === "bundle") {
-    const shown = saved === null || isLaterPaper(fetched.bundle, saved) ? fetched.bundle : saved;
-    if (shown !== saved) {
-      await save(dependencies, shown, saved);
+    const kept = await readSaved(dependencies);
+    const shown = kept === null || isLaterPaper(fetched.bundle, kept) ? fetched.bundle : kept;
+    if (shown !== kept) {
+      await save(dependencies, shown, kept);
     }
     return {
       state: { kind: "ready", bundle: shown, notice: isCurrent(shown, now) ? null : "late" },
@@ -190,11 +204,44 @@ export async function refreshSaved(
   const fetched = await fetchBundle(dependencies);
   const isStandIn = (bundle: EditionBundle): boolean =>
     standsIn(bundle.edition.cutoff, lastDelivery(dependencies.clock, dependencies.now));
-  if (fetched.kind === "bundle" && !isStandIn(fetched.bundle) && isLaterPaper(fetched.bundle, shown)) {
-    await save(dependencies, fetched.bundle, shown);
+  const kept = (await readSaved(dependencies)) ?? shown;
+  if (fetched.kind === "bundle" && !isStandIn(fetched.bundle) && isLaterPaper(fetched.bundle, kept)) {
+    await save(dependencies, fetched.bundle, kept);
     return { network: "online", saved: fetched.bundle };
   }
   return { network: fetched.kind === "offline" ? "offline" : "online", saved: null };
+}
+
+/** What came of "Print a paper now". "nothingNew" leaves the paper as it is. */
+export type PrintedNow =
+  { outcome: "printed"; bundle: EditionBundle } | { outcome: "nothingNew" | "offline" | "failed" };
+
+/**
+ * Prints the reader's own Paper from the newest stories, and saves it in the place of the one they have
+ * (docs/specs/021-your-whole-morning.md, step 3). Without a story that came since, or a parked page that waits, there
+ * is nothing to print.
+ */
+export async function printPaperNow(
+  dependencies: EditionDependencies,
+  shown: EditionBundle,
+  hasParked: boolean,
+): Promise<PrintedNow> {
+  const { clock, now, fetchNow } = dependencies;
+  if (fetchNow === undefined) {
+    throw new Error("Only the reader's own Paper is printed on the phone");
+  }
+  const fetched = checkedBundle(await fetchNow(), dependencies);
+  if (fetched.kind !== "bundle") {
+    return { outcome: fetched.kind === "offline" ? "offline" : "failed" };
+  }
+  const { edition } = fetched.bundle;
+  const since = shown.edition.cutoff;
+  const hasNews = itemsOf(edition).some(({ article }) => article.firstSeenAt > since);
+  if (edition.cutoff <= since || !(hasNews || hasParked)) {
+    return { outcome: "nothingNew" };
+  }
+  const printed = printedNow(fetched.bundle, clock, { now, last: shown.date });
+  return (await save(dependencies, printed, shown)) ? { outcome: "printed", bundle: printed } : { outcome: "failed" };
 }
 
 export type Download =
@@ -223,9 +270,10 @@ export async function downloadEdition(dependencies: EditionDependencies): Promis
   if (fetched.kind === "unusable") {
     return { outcome: "failed" };
   }
-  if (saved !== null && !isLaterPaper(fetched.bundle, saved)) {
+  const kept = await readSaved(dependencies);
+  if (kept !== null && !isLaterPaper(fetched.bundle, kept)) {
     return { outcome: "unchanged" };
   }
-  await save(dependencies, fetched.bundle, saved);
+  await save(dependencies, fetched.bundle, kept);
   return { outcome: "saved", bundle: fetched.bundle };
 }

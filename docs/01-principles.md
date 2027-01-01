@@ -24,7 +24,7 @@ These are tie-breakers. When two good options conflict, the higher tenet wins. E
 ## Engineering tenets
 
 - **Quality over speed.** We ship less, finished. A feature is done when it is tested, accessible, fast and designed, not when it runs.
-- **No AI slop.** Every line of code, copy and design is intentional and reviewed by a human. See `05-agentic-development.md`.
+- **No AI slop.** Every line of code, copy and design is intentional and reviewed by a human. One exception: of the clues and facts on the back page, a second Claude checks each one and Deniz reads a sample (spec 023). See `05-agentic-development.md`.
 - **Separation that enforces the tenets.** The edition builder cannot read engagement data. This is an architectural boundary, not a policy.
 - **Boring tech, sharp edges sanded.** Well-supported tools. New dependencies need a reason.
 - **Docs are the source of truth.** Specs and ADRs come before code; code that diverges from the spec means the spec gets updated in the same PR, or the code is wrong.

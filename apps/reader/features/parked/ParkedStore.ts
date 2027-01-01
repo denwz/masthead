@@ -1,6 +1,8 @@
 import {
+  type EditionBundle,
   linksPrintedOn,
   nothingParked,
+  paperDay,
   type Parked,
   type ParkedLink,
   parkedVersion,
@@ -31,9 +33,13 @@ export function useParked(store: ParkedStore = parkedStore): Parked {
 }
 
 /**
- * The pages for the paper of this date. A paper that only fills in, because today's is late or the phone is offline,
+ * The pages for this paper. A paper that only fills in, because today's is late or the phone is offline,
  * holds what was printed in it before: what waits is for today's paper.
  */
-export function parkedFor(parked: Parked, date: string, fillsIn: boolean): ParkedLink[] {
-  return linksPrintedOn(fillsIn ? parked : printParked(parked, date), date);
+export function parkedFor(
+  parked: Parked,
+  paper: Pick<EditionBundle, "date" | "printedOn">,
+  fillsIn: boolean,
+): ParkedLink[] {
+  return linksPrintedOn(fillsIn ? parked : printParked(parked, paper), paperDay(paper));
 }
