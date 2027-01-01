@@ -2,7 +2,7 @@
  * Publishers with a limit on what the reader's own feeds bring, by their host (docs/specs/017-add-your-own-sources.md,
  * item 4): such a feed never fills an empty place, and shares its two places in a Section with the publisher's others.
  */
-const cappedSites = ["bianet.org", "evrensel.net", "theconversation.com"];
+const cappedSites = ["theconversation.com"];
 
 /**
  * The capped publisher whose site a story opens at. Every story is asked while the paper prints, and reading an
