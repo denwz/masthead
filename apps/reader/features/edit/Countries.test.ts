@@ -19,6 +19,11 @@ describe("countries", () => {
     expect(found("Holl")).toEqual(["Netherlands"]);
     expect(found("usa")).toEqual(["United States"]);
     expect(found("cote")).toEqual(["Côte d’Ivoire"]);
+    expect(found("the Netherlands")).toEqual(["Netherlands"]);
+    expect(found("the UK")).toEqual(["Ukraine", "United Kingdom"]);
+    expect(found("Saint Lucia")).toEqual(["St Lucia"]);
+    expect(found("st. luc")).toEqual(["St Lucia"]);
+    expect(found("Côte d'Iv")).toEqual(["Côte d’Ivoire"]);
     expect(found("atlantis")).toEqual([]);
   });
 

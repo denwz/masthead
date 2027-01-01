@@ -395,6 +395,21 @@ describe("printing with sites we suggested (spec 022)", () => {
       assert.ok(["g1", "g2"].includes(other?.article.id as string));
     });
 
+    it("prints the newest report also in a paper printed after its hour, when all of them came later", () => {
+      const late = (id: string, source: string, minutes: number): Article =>
+        told(id, source, sinking[source === two ? 0 : 1]?.title as string, {
+          firstSeenAt: start,
+          publishedAt: start + (minutes * hour) / 60,
+        });
+      for (const [a, b] of [
+        [10, 50],
+        [50, 10],
+      ] as const) {
+        const [lead] = print([late("h1", two, a), late("h2", three, b)]).edition.frontPage;
+        assert.equal(lead?.article.id, a > b ? "h1" : "h2");
+      }
+    });
+
     it("prints the newest report when it leads, whatever a trusted site has", () => {
       const trusting = editPaper(ticked, { kind: "setTrust", sourceId: two, trust: "trusted" });
       const later = { ...second, publishedAt: start - 2 * hour };

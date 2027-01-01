@@ -26,7 +26,7 @@ import { EditorPage, NoPaper } from "./EditorPage";
 import { makeEdit, useEditedPaper } from "./EditSession";
 import { languageOf } from "./Languages";
 import { type SiteListsState, useSiteLists } from "./SiteLists";
-import { SiteListsTrouble } from "./SiteListsTrouble";
+import { SiteListsNotice } from "./SiteListsNotice";
 import { backLabel } from "./SiteWords";
 
 const back = { label: backLabel, onPress: () => router.back() };
@@ -110,6 +110,7 @@ function CountrySites({
   const [ticked, setTicked] = useState<readonly string[]>(() =>
     sites.filter((site) => site.ticked && sectionOf(site) === undefined).map(({ url }) => url),
   );
+  const alreadyThere = sites.filter((site) => sectionOf(site) !== undefined).map(({ url }) => url);
   const left = mostReaderFeeds - paper.sources.filter(({ feed }) => feed !== undefined).length;
   const add = (): void => {
     edit({
@@ -122,36 +123,29 @@ function CountrySites({
     router.dismissTo("/edit");
   };
   return (
-    <EditorPage
-      back={back}
-      title={country.name}
-      line={countryLine(
-        country,
-        sites,
-        sites.filter((site) => sectionOf(site) !== undefined).map(({ url }) => url),
-      )}
-      testID="country"
-    >
+    <EditorPage back={back} title={country.name} line={countryLine(country, sites, alreadyThere)} testID="country">
       <Sites sites={sites} sectionOf={sectionOf} ticked={ticked} onChange={setTicked} />
-      <View style={styles.add}>
-        {left <= 0 ? (
-          <Type role="summary">{paperIsFull(mostReaderFeeds)}</Type>
-        ) : ticked.length > left ? (
-          <Type role="summary">{roomFor(left, mostReaderFeeds)}</Type>
-        ) : (
-          <PrimaryButton
-            label={ticked.length === 0 ? tickASite : addCountry(country, ticked.length)}
-            disabled={ticked.length === 0}
-            onPress={add}
-          />
-        )}
-        <Type role="summary" tone="muted">
-          {whatHappens(
-            country,
-            paper.sections.some(({ name }) => name === country.name),
+      {alreadyThere.length === sites.length ? null : (
+        <View style={styles.add}>
+          {left <= 0 ? (
+            <Type role="summary">{paperIsFull(mostReaderFeeds)}</Type>
+          ) : ticked.length > left ? (
+            <Type role="summary">{roomFor(left, mostReaderFeeds)}</Type>
+          ) : (
+            <PrimaryButton
+              label={ticked.length === 0 ? tickASite : addCountry(country, ticked.length)}
+              disabled={ticked.length === 0}
+              onPress={add}
+            />
           )}
-        </Type>
-      </View>
+          <Type role="summary" tone="muted">
+            {whatHappens(
+              country,
+              paper.sections.some(({ name }) => name === country.name),
+            )}
+          </Type>
+        </View>
+      )}
       <TextLink label={addAnotherSite} role="button" onPress={() => addSiteTo(country)} />
     </EditorPage>
   );
@@ -176,13 +170,13 @@ export function CountryPage({
   }
   return (
     <EditorPage back={back} title={country.name} testID="country">
-      <SiteListsTrouble state={state} retry={retry} />
+      <SiteListsNotice state={state} retry={retry} />
       {state.kind === "ready" ? (
         <Type role="summary" style={styles.notReady}>
           {state.countries[country.code] === undefined ? notReady(country) : noSiteFor(country)}
         </Type>
       ) : null}
-      {state.kind === "loading" ? null : <TextLink label={addASite} role="button" onPress={() => addSiteTo(country)} />}
+      <TextLink label={addASite} role="button" onPress={() => addSiteTo(country)} />
     </EditorPage>
   );
 }

@@ -24,7 +24,7 @@ import { useEditedPaper } from "./EditSession";
 import { cancelLabel } from "./EditWords";
 import { phoneRegion } from "./PhoneRegion";
 import { type SiteListsState, useSiteLists } from "./SiteLists";
-import { SiteListsTrouble } from "./SiteListsTrouble";
+import { SiteListsNotice } from "./SiteListsNotice";
 
 function open({ code }: Country): void {
   router.push({ pathname: "/edit/country/[code]", params: { code } });
@@ -153,7 +153,7 @@ export function Countries({
       line={countriesLine}
       testID="countries"
     >
-      <SiteListsTrouble state={state} retry={retry} />
+      <SiteListsNotice state={state} retry={retry} />
       {state.kind === "loading" ? null : (
         <CountryList lists={state.kind === "ready" ? state.countries : null} region={region} />
       )}

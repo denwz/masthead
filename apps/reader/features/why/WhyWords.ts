@@ -166,7 +166,7 @@ export function explanation(bundle: EditionBundle, item: EditionItem): LedgerLin
     add(
       "Added by you",
       feed.suggested === true
-        ? `You ticked ${shown} on one of our lists.`
+        ? `You added ${shown} from one of our lists.`
         : `You added ${shown} by its address. Slowpaper hasn’t checked it.`,
     );
   }
@@ -295,7 +295,7 @@ export function rulesWords(bundle: EditionBundle): PaperRulesViewProps | null {
         : []),
       ...(rules.sources.some(({ feed }) => feed?.suggested === true)
         ? [
-            `A site you ticked on our lists gets no place in a section where its publisher already has ${storiesPerSourcePerSection} stories.`,
+            `A site you added from our lists gets no place in a section where its publisher already has ${storiesPerSourcePerSection} stories.`,
             "The front page leads with the new story of the last 24 hours that most publishers in the paper have, when two or more do. Between equals, the higher score leads. It shows the newest report.",
           ]
         : []),

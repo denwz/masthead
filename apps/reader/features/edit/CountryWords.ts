@@ -23,6 +23,9 @@ export const addASite = "Add a site";
 export const addAnotherSite = "Add another site you know";
 export const tickASite = "Tick a site to add";
 
+/** While the lists are fetched, which takes five seconds at most. */
+export const listsLoading = "Fetching the list of sites…";
+
 export const listsOffline = {
   title: "You’re offline",
   body: "The list of sites can’t be shown. You can try again when you’re back online, or add a site you know.",
@@ -90,12 +93,16 @@ export function countryLine(
       ? ""
       : `All in ${language}.`;
   const choice =
-    ticked === 0
-      ? ours.length > 0
-        ? "You have the ones we’d tick. Add more if you like."
-        : "Tick the ones you want."
-      : ticked === sites.length && ticked > 1
-        ? `We ticked all ${inWords(ticked)}, which bring broad national news. Change it as you like.`
-        : `${alreadyThere.length > 0 ? "You have some of them. " : ""}We ticked ${inWords(ticked)} that ${ticked === 1 ? "brings" : "bring"} broad national news. Change it as you like.`;
+    alreadyThere.length === sites.length
+      ? sites.length === 1
+        ? "It is in your paper."
+        : "All of them are in your paper."
+      : ticked === 0
+        ? ours.length > 0
+          ? "You have the ones we’d tick. Add more if you like."
+          : "Tick the ones you want."
+        : ticked === sites.length && ticked > 1
+          ? `We ticked all ${inWords(ticked)} for the day’s main news. Change it as you like.`
+          : `${alreadyThere.length > 0 ? "You have some of them. " : ""}We ticked ${inWords(ticked)} for the day’s main news. Change it as you like.`;
   return [found, choice].filter((part) => part !== "").join(" ");
 }

@@ -22,7 +22,7 @@ export function TickRow({ title, aside, detail, ticked, onChange }: TickRowProps
     <Pressable
       accessibilityRole="checkbox"
       accessibilityLabel={[title, aside, detail].filter((part) => part !== undefined).join(". ")}
-      accessibilityState={{ checked: ticked }}
+      aria-checked={ticked}
       onPress={() => onChange(!ticked)}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >

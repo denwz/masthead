@@ -121,7 +121,7 @@ describe("explanation", () => {
     expect(rulesWords(bundle)?.shared.join(" ")).not.toContain("added yourself");
   });
 
-  it("says that a site was ticked on a list, who has the event, and why it leads (spec 022, item 7)", () => {
+  it("says that a site came from a list, who has the event, and why it leads (spec 022, item 7)", () => {
     const { rules } = bundle.paper;
     const own: EditionBundle = {
       ...bundle,
@@ -141,7 +141,7 @@ describe("explanation", () => {
     const also = (alsoIn: string[], leads?: true): EditionItem =>
       withReasons("lead", [...story("lead").reasons, { kind: "event", alsoIn, ...(leads ? { leads } : {}) }]);
     const main = explanation(own, also(["valley-post", "meridian-weekly"], true));
-    expect(text(main, "Added by you")).toBe("You ticked The Harbour Courier on one of our lists.");
+    expect(text(main, "Added by you")).toBe("You added The Harbour Courier from one of our lists.");
     expect(text(main, "Place")).toBe(
       "It leads the front page, because, of the new stories from the last 24 hours, none has more publishers in your paper. Between equals, the higher score leads.",
     );

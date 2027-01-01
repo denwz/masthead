@@ -23,7 +23,7 @@ export function WordTicks({ options, ticked, onChange }: WordTicksProps): React.
             key={id}
             accessibilityRole="checkbox"
             accessibilityLabel={spoken ?? label}
-            accessibilityState={{ checked: isTicked }}
+            aria-checked={isTicked}
             onPress={() => onChange(isTicked ? ticked.filter((other) => other !== id) : [...ticked, id])}
             style={({ pressed }) => [styles.word, pressed && styles.pressed]}
           >

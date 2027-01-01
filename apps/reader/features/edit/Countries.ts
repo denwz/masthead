@@ -231,9 +231,10 @@ export function countryOf(code: string): Country | undefined {
   return name === undefined ? undefined : { code, name };
 }
 
-/** Lets "turkiye" and "Türkiye" find the same country. */
+/** Lets "turkiye" find Türkiye, "the uk" the United Kingdom, "saint lucia" St Lucia and "d'ivoire" d’Ivoire. */
 function bare(text: string): string {
-  return ` ${text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").trim()}`;
+  const letters = text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/['‘]/g, "’").trim();
+  return ` ${letters.replace(/^the /, "").replace(/\bst\.? /g, "saint ")}`;
 }
 
 /** The countries with a name that has a word starting with what was typed. */

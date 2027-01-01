@@ -155,7 +155,9 @@ export function assembleEdition(
       compareText(a.id, b.id);
   /** A feed's own date, but never later than when the article was first seen, so a future date earns nothing. */
   const datedAt = (article: Article): number => Math.min(article.publishedAt, article.firstSeenAt);
-  const newestFirst = (a: Article, b: Article): number => datedAt(b) - datedAt(a) || compareText(a.id, b.id);
+  /** All that came after the Edition's hour, in a paper printed late, counts as seen at the hour: there its own date tells. */
+  const newestFirst = (a: Article, b: Article): number =>
+    datedAt(b) - datedAt(a) || b.publishedAt - a.publishedAt || compareText(a.id, b.id);
 
   const wordFor = (section: Section, articles: readonly Article[]) =>
     sectionKeywords.find(

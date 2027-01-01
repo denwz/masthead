@@ -23,7 +23,7 @@ export function WordSwitch({ label, on, onWord, offWord, onChange }: WordSwitchP
     <Pressable
       accessibilityRole="switch"
       accessibilityLabel={label}
-      accessibilityState={{ checked: on }}
+      aria-checked={on}
       onPress={() => onChange(!on)}
       style={({ pressed }) => [styles.row, isStacked && styles.stacked, pressed && styles.pressed]}
     >

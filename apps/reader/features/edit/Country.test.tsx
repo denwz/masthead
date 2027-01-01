@@ -80,7 +80,7 @@ describe("a country's page", () => {
     await showCountry(ready(turkish));
     expect(
       screen.getByText(
-        "We found three sites for Turkey, all in Turkish. We ticked two that bring broad national news. Change it as you like.",
+        "We found three sites for Turkey, all in Turkish. We ticked two for the day’s main news. Change it as you like.",
       ),
     ).toBeOnTheScreen();
     await tick("Liman. National");
@@ -128,7 +128,7 @@ describe("a country's page", () => {
     });
     await showCountry(ready(turkish), own);
     expect(screen.getByText("Already in your Mornings section")).toBeOnTheScreen();
-    expect(screen.getByText(/You have some of them\. We ticked one that brings broad national news/)).toBeOnTheScreen();
+    expect(screen.getByText(/You have some of them\. We ticked one for the day’s main news/)).toBeOnTheScreen();
     await press("Add Turkey, 1 site");
     const after = editPaper(own, edit.mock.calls[0]?.[0] as PaperEdit);
     expect(after.sources.find(({ sourceId }) => sourceId === feedSourceId(turkish[0]!.url))).toEqual(
@@ -145,6 +145,21 @@ describe("a country's page", () => {
     await showCountry(ready(turkish), own);
     expect(screen.getByText(/You have the ones we’d tick\. Add more if you like\.$/)).toBeOnTheScreen();
     expect(screen.getByText(/^They join your Turkey section\. Your phone fetches/)).toBeOnTheScreen();
+  });
+
+  it("has nothing to tick or add when the reader has every site on the list", async () => {
+    const own = editPaper(paper, {
+      kind: "addSites",
+      section: "Turkey",
+      feeds: turkish.map(({ url, name, language }) => ({ url, name, language })),
+    });
+    await showCountry(ready(turkish), own);
+    expect(
+      screen.getByText("We found three sites for Turkey, all in Turkish. All of them are in your paper."),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Tick a site to add" })).toBeNull();
+    expect(screen.queryByText(/join your Turkey section/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Add another site you know" })).toBeOnTheScreen();
   });
 
   it("says when the paper is full, or hasn't room for every tick", async () => {
@@ -177,7 +192,8 @@ describe("a country's page", () => {
     await showCountry(ready([]));
     expect(screen.getByText("We have no site for Turkey. Do you know one?")).toBeOnTheScreen();
     await showCountry({ kind: "loading" });
-    expect(headings()).toEqual(["Turkey"]);
+    expect(screen.getByText("Fetching the list of sites…")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Add a site" })).toBeOnTheScreen();
   });
 });
 

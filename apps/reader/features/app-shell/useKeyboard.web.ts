@@ -4,6 +4,8 @@ import { router } from "./Router";
 
 const scrollingKeys = new Set(["PageDown", "PageUp", "Home", "End", "ArrowDown", "ArrowUp", " "]);
 
+const tickable = new Set(["checkbox", "switch"]);
+
 /** The page the reader looks at: the nearest part around the middle of the window that scrolls. */
 function pageInView(): HTMLElement | null {
   let element = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
@@ -29,6 +31,13 @@ function onKeyDown(event: KeyboardEvent): void {
     router.back();
     return;
   }
+  // A browser ticks a box with the space bar; React Native Web knows only Enter for boxes of its own.
+  const focused = document.activeElement;
+  if (event.key === " " && focused instanceof HTMLElement && tickable.has(focused.getAttribute("role") ?? "")) {
+    event.preventDefault();
+    focused.click();
+    return;
+  }
   // The pages scroll inside the window, so until something in one has the focus the browser scrolls nothing.
   if (scrollingKeys.has(event.key) && document.activeElement === document.body) {
     const page = pageInView();
@@ -40,7 +49,7 @@ function onKeyDown(event: KeyboardEvent): void {
   }
 }
 
-/** On a computer, keys scroll the paper from the start and Escape closes a story or a sheet (spec 025, item 1). */
+/** On a computer, keys scroll the paper from the start, the space bar ticks a box and Escape closes a story or a sheet (spec 025, item 1). */
 export function useKeyboard(): void {
   useEffect(() => {
     document.addEventListener("keydown", onKeyDown);
