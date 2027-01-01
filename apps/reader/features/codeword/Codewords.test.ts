@@ -71,9 +71,9 @@ function answersTo(choices: Choice[], letters: string): string[] {
 }
 
 describe("the year's codewords", () => {
-  it("are 365, all different, with two or three printed letters each", () => {
+  it("are 365, all different, with two printed letters each", () => {
     expect(new Set(codewords).size).toBe(365);
-    expect(year.every(({ begin }) => [2, 3].includes(begin.replaceAll(" ", "").length))).toBe(true);
+    expect(year.every(({ begin }) => begin.replaceAll(" ", "").length === 2)).toBe(true);
   });
 
   it("give every letter one number, and hold words of three letters or more", () => {

@@ -28,7 +28,7 @@ A printed paper ended with something to do and something to tell at the table. O
 |---|---|---|
 | Small crossword, on Saturdays | A script for the grid. Every clue is written and read: about 520 per language a year. The first batch is eight crosswords, 80 clues. Deniz reads a sample of the later ones | First |
 | Sudoku, every day | A script made 365, 30 KB. Each has one answer and needs no guessing; after a year they begin again | Second |
-| Codeword, every day: a crossword without clues, each number is a letter | A script made 365 in English, 38 KB, from words that were read one by one. Each has one answer among 25,000 words, two letters are printed, and no word of five letters or more comes back within 60 days | Third |
+| Codeword, every day: a crossword without clues, each number is a letter | A script made 365 in English, 38 KB, from words that were read one by one. Each has one answer among 53,000 words, two letters are printed, and no word of five letters or more comes back within 60 days | Third |
 | Word search | The phone makes it from the words in today's headlines | Third |
 | Chess problem, mate in two | [Lichess](https://github.com/lichess-org/database/blob/master/web/index.html.tpl), free for any use (CC0) | If beta readers ask |
 
@@ -49,7 +49,7 @@ A. The Saturday crossword, and beside it Did you know with the first 50 facts, e
 - [x] Given a withdrawn fact, then the phone doesn't print it again once it has a newer paper.
 - [ ] Given any choice, then our server gets the same requests as without it, checked by a test.
 - [x] Given the year's sudokus, then a test proves that each has one answer, which certain steps alone lead to.
-- [x] Given the year's codewords, then a test proves that each has one answer among all the words of the year. The script that made them checked it among 25,000 words; that list isn't in this repository.
+- [x] Given the year's codewords, then a test proves that each has one answer among all the words of the year. The script that made them checked it among 53,000 words; that list isn't in this repository.
 - [ ] Given the words the paper hides or asks for, then none is on the list of rude or grim words of its language, and a feed in a language without such a list gives no words. A day with fewer than six good headline words prints no word search.
 - [x] Given a 375 x 667 screen, then every square is at least 32 points wide and every key 44 high.
 - [ ] The first story comes as fast as before, every tap answers within 100 ms, and `pnpm budget` passes: the crosswords are part of the code (about 4 KB), and the larger stock ships as files beside it: the sudokus (30 KB a year), the facts (20 KB now, about 1 MB for a year), and the codewords (38 KB a year).

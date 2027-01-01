@@ -13,6 +13,6 @@ export function codewordsFrom(text: string): readonly Codeword[] {
 
 /**
  * One a day for a year, in English, made by a script from words that were read one by one. Each has one answer among
- * 25,000 words.
+ * 53,000 words.
  */
 export const codewords: Stock<readonly Codeword[]> = stockIn("The codewords", codewordsFile, codewordsFrom);
