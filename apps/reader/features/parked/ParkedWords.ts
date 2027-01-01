@@ -32,6 +32,12 @@ export function openPageLabel(site: string): string {
   return `Open it at ${site}`;
 }
 
+/** The end of a parked page. It can be a copy, so its site is only where the phone found it. */
+export function parkedCredit(site: string, author: string | null): string {
+  const by = author === null ? "" : ` by ${author}`;
+  return `This page${by} is from ${site}.`;
+}
+
 export const backToParked = "Back to parked pages";
 
 export const keepLabel = "Keep for the next paper";

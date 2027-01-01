@@ -33,6 +33,9 @@ const endsOpen: Partial<Record<string, [Set<string>, Set<string>]>> = {
 };
 /** Where a page says something about itself, and its links. */
 const noted = names("a link meta script");
+/** Beside these words, a licence is that of an icon or a picture. */
+const allReserved =
+  /all rights reserved|alle rechten voorbehouden|alle rechte vorbehalten|tous droits réservés|tüm hakları saklıdır/i;
 /** A footer inside one of these is that part's, and not the page's. */
 const partOfPage = names("article aside figure main");
 const isLicence = /(?:^|\s)license(?:\s|$)/i;
@@ -67,7 +70,7 @@ export type TidyPage = {
   data: string[];
   /** Where all its links lead, also those of its menus. */
   links: string[];
-  /** The addresses it gives as its licence, in its head or its own footer: one in a story can be a picture's. */
+  /** The addresses it gives as its licence, in its head or its last footer: one in a story can be a picture's. */
   licences: string[];
 };
 
@@ -96,6 +99,8 @@ export async function tidyPage(html: string): Promise<TidyPage | null> {
   const tidy: string[] = ["<html><body>"];
   const open: string[] = [];
   const page: TidyPage = { html: "", notes: [], data: [], links: [], licences: [] };
+  /** The page's footer, or the last of them: the others are of a picture's box or a comment. */
+  let footer = { licences: [] as string[], text: "" };
   let dataFrom: number | null = null;
   let wordsInDrawing = 0;
   let elements = 0;
@@ -126,6 +131,7 @@ export async function tidyPage(html: string): Promise<TidyPage | null> {
           return null;
         }
         tidy.push(text);
+        footer.text += isInPageFooter(open) ? text : "";
       }
       continue;
     }
@@ -137,7 +143,7 @@ export async function tidyPage(html: string): Promise<TidyPage | null> {
     if (!part.closing && noted.has(name) && page.notes.length + page.links.length < mostElements) {
       const attributes = attributesOf(part.attributes);
       if (isLicence.test(attributes.rel ?? "") && (name === "link" || isInPageFooter(open))) {
-        page.licences.push(attributes.href ?? "");
+        (name === "link" ? page : footer).licences.push(attributes.href ?? "");
       }
       if (name === "script") {
         dataFrom = /\bld\+json\b/i.test(attributes.type ?? "") ? part.end : null;
@@ -198,10 +204,14 @@ export async function tidyPage(html: string): Promise<TidyPage | null> {
       } else {
         tidy.push(asks.has(name) ? `<${name} class="${asksClass}">` : `<${name}${attributesIn(part.attributes)}>`);
         open.push(name);
+        if (name === "footer" && isInPageFooter(open)) {
+          footer = { licences: [], text: "" };
+        }
       }
     }
   }
   closeFrom(0);
   tidy.push("</body></html>");
-  return { ...page, html: tidy.join("") };
+  const licences = allReserved.test(footer.text) ? page.licences : [...page.licences, ...footer.licences];
+  return { ...page, licences, html: tidy.join("") };
 }

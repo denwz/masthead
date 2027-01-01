@@ -88,7 +88,7 @@ describe("a parked page, read in the paper (spec 024)", () => {
     expect(screen.getByText("Parked on Sunday, 13\u00A0December")).toBeOnTheScreen();
     expect(screen.getAllByText(summary)).toHaveLength(1);
     expect(
-      screen.getByText(/^This story first appeared at courier\.example\. Your phone fetched it/),
+      screen.getByText(/^This page is from courier\.example\. Your phone fetched it from there/),
     ).toBeOnTheScreen();
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
     await fireEvent.press(screen.getByRole("button", { name: "Back to The Morning Brief" }));
@@ -102,7 +102,7 @@ describe("a parked page, read in the paper (spec 024)", () => {
     ) as typeof fetch;
     const store = await parkedStoreWith("https://click.letters.example/x/1");
     await show(<ParkedPageScreen page={pageKey("https://click.letters.example/x/1")} from="list" store={store} />);
-    expect(await screen.findByText(/first appeared at courier\.example\./)).toBeOnTheScreen();
+    expect(await screen.findByText(/^This page is from courier\.example\./)).toBeOnTheScreen();
     expect(screen.getByRole("link", { name: "See it at courier.example" })).toBeOnTheScreen();
   });
 

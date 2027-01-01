@@ -8,11 +8,11 @@ import { Link } from "../app-shell/Router";
 import { printedPage } from "../story-page/ReadHere";
 import { useStoryPage } from "../story-page/useStoryPage";
 import {
+  fetchedForYou,
   linkOfflineNotice,
   mailFailedNotice,
   offlineNotice,
   originalLabel,
-  pageCredit,
   pageFailedNotice,
   picturesLeftOut,
   pictureTerms,
@@ -46,6 +46,8 @@ export type StoryViewProps = {
   /** Under the source: when it was published, or parked. */
   line: string;
   reading: Reading;
+  /** Where a text from a page came from, and who wrote it, as the first sentence of its end. */
+  creditOf: (source: string, author: string | null) => string;
   /** The button to the publisher's page, for a story that isn't here whole. */
   openLabel: string;
   /** The text that came with the paper, where its licence allows it. */
@@ -60,6 +62,7 @@ export function StoryView({
   source: publisher,
   line,
   reading,
+  creditOf,
   openLabel,
   fullText = null,
   noWholeStories,
@@ -146,7 +149,7 @@ export function StoryView({
               <StoryEnd
                 credit={
                   fullText === null
-                    ? pageCredit(source, pageStory?.author ?? story.byline, { hasLicence: licence !== null })
+                    ? `${creditOf(source, pageStory?.author ?? story.byline)} ${fetchedForYou({ hasLicence: licence !== null })}`
                     : storyCredit(source, story.byline)
                 }
                 licence={

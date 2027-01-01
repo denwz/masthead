@@ -10,7 +10,7 @@ import { StoryView } from "../article/StoryView";
 import { shownEdition } from "../edition/CurrentEdition";
 import { pageKey, sitesWithoutWholeStories } from "./PageToRead";
 import { type ParkedStore, parkedStore } from "./ParkedStore";
-import { backToParked, openPageLabel, parkedHeadline, parkedOn } from "./ParkedWords";
+import { backToParked, openPageLabel, parkedCredit, parkedHeadline, parkedOn } from "./ParkedWords";
 
 /** A parked page, read in the paper (docs/specs/024-read-it-here.md). Only what the reader parked opens here. */
 export function ParkedPageScreen({
@@ -58,6 +58,7 @@ export function ParkedPageScreen({
           source={link.site === siteOf(link.url) ? null : link.site}
           line={parkedOn(link)}
           reading={{ language: null, fromRight: readsFromRight(story.title) }}
+          creditOf={parkedCredit}
           openLabel={openPageLabel(link.site)}
           noWholeStories={noWholeStories}
         />

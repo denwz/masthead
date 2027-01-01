@@ -17,7 +17,7 @@ import { finishTapTiming } from "../diagnostics/TapTimer";
 import { rememberEdition, savedEdition, shownEdition } from "../edition/CurrentEdition";
 import { fullTextOf } from "../edition/FullTexts";
 import { whyLinkLabel } from "../why/WhyWords";
-import { fullStoryLabel, notInPaper, published } from "./ArticleWords";
+import { fullStoryLabel, notInPaper, pageCredit, published } from "./ArticleWords";
 import { StoryView } from "./StoryView";
 
 type StoryState =
@@ -84,6 +84,7 @@ function Story({ bundle, item }: { bundle: EditionBundle; item: EditionItem }): 
         reading={readingOf(bundle, article)}
         openLabel={fullStoryLabel(source)}
         fullText={fullText}
+        creditOf={pageCredit}
         noWholeStories={bundle.noWholeStories}
       />
       <View style={styles.why}>
