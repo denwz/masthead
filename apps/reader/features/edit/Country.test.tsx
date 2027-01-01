@@ -110,6 +110,7 @@ describe("a country's page", () => {
   it("names each site's language when they differ, and sets small sites apart, unticked", async () => {
     await showCountry(ready([...turkish, site("Ferry", { small: true, language: "en", about: "Izmir" })]));
     expect(screen.getByRole("header", { name: "Small and independent" })).toBeOnTheScreen();
+    expect(screen.getByText(/^We found four sites for Turkey\. We ticked two/)).toBeOnTheScreen();
     expect(screen.getByRole("checkbox", { name: "Ferry. English. Izmir", checked: false })).toBeOnTheScreen();
     expect(screen.getByRole("checkbox", { name: "Vapur. Turkish. National", checked: true })).toBeOnTheScreen();
   });
@@ -133,6 +134,17 @@ describe("a country's page", () => {
     expect(after.sources.find(({ sourceId }) => sourceId === feedSourceId(turkish[0]!.url))).toEqual(
       own.sources.at(-1),
     );
+  });
+
+  it("doesn't claim a tick or a new Section when the reader has both", async () => {
+    const own = editPaper(paper, {
+      kind: "addSites",
+      section: "Turkey",
+      feeds: turkish.slice(0, 2).map(({ url, name, language }) => ({ url, name, language })),
+    });
+    await showCountry(ready(turkish), own);
+    expect(screen.getByText(/You have the ones we’d tick\. Add more if you like\.$/)).toBeOnTheScreen();
+    expect(screen.getByText(/^They join your Turkey section\. Your phone fetches/)).toBeOnTheScreen();
   });
 
   it("says when the paper is full, or hasn't room for every tick", async () => {

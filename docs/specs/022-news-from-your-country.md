@@ -1,6 +1,6 @@
 # 022 — News from your country
 
-Status: Building. Step 1 is in `packages/core`; nothing in the app uses it yet. Deniz said yes on 31 December 2026 to every country instead of five, and to subjects, as described here.
+Status: Building. Steps 1 and 3 are in the code; the lists (step 2) are in a pull request of their own. Deniz said yes on 31 December 2026 to every country instead of five, and to subjects, as described here.
 Milestone: after "Parked" and "Your day" (spec 021)
 Design: to be drawn before the page is built
 
@@ -14,7 +14,7 @@ The paper misses the day's main news (J1). None of our sources is a daily news d
 
 ## What to build
 
-1. **"News from a country"** stands under "Add a section" on the editor's first page. It asks "Which countries do you want news from?" and offers every country, by name, with a field to find one. More than one is fine. The country of the phone's region setting stands first, because that needs no question and no permission. It never asks where someone is from and doesn't use the phone's location.
+1. **"News from a country"** stands under "Add a section" on the editor's first page. It offers every country, by name, with a field to find one. A reader picks one at a time and can come back for more. The country of the phone's region setting stands first, because that needs no question and no permission. It never asks where someone is from and doesn't use the phone's location.
 2. **A country has up to eight sites:** national and regional, with different viewpoints. Each row gives the name, the language and one neutral line, such as "Public broadcaster", "Regional, Groningen" or "Run by the state". Two or three are ticked at first, and the page says so and why: broad national news, a feed that holds a whole night, a public broadcaster where there is one, and not all of the same viewpoint. A site run by the state is never ticked at first. Below the list stands one line: the phone fetches these straight from the sites, and most of these publishers haven't agreed to be in Slowpaper. The reader changes the ticks and taps "Add". Nothing is added before that. A site that already feeds another Section says which one and stays there. Past 20 sites, the page says that the paper is full, as in spec 017.
 3. **It becomes a Section** with the country's name, like any other: rename, move, remove, trust, words. "Add a site" (spec 017) stays below the list.
 4. **The phone fetches the feeds,** as in spec 017, with the same limits and waiting times. Our server never does. Suggested sites count towards the 20 a reader can have.
@@ -44,17 +44,17 @@ The paper misses the day's main news (J1). None of our sources is a daily news d
 
 ## Acceptance criteria
 
-- [ ] **Added.** Given a Paper, when the reader picks Turkey and taps "Add", then the next Edition has a Section "Turkey" from the ticked sites only.
+- [x] **Added.** Given a Paper, when the reader picks Turkey and taps "Add", then the next Edition has a Section "Turkey" from the ticked sites only.
 - [ ] **The rule.** Given an event that two or more publishers carry, then the one with most publishers leads the Front Page, ties go by spec 003's score, two feeds of one publisher count once, and the event is printed once.
 - [ ] **Main news.** Given the first five countries, the first ticks and the saved feeds of at least five moments per country, with the main events of each picked by hand beforehand, then one of those events leads in at least four of five.
-- [ ] **Every country.** Given any of the world's countries, when the reader picks it, then the page shows sites, one of the texts of item 10 or that its list isn't ready yet, never an empty list, and "Add a site" is there.
+- [x] **Every country.** Given any of the world's countries, when the reader picks it, then the page shows sites, one of the texts of item 10 or that its list isn't ready yet, never an empty list, and "Add a site" is there.
 - [ ] **Checked.** Given a list, then every site on it passed item 11 in the last 40 days, and has a publisher, a language, a neutral line and the date its terms were read. A test fails when one is missing.
 - [ ] **A subject.** Given a subject without a source of ours, when the reader ticks a site and taps "Add", then the next Edition has that Section with stories from it.
 - [ ] **Joined well.** Given hand-labelled headlines in Dutch, Turkish, English and German, then no two different events become one Story, and at least 70% of the pairs about one event are found, as in spec 003.
 - [ ] **Limits.** Given a feed with full stories and pictures, then a ticked site shows whole sentences of at most 300 characters together (the whole summary where that was agreed), and two stories per publisher in a Section. A picture comes from the feed, and a site whose pictures are switched off shows none.
 - [ ] **Private.** Given any choice, then our server gets the same requests as without it, checked by a test.
 - [ ] **Out.** Given a publisher who asked us to stop, then the next Edition doesn't print it, also for readers who had added it, the Section says so, and the phone doesn't ask that site again. It may ask once more on the morning the new list arrives.
-- [ ] **Already there.** Given a ticked site that feeds another Section, or a Paper with 20 sites, then nothing breaks, nothing moves, and the page says why.
+- [x] **Already there.** Given a ticked site that feeds another Section, or a Paper with 20 sites, then nothing breaks, nothing moves, and the page says why.
 - [ ] **On time.** Given nine feeds of which three don't answer, then the paper is there within five seconds and names the three.
 - [ ] **Old and new.** Given a pool without lists, or an app from before this spec, then everything works as today.
 - [ ] **Fast.** Taps answer within 100 ms while the paper prints. `pnpm budget` passes, and no package is added.
@@ -123,5 +123,7 @@ The subjects come after the first group, because many of their feeds are from th
 - **At the five moments, a reader's first paper led with a main event** five times of five in Turkey, four in the United Kingdom and in the United States, and two in Germany. In the Netherlands it did at all three moments for which both ticked sites' feeds were there. So "Main news" isn't met for Germany: with two ticked sites, any subject that both have can lead. It needs a third before its list is used. The feeds were not all fetched at the moment itself.
 - The reader's rules decide first: what they left out never joins or counts.
 - A summary that the feed cut short ends at its last whole sentence.
+- **The page** (`CountriesScreen.tsx`, `CountryScreen.tsx`). Its lists come from the phone when the reader's own Paper keeps them up to date, and are fetched when it is opened otherwise. All 197 countries at once held up a tap, so the first twelve without a list are drawn first and the others follow; the whole list stays, hidden, while the reader types. In a browser slowed down four times, the longest pause when opening it went from 169 ms to 57 ms, and when the field is emptied from 222 ms to 62 ms. Not measured on a phone.
+- "Why is this here?" says of a ticked site that the reader ticked it on one of our lists, names the publishers that have the event, and says of the main story why it leads. The Edition bundle carries both facts (`suggested`, `leads`); an older app ignores them.
 - It runs only in a Paper with a site that the reader ticked. Every other Paper prints as before.
 - With 373 stories from nine feeds it takes about 50 ms on a cloud machine without a compiler, and about 95 ms there in the engine that the iPhone app uses. Not measured on a phone.

@@ -1,6 +1,6 @@
 import type { SiteLists } from "@slowpaper/core";
 import { EditorField, EditorHeading, EditorRow, Rule, space, StateMessage, Type } from "@slowpaper/ui";
-import { useState } from "react";
+import { memo, useDeferredValue, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { router } from "../app-shell/Router";
@@ -29,7 +29,13 @@ function open({ code }: Country): void {
   router.push({ pathname: "/edit/country/[code]", params: { code } });
 }
 
-function CountryRows({ of, lists }: { of: readonly Country[]; lists: SiteLists["countries"] }): React.JSX.Element {
+const CountryRows = memo(function CountryRows({
+  of,
+  lists,
+}: {
+  of: readonly Country[];
+  lists: SiteLists["countries"];
+}): React.JSX.Element {
   return (
     <View>
       {of.map((country, index) => {
@@ -47,17 +53,26 @@ function CountryRows({ of, lists }: { of: readonly Country[]; lists: SiteLists["
       })}
     </View>
   );
-}
+});
+
+/** What fits on a screen: the rest of 197 countries follows, so that a tap doesn't wait for them (tenet 5). */
+const firstRows = 12;
 
 function CountryList({ lists, region }: { lists: SiteLists["countries"]; region: string | null }): React.JSX.Element {
   const [typed, setTyped] = useState("");
   const isFinding = typed.trim() !== "";
   const found = isFinding ? countriesNamed(typed) : [];
-  const hasList = ({ code }: Country): boolean => (lists[code]?.length ?? 0) > 0;
-  const own = countries.filter(({ code }) => code === region);
-  const others = countries.filter(({ code }) => code !== region);
-  const withList = others.filter(hasList);
-  const withoutList = others.filter((country) => !hasList(country));
+  const { own, withList, withoutList } = useMemo(() => {
+    const hasList = ({ code }: Country): boolean => (lists[code]?.length ?? 0) > 0;
+    const others = countries.filter(({ code }) => code !== region);
+    return {
+      own: countries.filter(({ code }) => code === region),
+      withList: others.filter(hasList),
+      withoutList: others.filter((country) => !hasList(country)),
+    };
+  }, [lists, region]);
+  const firstWithoutList = useMemo(() => withoutList.slice(0, firstRows), [withoutList]);
+  const shownWithoutList = useDeferredValue(withoutList, firstWithoutList);
   return (
     <View>
       <View style={styles.field}>
@@ -87,27 +102,29 @@ function CountryList({ lists, region }: { lists: SiteLists["countries"]; region:
             <CountryRows of={found} lists={lists} />
           )}
         </View>
-      ) : (
-        <>
-          {own.length === 0 ? null : (
-            <>
-              <EditorHeading title={regionHeading} />
-              <CountryRows of={own} lists={lists} />
-            </>
-          )}
-          {withList.length === 0 ? null : (
-            <>
-              <EditorHeading title={own.some(hasList) ? moreWithListHeading : withListHeading} />
-              <CountryRows of={withList} lists={lists} />
-            </>
-          )}
-          <EditorHeading title={noListHeading} />
-          <Type role="summary" tone="muted" style={styles.line}>
-            {noListLine}
-          </Type>
-          <CountryRows of={withoutList} lists={lists} />
-        </>
-      )}
+      ) : null}
+      {/* Hidden while finding, not taken away: building it again would hold up the field. */}
+      <View style={isFinding ? styles.hidden : undefined}>
+        {own.length === 0 ? null : (
+          <>
+            <EditorHeading title={regionHeading} />
+            <CountryRows of={own} lists={lists} />
+          </>
+        )}
+        {withList.length === 0 ? null : (
+          <>
+            <EditorHeading
+              title={own.some(({ code }) => (lists[code]?.length ?? 0) > 0) ? moreWithListHeading : withListHeading}
+            />
+            <CountryRows of={withList} lists={lists} />
+          </>
+        )}
+        <EditorHeading title={noListHeading} />
+        <Type role="summary" tone="muted" style={styles.line}>
+          {noListLine}
+        </Type>
+        <CountryRows of={shownWithoutList} lists={lists} />
+      </View>
     </View>
   );
 }
@@ -152,4 +169,5 @@ export function CountriesScreen(): React.JSX.Element {
 const styles = StyleSheet.create({
   field: { marginTop: space.l, gap: space.s },
   line: { marginVertical: space.s },
+  hidden: { display: "none" },
 });

@@ -44,8 +44,11 @@ export const notReady = (country: Country): string =>
 export const addCountry = (country: Country, sites: number): string =>
   `Add ${inSentence(country)}, ${siteCount(sites)}`;
 
-export const whatHappens = (country: Country): string =>
-  `${capitalized(inSentence(country))} becomes a section of your paper. Your phone fetches these straight from the sites. ` +
+export const whatHappens = (country: Country, hasSection: boolean): string =>
+  (hasSection
+    ? `They join your ${country.name} section. `
+    : `${capitalized(inSentence(country))} becomes a section of your paper. `) +
+  "Your phone fetches these straight from the sites. " +
   "Most of these publishers haven’t agreed to be in Slowpaper.";
 
 export const alreadyInSection = (section: string): string => `Already in your ${section} section`;
@@ -65,22 +68,29 @@ export function sharedLanguage(sites: readonly SuggestedSite[]): string | null {
 }
 
 /** What stands under the country's name: what we found, and which we ticked and why (items 2 and 10). */
-export function countryLine(country: Country, sites: readonly SuggestedSite[], hasSomeAlready: boolean): string {
+export function countryLine(
+  country: Country,
+  sites: readonly SuggestedSite[],
+  alreadyThere: readonly string[],
+): string {
   const main = sites.filter((site) => !site.small);
-  const ticked = main.filter((site) => site.ticked).length;
+  const ours = sites.filter((site) => site.ticked);
+  const ticked = ours.filter(({ url }) => !alreadyThere.includes(url)).length;
   const language = sharedLanguage(sites);
   const isShort = main.length < enough.sites || new Set(main.map((site) => site.publisher)).size < enough.publishers;
   const found = isShort
-    ? `We found ${sitesInWords(main.length)} for ${inSentence(country)}${language === null ? "" : `, ${main.length === 1 ? "" : "all "}in ${language}`}.`
+    ? `We found ${sitesInWords(sites.length)} for ${inSentence(country)}${language === null ? "" : `, ${sites.length === 1 ? "" : "all "}in ${language}`}.`
     : language === null
       ? ""
       : `All in ${language}.`;
   const choice =
     ticked === 0
-      ? "Tick the ones you want."
-      : hasSomeAlready
+      ? ours.length > 0
+        ? "You have the ones we’d tick. Add more if you like."
+        : "Tick the ones you want."
+      : alreadyThere.length > 0
         ? "We ticked what you don’t have yet. Change it as you like."
-        : ticked === main.length && ticked > 1
+        : ticked === sites.length && ticked > 1
           ? `All ${inWords(ticked)} are ticked. Change it as you like.`
           : `We ticked ${inWords(ticked)} that ${ticked === 1 ? "brings" : "bring"} broad national news. Change it as you like.`;
   return [found, choice].filter((part) => part !== "").join(" ");

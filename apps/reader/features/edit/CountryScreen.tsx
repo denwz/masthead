@@ -138,7 +138,7 @@ function CountrySites({
       line={countryLine(
         country,
         sites,
-        sites.some((site) => sectionOf(site) !== undefined),
+        sites.filter((site) => sectionOf(site) !== undefined).map(({ url }) => url),
       )}
       testID="country"
     >
@@ -156,7 +156,10 @@ function CountrySites({
           />
         )}
         <Type role="summary" tone="muted">
-          {whatHappens(country)}
+          {whatHappens(
+            country,
+            paper.sections.some(({ name }) => name === country.name),
+          )}
         </Type>
       </View>
       <TextLink label={addAnotherSite} role="button" onPress={() => addSiteTo(country)} />
