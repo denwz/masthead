@@ -1,7 +1,7 @@
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
-import { pressedOpacity, space, touchTarget } from "../../tokens/Layout";
-import { usePalette } from "../../tokens/Palette";
+import { space } from "../../tokens/Layout";
+import { PrimaryButton } from "../PrimaryButton";
 import { Type } from "../Type";
 
 export type StateMessageAction = {
@@ -17,7 +17,6 @@ export type StateMessageProps = {
 
 /** The whole page when there is no Edition to print: a quiet day, an error, or offline without a saved one. */
 export function StateMessage({ title, body, action }: StateMessageProps): React.JSX.Element {
-  const palette = usePalette();
   return (
     <View style={styles.message}>
       <Type role="sectionTitle" accessibilityRole="header" style={styles.centred}>
@@ -27,16 +26,9 @@ export function StateMessage({ title, body, action }: StateMessageProps): React.
         {body}
       </Type>
       {action ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={action.label}
-          onPress={action.onPress}
-          style={({ pressed }) => [styles.button, { backgroundColor: palette.accent }, pressed && styles.pressed]}
-        >
-          <Type role="sectionLabel" tone="paper" style={styles.centred}>
-            {action.label}
-          </Type>
-        </Pressable>
+        <View style={styles.action}>
+          <PrimaryButton label={action.label} onPress={action.onPress} />
+        </View>
       ) : null}
     </View>
   );
@@ -45,12 +37,5 @@ export function StateMessage({ title, body, action }: StateMessageProps): React.
 const styles = StyleSheet.create({
   message: { alignItems: "center", gap: space.m, paddingTop: space.xxl * 2, paddingHorizontal: space.m },
   centred: { textAlign: "center" },
-  button: {
-    marginTop: space.l,
-    minHeight: touchTarget,
-    paddingHorizontal: space.xl,
-    paddingVertical: space.m,
-    justifyContent: "center",
-  },
-  pressed: { opacity: pressedOpacity },
+  action: { marginTop: space.l },
 });

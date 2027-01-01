@@ -224,6 +224,8 @@ describe("parseEditionBundle", () => {
   const refusals: [string, (string | number)[], unknown, string][] = [
     ["a missing date", ["date"], undefined, "bundle.date is not a date"],
     ["a date in another format", ["date"], "14/12/2026", "bundle.date is not a date"],
+    ["a day of printing in another format", ["printedOn"], "noon", "bundle.printedOn is not a date"],
+    ["a time of printing in words", ["printedAt"], "noon", "bundle.printedAt is not a number"],
     ["a missing Paper", ["paper"], undefined, "bundle.paper is not an object"],
     ["an empty Paper name", ["paper", "name"], "", "bundle.paper.name is not text"],
     ["Sections that are not a list", ["paper", "sections"], {}, "bundle.paper.sections is not a list"],

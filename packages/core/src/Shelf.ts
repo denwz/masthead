@@ -1,4 +1,4 @@
-import type { EditionBundle } from "./Bundle.ts";
+import { type EditionBundle, paperDay } from "./Bundle.ts";
 import { checked, fail, listAt, nullableNumber, nullableText, objectAt, text, textAt } from "./Parse.ts";
 import type { StarterPaper } from "./StarterPapers.ts";
 import { isUsableStandfirst } from "./Text.ts";
@@ -38,7 +38,7 @@ export function shelfFrontPage(bundle: EditionBundle): ShelfFrontPage | null {
   }
   const { article } = lead;
   return {
-    date: bundle.date,
+    date: paperDay(bundle),
     cutoff: bundle.edition.cutoff,
     lead: {
       headline: article.title,

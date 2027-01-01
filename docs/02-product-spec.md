@@ -24,10 +24,10 @@ Use these words everywhere: in code, copy, tickets and prompts.
 ## 2. Primary journeys
 
 ### J1. First launch to first story (≤ 5 s)
-1. App opens directly on **Pick your paper**: a shelf of 6 to 8 Starter Papers rendered as mini front pages (e.g. *The Morning Brief*, *The Technology Ledger*, *The World Desk*, *The Sports Pages*, *The Culture Review*, *Local Gazette* [needs location, so asked later]).
-2. One tap: today's Edition of that Starter Paper opens. It is pre-built server-side and cached, so it renders instantly.
+1. App opens on one question, **What do you like to read about?**, with three subjects ticked. One tap prints the reader's own paper (spec 021, step 6). One tap away is **Pick your paper**: a shelf of 6 to 8 Starter Papers rendered as mini front pages (e.g. *The Morning Brief*, *The Technology Ledger*, *The World Desk*, *The Sports Pages*, *The Culture Review*, *Local Gazette* [needs location, so asked later]).
+2. The reader's own paper is printed on the phone from the day's stories. On the shelf, one tap opens today's Edition of a Starter Paper: that one is pre-built server-side and cached, so it renders instantly.
 3. No account, no permissions, no onboarding carousel. An anonymous account is created silently.
-4. After the reader finishes or exits the first edition, one gentle card: *"Make it yours"* (name your paper, add sources, set delivery time).
+4. At the end of a Starter Paper's first edition, one gentle card: *"Make it yours"* (name your paper, add sources, set delivery time).
 
 ### J2. The daily read
 1. Open app → today's Edition front page (masthead, date, weather line optional, opening line, lead story, 4–10 secondary stories, the day in small, section index).

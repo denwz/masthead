@@ -213,7 +213,7 @@ describe("ArticleScreen", () => {
   it("says a story the paper does not hold is not in today's paper, with the way back", async () => {
     await open("not-a-story");
 
-    expect(screen.getByRole("header", { name: "Not in today’s paper" })).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Not in your latest paper" })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Back to The Morning Brief" }));
     expect(router.back).toHaveBeenCalledTimes(1);
   });
@@ -246,7 +246,7 @@ describe("ArticleScreen opened from a link, before the Edition is printed", () =
         <ArticleScreen storyKey="news-4" shown={() => null} />
       </SafeAreaProvider>,
     );
-    expect(await screen.findByRole("button", { name: "Open today’s paper" })).toBeOnTheScreen();
+    expect(await screen.findByRole("button", { name: "Open your latest paper" })).toBeOnTheScreen();
   });
 
   it("says the story is not in the paper when the saved Edition cannot be read, and logs why", async () => {
@@ -257,7 +257,7 @@ describe("ArticleScreen opened from a link, before the Edition is printed", () =
         <ArticleScreen storyKey="news-4" shown={() => null} />
       </SafeAreaProvider>,
     );
-    expect(await screen.findByRole("header", { name: "Not in today’s paper" })).toBeOnTheScreen();
+    expect(await screen.findByRole("header", { name: "Not in your latest paper" })).toBeOnTheScreen();
     expect(logged).toHaveBeenCalled();
     logged.mockRestore();
   });
@@ -483,6 +483,27 @@ describe("a story from its publisher's page (spec 024)", () => {
     expect(screen.getByRole("link", { name: "See it at The Harbour Courier" })).toBeOnTheScreen();
     expect(mockTextsStore.write).not.toHaveBeenCalled();
     expect(mockSavedStore.write).not.toHaveBeenCalled();
+  });
+
+  it("asks for the publisher's visit counter once, without a cookie, and only when the whole story is there", async () => {
+    const bundle = shownEdition() as EditionBundle;
+    const [lead, ...rest] = bundle.edition.frontPage as [EditionBundle["edition"]["frontPage"][number]];
+    const article = { ...lead.article, canonicalUrl: "https://theconversation.com/the-wall-298620" };
+    const edition = { ...bundle.edition, frontPage: [{ ...lead, article }, ...rest] };
+    rememberEdition({ ...bundle, noWholeStories: [], edition });
+    await openAndAsk();
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+
+    const counter = "https://counter.theconversation.com/content/298620/count";
+    await act(async () => answer(new Response(page.replace("</body>", `<script src="${counter}"></script></body>`))));
+    expect(await screen.findByText(`${standfirst} this winter.`)).toBeOnTheScreen();
+    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
+    expect(globalThis.fetch).toHaveBeenLastCalledWith(
+      `${counter}.gif`,
+      expect.objectContaining({ credentials: "omit" }),
+    );
+    await act(async () => answer(new Response("GIF89a")));
+    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
   });
 
   it("gives the button when the story isn't free", async () => {

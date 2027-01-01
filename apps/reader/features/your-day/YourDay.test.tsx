@@ -106,6 +106,22 @@ describe("the reader's day in the paper (spec 021, step 2)", () => {
     expect(screen.getByRole("header", { name: /^Today, \w+, \d+ \w+$/ })).toBeOnTheScreen();
   });
 
+  it("is just your day in a paper printed before the day's own (step 3)", async () => {
+    window(874);
+    const printed = { ...bundle, date: "2026-12-13", printedOn: bundle.date };
+    const store = await storeWith();
+    await render(
+      <YourDayInPaper
+        bundle={printed}
+        store={store}
+        calendar={calendarWith(seven)}
+        now={() => morning}
+        timezone={() => "Europe/London"}
+      />,
+    );
+    expect(screen.getByRole("header", { name: "Your day" })).toBeOnTheScreen();
+  });
+
   it("follows a change in the calendar when the reader comes back", async () => {
     window(874);
     jest.mocked(AppState.addEventListener).mockClear();

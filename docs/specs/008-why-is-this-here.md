@@ -71,7 +71,7 @@ Today every reader reads a Starter Paper (spec 007). Its rules are the Starter P
 ## States
 - **Loading:** none. The explanation and the Paper's rules come from the Edition in memory.
 - **Empty:** not possible. Every printed story has at least a Section, coverage and recency reason (spec 003). If one is missing, its line is left out, never filled with a guess.
-- **Error:** an unknown reason is left out (item 6). The explanation always has the closing line. A story the Edition in memory does not hold shows the Article view's "Not in today's paper" with "Close"; the Paper's rules without an Edition that carries them show "No rules to show" and "Open a story from today's paper to see the rules it was printed with."
+- **Error:** an unknown reason is left out (item 6). The explanation always has the closing line. A story the Edition in memory does not hold shows the Article view's "Not in your latest paper" with "Close"; the Paper's rules without an Edition that carries them show "No rules to show" and "Open a story from your latest paper to see the rules it was printed with."
 - **Offline:** the same as online.
 - **Largest Dynamic Type:** lines wrap, with no truncation and no fixed heights. Each row's label sits above its text instead of beside it (decision 7).
 - **Dark:** night palette.
