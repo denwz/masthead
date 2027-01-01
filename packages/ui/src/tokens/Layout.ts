@@ -49,5 +49,8 @@ export const ledgerLabelWidth = 84;
 /** Side of a crossword's square, in points: the widest it gets, and the narrowest on the smallest iPhone. */
 export const crosswordSquare = { widest: 64, narrowest: 32 } as const;
 
-/** Room between two letter keys of a game, in points. */
+/** Side of a sudoku's square, in points: nine fit beside each other on the smallest iPhone. */
+export const sudokuSquare = { widest: 48, narrowest: 32 } as const;
+
+/** Room between two keys of a game, in points. */
 export const keyGap = space.xs;

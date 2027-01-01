@@ -1,47 +1,53 @@
-import type { CrosswordLetters } from "@slowpaper/core";
+import type { BackPagePiece } from "@slowpaper/core";
 import { useSyncExternalStore } from "react";
 
 import { type BackPageFile, backPageFile } from "./BackPageFile";
 
-/** What the reader filled in, in the crossword of one date. */
-export type FilledCrossword = {
+/** What the reader filled in, in the game of one date: one character for each square, a space where there is none. */
+export type FilledGame = {
   date: string;
-  letters: CrosswordLetters;
+  letters: string;
   /** Whether the answers stand in the squares. The reader's own letters are kept under them. */
   showsAnswers: boolean;
 };
 
-/** What the back page can print (docs/specs/023-the-back-page.md). */
-export type BackPagePiece = "crossword" | "didYouKnow";
+export type Game = Exclude<BackPagePiece, "didYouKnow">;
 
-/** Which pieces papers print, and the letters of the last crossword the reader began. */
-export type KeptBackPage = { prints: Record<BackPagePiece, boolean>; filled: FilledCrossword | null };
+/** Which pieces papers print, and the last game of each kind that the reader began. */
+export type KeptBackPage = { prints: Record<BackPagePiece, boolean>; filled: Record<Game, FilledGame | null> };
 
 export type BackPageStore = {
   current: () => KeptBackPage;
   /** Takes a piece out of every paper or puts it back, at once for this run, then on the phone. */
   turn: (piece: BackPagePiece, isOn: boolean) => void;
-  /** Keeps the letters of this crossword, in place of those of an earlier one. */
-  fill: (filled: FilledCrossword) => void;
+  /** Keeps what was filled in in this game, in place of an earlier one of its kind. */
+  fill: (game: Game, filled: FilledGame) => void;
   subscribe: (listener: () => void) => () => void;
 };
 
 type Log = (message: string, cause?: unknown) => void;
 
-const atFirst: KeptBackPage = { prints: { crossword: true, didYouKnow: true }, filled: null };
+const atFirst: KeptBackPage = {
+  prints: { crossword: true, sudoku: true, didYouKnow: true },
+  filled: { crossword: null, sudoku: null },
+};
+
+/** What can stand in the squares of each game. */
+const usable: Record<Game, RegExp> = { crossword: /^[A-Z ]*$/, sudoku: /^[1-9 ]*$/ };
 
 function isRecord(json: unknown): json is Record<string, unknown> {
   return typeof json === "object" && json !== null;
 }
 
-function filledFrom(json: unknown): FilledCrossword | null {
-  if (!isRecord(json)) {
+function filledFrom(json: unknown, game: Game): FilledGame | null {
+  const filled = isRecord(json) ? json[game] : null;
+  if (!isRecord(filled)) {
     return null;
   }
-  const { date, letters, showsAnswers } = json;
+  const { date, letters, showsAnswers } = filled;
   return typeof date === "string" &&
     typeof letters === "string" &&
-    /^[A-Z ]*$/.test(letters) &&
+    usable[game].test(letters) &&
     typeof showsAnswers === "boolean"
     ? { date, letters, showsAnswers }
     : null;
@@ -53,10 +59,10 @@ function keptFrom(text: string): KeptBackPage | null {
     return null;
   }
   // A piece that came with a later version of the app is printed until the reader takes it out.
-  const { crossword, didYouKnow } = json.prints;
+  const { crossword, sudoku, didYouKnow } = json.prints;
   return {
-    prints: { crossword: crossword !== false, didYouKnow: didYouKnow !== false },
-    filled: filledFrom(json.filled),
+    prints: { crossword: crossword !== false, sudoku: sudoku !== false, didYouKnow: didYouKnow !== false },
+    filled: { crossword: filledFrom(json.filled, "crossword"), sudoku: filledFrom(json.filled, "sudoku") },
   };
 }
 
@@ -96,7 +102,7 @@ export function backPageStoreFrom(file: BackPageFile, log: Log): BackPageStore {
   return {
     current,
     turn: (piece, isOn) => set({ ...current(), prints: { ...current().prints, [piece]: isOn } }),
-    fill: (filled) => set({ ...current(), filled }),
+    fill: (game, filled) => set({ ...current(), filled: { ...current().filled, [game]: filled } }),
     subscribe: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
