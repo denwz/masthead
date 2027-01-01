@@ -5,6 +5,7 @@ import {
   lastDelivery,
   parseEditionBundle,
   retime,
+  standsIn,
 } from "@slowpaper/core";
 
 import { keepReplaced } from "./EarlierEditions";
@@ -125,7 +126,8 @@ async function save(
 async function fetchBundle(
   dependencies: EditionDependencies,
 ): Promise<{ kind: "bundle"; bundle: EditionBundle } | { kind: "offline" } | { kind: "unusable" }> {
-  const fetched = await dependencies.fetchEdition(lastDelivery(dependencies.clock, dependencies.now));
+  const delivery = lastDelivery(dependencies.clock, dependencies.now);
+  const fetched = await dependencies.fetchEdition(delivery);
   if (fetched.kind === "offline") {
     dependencies.note("Today's Edition could not be fetched: offline", fetched.cause);
     return { kind: "offline" };
@@ -142,7 +144,7 @@ async function fetchBundle(
   if (parsed.unknownReasons.length > 0) {
     dependencies.note(`Today's Edition has reasons this app leaves out: ${parsed.unknownReasons.join(", ")}`);
   }
-  return { kind: "bundle", bundle: forReader(parsed.bundle, dependencies.clock) };
+  return { kind: "bundle", bundle: forReader(parsed.bundle, dependencies.clock, delivery) };
 }
 
 /**
@@ -177,15 +179,18 @@ export async function openEdition(dependencies: EditionDependencies): Promise<Op
 
 /**
  * Behind a saved Edition shown at once: fetches the server's Edition and saves it when it is a later paper,
- * for the next open, so the Edition on screen never changes under the reader. Says whether the reader turned
- * out to be offline, so the screen can say so above the saved Edition.
+ * for the next open, so the Edition on screen never changes under the reader. One that stands in for a paper that
+ * is gone is not saved: the reader has theirs. Says whether the reader turned out to be offline, so the screen can
+ * say so above the saved Edition.
  */
 export async function refreshSaved(
   dependencies: EditionDependencies,
   shown: EditionBundle,
 ): Promise<{ network: "online" | "offline"; saved: EditionBundle | null }> {
   const fetched = await fetchBundle(dependencies);
-  if (fetched.kind === "bundle" && isLaterPaper(fetched.bundle, shown)) {
+  const isStandIn = (bundle: EditionBundle): boolean =>
+    standsIn(bundle.edition.cutoff, lastDelivery(dependencies.clock, dependencies.now));
+  if (fetched.kind === "bundle" && !isStandIn(fetched.bundle) && isLaterPaper(fetched.bundle, shown)) {
     await save(dependencies, fetched.bundle, shown);
     return { network: "online", saved: fetched.bundle };
   }

@@ -5,7 +5,8 @@ import { usePalette } from "../../tokens/Palette";
 import { Type } from "../Type";
 
 export type WordTicksProps = {
-  options: readonly { id: string; label: string }[];
+  /** `spoken` is what VoiceOver says for a label that is cut short. */
+  options: readonly { id: string; label: string; spoken?: string }[];
   ticked: readonly string[];
   onChange: (ticked: string[]) => void;
 };
@@ -15,13 +16,13 @@ export function WordTicks({ options, ticked, onChange }: WordTicksProps): React.
   const palette = usePalette();
   return (
     <View style={styles.words}>
-      {options.map(({ id, label }) => {
+      {options.map(({ id, label, spoken }) => {
         const isTicked = ticked.includes(id);
         return (
           <Pressable
             key={id}
             accessibilityRole="checkbox"
-            accessibilityLabel={label}
+            accessibilityLabel={spoken ?? label}
             accessibilityState={{ checked: isTicked }}
             onPress={() => onChange(isTicked ? ticked.filter((other) => other !== id) : [...ticked, id])}
             style={({ pressed }) => [styles.word, pressed && styles.pressed]}

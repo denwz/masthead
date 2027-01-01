@@ -265,7 +265,7 @@ describe("Read another paper", () => {
     await open(today, { reading: "world-desk" });
     expect(screen.getByRole("header", { name: "Read another paper" })).toBeOnTheScreen();
     expect(
-      screen.getByText("Today’s other papers. Pick one to switch to it; going back keeps your place."),
+      screen.getByText("The other papers. Pick one to switch to it; going back keeps your place."),
     ).toBeOnTheScreen();
     expect(
       await screen.findByRole("button", {

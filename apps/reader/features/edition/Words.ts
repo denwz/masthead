@@ -1,4 +1,5 @@
 import {
+  editionDate,
   type IndexedSection,
   type LayoutRow,
   type MoonDay,
@@ -22,6 +23,7 @@ const weekdayDayMonth = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "long",
 });
+const weekday = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long" });
 const year = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", year: "numeric" });
 
 /** The phone's own calendar date at this instant, "YYYY-MM-DD". */
@@ -161,10 +163,18 @@ export function nothingTodayLine(sections: string[]): string {
   return `Nothing today for ${[...sections.slice(0, -2), last].join(", ")}.`;
 }
 
+/** "Next edition 06:30.", or "Next edition Friday 06:30." when it isn't the next day's (spec 021, step 3). */
+function nextEditionLine({ date, nextDelivery, timezone }: EndRow): string {
+  const time = clockTime(nextDelivery, timezone);
+  const nextDate = calendarDate(editionDate(nextDelivery, timezone));
+  const isTheNextDay = nextDate.getTime() - calendarDate(date).getTime() <= 24 * hourMs;
+  return `Next edition ${isTheNextDay ? "" : `${weekday.format(nextDate)} `}${time}.`;
+}
+
 export function colophon(row: EndRow): { line: string; nextLine: string; detail: string } {
   return {
     line: `That’s the paper for ${shortDate(row.date)}.`,
-    nextLine: `Next edition ${clockTime(row.nextDelivery, row.timezone)}.`,
+    nextLine: nextEditionLine(row),
     detail: `${count(row.storyCount, "story", "stories")} from ${row.sourceCount} of your sources, in ${count(row.pageCount, "page", "pages")}.`,
   };
 }
@@ -172,7 +182,7 @@ export function colophon(row: EndRow): { line: string; nextLine: string; detail:
 export const quietEdition = {
   title: "A quiet day.",
   body: (parkedCount: number): string =>
-    `Nothing new from your sources since yesterday’s paper.${parkedWhere(parkedCount)}`,
+    `Nothing new from your sources since your last paper.${parkedWhere(parkedCount)}`,
 };
 
 /** While a paper with sites the reader added is on its way, which takes longer than another paper (spec 017). */
@@ -183,23 +193,23 @@ export const beingPrinted = {
 
 export const pressesJammed = {
   title: "The presses jammed.",
-  body: "Today’s paper didn’t come through. It may take a moment to set right.",
+  body: "Your paper didn’t come through. It may take a moment to set right.",
   action: "Try again",
 };
 
 export const notArrived = {
-  title: "Today’s paper hasn’t arrived.",
-  body: "You’re offline, and this device doesn’t have today’s paper yet. It will come through as soon as you’re back online.",
+  title: "Your paper hasn’t arrived.",
+  body: "You’re offline, and this device doesn’t have it yet. It will come through as soon as you’re back online.",
 };
 
 /** The line above a saved Edition read offline: today's, or an older one named by its date. */
 export function offlineLine(date: string, current: boolean): string {
   return current
-    ? "You’re offline. Today’s paper is already here."
+    ? "You’re offline. Your paper is already here."
     : `You’re offline. This is the paper for ${shortDate(date)}.`;
 }
 
-/** The line above yesterday's Edition while today's is running late (spec 005, item 7). */
+/** The line above an older Edition while the reader's next one is running late (spec 005, item 7). */
 export function lateLine(date: string): string {
-  return `Today’s paper is running late. This is the paper for ${shortDate(date)}.`;
+  return `Your paper is running late. This is the paper for ${shortDate(date)}.`;
 }
