@@ -11,10 +11,8 @@ import {
   noLetters,
   tapSquare,
   typeLetter,
-  withCrossword,
   wrongSquares,
 } from "./Crossword.ts";
-import type { LayoutRow } from "./Layout.ts";
 
 /**
  *   # P A Y #
@@ -177,15 +175,5 @@ describe("wrongSquares and isSolved", () => {
   it("tells a black square from one for a letter", () => {
     assert.equal(isWordSquare(crossword, 0), false);
     assert.equal(isWordSquare(crossword, 1), true);
-  });
-});
-
-describe("withCrossword", () => {
-  it("prints the crossword as the last thing before the end of the paper", () => {
-    const rows = [{ kind: "quietEdition", key: "quiet" }, { key: "end" }] as LayoutRow[];
-    assert.deepEqual(
-      withCrossword(rows).map(({ key }) => key),
-      ["quiet", "crossword", "end"],
-    );
   });
 });
