@@ -2,8 +2,8 @@ import { constants } from "./Constants.ts";
 import { tokens } from "./Text.ts";
 
 /** A word as it is written, with the ending that Turkish parts from a name: "Konya'da". */
-const writtenWord = /[\p{L}\p{N}][\p{L}\p{N}\p{M}]*(?:['’](\p{L}{2,}))?/gu;
-const capital = /^\p{Lu}/u;
+const writtenWord = new RegExp(String.raw`[\p{L}\p{N}][\p{L}\p{N}\p{M}]*(?:['’](\p{L}{2,}))?`, "gu");
+const capital = new RegExp(String.raw`^\p{Lu}`, "u");
 const hyphen = /[-‐‑]/;
 /** Marks after which any word may have a capital. */
 const startsAnew = /[^\s,]/u;

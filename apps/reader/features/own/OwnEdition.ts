@@ -199,7 +199,7 @@ async function readerFeedsFor(
   if (readerFeeds === null) {
     return undefined;
   }
-  const { stories, missing } = await (readerFeeds.asked ?? readerFeeds.ask()).brought(pool.declinedSites);
+  const { stories, missing } = await (readerFeeds.asked ?? readerFeeds.ask()).brought(pool);
   const seenBefore = seenByReader(readerFeeds.memory.seen, paper.sources, previous?.edition ?? null);
   const { articles, seen } = feedArticles(stories, seenBefore, pool.cutoff);
   await keepFeedMemory(feeds.memory, { seen, declinedSites: pool.declinedSites, askedFor }, note);

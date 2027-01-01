@@ -53,6 +53,8 @@ const pool: StoryPool = {
   textsPath: "papers/full-texts/2026-12-20T06Z-pool.json",
   declinedSites: ["courier.example"],
   noWholeStories: ["gazette.example"],
+  sitesWithoutPictures: [],
+  siteLists: "1f2e3d",
 };
 
 const own = editPaper(
@@ -205,6 +207,16 @@ describe("printing with sites we suggested (spec 022)", () => {
     const both = print([newest, ...sinking].map(sameSite));
     assert.ok(itemsOf(both.edition).every((item) => item.reasons.every((reason) => reason.kind !== "event")));
     assert.equal(itemsOf(both.edition).filter((item) => item.article.sourceId.startsWith("feed:")).length, 2);
+  });
+
+  it("counts the sites of one publisher once by its name, also at two addresses", () => {
+    const [first, second, third] = sites as [(typeof sites)[number], (typeof sites)[number], (typeof sites)[number]];
+    const from = [first, { ...second, publisher: "Halcyon Media" }, { ...third, publisher: "Halcyon Media" }].reduce(
+      (edited, feed) => editPaper(edited, { kind: "addFeed", sectionId: "world", feed }),
+      own,
+    );
+    const [lead] = print([newest, ...sinking], null, from).edition.frontPage;
+    assert.ok(lead?.reasons.every((reason) => reason.kind !== "event"));
   });
 
   it("prints at most two stories of a site, also when places stay empty", () => {
@@ -426,6 +438,13 @@ describe("parseStoryPool", () => {
     const { noWholeStories: _sites, ...before } = json;
     const result = parseStoryPool(before);
     assert.deepEqual(result.ok && result.pool.noWholeStories, noWholeStories);
+  });
+
+  it("reads a pool from before it had suggested sites, and one that couldn't name their lists", () => {
+    const { sitesWithoutPictures: _sites, siteLists: _lists, ...before } = json;
+    const expected = { ok: true, pool: { ...pool, siteLists: null } };
+    assert.deepEqual(parseStoryPool(before), expected);
+    assert.deepEqual(parseStoryPool({ ...json, siteLists: null }), expected);
   });
 
   it("refuses another version, a source without a name and a story without articles", () => {
