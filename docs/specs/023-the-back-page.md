@@ -73,6 +73,7 @@ Timers, scores, streaks, levels, playing against others, a game archive, a news 
 
 - **Deniz, 31 Dec 2026, on a card: "Crossword first".** The card said that it takes the most work: 520 clues per language for one a week, all to be written and read.
 - **Deniz, 1 Jan 2027:** the first 80 clues and 50 facts go in, and later ones may go in with only a sample read by Deniz.
-- Ours, for Deniz to change: a second Claude checks every later fact against its source page, and every clue against its answer. The fact is built alongside, English comes first, and the crossword and the sudoku are on until the reader takes them out.
+- Deniz, 1 Jan 2027: the sudoku is on from the start.
+- Ours, for Deniz to change: a second Claude checks every later fact against its source page, and every clue against its answer. The fact is built alongside, English comes first, and the crossword is on until the reader takes it out.
 
-**Open, for Deniz:** whether a sudoku is on from the start too, and who reads the Dutch and Turkish before readers see it.
+**Open, for Deniz:** who reads the Dutch and Turkish before readers see it.
