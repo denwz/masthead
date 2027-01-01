@@ -4,80 +4,133 @@ import {
   dayShown,
   firstLines,
   type EditionBundle,
+  type Forecast,
   inOrder,
   leftOutNow,
   paperDay,
   wallClock,
   type YourDay,
+  type YourDayHolds,
 } from "@slowpaper/core";
-import { DayAhead } from "@slowpaper/ui";
-import { useRef, useState } from "react";
-import { AppState, useWindowDimensions } from "react-native";
+import { DayAhead, usePalette } from "@slowpaper/ui";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { AccessibilityInfo, AppState, useWindowDimensions } from "react-native";
 
 import { useKept } from "../app-shell/KeptStore";
 import { useWhenActive } from "../app-shell/useWhenActive";
+import { visitPage } from "../article/PublisherPage";
 import { phoneTimezone } from "../delivery/DeliveryTime";
 import type { PhoneCalendar } from "./PhoneCalendar";
+import type { WeatherDesk } from "./WeatherDesk";
+import { sourcesFailed, sourcesOffline, usualLine, weatherLine, weatherMark, weatherMarkLabel } from "./WeatherWords";
 import type { YourDayStore } from "./YourDayStore";
-import {
-  andMore,
-  appointmentTime,
-  dayHeading,
-  calendarFailed,
-  nothingPlanned,
-  untitled,
-  yourDayTitle,
-} from "./YourDayWords";
+import { andMore, appointmentTime, dayHeading, calendarFailed, nothingPlanned, untitled } from "./YourDayWords";
 
-/** How many appointments stand above the news, on a phone and on one too low for that and the first headline. */
+/** How many lines stand above the news, on a phone and on one too low for that and the first headline. */
 const mostShown = { usual: 5, low: 2 };
 /** The height of a window that has room for five and the first headline under a picture, at the usual text size. */
 const roomyFrom = 750;
 
+/** How long a paper that was just printed keeps the line of the weather free. */
+const forecastWithinMs = 1000;
+
 /** The clock, "HH:MM", as they were read; null for another day than today. */
-type Read = { day: DayShown; appointments: Appointment[]; clock: string | null } | "refused" | "failed";
+type Read = { day: DayShown; clock: string | null; appointments: Appointment[] | "none" | "failed" };
 
 function readDay(
-  calendar: PhoneCalendar,
+  calendar: PhoneCalendar | null,
   bundle: EditionBundle,
-  { leftOut }: YourDay,
+  { isOn, leftOut }: YourDay,
   now: number,
   timezone: string,
 ): Read {
+  const { edition, paper, printedAt } = bundle;
+  const { cutoff } = edition;
+  const day = dayShown({ date: paperDay(bundle), cutoff, timezone: paper.timezone, printedAt }, now, timezone);
+  const clock = day.is === "today" ? wallClock(now, timezone).slice(-"HH:MM".length) : null;
   try {
-    if (calendar.permission() !== "allowed") {
-      return "refused";
-    }
-    const { edition, paper, printedAt } = bundle;
-    const { cutoff } = edition;
-    const day = dayShown({ date: paperDay(bundle), cutoff, timezone: paper.timezone, printedAt }, now, timezone);
-    const clock = day.is === "today" ? wallClock(now, timezone).slice(-"HH:MM".length) : null;
-    return {
-      day,
-      appointments: inOrder(calendar.appointments(day.date, leftOutNow(leftOut, calendar.calendars()))),
-      clock,
-    };
+    const appointments =
+      isOn && calendar?.permission() === "allowed"
+        ? inOrder(calendar.appointments(day.date, leftOutNow(leftOut, calendar.calendars())))
+        : "none";
+    return { day, clock, appointments };
   } catch (cause) {
     console.error("The calendar could not be read", cause);
-    return "failed";
+    return { day, clock, appointments: "failed" };
   }
 }
 
+/** Where the reader's day comes from: what they chose, the phone's calendar if it has one for us, and the weather. */
+export type YourDaySources = { store: YourDayStore; calendar: PhoneCalendar | null; weather: WeatherDesk };
+
+/** What the reader's day holds, or null when there is nothing to print: not turned on, or without iOS's permission. */
+export function useYourDayHolds({ store, calendar, weather }: YourDaySources): YourDayHolds | null {
+  const { isOn } = useKept(store);
+  useKept(weather.store);
+  if (isOn && calendar?.permission() === "allowed") {
+    return "appointments";
+  }
+  return weather.wantedFor() === null ? null : "weather";
+}
+
 /**
- * The reader's appointments under the date. They are read as the paper is printed, so that nothing under them moves
- * later, and again when the reader comes back. Without permission the paper is as it was before.
+ * The forecast of a day for the paper, null when there is none, or "onItsWay" while its line is kept free: for a second
+ * after the paper is printed or the reader comes back. One that comes later waits until they come back again, so that
+ * nothing moves while they read. What they turn on or change in an open paper stands as soon as it is there.
+ */
+function useForecast(
+  desk: WeatherDesk,
+  date: string,
+  printedFor: string | null,
+): { forecast: Forecast; sources: string } | "onItsWay" | null {
+  useKept(desk.store);
+  const wantedFor = desk.wantedFor();
+  const [shown, setShown] = useState(() => ({ place: wantedFor, answer: desk.current() }));
+  /** A new one each time the line is kept free anew. */
+  const [room, setRoom] = useState<object | null>({});
+  const show = (): void => setShown({ place: desk.wantedFor(), answer: desk.current() });
+  useWhenActive(() => {
+    show();
+    setRoom({});
+  });
+  const onAnswer = useEffectEvent(() => {
+    if (room !== null || desk.wantedFor() !== printedFor) {
+      show();
+    }
+  });
+  useEffect(() => desk.subscribe(onAnswer), [desk]);
+  useEffect(() => {
+    if (room === null) {
+      return undefined;
+    }
+    const second = setTimeout(() => setRoom(null), forecastWithinMs);
+    return () => clearTimeout(second);
+  }, [room]);
+
+  const answer = shown.place === wantedFor ? shown.answer : null;
+  if (wantedFor === null || answer === null) {
+    return wantedFor !== null && wantedFor === printedFor && room !== null ? "onItsWay" : null;
+  }
+  const forecast = answer.days.find((day) => day.date === date);
+  return forecast === undefined ? null : { forecast, sources: answer.sources };
+}
+
+/**
+ * The weather and the reader's appointments under the date. The appointments are read as the paper is printed, so that
+ * nothing under them moves later, and again when the reader comes back. Without permission the paper is as it was before.
  */
 export function YourDayInPaper({
   bundle,
-  store,
-  calendar,
+  sources: { store, calendar, weather },
+  printedFor,
   isBesideNews = false,
   now = Date.now,
   timezone = phoneTimezone,
 }: {
   bundle: EditionBundle;
-  store: YourDayStore;
-  calendar: PhoneCalendar;
+  sources: YourDaySources;
+  /** The place the weather was wanted for as the paper was printed. */
+  printedFor: string | null;
   /** In the reader's own column of a wide page. */
   isBesideNews?: boolean;
   /** Tests pass their own. */
@@ -86,9 +139,11 @@ export function YourDayInPaper({
   timezone?: () => string;
 }): React.JSX.Element | null {
   const yourDay = useKept(store);
+  const palette = usePalette();
   const { height, fontScale } = useWindowDimensions();
   const [read, setRead] = useState(() => readDay(calendar, bundle, yourDay, now(), timezone()));
   const [showsAll, setShowsAll] = useState(false);
+  const [notice, setNotice] = useState<string | undefined>(undefined);
   const isJustRead = useRef(AppState.currentState === "active");
   useWhenActive(
     () => {
@@ -97,27 +152,49 @@ export function YourDayInPaper({
       }
       isJustRead.current = false;
     },
-    yourDay.leftOut.map(({ id }) => id).join(),
+    `${yourDay.isOn} ${yourDay.leftOut.map(({ id }) => id).join()}`,
   );
-  if (read === "refused") {
+  const { day, appointments, clock } = read;
+  const answer = useForecast(weather, day.date, printedFor);
+  if (appointments === "none" && answer === null) {
     return null;
   }
-  if (read === "failed") {
-    return <DayAhead heading={yourDayTitle} entries={[]} empty={calendarFailed} isBesideNews={isBesideNews} />;
-  }
-  const { day, appointments, clock } = read;
+
+  const openSources = async (url: string): Promise<void> => {
+    setNotice(undefined);
+    const visit = await visitPage(url, { readerMode: false, palette });
+    if (visit !== "opened") {
+      const line = visit === "offline" ? sourcesOffline : sourcesFailed;
+      setNotice(line);
+      AccessibilityInfo.announceForAccessibility(line);
+    }
+  };
+  const planned = typeof appointments === "string" ? [] : appointments;
   const most = height >= roomyFrom * fontScale ? mostShown.usual : mostShown.low;
-  const shown = showsAll ? appointments : firstLines(appointments, most, clock);
-  const left = appointments.length - shown.length;
+  // The weather takes the place of one, so the news begins where it did, and stays there when no forecast comes.
+  const shown = showsAll ? planned : firstLines(planned, answer === null ? most : most - 1, clock);
+  const left = planned.length - shown.length;
   return (
     <DayAhead
       isBesideNews={isBesideNews}
       heading={dayHeading(day, paperDay(bundle))}
+      weather={
+        answer === null
+          ? undefined
+          : {
+              line: answer === "onItsWay" ? usualLine : weatherLine(answer.forecast),
+              isOnItsWay: answer === "onItsWay",
+              mark: weatherMark,
+              markLabel: weatherMarkLabel,
+              onOpenSources: () => answer !== "onItsWay" && void openSources(answer.sources),
+              notice,
+            }
+      }
       entries={shown.map((appointment) => ({
         time: appointmentTime(appointment),
         title: appointment.title.trim() || untitled,
       }))}
-      empty={nothingPlanned(day)}
+      empty={appointments === "none" ? undefined : appointments === "failed" ? calendarFailed : nothingPlanned(day)}
       more={left === 0 ? undefined : { label: andMore(left), onPress: () => setShowsAll(true) }}
     />
   );

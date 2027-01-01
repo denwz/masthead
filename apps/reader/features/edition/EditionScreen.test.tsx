@@ -20,6 +20,8 @@ import { deliveryTimeFrom, phoneTimezone } from "../delivery/DeliveryTime";
 import { editingFrom } from "../edit/EditSession";
 import { fileInMemory, storeInMemory } from "../parked/ParkedFixture";
 import type { PhoneCalendar } from "../your-day/PhoneCalendar";
+import { type WeatherDesk, weatherDeskFrom } from "../your-day/WeatherDesk";
+import { weatherStoreFrom } from "../your-day/WeatherStore";
 import { yourDayStoreFrom } from "../your-day/YourDayStore";
 import type { ParkedStore } from "../parked/ParkedStore";
 import { takeInShared } from "../parked/SharedPages";
@@ -52,6 +54,7 @@ jest.mock("../own/OwnPaperFile", () => ({
 jest.mock("../app-shell/Network", () => ({ deviceHasNetwork: async () => true }));
 
 jest.mock("../your-day/YourDayFile", () => ({ yourDayFile: { readSync: () => null } }));
+jest.mock("../your-day/WeatherFile", () => ({ weatherFile: { readSync: () => null } }));
 jest.mock("../parked/ParkedFile", () => ({
   parkedFile: { readSync: () => null, write: async () => undefined, keepAside: () => undefined },
 }));
@@ -1183,6 +1186,22 @@ describe("pages the reader parked (spec 021, step 1)", () => {
 });
 
 describe("the reader's day (spec 021, step 2)", () => {
+  const noWeather = (): WeatherDesk => weatherDeskFrom(weatherStoreFrom(fileInMemory()), null);
+  async function weatherInUtrecht(): Promise<WeatherDesk> {
+    const town = { name: "Utrecht, Netherlands", latitude: 52.09, longitude: 5.12 };
+    const weather = weatherDeskFrom(weatherStoreFrom(fileInMemory()), {
+      permission: () => "notAsked",
+      askPermission: async () => "notAsked",
+      findTown: async () => town,
+      forecast: async () => ({
+        days: [{ date: fixture.date, low: 4, high: 9, chance: 0.7, falls: "rain" }],
+        sources: "https://sources.example",
+      }),
+    });
+    await weather.store.change(() => ({ isOn: true, town }));
+    await weather.ask();
+    return weather;
+  }
   const calendar: PhoneCalendar = {
     permission: () => "allowed",
     askPermission: async () => "allowed",
@@ -1190,7 +1209,11 @@ describe("the reader's day (spec 021, step 2)", () => {
     appointments: () => [{ title: "Dentist", isAllDay: false, starts: "09:30", ends: "10:00" }],
   };
 
-  async function open(dependencies: () => EditionDependencies, isOn: boolean): Promise<void> {
+  async function open(
+    dependencies: () => EditionDependencies,
+    isOn: boolean,
+    weather: WeatherDesk = noWeather(),
+  ): Promise<void> {
     const store = yourDayStoreFrom(fileInMemory());
     await store.change((current) => ({ ...current, isOn }));
     await render(
@@ -1199,7 +1222,7 @@ describe("the reader's day (spec 021, step 2)", () => {
           paper={morningBrief}
           dependencies={dependencies}
           parked={storeInMemory()}
-          yourDay={{ store, calendar }}
+          yourDay={{ store, calendar, weather }}
         />
       </SafeAreaProvider>,
     );
@@ -1228,7 +1251,12 @@ describe("the reader's day (spec 021, step 2)", () => {
     );
     await render(
       <SafeAreaProvider initialMetrics={phoneMetrics}>
-        <EditionScreen paper={morningBrief} dependencies={today} parked={parked} yourDay={{ store, calendar }} />
+        <EditionScreen
+          paper={morningBrief}
+          dependencies={today}
+          parked={parked}
+          yourDay={{ store, calendar, weather: noWeather() }}
+        />
       </SafeAreaProvider>,
     );
     await screen.findByText("Tides");
@@ -1255,7 +1283,7 @@ describe("the reader's day (spec 021, step 2)", () => {
           paper={morningBrief}
           dependencies={today}
           parked={storeInMemory()}
-          yourDay={{ store, calendar }}
+          yourDay={{ store, calendar, weather: noWeather() }}
         />
       </SafeAreaProvider>,
     );
@@ -1265,6 +1293,28 @@ describe("the reader's day (spec 021, step 2)", () => {
     const day = texts.indexOf("Dentist");
     expect(front.every((at) => at > 0)).toBe(true);
     expect(front.filter((at) => at > day)).toEqual([front.at(-1)]);
+  });
+
+  it("has the weather alone across the page in four columns, and the front page stays as it was", async () => {
+    const clock = jest.spyOn(Date, "now").mockReturnValue(duringToday);
+    windowDimensions.mockReturnValue({ width: 1210, height: 834, scale: 2, fontScale: 1 });
+    const weather = await weatherInUtrecht();
+    const store = yourDayStoreFrom(fileInMemory());
+    await render(
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
+        <EditionScreen
+          paper={morningBrief}
+          dependencies={today}
+          parked={storeInMemory()}
+          yourDay={{ store, calendar, weather }}
+        />
+      </SafeAreaProvider>,
+    );
+    await screen.findByText("4° to 9°. Rain is likely, 70%.");
+    const texts = screen.getAllByText(/./).map((text) => text.props.children);
+    const front = fixture.edition.frontPage.map(({ article }) => texts.indexOf(article.title));
+    expect(front.every((at) => at > texts.indexOf("Your day"))).toBe(true);
+    clock.mockRestore();
   });
 
   it("has no place without permission, not even a column", async () => {
@@ -1278,7 +1328,7 @@ describe("the reader's day (spec 021, step 2)", () => {
           paper={morningBrief}
           dependencies={today}
           parked={storeInMemory()}
-          yourDay={{ store, calendar: refused }}
+          yourDay={{ store, calendar: refused, weather: noWeather() }}
         />
       </SafeAreaProvider>,
     );
@@ -1296,7 +1346,7 @@ describe("the reader's day (spec 021, step 2)", () => {
         return Response.json(fixture);
       });
       const deps = { ...today(), fetchEdition: editionSource("morning-brief", "https://papers.example") };
-      await open(() => deps, isOn);
+      await open(() => deps, isOn, isOn ? await weatherInUtrecht() : undefined);
       await screen.unmount();
       fetchSpy.mockRestore();
       asked.push(requests);

@@ -77,7 +77,7 @@ describe("the reader's place", () => {
     const layout = pageIn(1210);
     const long = items("front", 14, [7]);
     const edition = { ...bundle.edition, frontPage: long };
-    const page = { layout, rows: layoutEdition({ ...bundle, edition }, layout, [], true) };
+    const page = { layout, rows: layoutEdition({ ...bundle, edition }, layout, [], "appointments") };
     const index = indexOf(page, "frontWithSide");
     const { rows } = page.rows[index] as Extract<LayoutRow, { kind: "frontWithSide" }>;
     assert.ok(["main", "columns", "across"].every((kind) => rows.some((row) => row.kind === kind)));

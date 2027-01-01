@@ -74,7 +74,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { aboutSlowpaper } from "../about/AboutWords";
 import { type Href, Link, router } from "../app-shell/Router";
 import { useReduceMotion } from "../app-shell/useReduceMotion";
-import { useKept } from "../app-shell/KeptStore";
 import { useWhenActive } from "../app-shell/useWhenActive";
 import {
   type DeliveryTime,
@@ -96,9 +95,10 @@ import { ParkedInPaper } from "../parked/ParkedInPaper";
 import { readTitles } from "../parked/PageTitle";
 import { parkedFor, type ParkedStore, parkedStore, useParked } from "../parked/ParkedStore";
 import { parkedPages } from "../parked/ParkedWords";
-import { type PhoneCalendar, phoneCalendar } from "../your-day/PhoneCalendar";
-import { YourDayInPaper } from "../your-day/YourDayInPaper";
-import { type YourDayStore, yourDayStore } from "../your-day/YourDayStore";
+import { phoneCalendar } from "../your-day/PhoneCalendar";
+import { useYourDayHolds, YourDayInPaper, type YourDaySources } from "../your-day/YourDayInPaper";
+import { weatherDesk } from "../your-day/WeatherDesk";
+import { yourDayStore } from "../your-day/YourDayStore";
 import { yourDayTitle } from "../your-day/YourDayWords";
 import type { ReadPaper } from "../shelf/ChosenPaper";
 import { ownPaperKeptAside, readAnotherPaper } from "../shelf/ShelfWords";
@@ -287,9 +287,6 @@ function DiagnosticsDoor({ children }: { children: ReactNode }): React.JSX.Eleme
 
 type EndLinks = Pick<ColophonProps, "actions" | "invitation">;
 
-/** Where the reader's own appointments come from: what they chose, and the phone's calendar if it has one for us. */
-type Appointments = { store: YourDayStore; calendar: PhoneCalendar | null };
-
 type RowContext = {
   page: Page;
   notice: EditionNotice;
@@ -305,7 +302,9 @@ type RowContext = {
   missing: string[];
   reduceMotion: boolean;
   parked: ParkedStore;
-  yourDay: Appointments;
+  yourDay: YourDaySources;
+  /** The place the weather was wanted for as this paper was printed. */
+  printedFor: string | null;
   /** The paper these rows are of. */
   bundle: EditionBundle;
   onOpenSection: (sectionId: string) => void;
@@ -397,16 +396,7 @@ function FrontWithSide({
   row: Extract<LayoutRow, { kind: "frontWithSide" }>;
   context: RowContext;
 }): React.JSX.Element {
-  const { store, calendar } = context.yourDay;
-  const yourDay =
-    side.hasYourDay && calendar !== null
-      ? [
-          {
-            key: "yourDay",
-            content: <YourDayInPaper bundle={context.bundle} store={store} calendar={calendar} isBesideNews />,
-          },
-        ]
-      : [];
+  const yourDay = side.hasYourDay ? [{ key: "yourDay", content: <OwnDay context={context} isBesideNews /> }] : [];
   const pages = side.parked.map((link) => ({
     key: link.url,
     page: <ParkedInPaper link={link} store={context.parked} />,
@@ -428,6 +418,11 @@ function FrontWithSide({
       gap={context.page.columnGap}
     />
   );
+}
+
+function OwnDay({ context, isBesideNews }: { context: RowContext; isBesideNews?: boolean }): React.JSX.Element {
+  const { bundle, yourDay, printedFor } = context;
+  return <YourDayInPaper bundle={bundle} sources={yourDay} printedFor={printedFor} isBesideNews={isBesideNews} />;
 }
 
 function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.JSX.Element {
@@ -468,16 +463,12 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
           <OpeningLine text={openingLine(row)} />
         </Column>
       );
-    case "yourDay": {
-      const { store, calendar } = context.yourDay;
-      return calendar === null ? (
-        <></>
-      ) : (
+    case "yourDay":
+      return (
         <Column>
-          <YourDayInPaper bundle={context.bundle} store={store} calendar={calendar} />
+          <OwnDay context={context} />
         </Column>
       );
-    }
     case "main":
     case "columns":
     case "across":
@@ -698,7 +689,7 @@ function PrintedEdition({
   delivery: DeliveryTime;
   first: FirstEdition;
   parked: ParkedStore;
-  yourDay: Appointments;
+  yourDay: YourDaySources;
   /** Whether the next paper has come since this one, which is then about to take its place. */
   isOver: () => boolean;
   printing: Pick<ReturnType<typeof useEdition>, "printNow" | "show">;
@@ -724,8 +715,9 @@ function PrintedEdition({
   // A paper that fills in for today's takes nothing new: what waits is for today's.
   const fillsIn = notice === "late" || notice === "offlineOlder";
   // Without permission there is no day to print, and so no column for it.
-  const hasYourDay = useKept(yourDay.store).isOn && yourDay.calendar?.permission() === "allowed";
-  const rows = layoutEdition(bundle, layout, parkedFor(useParked(parked), bundle, fillsIn), hasYourDay);
+  const dayHolds = useYourDayHolds(yourDay);
+  const [printedFor] = useState(yourDay.weather.wantedFor);
+  const rows = layoutEdition(bundle, layout, parkedFor(useParked(parked), bundle, fillsIn), dayHolds);
 
   const { onScroll, letGo } = useKeptPlace(list, { rows, layout }, width, insets.top);
 
@@ -756,6 +748,7 @@ function PrintedEdition({
     reduceMotion,
     parked,
     yourDay,
+    printedFor,
     bundle,
     onOpenSection,
   };
@@ -903,7 +896,7 @@ function openShelf(): void {
   router.push("/shelf");
 }
 
-const appointments: Appointments = { store: yourDayStore, calendar: phoneCalendar };
+const ownDay: YourDaySources = { store: yourDayStore, calendar: phoneCalendar, weather: weatherDesk };
 
 /** Today's Edition of the chosen Paper from its masthead to its end, or the calm message that stands in for it. */
 export function EditionScreen({
@@ -913,7 +906,7 @@ export function EditionScreen({
   delivery = deliveryTime,
   first = firstEdition,
   parked = parkedStore,
-  yourDay = appointments,
+  yourDay = ownDay,
 }: {
   paper: ReadPaper;
   /** Where the Edition comes from; tests pass their own. */
@@ -926,8 +919,8 @@ export function EditionScreen({
   first?: FirstEdition;
   /** The pages the reader parked; tests pass their own. */
   parked?: ParkedStore;
-  /** The reader's appointments; tests pass their own. */
-  yourDay?: Appointments;
+  /** The reader's appointments and weather; tests pass their own. */
+  yourDay?: YourDaySources;
 }): React.JSX.Element {
   const live = useCallback(() => liveDependencies(paper.id), [paper.id]);
   const current = dependencies ?? live;

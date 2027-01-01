@@ -1,16 +1,19 @@
 import { type CalendarName, leftOutNow, type YourDay } from "@slowpaper/core";
 import { EditorHeading, space, TextLink, Type, WordSwitch } from "@slowpaper/ui";
 import { useState } from "react";
-import { Linking, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import type { CalendarPermission } from "../../modules/slowpaper-calendar";
 import { useKept } from "../app-shell/KeptStore";
+import { openSettings } from "../app-shell/Settings";
 import { router } from "../app-shell/Router";
 import { useWhenActive } from "../app-shell/useWhenActive";
 import { EditorPage } from "../edit/EditorPage";
 import { doneLabel } from "../edit/EditWords";
 import { openSettingsLabel } from "../notification/NotificationWords";
 import { type PhoneCalendar, phoneCalendar } from "./PhoneCalendar";
+import { WeatherChoice } from "./WeatherChoice";
+import { type WeatherDesk, weatherDesk } from "./WeatherDesk";
 import { type YourDayStore, yourDayStore } from "./YourDayStore";
 import {
   askingFailed,
@@ -25,12 +28,6 @@ import {
   yourDayNotSaved,
   yourDayTitle,
 } from "./YourDayWords";
-
-function openSettings(): void {
-  Linking.openSettings().catch((cause: unknown) => {
-    console.error("The Settings app could not be opened", cause);
-  });
-}
 
 function Calendars({
   calendar,
@@ -64,13 +61,15 @@ function Calendars({
   );
 }
 
-/** Your day (docs/specs/021-your-whole-morning.md, step 2): on or off, and which calendars are in it. */
+/** Your day (docs/specs/021-your-whole-morning.md): the appointments and the weather, each on or off. */
 export function YourDayScreen({
   calendar = phoneCalendar,
   store = yourDayStore,
+  weather = weatherDesk,
 }: {
   calendar?: PhoneCalendar | null;
   store?: YourDayStore;
+  weather?: Pick<WeatherDesk, "phone" | "store">;
 }): React.JSX.Element {
   const { isOn, leftOut } = useKept(store);
   const [permission, setPermission] = useState<CalendarPermission>(() => calendar?.permission() ?? "refused");
@@ -107,6 +106,7 @@ export function YourDayScreen({
       line={yourDayLine}
       testID="your-day"
     >
+      {weather.phone === null ? null : <WeatherChoice phone={weather.phone} store={weather.store} />}
       <View style={styles.switch}>
         <WordSwitch
           label={showSwitch.label}

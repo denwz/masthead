@@ -4,19 +4,64 @@ import { ledgerLabelWidth, pressedOpacity, singleColumnFontScale, space } from "
 import { Rule } from "../Rule";
 import { Type } from "../Type";
 
+/** The day's weather in one line, with the mark of who made the forecast, which opens its sources. */
+export type DayWeather = {
+  line: string;
+  /** The line is not the forecast yet. Its room is kept free, so that nothing moves when the forecast comes. */
+  isOnItsWay?: boolean;
+  mark: string;
+  markLabel: string;
+  onOpenSources: () => void;
+  /** Why the sources didn't open. */
+  notice?: string;
+};
+
 export type DayAheadProps = {
   heading: string;
+  weather?: DayWeather;
   entries: { time: string; title: string }[];
-  /** In place of the entries, such as "Nothing in your calendar today." */
-  empty: string;
+  /** In place of the entries, such as "Nothing in your calendar today." Without it there is the weather alone. */
+  empty?: string;
   /** What didn't fit, such as "and 2 more". A tap anywhere in the block shows it. */
   more?: { label: string; onPress: () => void };
   /** In the reader's own column beside the news, under a larger heading, where a long title takes a second line. */
   isBesideNews?: boolean;
 };
 
-/** The reader's own appointments above the news or beside it (docs/specs/021-your-whole-morning.md, step 2). */
-export function DayAhead({ heading, entries, empty, more, isBesideNews = false }: DayAheadProps): React.JSX.Element {
+function WeatherLine({ weather, isStacked }: { weather: DayWeather; isStacked: boolean }): React.JSX.Element {
+  const isHere = weather.isOnItsWay !== true;
+  return (
+    <View
+      style={[isStacked ? null : styles.entry, !isHere && styles.onItsWay]}
+      accessibilityElementsHidden={!isHere}
+      importantForAccessibility={isHere ? "auto" : "no-hide-descendants"}
+    >
+      <Type
+        role="byline"
+        tone="muted"
+        accessibilityRole="link"
+        accessibilityLabel={weather.markLabel}
+        onPress={isHere ? weather.onOpenSources : undefined}
+        style={isStacked ? null : styles.time}
+      >
+        {weather.mark}
+      </Type>
+      <Type role="summary" style={isStacked ? null : styles.title}>
+        {weather.line}
+      </Type>
+    </View>
+  );
+}
+
+/** The weather and the reader's own appointments above the news or beside it (docs/specs/021-your-whole-morning.md). */
+export function DayAhead({
+  heading,
+  weather,
+  entries,
+  empty,
+  more,
+  isBesideNews = false,
+}: DayAheadProps): React.JSX.Element {
   const isStacked = useWindowDimensions().fontScale >= singleColumnFontScale;
   return (
     <View>
@@ -33,7 +78,9 @@ export function DayAhead({ heading, entries, empty, more, isBesideNews = false }
         >
           {heading}
         </Type>
-        {entries.length === 0 ? <Type role="summary">{empty}</Type> : null}
+        {weather === undefined ? null : <WeatherLine weather={weather} isStacked={isStacked} />}
+        {weather?.notice === undefined ? null : <Type role="summary">{weather.notice}</Type>}
+        {entries.length === 0 && empty !== undefined ? <Type role="summary">{empty}</Type> : null}
         {entries.map(({ time, title }, index) => (
           <View key={index} accessible accessibilityLabel={`${time}, ${title}`} style={isStacked ? null : styles.entry}>
             <Type role="byline" tone="muted" style={isStacked ? null : styles.time}>
@@ -66,4 +113,5 @@ const styles = StyleSheet.create({
   entry: { flexDirection: "row", alignItems: "baseline", gap: space.m },
   time: { width: ledgerLabelWidth },
   title: { flex: 1 },
+  onItsWay: { opacity: 0 },
 });

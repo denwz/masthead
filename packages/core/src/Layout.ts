@@ -79,6 +79,9 @@ export type Opening = {
   parkedCount: number;
 };
 
+/** What stands in the reader's day. With "appointments" the weather may stand above them. */
+export type YourDayHolds = "appointments" | "weather";
+
 type DailyCorner = { moon: MoonDay; yearDay: YearDay };
 
 /**
@@ -101,7 +104,7 @@ export type LayoutRow =
     }
   /** Says what the paper holds, right under the masthead. */
   | ({ kind: "opening"; key: "opening" } & Opening)
-  /** The reader's appointments, which the app reads from the phone as it prints them (spec 021, step 2). */
+  /** The weather and the reader's appointments, which the app asks for as it prints them (spec 021, steps 2 and 4). */
   | { kind: "yourDay"; key: "yourDay" }
   | { kind: "lead"; key: string; story: PrintedStory }
   /** Stories side by side, below the main one of the Front Page or of a Section. */
@@ -497,14 +500,15 @@ function minutesToLookThrough(stories: PrintedStory[]): number {
 /**
  * Turns an Edition into the rows the screen draws, from the masthead to the end. The same bundle and
  * options always give the same rows, so a printed Edition never reshuffles. `parked` are the pages the reader parked
- * for this paper: they are on the page after the Front Page. With `hasYourDay` there is a place for the reader's day.
- * In four columns both stand beside the Front Page instead (docs/specs/026-the-morning-broadsheet.md, item 3).
+ * for this paper: they are on the page after the Front Page. With `yourDay` there is a place for the reader's day. In
+ * four columns the appointments and the parked pages stand beside the Front Page instead
+ * (docs/specs/026-the-morning-broadsheet.md, item 3). The weather alone is one line, too little for a column.
  */
 export function layoutEdition(
   bundle: EditionBundle,
   layout: LayoutOptions,
   parked: readonly ParkedLink[] = [],
-  hasYourDay = false,
+  yourDay: YourDayHolds | null = null,
 ): LayoutRow[] {
   const options: PageOptions = { ...layout, measureText: rememberingMeasure() };
   const { edition, paper } = bundle;
@@ -514,15 +518,16 @@ export function layoutEdition(
     .map((section) => ({ ...section, items: itemsBySection.get(section.id) ?? [] }))
     .filter(({ items }) => items.length > 0);
 
+  const hasAppointments = yourDay === "appointments";
   const columns = columnsThatFit(options.width, options.columnGap, options.fontScale);
   const space = columnSpace(columns, options);
   const withRoomBeside = columns === mostColumns && edition.frontPage.length > 0 ? options.wide : undefined;
   const parkedBeside =
-    withRoomBeside !== undefined && parked.length <= mostParkedBeside[hasYourDay ? "withYourDay" : "alone"]
+    withRoomBeside !== undefined && parked.length <= mostParkedBeside[hasAppointments ? "withYourDay" : "alone"]
       ? [...parked]
       : [];
   const hasParkedPage = parked.length > parkedBeside.length;
-  const besideNews = hasYourDay || parkedBeside.length > 0 ? withRoomBeside : undefined;
+  const besideNews = hasAppointments || parkedBeside.length > 0 ? withRoomBeside : undefined;
 
   const firstSectionPage = hasParkedPage ? 3 : 2;
   const pageCount = firstSectionPage - 1 + paged.length;
@@ -554,11 +559,12 @@ export function layoutEdition(
         { kind: "sectionHead", key: `head:${parkedSection.id}`, ...parkedPage, pageCount },
         ...parked.map((link): LayoutRow => ({ kind: "parkedLink", key: `parked:${link.url}`, link })),
       ];
-  const yourDay: LayoutRow[] = hasYourDay && besideNews === undefined ? [{ kind: "yourDay", key: "yourDay" }] : [];
+  const isDayBeside = hasAppointments && besideNews !== undefined;
+  const ownDay: LayoutRow[] = yourDay === null || isDayBeside ? [] : [{ kind: "yourDay", key: "yourDay" }];
   if (edition.storyCount === 0) {
     return [
       masthead,
-      ...yourDay,
+      ...ownDay,
       { kind: "quietEdition", key: "quiet", parkedCount: parked.length },
       ...parkedRows,
       end,
@@ -577,7 +583,15 @@ export function layoutEdition(
     rows.push(
       ...(besideNews === undefined
         ? frontRows([lead, ...secondaries], space, options)
-        : [besideOwnColumn([lead, ...secondaries], { hasYourDay, parked: parkedBeside }, besideNews, space, options)]),
+        : [
+            besideOwnColumn(
+              [lead, ...secondaries],
+              { hasYourDay: hasAppointments, parked: parkedBeside },
+              besideNews,
+              space,
+              options,
+            ),
+          ]),
     );
   }
 
@@ -622,6 +636,6 @@ export function layoutEdition(
     parkedCount: hasParkedPage ? parked.length : 0,
   };
   return options.wide !== undefined
-    ? rows.toSpliced(0, 1, { ...masthead, opening }, ...yourDay)
-    : rows.toSpliced(1, 0, { kind: "opening", key: "opening", ...opening }, ...yourDay);
+    ? rows.toSpliced(0, 1, { ...masthead, opening }, ...ownDay)
+    : rows.toSpliced(1, 0, { kind: "opening", key: "opening", ...opening }, ...ownDay);
 }

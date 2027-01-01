@@ -16,6 +16,7 @@ import { registerEditionDownload } from "../features/edition/BackgroundDownload"
 import { removeRetiredSavedEdition } from "../features/edition/SavedEdition";
 import { useMorningNotification } from "../features/notification/useMorningNotification";
 import { takeInShared } from "../features/parked/SharedPages";
+import { weatherDesk } from "../features/your-day/WeatherDesk";
 import { startCollecting } from "../modules/slowpaper-metrics";
 
 SplashScreen.preventAutoHideAsync();
@@ -31,6 +32,8 @@ export default function RootLayout(): React.JSX.Element | null {
   useMorningNotification(isSettled && fonts.error === null);
   // Here, so that shared pages are in before a paper opens and prints what waits.
   useWhenActive(() => void takeInShared());
+  // Here, so that the forecast is on its way while the paper still opens.
+  useWhenActive(() => void weatherDesk.ask());
 
   useEffect(() => {
     registerEditionDownload();
