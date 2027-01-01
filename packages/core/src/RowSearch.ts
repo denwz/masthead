@@ -12,12 +12,16 @@ export type ToPlace = {
   /** The heights of the main story across so many columns, from two up to all of them. */
   main: { span: number; height: Height }[];
   later: Height[];
+  /** Their heights below the first story of a column. */
+  lower: Height[];
   /** The heights of the later stories when one of them goes across the two columns under the main story. */
   acrossTwo: Height[];
   /** Which later stories have a word too long for a column. */
   tooWide: boolean[];
   /** How far apart columns may end. */
   largestHole: number;
+  /** Whether every story belongs in the first row, where that is possible. */
+  inOneRow: boolean;
 };
 
 /** Stories side by side: which of the later ones, by their place in the ranking, stand in each column. */
@@ -35,9 +39,10 @@ type Priced<W> = W & { cost: number };
 
 /**
  * What a way to set the page costs beyond the holes it leaves, in points: each column more for the main story, any
- * story across the whole page because the columns had no room for it, and every place a story moves from its rank.
+ * story across the whole page because the columns had no room for it, stories left over when all belong in the first
+ * row, and every place a story moves from its rank.
  */
-const costs = { widerMain: 20, acrossPage: 60, shareOfSmallHole: 0.1, movedStory: 2 };
+const costs = { widerMain: 20, acrossPage: 60, leftOver: 1000, shareOfSmallHole: 0.1, movedStory: 2 };
 /** Of the ways to set a row, how many are tried with stories changing columns. */
 const waysToEven = 12;
 
@@ -115,7 +120,7 @@ type Beside = { besideCount: number; main: Height; acrossUnder: number | null };
 
 /** What stands above the end of one column: its stories, and the main story if it stands on top of them. */
 function stackOf(column: readonly number[], position: number, beside: Beside | null, page: ToPlace): Height[] {
-  const heights = column.map((index) => page.later[index] as Height);
+  const heights = column.map((index, place) => (place === 0 ? page.later : page.lower)[index] as Height);
   return beside === null || position < beside.besideCount ? heights : [beside.main, ...heights];
 }
 
@@ -265,12 +270,13 @@ export function findRows(page: ToPlace): { main: MainRow; later: Row[] } {
         if (!canStand(page, 0, inColumns) || count > page.later.length) {
           continue;
         }
+        const left = page.inOneRow && count < page.later.length ? costs.leftOver : 0;
         const row = { span, count, besideCount: besideCounts.length, acrossUnder: across ? inColumns : null };
         const deal = (): MainRow => ({
           ...row,
           columns: [...dealt(0, besideCounts), ...dealt(besideStories, counts)],
         });
-        promising.add(ofSpan + (after[count] as Priced<Row>).cost, deal, { ...row, main: height }, page);
+        promising.add(ofSpan + left + (after[count] as Priced<Row>).cost, deal, { ...row, main: height }, page);
       }
     }
   }

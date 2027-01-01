@@ -7,6 +7,8 @@ name: A story explains why it is in the paper, and the Paper's rules open from t
     element: "Solar canopies over car parks.*"
     direction: DOWN
     timeout: 120000
+    centerElement: true
+    speed: 20
 - tapOn: "Solar canopies over car parks.*"
 - assertVisible: "Read the full story at Meridian Weekly"
 - scrollUntilVisible:
