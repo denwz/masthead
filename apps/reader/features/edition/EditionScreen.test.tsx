@@ -16,6 +16,7 @@ import {
 import { articleMeasure, columnGap, paperMeasure, resolveTypeRole, space } from "@slowpaper/ui";
 
 import { router } from "../app-shell/Router";
+import { crosswordStoreFrom } from "../crossword/CrosswordStore";
 import { deliveryTimeFrom, phoneTimezone } from "../delivery/DeliveryTime";
 import { editingFrom } from "../edit/EditSession";
 import { fileInMemory, storeInMemory } from "../parked/ParkedFixture";
@@ -43,6 +44,10 @@ const windowDimensions = useWindowDimensions as jest.MockedFunction<typeof useWi
 
 jest.mock("../delivery/DeliveryTimeFile", () => ({
   deliveryTimeFile: { readSync: () => null, write: async () => undefined },
+}));
+
+jest.mock("../crossword/CrosswordFile", () => ({
+  crosswordFile: { readSync: () => null, write: async () => undefined },
 }));
 
 jest.mock("../own/OwnPaperFile", () => ({
@@ -328,6 +333,56 @@ describe("EditionScreen", () => {
     expect(screen.getByRole("header", { name: "The day in small" })).toBeOnTheScreen();
     expect(screen.getByText("The moon is three days short of its first quarter.")).toBeOnTheScreen();
     expect(screen.getByText("Day 348 of the year. Seventeen to go.")).toBeOnTheScreen();
+  });
+
+  it("prints the crossword before the end of a Saturday's paper, until the reader leaves it out", async () => {
+    const days = 19;
+    const { cutoff, nextDelivery } = fixture.edition;
+    const saturdays = {
+      ...fixture,
+      date: "2027-01-02",
+      edition: { ...fixture.edition, cutoff: cutoff + days * dayMs, nextDelivery: nextDelivery + days * dayMs },
+    };
+    const crossword = crosswordStoreFrom({ readSync: () => null, write: async () => undefined }, jest.fn());
+    const deps = { ...source({ kind: "fetched", json: saturdays })(), now: duringToday + days * dayMs };
+    await render(
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
+        <EditionScreen paper={morningBrief} dependencies={() => deps} crossword={crossword} />
+      </SafeAreaProvider>,
+    );
+    expect(await screen.findByRole("header", { name: "The Saturday crossword" })).toBeOnTheScreen();
+    const page = JSON.stringify(screen.toJSON());
+    expect(page.indexOf("The Saturday crossword")).toBeLessThan(page.indexOf("That’s the paper for Saturday"));
+    await act(() => crossword.turn(false));
+    expect(screen.queryByText("The Saturday crossword")).toBeNull();
+    expect(screen.getByText("That’s the paper for Saturday, 2 January.")).toBeOnTheScreen();
+  });
+
+  it("prints Saturday's crossword in a paper made early on Saturday, before the day's own is due", async () => {
+    const days = 18;
+    const { cutoff, nextDelivery } = fixture.edition;
+    const early = {
+      ...fixture,
+      date: "2027-01-01",
+      printedOn: "2027-01-02",
+      edition: { ...fixture.edition, cutoff: cutoff + days * dayMs, nextDelivery: nextDelivery + days * dayMs },
+    };
+    const crossword = crosswordStoreFrom({ readSync: () => null, write: async () => undefined }, jest.fn());
+    const deps = { ...source({ kind: "fetched", json: early })(), now: duringToday + days * dayMs };
+    await render(
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
+        <EditionScreen paper={morningBrief} dependencies={() => deps} crossword={crossword} />
+      </SafeAreaProvider>,
+    );
+    expect(await screen.findByRole("header", { name: "The Saturday crossword" })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Show the answers" }));
+    expect(crossword.current().filled?.date).toBe("2027-01-02");
+  });
+
+  it("prints no crossword on another day", async () => {
+    await print(today);
+    expect(await screen.findByText("That’s the paper for Monday, 14 December.")).toBeOnTheScreen();
+    expect(screen.queryByText("The Saturday crossword")).toBeNull();
   });
 
   it("says today's paper is late above yesterday's, and brings today's in when it is published", async () => {

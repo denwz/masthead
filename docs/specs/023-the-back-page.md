@@ -1,6 +1,6 @@
 # 023 — The back page
 
-Status: Step A is being built.
+Status: Step A is being built. The Saturday crossword is built.
 Milestone: before the first public beta
 Design: a private page with samples to play, in English, Dutch and Turkish. The look follows the one Deniz chooses for the whole app.
 
@@ -32,7 +32,7 @@ A printed paper ended with something to do and something to tell at the table. O
 | Word search | The phone makes it from the words in today's headlines | Third |
 | Chess problem, mate in two | [Lichess](https://github.com/lichess-org/database/blob/master/web/index.html.tpl), free for any use (CC0) | If beta readers ask |
 
-Tap a square, then a letter on our own keys. "Check" marks what's wrong, "Show the answer" gives up. The crossword says that its clues are written by Claude, an AI, and the switch under Edit takes it out (docs/02 §5). What was filled in stays on the phone until the next game of that kind: a crossword from Saturday until Saturday. The answers of the last one stand under the new one.
+Tap a square, then a letter on our own keys. "Check" strikes through what's wrong. "Show the answers" gives up, and "Back to my letters" takes that back. The crossword says that its clues are written by Claude, an AI, and the switch under Edit takes it out (docs/02 §5). What was filled in stays on the phone until the next game of that kind: a crossword from Saturday until Saturday. The answers of the last one stand under the new one.
 
 **Look and feel:** a page to linger on, large squares, nothing that moves or hurries. The fact is set large, like a quote.
 
@@ -42,16 +42,16 @@ A. The Saturday crossword, and beside it Did you know with the first 50 facts, e
 
 ## Acceptance criteria
 
-- [ ] Given a paper dated on a Saturday, then it prints that week's crossword, and papers of other days don't. Given no crossword left, then none is printed.
-- [ ] Given the crosswords, then a test proves that every answer is on the cleaned word list, every word has its own clue, no clue holds its answer, and no answer comes back within 13 weeks.
-- [ ] Given letters filled in, then they are still there after the app was closed, until the next crossword. Given the switch under Edit turned off, then no paper prints one.
+- [x] Given a paper dated on a Saturday, then it prints that week's crossword, and papers of other days don't. Given no crossword left, then none is printed.
+- [x] Given the crosswords, then a test proves that every word has its own clue, no clue holds an answer of its crossword, and no answer comes back within 13 weeks. Every answer is on our cleaned word list, checked by a script when a batch is made: the list was chosen with word counts that we may use but not pass on, so it isn't in this repository.
+- [x] Given letters filled in, then they are still there after the app was closed, until the next crossword. Given the switch under Edit turned off, then no paper prints one.
 - [ ] Given any choice of subjects and countries, then 366 days in a row bring no fact twice, and each shows its source and its reason.
 - [ ] Given a withdrawn fact, then the phone doesn't print it again.
 - [ ] Given any choice, then our server gets the same requests as without it, checked by a test.
 - [ ] Given the year's stock, then a test proves that each sudoku and codeword has one answer.
-- [ ] Given the words the paper hides or asks for, then none is on the list of rude or grim words of its language, and a feed in a language without such a list gives no words. And a day with fewer than six good headline words prints no word search.
-- [ ] Given a 375 x 667 screen, then every square is at least 32 points wide and every key 44 high.
-- [ ] The first story comes as fast as before, every tap answers within 100 ms, and `pnpm budget` passes: the stock ships as files beside the code, about 1 MB of facts and 0.1 MB of games.
+- [ ] Given the words the paper hides or asks for, then none is on the list of rude or grim words of its language, and a feed in a language without such a list gives no words. A day with fewer than six good headline words prints no word search.
+- [x] Given a 375 x 667 screen, then every square is at least 32 points wide and every key 44 high.
+- [ ] The first story comes as fast as before, every tap answers within 100 ms, and `pnpm budget` passes: the crosswords are part of the code (about 4 KB), and the larger stock ships as files beside it, about 1 MB of facts and 0.1 MB of games.
 
 ## States
 
