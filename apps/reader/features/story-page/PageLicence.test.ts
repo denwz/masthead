@@ -61,6 +61,8 @@ describe("the licence of a page", () => {
     ["beside the story", `<aside><footer>${link}</footer></aside>`],
     ["in a footer before the page's own", `<div><footer>${link}</footer></div><footer>The Courier</footer>`],
     ["an icon's", `<footer>© The Courier. All rights reserved. Icons by Ida Pell, ${link}</footer>`],
+    ["an icon's, after words on two lines", `<footer>All rights\n  reserved.&nbsp;Icons: ${link}</footer>`],
+    ["an icon's, after words in capitals", `<footer>TÜM&nbsp;HAKLARI SAKLIDIR. ${link}</footer>`],
     ["one that the page only links to", `<footer><a href="${by}">About this licence</a></footer>`],
   ])("is not %s", async (_, around) => {
     await expect(licenceIn(around)).resolves.toBeNull();

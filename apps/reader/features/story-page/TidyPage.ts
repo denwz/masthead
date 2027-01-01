@@ -2,6 +2,7 @@ import { decodeHTML } from "entities/decode";
 
 import { attributesOf, markup } from "../feeds/Markup";
 import { pauses } from "../feeds/Pauses";
+import { lettersOf } from "./Outline";
 
 function names(list: string): Set<string> {
   return new Set(list.split(" "));
@@ -35,7 +36,7 @@ const endsOpen: Partial<Record<string, [Set<string>, Set<string>]>> = {
 const noted = names("a link meta script");
 /** Beside these words, a licence is that of an icon or a picture. */
 const allReserved =
-  /all rights reserved|alle rechten voorbehouden|alle rechte vorbehalten|tous droits réservés|tüm hakları saklıdır/i;
+  /allrightsreserved|allerechtenvoorbehouden|allerechtevorbehalten|tousdroitsréservés|tümhaklar[ıi]sakl[ıi]d[ıi]r/;
 /** A footer inside one of these is that part's, and not the page's. */
 const partOfPage = names("article aside figure main");
 const isLicence = /(?:^|\s)license(?:\s|$)/i;
@@ -212,6 +213,6 @@ export async function tidyPage(html: string): Promise<TidyPage | null> {
   }
   closeFrom(0);
   tidy.push("</body></html>");
-  const licences = allReserved.test(footer.text) ? page.licences : [...page.licences, ...footer.licences];
+  const licences = allReserved.test(lettersOf(footer.text)) ? page.licences : [...page.licences, ...footer.licences];
   return { ...page, licences, html: tidy.join("") };
 }
