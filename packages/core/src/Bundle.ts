@@ -1,4 +1,5 @@
 import type { Article, Edition, EditionItem, EditionSection, Paper, Reason, TrustTier } from "./Domain.ts";
+import { noWholeStories } from "./DeclinedSites.ts";
 import { trustTiers } from "./Domain.ts";
 import { type MissingFeed, missingFeedKinds } from "./ReaderFeeds.ts";
 import {
@@ -11,6 +12,7 @@ import {
   nullableText,
   number,
   objectAt,
+  sitesAt,
   text,
   textAt,
 } from "./Parse.ts";
@@ -50,6 +52,8 @@ export type EditionBundle = {
   edition: Edition;
   /** Where the full texts of its stories are in storage (spec 014); null when it has none. */
   textsPath: string | null;
+  /** Publishers whose stories open on their own site (spec 024, item 4). */
+  noWholeStories: readonly string[];
 };
 
 /** A usable bundle names the kinds of reason it left out, so a newer reason never makes an Edition unreadable. */
@@ -126,6 +130,7 @@ export function toEditionBundle(
     sources,
     edition,
     textsPath: null,
+    noWholeStories,
   };
 }
 
@@ -358,7 +363,15 @@ function parseBundle(value: unknown, unknown: UnknownKinds): EditionBundle {
       `is not the ${located.length} stories in the Edition`,
     );
   }
-  return { version: editionBundleVersion, date, paper, sources, edition, textsPath: parseTextsPath(fields, "bundle") };
+  return {
+    version: editionBundleVersion,
+    date,
+    paper,
+    sources,
+    edition,
+    textsPath: parseTextsPath(fields, "bundle"),
+    noWholeStories: sitesAt(fields, "noWholeStories", "bundle", noWholeStories),
+  };
 }
 
 /** Checks a bundle without throwing: the bundle it describes, or the reason it cannot be used. */

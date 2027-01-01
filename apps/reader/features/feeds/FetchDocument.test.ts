@@ -198,9 +198,10 @@ describe("fetchDocument", () => {
     const turkish = new Uint8Array([0xdd, 0xfe, 0xe7, 0x69]);
     const byHeader = new Response(turkish, { headers: { "content-type": "text/xml; charset=windows-1254" } });
     expect(await asked(answering(byHeader))).toMatchObject({ body: "İşçi" });
-    const prolog = `<?xml version="1.0" encoding="iso-8859-9"?>`;
-    const inProlog = new Uint8Array([...prolog].map((letter) => letter.charCodeAt(0)).concat([...turkish]));
-    expect(await asked(answering(new Response(inProlog)))).toMatchObject({ body: `${prolog}İşçi` });
+    for (const start of [`<?xml version="1.0" encoding="iso-8859-9"?>`, '<html><meta charset="windows-1254">']) {
+      const document = new Uint8Array([...start].map((letter) => letter.charCodeAt(0)).concat([...turkish]));
+      expect(await asked(answering(new Response(document)))).toMatchObject({ body: `${start}İşçi` });
+    }
   });
 
   it("says so, instead of printing wrong letters, when the phone doesn't know them", async () => {
