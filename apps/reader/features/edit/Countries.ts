@@ -209,6 +209,9 @@ const otherNames: Partial<Record<string, string>> = {
   CI: "Ivory Coast",
   CV: "Cabo Verde",
   CZ: "Czech Republic",
+  KN: "Saint Kitts and Nevis",
+  LC: "Saint Lucia",
+  VC: "Saint Vincent and the Grenadines",
   GB: "UK Great Britain England Scotland Wales Northern Ireland",
   MM: "Burma",
   MK: "Macedonia",
@@ -231,10 +234,14 @@ export function countryOf(code: string): Country | undefined {
   return name === undefined ? undefined : { code, name };
 }
 
-/** Lets "turkiye" find Türkiye, "the uk" the United Kingdom, "saint lucia" St Lucia and "d'ivoire" d’Ivoire. */
+/** Lets "turkiye" find Türkiye, "the uk" the United Kingdom, "st." St Lucia and "d'ivoire" d’Ivoire. */
 function bare(text: string): string {
-  const letters = text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/['‘]/g, "’").trim();
-  return ` ${letters.replace(/^the /, "").replace(/\bst\.? /g, "saint ")}`;
+  const letters = text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\p{M}.]/gu, "")
+    .replace(/['‘]/g, "’");
+  return ` ${letters.trim().replace(/^the /, "")}`;
 }
 
 /** The countries with a name that has a word starting with what was typed. */

@@ -35,7 +35,9 @@ function onKeyDown(event: KeyboardEvent): void {
   const focused = document.activeElement;
   if (event.key === " " && focused instanceof HTMLElement && tickable.has(focused.getAttribute("role") ?? "")) {
     event.preventDefault();
-    focused.click();
+    if (!event.repeat) {
+      focused.click();
+    }
     return;
   }
   // The pages scroll inside the window, so until something in one has the focus the browser scrolls nothing.
