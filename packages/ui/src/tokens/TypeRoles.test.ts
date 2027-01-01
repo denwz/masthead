@@ -16,6 +16,7 @@ const displayRoles = [
 ] as const;
 const storyRoles = ["standfirst", "summary", "summaryColumn"] as const;
 const labelRoles = ["dateline", "sectionLabel", "byline", "credit", "storyCredit"] as const;
+const squareRoles = ["squareLetter", "squareNumber"] as const;
 const articleRoles = ["body", "bodyEmphasis", "bodyStrong", "caption"] as const;
 
 describe("type roles", () => {
@@ -38,6 +39,10 @@ describe("type roles", () => {
 
   it.each(labelRoles)("%s grows to at most 2 times its size, so a label never reaches headline size", (role) => {
     expect(typeRoles[role].maxScale).toBe(2);
+  });
+
+  it.each(squareRoles)("%s grows to at most 1.3 times its size, because a square keeps its own", (role) => {
+    expect(typeRoles[role].maxScale).toBe(1.3);
   });
 
   it.each(articleRoles)("%s follows Dynamic Type without a limit", (role) => {
