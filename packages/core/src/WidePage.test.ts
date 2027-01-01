@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { type EditionBundle, toEditionBundle } from "./Bundle.ts";
-import { columnHeight, columnsThatFit, type ColumnStory, paperWidth } from "./Columns.ts";
+import { columnHeight, columnPictures, columnsThatFit, type ColumnStory, paperWidth } from "./Columns.ts";
 import type { Article, EditionItem } from "./Domain.ts";
 import { layoutEdition, type LayoutOptions, type LayoutRow, storiesIn } from "./Layout.ts";
 import { article, hour, paper, start } from "./testing/Builders.ts";
 import { longestLine, pageIn } from "./testing/Page.ts";
+import { nothingParked, park } from "./Parked.ts";
 import { rememberingMeasure, widestWord } from "./TextFit.ts";
-import { heightAcross } from "./WidePage.ts";
+import { fitOf, heightAcross, type LaterBlock } from "./WidePage.ts";
 
 type Row<K extends LayoutRow["kind"]> = Extract<LayoutRow, { kind: K }>;
 
@@ -85,21 +86,21 @@ const cases = Object.entries(pictured).flatMap(([name, hasPicture]) =>
 );
 
 describe("the paper in a window", () => {
-  it("has three to five columns on an iPad, and one or two at the largest text", () => {
+  it("has three or four columns on an iPad, and one or two at the largest text", () => {
     const columns = (width: number, fontScale = 1): number => columnsIn(pageIn(width, fontScale)).count;
     assert.deepEqual(
       [605, 669, 744, 834, 1032, 1133, 1210, 1376, 1440].map((width) => columns(width)),
-      [2, 3, 3, 3, 4, 5, 5, 5, 5],
+      [3, 3, 3, 3, 4, 4, 4, 4, 4],
     );
     assert.deepEqual(
       [744, 834, 1032, 1133, 1210, 1376].map((width) => columns(width, 3.1)),
-      [1, 1, 1, 1, 1, 2],
+      [1, 1, 2, 2, 2, 2],
     );
   });
 
   it("stays narrow enough for the longest line when large text leaves few columns", () => {
     assert.equal(paperWidth(1400, 22, 1, 620), 1398);
-    assert.equal(paperWidth(1146, 22, 3.1, 620), 620);
+    assert.equal(paperWidth(900, 22, 3.1, 620), 620);
     assert.equal(paperWidth(1400, 22, 3.1, 620), 2 * 620 + 22);
   });
 });
@@ -262,10 +263,221 @@ describe("a wide page", () => {
   });
 });
 
+describe("a Front Page in four columns", () => {
+  const five = items(5, () => true, { standfirst: summary.repeat(2).trim() });
+  const waiting = ["one", "two", "three", "four", "five"].reduce(
+    (parked, name) => park(parked, { url: `https://${name}.example/`, title: name, at: start }),
+    nothingParked,
+  ).links;
+  const front = (parkedCount: number, hasYourDay: boolean, width = 1194): LayoutRow[] =>
+    layoutEdition(
+      bundleOf(
+        five,
+        items(2, () => false),
+      ),
+      pageIn(width),
+      waiting.slice(0, parkedCount),
+      hasYourDay,
+    );
+
+  /** How far down the Front Page its lowest headline ends, by the same estimate that sets it. */
+  function lowestHeadline(rows: LayoutRow[], options: LayoutOptions): number {
+    const news = rows.flatMap((row) => (row.kind === "frontWithSide" ? row.rows : [row]));
+    const [main, ...later] = news.filter(({ kind }) => ["main", "columns", "across"].includes(kind));
+    assert.equal([main, ...later].flatMap((row) => storiesIn(row as LayoutRow)).length, 5);
+    const { columnWidth } = main as Row<"main">;
+    const measures = (options.wide as NonNullable<LayoutOptions["wide"]>).main.front;
+    const space = { ...options, columnWidth, measureText: rememberingMeasure() };
+    return fitOf({ main: main as Row<"main">, later: later as LaterBlock[] }, measures, space).headline;
+  }
+
+  it("has all five headlines on the first screen of a tablet on its side and of a computer", () => {
+    // As long as the headlines and summaries of a real morning.
+    const texts = [
+      ["Harbour minister: 2027 Will Deliver for the Coast", [124]],
+      ["A village fighting over a new mine in the hills is using old letters to win its neighbours over", [158]],
+      ["Team finds ‘maps’ in unexpected places in the archive", [137]],
+      ["When it comes to new bridges, some say the river looks tame. Others see a much wilder water", [108, 26]],
+      ["Meeting the Tide and Building the Ferry Port in 2027", [142, 148]],
+    ] as const;
+    const longest = "The harbour’s wind energy ambition collides with the island’s endangered white dolphins";
+    const sentence = (length: number): string =>
+      `It ${"says what happened and where ".repeat(9).slice(0, length - 5)}so.`;
+    const morning = five.map((item, index) => {
+      const [title, lengths] = texts[index] as (typeof texts)[number];
+      const standfirst = lengths.map(sentence).join(" ");
+      return { ...item, article: { ...item.article, title, standfirst } };
+    });
+    const [short, ...others] = morning as [EditionItem, ...EditionItem[]];
+    const bare = { ...short, article: { ...short.article, imageUrl: null } };
+    const long = { ...short, article: { ...short.article, title: longest } };
+    // An iPad's status bar takes 24 points of its window. Above the stories are the nameplate and the date.
+    const windows = [
+      [1080, 810 - 24],
+      [1180, 820 - 24],
+      [1194, 834 - 24],
+      [1210, 834 - 24],
+      [1376, 1032 - 24],
+      [1440, 900],
+    ] as const;
+    for (const [width, height] of windows) {
+      for (const main of [short, bare, long]) {
+        // The smallest iPad has too little room for a long main headline beside the reader's own column.
+        for (const parkedCount of width < 1100 ? [0] : [0, 3]) {
+          const options = pageIn(width);
+          const stories = bundleOf([main, ...others], []);
+          const end = lowestHeadline(
+            layoutEdition(stories, options, waiting.slice(0, parkedCount), parkedCount > 0),
+            options,
+          );
+          // The estimate is up to 8 points short of what an iPad shows.
+          const room = height - 232 - 8;
+          assert.ok(end <= room, `${width}, ${parkedCount} parked: ${Math.round(end)} of ${room}`);
+        }
+      }
+    }
+  });
+
+  it("puts a second story under the main one when it would leave a hole beside it", () => {
+    const [first, second] = five as [EditionItem, EditionItem];
+    const brief = { ...second, article: { ...second.article, imageUrl: null, standfirst: null } };
+    const long = { ...first, article: { ...first.article, standfirst: summary.repeat(8).trim() } };
+    const rows = layoutEdition(bundleOf([long, brief], []), pageIn(1180));
+    const main = rows[1] as Row<"main">;
+    assert.deepEqual([main.beside, main.picture?.wordsBeside, rows[2]?.kind], [[], true, "across"]);
+    assert.ok((main.story.standfirst as string).length < summary.length * 4);
+  });
+
+  it("gives up pictures in columns before the main one, and those before its headlines leave the first screen", () => {
+    const long = "The harbour’s wind energy ambition collides with the island’s endangered white dolphins";
+    const pictures = (title: string): [boolean, number] => {
+      const titled = five.map((item) => ({ ...item, article: { ...item.article, title } }));
+      const main = layoutEdition(bundleOf(titled, []), pageIn(1180))[1] as Row<"main">;
+      return [main.picture !== null, main.beside.flat().filter(({ pictureHeight }) => pictureHeight !== null).length];
+    };
+    assert.deepEqual(
+      [pictures("Ferries"), pictures(long)],
+      [
+        [true, 2],
+        [true, 1],
+      ],
+    );
+  });
+
+  it("holds the reader's day and up to three parked pages beside the news, which then has three columns", () => {
+    const { side, rows, width } = only(front(3, true), "frontWithSide");
+    const column = columnsIn(pageIn(1194)).width;
+    assert.deepEqual([side.width, side.hasYourDay, side.parked.length], [column, true, 3]);
+    assert.equal(width, 3 * column + 2 * 22);
+    assert.deepEqual(
+      rows
+        .flatMap(storiesIn)
+        .map(({ key }) => key)
+        .toSorted(),
+      ["1", "2", "3", "4", "5"],
+    );
+    assert.equal(rows.flatMap(storiesIn)[0]?.imageUrl, null);
+    const kinds = front(3, true).map(({ kind }) => kind);
+    assert.ok(!kinds.includes("yourDay") && !kinds.includes("parkedLink"));
+    assert.deepEqual(
+      only(front(3, true), "foot").sections.map(({ name, page }) => [name, page]),
+      [["World", 2]],
+    );
+  });
+
+  it("prints two lines of the main story's summary beside them, three for a long first sentence, or none", () => {
+    const summaryOf = (standfirst: string | null): string | null | undefined => {
+      const [lead, ...others] = five as [EditionItem, ...EditionItem[]];
+      const first = { ...lead, article: { ...lead.article, standfirst } };
+      return only(
+        layoutEdition(bundleOf([first, ...others], []), pageIn(1194), [], true),
+        "frontWithSide",
+      ).rows.flatMap(storiesIn)[0]?.standfirst;
+    };
+    const long = `It says ${"what happened and where ".repeat(6)}today.`;
+    assert.equal(summaryOf(summary.repeat(3).trim()), summary.trim());
+    assert.equal(summaryOf(long), long);
+    assert.equal(summaryOf(`${long.slice(0, -1)} ${long}`), null);
+  });
+
+  it("gives more parked pages than that a page of their own", () => {
+    const rows = front(4, true);
+    assert.deepEqual(only(rows, "frontWithSide").side.parked, []);
+    assert.equal(rows.filter(({ kind }) => kind === "parkedLink").length, 4);
+    assert.equal(only(front(4, false), "frontWithSide").side.parked.length, 4);
+    assert.ok(!front(5, false).some(({ kind }) => kind === "frontWithSide"));
+  });
+
+  it("puts the last story under the reader's day when no parked page stands there, if it fits and two others stay beside the main one", () => {
+    for (const parkedCount of [0, 4]) {
+      const { side, rows } = only(front(parkedCount, true), "frontWithSide");
+      assert.deepEqual([side.story?.key, side.story?.pictureHeight], ["5", Math.round((side.width * 9) / 16)]);
+      assert.deepEqual(
+        rows
+          .flatMap(storiesIn)
+          .map(({ key }) => key)
+          .toSorted(),
+        ["1", "2", "3", "4"],
+      );
+    }
+    assert.equal(only(front(1, true), "frontWithSide").side.story, null);
+    assert.equal(only(front(1, false), "frontWithSide").side.story, null);
+    const few = layoutEdition(bundleOf(five.slice(0, 3), []), pageIn(1194), [], true);
+    assert.equal(only(few, "frontWithSide").side.story, null);
+    const long = five.map((item, index) =>
+      index < 4
+        ? item
+        : { ...item, article: { ...item.article, title: "Arbeitsunfähigkeitsbescheinigung wird digital" } },
+    );
+    const { side, rows } = only(layoutEdition(bundleOf(long, []), pageIn(1194), [], true), "frontWithSide");
+    assert.equal(side.story, null);
+    assert.equal(rows.flatMap(storiesIn).length, 5);
+  });
+
+  it("gives the news all four columns when the reader has nothing beside it", () => {
+    const main = front(0, false)[1] as Row<"main">;
+    assert.deepEqual([main.kind, main.story.key, main.picture === null], ["main", "1", false]);
+  });
+
+  it("sets a Section's main story without a picture in three columns when those after it leave a hole beside it in four", () => {
+    const options = pageIn(1100);
+    const mainOf = (stories: EditionItem[]): Row<"main"> => only(section(stories, options), "main");
+    const tall = five.map((item, index) => ({
+      ...item,
+      article: {
+        ...item.article,
+        title: headlines[0] as string,
+        standfirst: summary.repeat(3).trim(),
+        imageUrl: index === 0 ? null : "https://pictures.example/a.jpg",
+      },
+    }));
+    const main = mainOf(tall);
+    assert.equal(main.columnWidth, (options.width - 2 * 22) / 3);
+    assert.deepEqual([keysOf(main.beside), keysOf(main.under)], [[["2", "3"]], [["4"], ["5"]]]);
+    assert.equal(mainOf(tall.slice(0, 1)).columnWidth, columnsIn(options).width);
+  });
+
+  it("speaks of a second page only for the parked pages that are on it", () => {
+    const parkedOnPageTwo = (rows: LayoutRow[]): number | undefined => only(rows, "masthead").opening?.parkedCount;
+    assert.deepEqual([front(4, false), front(5, false), front(2, false, 834)].map(parkedOnPageTwo), [0, 5, 2]);
+  });
+
+  it("keeps both under each other on a page of three columns", () => {
+    const kinds = front(2, true, 834).map(({ kind }) => kind);
+    assert.deepEqual(kinds.slice(0, 3), ["masthead", "yourDay", "main"]);
+    assert.equal(kinds.filter((kind) => kind === "parkedLink").length, 2);
+  });
+});
+
 describe("the columns of a wide page", () => {
   /** How far apart the columns of a row end, by the same estimate that sets them. */
   function holeIn(row: LayoutRow, options: LayoutOptions): number {
-    const space = { ...options, columnWidth: columnsIn(options).width, measureText: rememberingMeasure() };
+    const space = {
+      ...options,
+      columnWidth: columnsIn(options).width,
+      measureText: rememberingMeasure(),
+      pictures: columnPictures,
+    };
     const heightsOf = (columns: ColumnStory[][]): number[] => columns.map((column) => columnHeight(column, space));
     let ends: number[] = [0];
     if (row.kind === "columns") {
@@ -295,42 +507,40 @@ describe("the columns of a wide page", () => {
       }
     }
     assert.deepEqual(holes, [
-      "3 columns, 3 stories, all with pictures: 83",
-      "5 columns, 3 stories, all with pictures: 63",
-      "2 columns, 4 stories, all with pictures: 95",
-      "4 columns, 4 stories, all with pictures: 78",
-      "5 columns, 4 stories, all with pictures: 63",
-      "4 columns, 5 stories, all with pictures: 96",
-      "5 columns, 5 stories, all with pictures: 63",
-      "5 columns, 6 stories, all with pictures: 156",
-      "5 columns, 7 stories, all with pictures: 183",
+      "4 columns, 3 stories, all with pictures: 64",
+      "3 columns, 4 stories, all with pictures: 126",
+      "4 columns, 4 stories, all with pictures: 108",
+      "4 columns, 4 stories, all with pictures: 95",
+      "3 columns, 5 stories, all with pictures: 72",
+      "4 columns, 5 stories, all with pictures: 132",
+      "4 columns, 5 stories, all with pictures: 72",
+      "3 columns, 6 stories, all with pictures: 72",
+      "3 columns, 9 stories, all with pictures: 72",
       "4 columns, 9 stories, all with pictures: 78",
-      "5 columns, 10 stories, all with pictures: 82",
-      "5 columns, 12 stories, all with pictures: 118",
-      "4 columns, 3 stories, none with pictures: 73",
-      "3 columns, 4 stories, none with pictures: 105",
-      "5 columns, 4 stories, none with pictures: 178",
-      "3 columns, 5 stories, none with pictures: 91",
-      "5 columns, 5 stories, none with pictures: 178",
-      "5 columns, 6 stories, none with pictures: 184",
-      "5 columns, 7 stories, none with pictures: 136",
-      "5 columns, 8 stories, none with pictures: 123",
-      "5 columns, 9 stories, none with pictures: 104",
-      "5 columns, 10 stories, none with pictures: 104",
+      "4 columns, 9 stories, all with pictures: 118",
+      "3 columns, 11 stories, all with pictures: 72",
+      "3 columns, 12 stories, all with pictures: 72",
+      "4 columns, 12 stories, all with pictures: 64",
+      "4 columns, 3 stories, none with pictures: 71",
+      "3 columns, 4 stories, none with pictures: 103",
+      "4 columns, 4 stories, none with pictures: 71",
+      "3 columns, 5 stories, none with pictures: 125",
+      "3 columns, 5 stories, none with pictures: 89",
+      "3 columns, 6 stories, none with pictures: 75",
+      "3 columns, 7 stories, none with pictures: 81",
+      "4 columns, 8 stories, none with pictures: 71",
+      "3 columns, 9 stories, none with pictures: 67",
+      "3 columns, 12 stories, none with pictures: 75",
       "4 columns, 2 stories, some with pictures: 89",
-      "2 columns, 3 stories, some with pictures: 198",
-      "4 columns, 3 stories, some with pictures: 110",
-      "5 columns, 4 stories, some with pictures: 88",
-      "5 columns, 5 stories, some with pictures: 156",
-      "2 columns, 6 stories, some with pictures: 85",
-      "3 columns, 6 stories, some with pictures: 161",
-      "4 columns, 6 stories, some with pictures: 96",
-      "5 columns, 6 stories, some with pictures: 131",
-      "5 columns, 7 stories, some with pictures: 131",
-      "4 columns, 8 stories, some with pictures: 126",
-      "5 columns, 8 stories, some with pictures: 147",
-      "5 columns, 10 stories, some with pictures: 94",
-      "5 columns, 12 stories, some with pictures: 143",
+      "3 columns, 3 stories, some with pictures: 150",
+      "4 columns, 3 stories, some with pictures: 129",
+      "3 columns, 5 stories, some with pictures: 88",
+      "3 columns, 6 stories, some with pictures: 181",
+      "3 columns, 7 stories, some with pictures: 133",
+      "4 columns, 8 stories, some with pictures: 145",
+      "4 columns, 8 stories, some with pictures: 204",
+      "4 columns, 9 stories, some with pictures: 71",
+      "3 columns, 10 stories, some with pictures: 67",
     ]);
   });
 });

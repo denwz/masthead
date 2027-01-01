@@ -81,7 +81,7 @@ Explicitly excluded signals: clicks, read time, scroll depth, shares, what other
 ## 5. Content and licensing [Q — biggest product risk]
 
 - v1 shows **headline, standfirst/excerpt, byline, image, link** as provided by the feed, and opens the publisher's page for full text.
-- Reader mode with full text only when the feed itself publishes full content, or with a publisher agreement.
+- Our server publishes full text only when the feed itself does so under a licence that allows it, or with a publisher agreement. When a reader opens a story, their own phone may fetch its whole text from the publisher's page (spec 024, ADR 0011), in builds for Deniz's own devices only for now.
 - Images: use feed-provided images; respect hotlinking/caching terms. [Q] legal review needed before launch.
 - AI is never used to write or rewrite articles. It may be used behind the scenes for topic tagging and clustering. Any AI-generated text shown to readers (e.g. a one-line "what changed" in a developing story) is labelled and can be turned off. [Q] keep out of v1 entirely?
 
@@ -105,7 +105,7 @@ Explicitly excluded signals: clicks, read time, scroll depth, shares, what other
 
 ## 8. Out of scope for v1
 
-Comments, social features, video, podcasts, paywalled-content bypassing, AI summaries, Android, newsletters-as-sources (v1.1 candidate), local news (v1.1 candidate).
+Comments, social features, video, podcasts, paywalled-content bypassing (a story that its page marks as not free opens at the publisher, spec 024), AI summaries, Android, newsletters-as-sources (v1.1 candidate), local news (v1.1 candidate).
 
 ## 9. Milestones (proposal)
 

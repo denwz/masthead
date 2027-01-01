@@ -44,7 +44,9 @@ node web/offline.js dist   # adds the worker that keeps the app's files in the b
 python3 -m http.server 8092 --bind localhost --directory dist
 ```
 
-The Slowpaper button lets that website read the sites you follow. In Chrome or Edge, open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and pick `apps/reader/button`. It works only at `http://localhost:8092`.
+After a new export, close every tab with Slowpaper before you open it again: until then the browser keeps showing the old one.
+
+The Slowpaper button for Chrome and Edge parks the page you're on, and lets that website read the sites you follow. Put it in a folder with `node button/build.js /tmp/slowpaper-button`. Then open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and pick that folder. It works only at `http://localhost:8092`.
 
 If `pod install` fails with `Unicode Normalization not appropriate for ASCII-8BIT`, the shell isn't using UTF-8: run `export LANG=en_US.UTF-8` first.
 
@@ -80,7 +82,7 @@ To set it up again, for example in a new project:
    When the token expires, dispatching stops and Deliver Editions (fallback) publishes on GitHub's schedule, late, which raises the alarm; ingest stops until the token is replaced. Make a new token and replace the Vault secret's value.
 5. Point `EXPO_PUBLIC_EDITIONS_URL` in `apps/reader/eas.json` at `https://<project>.supabase.co/storage/v1/object/public/<bucket>`.
 
-TestFlight also needs a paid Apple Developer Program membership and an Expo account: `eas build --profile testflight`, then `eas submit --profile testflight`.
+TestFlight also needs a paid Apple Developer Program membership and an Expo account: `eas build --profile testflight`, then `eas submit --profile testflight`. `eas build --profile own-devices` makes a build that only iPhones and iPads registered with Apple for this account can install; it is the only one that reads whole stories from their publishers' pages (spec 024).
 
 ## Reading a stack trace from a release build
 Release builds, TestFlight's included, leave Hermes debug info and function names out of the app, so a JavaScript stack trace gives positions such as `function-name-stripped@1:1155665` instead of names, files and lines. The build's source map turns them back.

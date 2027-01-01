@@ -30,10 +30,8 @@ export function paperSpacing(windowWidth: number): { margin: number; columnGap: 
 /** Side of the small square picture beside a story's text, in points. */
 export const smallPictureSize = 112;
 
-/** Width of a drawing in points, by where it stands (docs/specs/016-a-warmer-paper.md, item 9). */
-export const drawingWidth = { section: 78, opening: 62, dayInSmall: 44, end: 150 } as const;
-
-/** A drawing's height for its width: they all share one box. */
+/** The paper's one drawing, the cup at its end: its width in points, and its width for its height. */
+export const drawingWidth = 150;
 export const drawingAspectRatio = 80 / 72;
 
 /** Text scale from which what stands side by side goes under each other: a small picture, a label and its value. */

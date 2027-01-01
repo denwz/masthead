@@ -107,6 +107,7 @@ export type {
   IndexedSection,
   LayoutOptions,
   LayoutRow,
+  WideRow,
   Opening,
   PrintedStory,
   Reading,
@@ -133,7 +134,7 @@ export {
 } from "./OwnPaper.ts";
 export type { FeedStory, MissingFeed, PrintedFeeds, SeenStories } from "./ReaderFeeds.ts";
 export { feedArticles, feedSourceId, mostReaderFeeds, seenByReader, silenceOf } from "./ReaderFeeds.ts";
-export { declinedSites, isDeclined } from "./DeclinedSites.ts";
+export { declinedSites, isDeclined, noWholeStories } from "./DeclinedSites.ts";
 export type { ParsedStoryPool, StoryPool } from "./Pool.ts";
 export { parseStoryPool, poolPaperId, printOwnEdition, storyPoolVersion } from "./Pool.ts";
 export type { FullText, FullTexts, Licence, ParsedFullTexts, TextBlock, TextBlockKind, TextRun } from "./FullText.ts";
