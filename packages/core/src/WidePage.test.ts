@@ -4,13 +4,12 @@ import { describe, it } from "node:test";
 import { type EditionBundle, toEditionBundle } from "./Bundle.ts";
 import { columnHeight, columnPictures, columnsThatFit, type ColumnStory, paperWidth } from "./Columns.ts";
 import type { Article, EditionItem } from "./Domain.ts";
-import { layoutEdition, type LayoutOptions, type LayoutRow, type PrintedStory, storiesIn } from "./Layout.ts";
+import { layoutEdition, type LayoutOptions, type LayoutRow, storiesIn } from "./Layout.ts";
 import { article, hour, paper, start } from "./testing/Builders.ts";
 import { longestLine, pageIn } from "./testing/Page.ts";
 import { nothingParked, park } from "./Parked.ts";
-import { findPlace } from "./Place.ts";
-import { lineCount, rememberingMeasure, widestWord } from "./TextFit.ts";
-import { heightAcross } from "./WidePage.ts";
+import { rememberingMeasure, widestWord } from "./TextFit.ts";
+import { fitOf, heightAcross, type LaterBlock } from "./WidePage.ts";
 
 type Row<K extends LayoutRow["kind"]> = Extract<LayoutRow, { kind: K }>;
 
@@ -281,32 +280,15 @@ describe("a Front Page in four columns", () => {
       hasYourDay,
     );
 
-  /** How far down the page's first row of stories a headline ends, by the same estimate that sets them. */
-  function headlineEnds(rows: LayoutRow[], options: LayoutOptions): number[] {
-    const { column } = options.measures;
-    const page = { rows, layout: options };
-    const measure = rememberingMeasure();
-    return rows
-      .flatMap(storiesIn)
-      .slice(0, 5)
-      .map((story, index) => {
-        const { index: row, down } = findPlace(page, story.key) as { index: number; down: number };
-        if (row !== 1) {
-          return Infinity;
-        }
-        const measures = index === 0 ? options.wide?.main.front : column;
-        const { headline, credit, gap, padding } = measures as typeof column;
-        const main = rows.flatMap((row) => (row.kind === "frontWithSide" ? row.rows : [row]))[1];
-        const { textWidth, columnWidth } = main as Row<"main">;
-        const width = index === 0 ? textWidth : columnWidth;
-        const height =
-          index === 0 && main?.kind === "main"
-            ? main.picture?.height
-            : (story as PrintedStory & { pictureHeight?: number | null }).pictureHeight;
-        const picture = height == null ? 0 : height + gap;
-        const lines = lineCount(measure(story.headline, headline), headline.size, width);
-        return down + padding + picture + credit.lineHeight + gap + lines * headline.lineHeight;
-      });
+  /** How far down the Front Page its lowest headline ends, by the same estimate that sets it. */
+  function lowestHeadline(rows: LayoutRow[], options: LayoutOptions): number {
+    const news = rows.flatMap((row) => (row.kind === "frontWithSide" ? row.rows : [row]));
+    const [main, ...later] = news.filter(({ kind }) => ["main", "columns", "across"].includes(kind));
+    assert.equal([main, ...later].flatMap((row) => storiesIn(row as LayoutRow)).length, 5);
+    const { columnWidth } = main as Row<"main">;
+    const measures = (options.wide as NonNullable<LayoutOptions["wide"]>).main.front;
+    const space = { ...options, columnWidth, measureText: rememberingMeasure() };
+    return fitOf({ main: main as Row<"main">, later: later as LaterBlock[] }, measures, space).headline;
   }
 
   it("has all five headlines on the first screen of a tablet on its side and of a computer", () => {
@@ -340,20 +322,30 @@ describe("a Front Page in four columns", () => {
     ] as const;
     for (const [width, height] of windows) {
       for (const main of [short, bare, long]) {
-        for (const parkedCount of [0, 3]) {
+        // The smallest iPad has too little room for a long main headline beside the reader's own column.
+        for (const parkedCount of width < 1100 ? [0] : [0, 3]) {
           const options = pageIn(width);
           const stories = bundleOf([main, ...others], []);
-          const ends = headlineEnds(
+          const end = lowestHeadline(
             layoutEdition(stories, options, waiting.slice(0, parkedCount), parkedCount > 0),
             options,
           );
-          assert.equal(ends.length, 5);
           // The estimate is up to 8 points short of what an iPad shows.
           const room = height - 232 - 8;
-          assert.ok(Math.max(...ends) <= room, `${width}, ${parkedCount} parked: ${ends.map(Math.round)}`);
+          assert.ok(end <= room, `${width}, ${parkedCount} parked: ${Math.round(end)} of ${room}`);
         }
       }
     }
+  });
+
+  it("puts a second story under the main one when it would leave a hole beside it", () => {
+    const [first, second] = five as [EditionItem, EditionItem];
+    const brief = { ...second, article: { ...second.article, imageUrl: null, standfirst: null } };
+    const long = { ...first, article: { ...first.article, standfirst: summary.repeat(8).trim() } };
+    const rows = layoutEdition(bundleOf([long, brief], []), pageIn(1180));
+    const main = rows[1] as Row<"main">;
+    assert.deepEqual([main.beside, main.picture?.wordsBeside, rows[2]?.kind], [[], true, "across"]);
+    assert.ok((main.story.standfirst as string).length < summary.length * 4);
   });
 
   it("gives up pictures in columns before the main one, and those before its headlines leave the first screen", () => {

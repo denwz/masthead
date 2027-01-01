@@ -24,8 +24,9 @@ import { isUsableStandfirst } from "./Text.ts";
 import { rememberingMeasure } from "./TextFit.ts";
 import {
   type AcrossStory,
+  type Fit,
+  fitOf,
   type FrontWay,
-  lowestHeadline,
   type MainBlock,
   wideBlocks,
   type WideSpace,
@@ -185,7 +186,13 @@ const frontWays: FrontWay[] = [
   { mostPictures: 1, isBrief: true },
   { mostPictures: 0, isBrief: false },
   { mostPictures: 0, isBrief: true },
-].flatMap((way) => [false, true].map((hasLowMainPicture) => ({ ...way, hasLowMainPicture })));
+].flatMap((way) =>
+  [false, true].flatMap((hasLowMain) => [false, true].map((inOneRow) => ({ ...way, hasLowMain, inOneRow }))),
+);
+/** Columns that end further apart than this, in points, leave a hole on the page. */
+const largestFrontHole = 120;
+/** So many points don't matter when no setting has every headline on the first screen. */
+const nearly = 8;
 /** So many stories stay beside the main one before the last of them goes under the reader's day. */
 const fewestBesideMain = 2;
 
@@ -280,6 +287,17 @@ function isWide(space: ColumnSpace, { wide }: PageOptions): boolean {
   return wide !== undefined && space.columns > 1;
 }
 
+/** Two lines of the main story's summary, or three when its first sentence needs them, or none. */
+function shortSummary(
+  { standfirst }: PrintedStory,
+  { longestLine, main }: NonNullable<LayoutOptions["wide"]>,
+  space: ColumnSpace,
+): string | null {
+  const textWidth = Math.min(widthOf(2, space), longestLine);
+  const summaryIn = (lines: number): string | null => sentencesIn(standfirst, textWidth, main.front, space, lines);
+  return summaryIn(2) ?? summaryIn(3);
+}
+
 /**
  * The Front Page with the reader's own column beside it. Its main story is all words there, and few under its headline:
  * with a picture or a long summary, the headlines under it would leave the first screen.
@@ -292,10 +310,7 @@ function besideOwnColumn(
   options: PageOptions,
 ): LayoutRow {
   const newsSpace = { ...space, columns: space.columns - 1 };
-  const textWidth = Math.min(widthOf(2, space), wide.longestLine);
-  const summaryIn = (lines: number): string | null =>
-    sentencesIn(lead.standfirst, textWidth, wide.main.front, space, lines);
-  const standfirst = summaryIn(2) ?? summaryIn(3);
+  const standfirst = shortSummary(lead, wide, space);
   const words: PrintedStory = { ...lead, imageUrl: null, standfirst, template: standfirst === null ? "brief" : "text" };
   const worst = own.parked.length === 0 && secondaries.length > fewestBesideMain ? secondaries.at(-1) : undefined;
   // A headline with a word wider than the column stays in the news, where it can go across.
@@ -338,7 +353,10 @@ function firstScreen(width: number): number {
   return Math.min(width * (width < 1100 ? 0.45 : 0.495), 656);
 }
 
-/** The Front Page set in the liveliest way that has all its headlines on the first screen, or most nearly has them. */
+/**
+ * The Front Page set in the liveliest way that has all its headlines on the first screen and leaves no hole. Where none
+ * does both, the headlines count first; and where they can't all be there, the setting that comes nearest is taken.
+ */
 function firstScreenBlocks(
   main: PrintedStory,
   later: PrintedStory[],
@@ -347,18 +365,22 @@ function firstScreenBlocks(
   options: PageOptions,
 ): Blocks {
   const measures = wide.main.front;
-  let best: { blocks: Blocks; end: number } | null = null;
+  const room = firstScreen(options.width);
+  const tried: { blocks: Blocks; fit: Fit }[] = [];
   for (const front of frontWays) {
     const set = { ...space, pictures: lowPictures, longestLine: wide.longestLine, front };
-    const blocks = blocksIn(main, later, measures, set, options);
-    const end = blocks.later.length > 0 ? Infinity : lowestHeadline(blocks.main, measures, blocks.space);
-    if (best === null || end < best.end) {
-      best = { blocks, end };
+    const lead = front.hasLowMain ? { ...main, standfirst: shortSummary(main, wide, space) } : main;
+    const blocks = blocksIn(lead, later, measures, set, options);
+    const fit = fitOf(blocks, measures, blocks.space);
+    if (fit.headline <= room && fit.hole <= largestFrontHole) {
+      return blocks;
     }
-    if (best.end <= firstScreen(options.width)) {
-      break;
-    }
+    tried.push({ blocks, fit });
   }
+  const fitting = tried.filter(({ fit }) => fit.headline <= room);
+  const smallest = Math.min(...fitting.map(({ fit }) => fit.hole));
+  const highest = Math.min(...tried.map(({ fit }) => fit.headline)) + nearly;
+  const best = fitting.find(({ fit }) => fit.hole === smallest) ?? tried.find(({ fit }) => fit.headline <= highest);
   return (best as { blocks: Blocks }).blocks;
 }
 

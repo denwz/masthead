@@ -19,13 +19,16 @@ import type { PrintedStory } from "./Layout.ts";
 import { findRows, type Height } from "./RowSearch.ts";
 
 /**
- * One way to set a Front Page so that all its headlines are on the first screen. Its stories stand in one row, and only
- * the first of a column has its picture.
+ * One way to set a Front Page so that all its headlines are on the first screen. Only the first story of a column has
+ * its picture.
  */
 export type FrontWay = {
   /** How many of the stories after the main one may have their picture, best first. */
   mostPictures: number;
-  hasLowMainPicture: boolean;
+  /** Whether the main story has a lower picture and a short summary. */
+  hasLowMain: boolean;
+  /** Whether all its stories stand in one row, even where that leaves a hole. */
+  inOneRow: boolean;
   /** Whether summaries are left out, but for those that make the columns end together. */
   isBrief: boolean;
 };
@@ -65,7 +68,7 @@ const mainPicture = { lowest: 0.85, tallest: 1.3 };
 const lowMainPicture = { lowest: 0.6, tallest: 0.85 };
 
 function mainPictureIn({ front }: WideSpace): typeof mainPicture {
-  return front?.hasLowMainPicture === true ? lowMainPicture : mainPicture;
+  return front?.hasLowMain === true ? lowMainPicture : mainPicture;
 }
 
 /** Words stay under a picture this much wider than the longest line, as on the widest page of four columns. */
@@ -150,25 +153,52 @@ function headlineEndAcross(
   return headlineEnd(story, picture?.wordsBeside === false ? picture.height : 0, textWidth, measures, space);
 }
 
-/** How far down the page the lowest headline of a main story and those around it ends. */
-export function lowestHeadline(block: MainBlock, measures: StoryMeasures, space: WideSpace): number {
-  const { beside, under, acrossUnder } = block;
+/** How far down a page its lowest headline ends, and how far apart the columns of one of its rows end. */
+export type Fit = { headline: number; hole: number };
+
+/** How well a main story and those after it fit, from the same estimates that set them. */
+export function fitOf(
+  { main, later }: { main: MainBlock; later: LaterBlock[] },
+  measures: StoryMeasures,
+  space: TextSpace & Pick<ColumnSpace, "columnWidth" | "measures">,
+): Fit {
   const { column, across } = space.measures;
-  const inColumns = (columns: ColumnStory[][]): number[] =>
-    columns.flatMap((stories) =>
-      stories.map(
-        (story, index) =>
-          columnHeight(stories.slice(0, index), space) +
-          headlineEnd(story, story.pictureHeight ?? 0, space.columnWidth, column, space),
-      ),
+  type Ending = { headlines: number[]; end: number };
+  const columnFrom = (top: number, stories: ColumnStory[]): Ending => ({
+    headlines: stories.map(
+      (story, index) =>
+        top +
+        columnHeight(stories.slice(0, index), space) +
+        headlineEnd(story, story.pictureHeight ?? 0, space.columnWidth, column, space),
+    ),
+    end: top + columnHeight(stories, space),
+  });
+  const acrossFrom = (top: number, story: AcrossStory, type: StoryMeasures): Ending => ({
+    headlines: [top + headlineEndAcross(story, type, space)],
+    end: top + heightAcross(story, 1, type, space),
+  });
+  const { beside, under, acrossUnder } = main;
+  const lead = acrossFrom(0, main, measures);
+  const underLead =
+    acrossUnder === null
+      ? under.map((stories) => columnFrom(lead.end, stories))
+      : [acrossFrom(lead.end, acrossUnder, across)];
+  const besideLead = beside.map((stories) => columnFrom(0, stories));
+  const rows = [[...(underLead.length === 0 ? [lead] : underLead), ...besideLead]];
+  const headlines = [...lead.headlines];
+  const bottomOf = (row: Ending[]): number => Math.max(...row.map(({ end }) => end));
+  for (const block of later) {
+    const top = bottomOf(rows.at(-1) as Ending[]);
+    rows.push(
+      block.kind === "across"
+        ? [acrossFrom(top, block, across)]
+        : block.columns.map((stories) => columnFrom(top, stories)),
     );
-  const underMain = acrossUnder === null ? inColumns(under) : [headlineEndAcross(acrossUnder, across, space)];
-  const height = heightAcross(block, 1, measures, space);
-  return Math.max(
-    headlineEndAcross(block, measures, space),
-    ...inColumns(beside),
-    ...underMain.map((end) => height + end),
-  );
+  }
+  return {
+    headline: Math.max(...headlines, ...rows.flat().flatMap((ending) => ending.headlines)),
+    hole: Math.max(...rows.map((row) => bottomOf(row) - Math.min(...row.map(({ end }) => end)))),
+  };
 }
 
 /** Works out the page of a wide window for a main story and those that follow it, best first. */
@@ -212,7 +242,7 @@ export function wideBlocks(
     })),
     tooWide: later.map((story) => spanOf(story, space) > 1),
     largestHole: largestHole(space),
-    inOneRow: front !== null,
+    inOneRow: front?.inOneRow === true,
   });
   const storiesIn = (columns: number[][]): ColumnStory[][] =>
     columns.map((column) => column.map((index, place) => (place === 0 ? placed : lower)[index] as ColumnStory));
