@@ -1,9 +1,12 @@
-import { afterEach, describe, expect, it, jest } from "@jest/globals";
+import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
-import * as ReactNative from "react-native";
+import { StyleSheet, useWindowDimensions } from "react-native";
 
+import { resolveTypeRole } from "../../tokens/TypeRoles";
 import { DayAhead } from "./DayAhead";
+
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions");
+const windowDimensions = jest.mocked(useWindowDimensions);
 
 const entries = [
   { time: "All day", title: "Ada’s birthday" },
@@ -12,8 +15,8 @@ const entries = [
 const empty = "Nothing in your calendar today.";
 
 describe("DayAhead", () => {
-  afterEach(() => {
-    jest.restoreAllMocks();
+  beforeEach(() => {
+    windowDimensions.mockReturnValue({ width: 402, height: 874, scale: 3, fontScale: 1 });
   });
 
   it("reads each appointment out as one line, in order, under a header", async () => {
@@ -41,10 +44,16 @@ describe("DayAhead", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it("beside the news has a larger heading, and gives a long title a second line", async () => {
+    windowDimensions.mockReturnValue({ width: 1210, height: 834, scale: 2, fontScale: 1 });
+    await render(<DayAhead heading="Your day" entries={entries} empty={empty} isBesideNews />);
+    const heading = screen.getByRole("header", { name: "Your day" });
+    expect(StyleSheet.flatten(heading.props.style)).toMatchObject(resolveTypeRole("sectionTitle").style);
+    expect(screen.getByText("Dentist").props.numberOfLines).toBe(2);
+  });
+
   it("puts the title under its time and lets it run on at the largest text", async () => {
-    jest
-      .spyOn(ReactNative, "useWindowDimensions")
-      .mockReturnValue({ width: 402, height: 874, scale: 3, fontScale: 3.1 });
+    windowDimensions.mockReturnValue({ width: 402, height: 874, scale: 3, fontScale: 3.1 });
     await render(<DayAhead heading="Your day" entries={entries} empty={empty} />);
     expect(screen.getByText("Dentist").props.numberOfLines).toBeUndefined();
     expect(StyleSheet.flatten(screen.getByLabelText("09:30, Dentist").props.style)?.flexDirection).toBeUndefined();

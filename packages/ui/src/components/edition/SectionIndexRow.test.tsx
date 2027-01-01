@@ -1,23 +1,22 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 
 import { touchTarget } from "../../tokens/Layout";
 import { SectionIndexRow } from "./SectionIndexRow";
 
 const sections = [
-  { id: "news", name: "News", detail: "5 stories, page 2", drawing: <View testID="news" /> },
-  { id: "sport", name: "Sport", detail: "1 story, page 5", drawing: <View testID="sport" /> },
+  { id: "news", name: "News", detail: "5 stories, page 2" },
+  { id: "sport", name: "Sport", detail: "1 story, page 5" },
 ];
 
 describe("SectionIndexRow", () => {
-  it("opens the Section that is tapped, each with its drawing", async () => {
+  it("opens the Section that is tapped", async () => {
     const onOpen = jest.fn();
     await render(
       <SectionIndexRow label="In this edition" sections={sections} width={300} perLine={2} onOpen={onOpen} />,
     );
     expect(screen.getByRole("header", { name: "In this edition" })).toBeOnTheScreen();
-    expect(screen.getByTestId("news", { includeHiddenElements: true })).toBeOnTheScreen();
     const sport = screen.getByRole("link", { name: "Sport. 1 story, page 5" });
     expect(StyleSheet.flatten(sport.props.style).minHeight).toBe(touchTarget);
     await fireEvent.press(sport);

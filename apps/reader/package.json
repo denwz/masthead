@@ -14,6 +14,7 @@
     "e2e:served": "JAVA_HOME=\"${JAVA_HOME:-$(brew --prefix openjdk)/libexec/openjdk.jdk/Contents/Home}\" maestro test e2e/served"
   },
   "dependencies": {
+    "@mozilla/readability": "0.6.0",
     "@slowpaper/core": "workspace:*",
     "@slowpaper/ui": "workspace:*",
     "@react-native-community/netinfo": "12.0.1",

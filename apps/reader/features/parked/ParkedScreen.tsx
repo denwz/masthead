@@ -30,13 +30,13 @@ import {
   parkLabel,
   pastHeading,
   printedLine,
-  shareInstead,
   takeOutLabel,
   tenAtMost,
   titleReading,
   waitingHeading,
 } from "./ParkedWords";
 import { sharedInbox } from "./SharedInbox";
+import { shareInstead } from "./ShareWords";
 import { useParkedPages } from "./useParkedPages";
 
 function Pages({

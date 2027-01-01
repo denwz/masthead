@@ -96,4 +96,10 @@ describe("StoryEnd", () => {
     expect(licence.onPress).toHaveBeenCalledTimes(1);
     expect(link.onPress).toHaveBeenCalledTimes(1);
   });
+
+  it("ends a story without a licence with its credit and notes alone", async () => {
+    const link = { label: "See it at Futurity", onPress: jest.fn() };
+    await render(<StoryEnd credit="It first appeared at Futurity." notes={["One."]} link={link} />);
+    expect(screen.getByText("It first appeared at Futurity. One.")).toBeOnTheScreen();
+  });
 });

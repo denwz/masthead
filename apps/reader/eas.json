@@ -9,6 +9,15 @@
       "developmentClient": true,
       "distribution": "internal"
     },
+    "own-devices": {
+      "node": "24.23.0",
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_DIAGNOSTICS": "1",
+        "EXPO_PUBLIC_EDITIONS_URL": "https://keidmryjlpelyxdnudyq.supabase.co/storage/v1/object/public/editions",
+        "EXPO_PUBLIC_READ_HERE": "1"
+      }
+    },
     "testflight": {
       "node": "24.23.0",
       "distribution": "store",
