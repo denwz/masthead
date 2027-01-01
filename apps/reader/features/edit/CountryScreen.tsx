@@ -1,15 +1,5 @@
 import { feedSourceId, mostReaderFeeds, type Paper, type PaperEdit, type SuggestedSite } from "@slowpaper/core";
-import {
-  EditorHeading,
-  EditorRow,
-  PrimaryButton,
-  Rule,
-  space,
-  StateMessage,
-  TextLink,
-  TickRow,
-  Type,
-} from "@slowpaper/ui";
+import { EditorHeading, EditorRow, PrimaryButton, Rule, space, TextLink, TickRow, Type } from "@slowpaper/ui";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
@@ -21,8 +11,7 @@ import {
   addCountry,
   alreadyInSection,
   countryLine,
-  listsFailed,
-  listsOffline,
+  noSiteFor,
   noSuchPlace,
   notReady,
   paperIsFull,
@@ -37,6 +26,7 @@ import { EditorPage, NoPaper } from "./EditorPage";
 import { makeEdit, useEditedPaper } from "./EditSession";
 import { languageOf } from "./Languages";
 import { type SiteListsState, useSiteLists } from "./SiteLists";
+import { SiteListsTrouble } from "./SiteListsTrouble";
 import { backLabel } from "./SiteWords";
 
 const back = { label: backLabel, onPress: () => router.back() };
@@ -186,17 +176,10 @@ export function CountryPage({
   }
   return (
     <EditorPage back={back} title={country.name} testID="country">
-      {state.kind === "offline" ? <StateMessage title={listsOffline.title} body={listsOffline.body} /> : null}
-      {state.kind === "failed" ? (
-        <StateMessage
-          title={listsFailed.title}
-          body={listsFailed.body}
-          action={{ label: listsFailed.action, onPress: retry }}
-        />
-      ) : null}
+      <SiteListsTrouble state={state} retry={retry} />
       {state.kind === "ready" ? (
         <Type role="summary" style={styles.notReady}>
-          {notReady(country)}
+          {state.countries[country.code] === undefined ? notReady(country) : noSiteFor(country)}
         </Type>
       ) : null}
       {state.kind === "loading" ? null : <TextLink label={addASite} role="button" onPress={() => addSiteTo(country)} />}

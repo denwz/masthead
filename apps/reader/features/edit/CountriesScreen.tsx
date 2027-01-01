@@ -1,5 +1,5 @@
 import type { SiteLists } from "@slowpaper/core";
-import { EditorField, EditorHeading, EditorRow, Rule, space, StateMessage, Type } from "@slowpaper/ui";
+import { EditorField, EditorHeading, EditorRow, Rule, space, Type } from "@slowpaper/ui";
 import { memo, useDeferredValue, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
@@ -7,9 +7,9 @@ import { router } from "../app-shell/Router";
 import { countries, countriesNamed, type Country } from "./Countries";
 import {
   countriesLine,
+  everyCountryHeading,
+  everyCountryLine,
   findCountryLabel,
-  listsFailed,
-  listsOffline,
   moreWithListHeading,
   newsFromACountry,
   noListHeading,
@@ -24,6 +24,7 @@ import { useEditedPaper } from "./EditSession";
 import { cancelLabel } from "./EditWords";
 import { phoneRegion } from "./PhoneRegion";
 import { type SiteListsState, useSiteLists } from "./SiteLists";
+import { SiteListsTrouble } from "./SiteListsTrouble";
 
 function open({ code }: Country): void {
   router.push({ pathname: "/edit/country/[code]", params: { code } });
@@ -34,12 +35,12 @@ const CountryRows = memo(function CountryRows({
   lists,
 }: {
   of: readonly Country[];
-  lists: SiteLists["countries"];
+  lists: SiteLists["countries"] | null;
 }): React.JSX.Element {
   return (
     <View>
       {of.map((country, index) => {
-        const sites = lists[country.code]?.length ?? 0;
+        const sites = lists?.[country.code]?.length ?? 0;
         return (
           <View key={country.code}>
             {index > 0 ? <Rule /> : null}
@@ -58,12 +59,18 @@ const CountryRows = memo(function CountryRows({
 /** What fits on a screen: the rest of 197 countries follows, so that a tap doesn't wait for them (tenet 5). */
 const firstRows = 12;
 
-function CountryList({ lists, region }: { lists: SiteLists["countries"]; region: string | null }): React.JSX.Element {
+function CountryList({
+  lists,
+  region,
+}: {
+  lists: SiteLists["countries"] | null;
+  region: string | null;
+}): React.JSX.Element {
   const [typed, setTyped] = useState("");
   const isFinding = typed.trim() !== "";
   const found = isFinding ? countriesNamed(typed) : [];
   const { own, withList, withoutList } = useMemo(() => {
-    const hasList = ({ code }: Country): boolean => (lists[code]?.length ?? 0) > 0;
+    const hasList = ({ code }: Country): boolean => (lists?.[code]?.length ?? 0) > 0;
     const others = countries.filter(({ code }) => code !== region);
     return {
       own: countries.filter(({ code }) => code === region),
@@ -114,14 +121,14 @@ function CountryList({ lists, region }: { lists: SiteLists["countries"]; region:
         {withList.length === 0 ? null : (
           <>
             <EditorHeading
-              title={own.some(({ code }) => (lists[code]?.length ?? 0) > 0) ? moreWithListHeading : withListHeading}
+              title={own.some(({ code }) => (lists?.[code]?.length ?? 0) > 0) ? moreWithListHeading : withListHeading}
             />
             <CountryRows of={withList} lists={lists} />
           </>
         )}
-        <EditorHeading title={noListHeading} />
+        <EditorHeading title={lists === null ? everyCountryHeading : noListHeading} />
         <Type role="summary" tone="muted" style={styles.line}>
-          {noListLine}
+          {lists === null ? everyCountryLine : noListLine}
         </Type>
         <CountryRows of={shownWithoutList} lists={lists} />
       </View>
@@ -146,15 +153,10 @@ export function Countries({
       line={countriesLine}
       testID="countries"
     >
-      {state.kind === "offline" ? <StateMessage title={listsOffline.title} body={listsOffline.body} /> : null}
-      {state.kind === "failed" ? (
-        <StateMessage
-          title={listsFailed.title}
-          body={listsFailed.body}
-          action={{ label: listsFailed.action, onPress: retry }}
-        />
-      ) : null}
-      {state.kind === "ready" ? <CountryList lists={state.countries} region={region} /> : null}
+      <SiteListsTrouble state={state} retry={retry} />
+      {state.kind === "loading" ? null : (
+        <CountryList lists={state.kind === "ready" ? state.countries : null} region={region} />
+      )}
     </EditorPage>
   );
 }

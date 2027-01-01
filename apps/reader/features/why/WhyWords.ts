@@ -127,7 +127,7 @@ function eventLine(
 function placeLine(bundle: EditionBundle, item: EditionItem): string | null {
   const front = reasonOf(item, "front_page");
   if (front !== undefined && reasonOf(item, "event")?.leads === true) {
-    return `It leads the front page, because no other new story is in more of the publishers in ${paperNamed(bundle)}. Not because its score is highest.`;
+    return `It leads the front page, because, of the new stories from the last 24 hours, none has more publishers in ${paperNamed(bundle)}. Between equals, the higher score leads.`;
   }
   if (front !== undefined) {
     return (
@@ -295,8 +295,8 @@ export function rulesWords(bundle: EditionBundle): PaperRulesViewProps | null {
         : []),
       ...(rules.sources.some(({ feed }) => feed?.suggested === true)
         ? [
-            `A publisher from our lists has at most ${storiesPerSourcePerSection} stories in a section, whatever number of its sites you ticked.`,
-            "The front page leads with the new story that most publishers in the paper have, when two or more do, and shows its newest report.",
+            `A site you ticked on our lists gets no place in a section where its publisher already has ${storiesPerSourcePerSection} stories.`,
+            "The front page leads with the new story of the last 24 hours that most publishers in the paper have, when two or more do. Between equals, the higher score leads. It shows the newest report.",
           ]
         : []),
       `New stories come first. Places they leave go to stories from the last ${fillDays} days that the paper hadn’t printed.`,

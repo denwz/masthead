@@ -128,7 +128,7 @@ describe("a country's page", () => {
     });
     await showCountry(ready(turkish), own);
     expect(screen.getByText("Already in your Mornings section")).toBeOnTheScreen();
-    expect(screen.getByText(/We ticked what you don’t have yet/)).toBeOnTheScreen();
+    expect(screen.getByText(/You have some of them\. We ticked one that brings broad national news/)).toBeOnTheScreen();
     await press("Add Turkey, 1 site");
     const after = editPaper(own, edit.mock.calls[0]?.[0] as PaperEdit);
     expect(after.sources.find(({ sourceId }) => sourceId === feedSourceId(turkish[0]!.url))).toEqual(
@@ -172,6 +172,10 @@ describe("a country's page", () => {
     expect(screen.getByRole("button", { name: "Add a site" })).toBeOnTheScreen();
     await showCountry({ kind: "offline" });
     expect(screen.getByText("You’re offline")).toBeOnTheScreen();
+    await press("Try again");
+    expect(retry).toHaveBeenCalledTimes(2);
+    await showCountry(ready([]));
+    expect(screen.getByText("We have no site for Turkey. Do you know one?")).toBeOnTheScreen();
     await showCountry({ kind: "loading" });
     expect(headings()).toEqual(["Turkey"]);
   });
@@ -180,7 +184,7 @@ describe("a country's page", () => {
 describe("the list of countries", () => {
   it("starts with the phone's region, then the countries with a list, then every other one", async () => {
     await show(<Countries state={ready(turkish, { NL: [site("Dijk")] })} retry={retry} region="NL" />);
-    expect(headings()).toEqual(["News from a country", "Your phone’s region", "More with a list", "No list yet"]);
+    expect(headings()).toEqual(["News from a country", "From your settings", "More with a list", "No list yet"]);
     const rows = screen.getAllByRole("button").map((row) => String(row.props.accessibilityLabel));
     expect(rows.slice(1, 4)).toEqual(["Netherlands. 1 site", "Turkey. 3 sites", "Afghanistan"]);
     expect(rows).toHaveLength(198);
@@ -206,10 +210,13 @@ describe("the list of countries", () => {
     expect(screen.getByText("No country by that name. Try its name in English.")).toBeOnTheScreen();
   });
 
-  it("says when the lists didn't come", async () => {
+  it("says when the lists didn't come, and still leads to every country", async () => {
     await show(<Countries state={{ kind: "failed" }} retry={retry} region="NL" />);
     await press("Try again");
     expect(retry).toHaveBeenCalledTimes(1);
+    expect(headings()).toEqual(expect.arrayContaining(["From your settings", "Every country"]));
+    await press("France");
+    expect(router.push).toHaveBeenCalledWith({ pathname: "/edit/country/[code]", params: { code: "FR" } });
     await show(<Countries state={{ kind: "offline" }} retry={retry} region="NL" />);
     expect(screen.getByText("You’re offline")).toBeOnTheScreen();
   });

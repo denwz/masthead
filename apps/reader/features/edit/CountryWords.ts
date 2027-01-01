@@ -9,10 +9,13 @@ export const newsFromACountry = "News from a country";
 export const countriesLine = "Choose one, and see the news sites we suggest. You can add more countries later.";
 export const findCountryLabel = "Find a country";
 export const noSuchCountry = "No country by that name. Try its name in English.";
-export const regionHeading = "Your phone’s region";
+export const regionHeading = "From your settings";
 export const withListHeading = "With a list";
 export const moreWithListHeading = "More with a list";
 export const noListHeading = "No list yet";
+/** Above every country when the lists didn't come, so which ones have one isn't known. */
+export const everyCountryHeading = "Every country";
+export const everyCountryLine = "You can add a site you know.";
 export const noListLine = "We’re still making these. You can add a site you know.";
 export const smallHeading = "Small and independent";
 export const smallLine = "From small newsrooms. Some days they have nothing new.";
@@ -22,13 +25,13 @@ export const tickASite = "Tick a site to add";
 
 export const listsOffline = {
   title: "You’re offline",
-  body: "The list of sites can’t be shown. Try again when you’re back online.",
+  body: "The list of sites can’t be shown. You can try again when you’re back online, or add a site you know.",
 };
 export const listsFailed = {
   title: "The list of sites didn’t arrive",
-  body: "Try again in a moment.",
-  action: "Try again",
+  body: "Try again in a moment, or add a site you know.",
 };
+export const tryAgain = "Try again";
 export const noSuchPlace = { title: "We don’t know this country", body: "Go back and choose one from the list." };
 
 const countWords = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"];
@@ -40,6 +43,9 @@ const capitalized = (text: string): string => `${text.charAt(0).toUpperCase()}${
 
 export const notReady = (country: Country): string =>
   `Our list for ${inSentence(country)} isn’t ready yet. You can add a site you know.`;
+
+/** For a list that we made and that has nothing on it, or nothing any more (item 10). */
+export const noSiteFor = (country: Country): string => `We have no site for ${inSentence(country)}. Do you know one?`;
 
 export const addCountry = (country: Country, sites: number): string =>
   `Add ${inSentence(country)}, ${siteCount(sites)}`;
@@ -88,10 +94,8 @@ export function countryLine(
       ? ours.length > 0
         ? "You have the ones we’d tick. Add more if you like."
         : "Tick the ones you want."
-      : alreadyThere.length > 0
-        ? "We ticked what you don’t have yet. Change it as you like."
-        : ticked === sites.length && ticked > 1
-          ? `All ${inWords(ticked)} are ticked. Change it as you like.`
-          : `We ticked ${inWords(ticked)} that ${ticked === 1 ? "brings" : "bring"} broad national news. Change it as you like.`;
+      : ticked === sites.length && ticked > 1
+        ? `We ticked all ${inWords(ticked)}, which bring broad national news. Change it as you like.`
+        : `${alreadyThere.length > 0 ? "You have some of them. " : ""}We ticked ${inWords(ticked)} that ${ticked === 1 ? "brings" : "bring"} broad national news. Change it as you like.`;
   return [found, choice].filter((part) => part !== "").join(" ");
 }

@@ -1,6 +1,6 @@
 # 022 — News from your country
 
-Status: Building. Steps 1 and 3 are in the code; the lists (step 2) are in a pull request of their own. Deniz said yes on 31 December 2026 to every country instead of five, and to subjects, as described here.
+Status: Building. Steps 1 and 3 are in the code; the lists (step 2) are in a pull request of their own. Of item 10, "From outside" and the mark for a site run by the state come with the lists that need them. Deniz said yes on 31 December 2026 to every country instead of five, and to subjects, as described here.
 Milestone: after "Parked" and "Your day" (spec 021)
 Design: to be drawn before the page is built
 

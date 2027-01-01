@@ -143,7 +143,7 @@ describe("explanation", () => {
     const main = explanation(own, also(["valley-post", "meridian-weekly"], true));
     expect(text(main, "Added by you")).toBe("You ticked The Harbour Courier on one of our lists.");
     expect(text(main, "Place")).toBe(
-      "It leads the front page, because no other new story is in more of the publishers in your paper. Not because its score is highest.",
+      "It leads the front page, because, of the new stories from the last 24 hours, none has more publishers in your paper. Between equals, the higher score leads.",
     );
     expect(text(main, "Reported by")).toBe(
       `3 publishers in your paper have this: The Harbour Courier, Valley Post and ${bundle.sources["meridian-weekly"]}. This is the newest report.`,
@@ -155,7 +155,9 @@ describe("explanation", () => {
     expect(text(other, "Place")).toMatch(/^On the front page, 1st of 5\./);
     expect(text(explanation(own, also(["nowhere"])), "Reported by")).toBeUndefined();
     const shared = rulesWords(own)?.shared.join(" ");
-    expect(shared).toContain("The front page leads with the new story that most publishers in the paper have");
+    expect(shared).toContain(
+      "The front page leads with the new story of the last 24 hours that most publishers in the paper have",
+    );
     expect(shared).not.toContain("added yourself");
   });
 
