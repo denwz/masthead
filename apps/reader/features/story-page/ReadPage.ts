@@ -1,4 +1,12 @@
-import { isDeclined, type StoryElement, type StoryNode, stopsShort, type TextBlock, wholeStory } from "@slowpaper/core";
+import {
+  isDeclined,
+  type Licence,
+  type StoryElement,
+  type StoryNode,
+  stopsShort,
+  type TextBlock,
+  wholeStory,
+} from "@slowpaper/core";
 import JSDOMParser from "@mozilla/readability/JSDOMParser.js";
 import Readability from "@mozilla/readability/Readability.js";
 
@@ -7,6 +15,7 @@ import { areDoor } from "./Door";
 import { hasNextPage, namesNextPage } from "./MorePages";
 import { holdsPicture, lettersOf, missingFrom, type NodeKind, outlineOf } from "./Outline";
 import { isPublisher, pageData } from "./PageData";
+import { licenceOn } from "./PageLicence";
 import { asksClass, pageInsideClass, type TidyPage, tidyPage } from "./TidyPage";
 
 /** A part of a page, in Readability's own small page model. */
@@ -20,7 +29,13 @@ export type PageNode = {
 };
 
 export type PageStory =
-  | { kind: "whole"; blocks: TextBlock[]; author: string | null; picturesLeftOut: boolean }
+  | {
+      kind: "whole";
+      blocks: TextBlock[];
+      author: string | null;
+      licence: Licence | null;
+      picturesLeftOut: boolean;
+    }
   /** The story opens at its publisher; the reason is for the log of a build that keeps one. */
   | { kind: "elsewhere"; reason: string };
 
@@ -208,5 +223,6 @@ export async function readPage(html: string, url: string, excerpt: string | null
   const byline = authorIn(found.byline);
   const isAuthor = byline !== null && !isPublisher(byline, found.siteName ?? "");
   const author = authors.length > 0 ? authors.join(", ") : isAuthor ? byline : null;
-  return { kind: "whole", blocks, author, picturesLeftOut: holdsPicture(parts, lines) };
+  const licence = licenceOn(tidy.licences, url);
+  return { kind: "whole", blocks, author, licence, picturesLeftOut: holdsPicture(parts, lines) };
 }

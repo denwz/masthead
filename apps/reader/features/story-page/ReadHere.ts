@@ -1,4 +1,4 @@
-import { type Article, isDeclined, printedStory, type TextBlock } from "@slowpaper/core";
+import { type Article, isDeclined, printedStory, siteOf, type TextBlock } from "@slowpaper/core";
 import { Platform } from "react-native";
 
 import { deviceHasNetwork } from "../app-shell/Network";
@@ -19,17 +19,24 @@ export function readsHere(): boolean {
 const authorsNeeded = ["techpolicy.press"];
 
 /** Whether the phone may ask for the page of this story when the reader opens it. */
-export function mayReadPage({ canonicalUrl }: Article, noWholeStories: readonly string[]): boolean {
+export function mayReadPage(
+  { canonicalUrl }: Pick<Article, "canonicalUrl">,
+  noWholeStories: readonly string[],
+): boolean {
   return readsHere() && !isDeclined(canonicalUrl, noWholeStories);
 }
 
-/** What the reader sees of a story's page. `counter` is the publisher's visit counter, to be asked for once. */
+/**
+ * What the reader sees of a story's page. `site` is where the page was in the end, and `counter` its publisher's visit
+ * counter, to be asked for once.
+ */
 export type StoryHere =
-  (Extract<PageStory, { kind: "whole" }> & { counter: string | null }) | Extract<PageStory, { kind: "elsewhere" }>;
+  | (Extract<PageStory, { kind: "whole" }> & { site: string; counter: string | null })
+  | Extract<PageStory, { kind: "elsewhere" }>;
 
 /** The whole story from its publisher's page, or why it opens there. Nothing of it is saved. It doesn't throw. */
 export async function readStoryPage(
-  { canonicalUrl, standfirst }: Article,
+  { canonicalUrl, standfirst }: Pick<Article, "canonicalUrl" | "standfirst">,
   noWholeStories: readonly string[],
   signal: AbortSignal,
 ): Promise<StoryHere> {
@@ -55,7 +62,7 @@ export async function readStoryPage(
     if (story.author === null && isDeclined(page.url, authorsNeeded)) {
       return { kind: "elsewhere", reason: "its licence asks for the authors, and the page names none" };
     }
-    return { ...story, counter: counter.address };
+    return { ...story, site: siteOf(page.url), counter: counter.address };
   } catch (cause) {
     return { kind: "elsewhere", reason: `the page could not be read: ${String(cause)}` };
   }
@@ -65,7 +72,10 @@ export async function readStoryPage(
  * A story from its page, below what the reader already sees of it. The standfirst goes only when the text begins with
  * it, so that nothing above the text moves.
  */
-export function printedPage(article: Article, blocks: TextBlock[]): ReturnType<typeof printedStory> {
+export function printedPage(
+  article: Pick<Article, "title" | "standfirst">,
+  blocks: TextBlock[],
+): ReturnType<typeof printedStory> {
   const { standfirst } = printedStory(article, { blocks: blocks.slice(0, 2) });
   return { ...printedStory(article, { blocks }), standfirst };
 }
