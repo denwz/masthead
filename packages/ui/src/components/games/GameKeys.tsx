@@ -14,6 +14,8 @@ const keyLetterScale = 0.75;
 /** What a game's keys do, while a square is chosen. */
 export type GameKeyActions = {
   deleteLabel: string;
+  /** Keys that stand in the squares already, set lighter, and what VoiceOver says of them. */
+  used?: { keys: string; label: (key: string) => string };
   onKey: (key: string) => void;
   onDelete: () => void;
 };
@@ -23,6 +25,7 @@ export function GameKeys({
   rows,
   width,
   deleteLabel,
+  used,
   onKey,
   onDelete,
 }: GameKeyActions & { rows: readonly string[]; width: number }): React.JSX.Element {
@@ -37,11 +40,11 @@ export function GameKeys({
             <Pressable
               key={key}
               accessibilityRole="button"
-              accessibilityLabel={key}
+              accessibilityLabel={used?.keys.includes(key) ? used.label(key) : key}
               onPress={() => onKey(key)}
               style={({ pressed }) => [styles.key, border, { width: keyWidth }, pressed && styles.pressed]}
             >
-              <Type role="squareLetter" sizeScale={keyLetterScale}>
+              <Type role="squareLetter" sizeScale={keyLetterScale} tone={used?.keys.includes(key) ? "muted" : "ink"}>
                 {key}
               </Type>
             </Pressable>

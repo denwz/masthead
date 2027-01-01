@@ -118,6 +118,18 @@ export type {
   StoryTemplate,
 } from "./Layout.ts";
 export { layoutEdition, readingOf, withBackPage } from "./Layout.ts";
+export type { Codeword, CodewordLetters } from "./Codeword.ts";
+export {
+  codewordAnswers,
+  codewordNumbers,
+  codewordSize,
+  isCodewordSolved,
+  isPrintedNumber,
+  printedLetters,
+  putLetter,
+  wrongNumbers,
+} from "./Codeword.ts";
+export { gameOfDay } from "./GameOfDay.ts";
 export type { Sudoku, SudokuDigits } from "./Sudoku.ts";
 export {
   isSharedWith,
@@ -126,7 +138,6 @@ export {
   printedDigit,
   putDigit,
   sudokuAnswers,
-  sudokuOn,
   sudokuSize,
   wrongDigits,
 } from "./Sudoku.ts";

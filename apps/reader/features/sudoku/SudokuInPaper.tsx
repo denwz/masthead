@@ -1,4 +1,5 @@
 import {
+  gameOfDay,
   isSharedWith,
   isSudokuSolved,
   noDigits,
@@ -6,7 +7,6 @@ import {
   putDigit,
   type Sudoku,
   sudokuAnswers,
-  sudokuOn,
   sudokuSize,
   wrongDigits,
 } from "@slowpaper/core";
@@ -48,7 +48,7 @@ export function SudokuInPaper({
 }: SudokuInPaperProps): React.JSX.Element | null {
   const all = useStock(stock);
   return all === null ? null : (
-    <PlayedSudoku key={date} date={date} sudoku={sudokuOn(date, all, firstSudokuDate)} width={width} store={store} />
+    <PlayedSudoku key={date} date={date} sudoku={gameOfDay(date, all, firstSudokuDate)} width={width} store={store} />
   );
 }
 

@@ -1,15 +1,14 @@
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { crosswordSquare, pressedOpacity, singleColumnFontScale, space, touchTarget } from "../../tokens/Layout";
-import { usePalette } from "../../tokens/Palette";
 import { typeRoles } from "../../tokens/TypeRoles";
 import { Rule } from "../Rule";
 import { TextLink } from "../TextLink";
 import { Type } from "../Type";
+import { GameGrid, type GridSquare } from "./GameGrid";
 import { type GameKeyActions, GameKeys, letterKeys } from "./GameKeys";
-import { GameSquare, type GameSquareProps } from "./GameSquare";
 
-export type CrosswordSquare = GameSquareProps["square"];
+export type CrosswordSquare = GridSquare;
 
 export type CrosswordClue = { key: string; text: string; isCurrent: boolean };
 
@@ -75,14 +74,12 @@ export function CrosswordView({
   onSquare,
   onClue,
 }: CrosswordViewProps): React.JSX.Element {
-  const palette = usePalette();
   const { fontScale } = useWindowDimensions();
   const isBeside = width >= cluesBesideFrom && fontScale < singleColumnFontScale;
   const playWidth = isBeside ? (width - space.xl) / 2 : width;
   const { widest, narrowest } = crosswordSquare;
   const side = Math.max(narrowest, Math.min(widest, Math.floor(playWidth / columns)));
   const { lineHeight = 0, maxScale = 1 } = typeRoles.headlineBrief;
-  const rows = Array.from({ length: squares.length / columns }, (_, row) => row);
   return (
     <View style={styles.crossword} testID="crossword">
       <Rule weight="double" tone="ink" />
@@ -94,28 +91,7 @@ export function CrosswordView({
       </Type>
       <View style={[styles.parts, isBeside && styles.beside]}>
         <View style={[styles.play, { width: playWidth }]}>
-          <View style={[styles.grid, { borderColor: palette.muted }]}>
-            {rows.map((row) => (
-              <View key={row} style={styles.gridRow}>
-                {squares.slice(row * columns, (row + 1) * columns).map((square, column) => {
-                  const at = row * columns + column;
-                  return square === null ? (
-                    <View
-                      key={at}
-                      accessibilityElementsHidden
-                      importantForAccessibility="no-hide-descendants"
-                      style={[
-                        styles.square,
-                        { width: side, height: side, borderColor: palette.muted, backgroundColor: palette.rule },
-                      ]}
-                    />
-                  ) : (
-                    <GameSquare key={at} square={square} side={side} onPress={() => onSquare(at)} />
-                  );
-                })}
-              </View>
-            ))}
-          </View>
+          <GameGrid columns={columns} squares={squares} side={side} onSquare={onSquare} />
           <View
             accessibilityLiveRegion="polite"
             style={[
@@ -177,9 +153,6 @@ const styles = StyleSheet.create({
   parts: { gap: space.l, marginTop: space.s },
   beside: { flexDirection: "row", gap: space.xl },
   play: { alignItems: "center", gap: space.m },
-  grid: { borderWidth: StyleSheet.hairlineWidth },
-  gridRow: { flexDirection: "row" },
-  square: { borderWidth: StyleSheet.hairlineWidth, alignItems: "center", justifyContent: "center" },
   currentClue: { justifyContent: "center", alignSelf: "stretch" },
   centred: { textAlign: "center" },
   actions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: space.xl },

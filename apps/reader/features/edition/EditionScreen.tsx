@@ -77,6 +77,7 @@ import { type Href, Link, router } from "../app-shell/Router";
 import { useReduceMotion } from "../app-shell/useReduceMotion";
 import { useKept } from "../app-shell/KeptStore";
 import { useWhenActive } from "../app-shell/useWhenActive";
+import { CodewordInPaper } from "../codeword/CodewordInPaper";
 import { CrosswordInPaper, hasCrossword } from "../crossword/CrosswordInPaper";
 import { type BackPageStore, backPageStore, useBackPage } from "../back-page/BackPageStore";
 import { DidYouKnowInPaper } from "../did-you-know/DidYouKnowInPaper";
@@ -640,6 +641,12 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
           <SudokuInPaper date={paperDay(context.bundle)} width={context.page.width} store={context.backPage} />
         </Column>
       );
+    case "codeword":
+      return (
+        <Column>
+          <CodewordInPaper date={paperDay(context.bundle)} width={context.page.width} store={context.backPage} />
+        </Column>
+      );
     case "didYouKnow":
       return (
         <Column>
@@ -756,6 +763,7 @@ function PrintedEdition({
   const rows = withBackPage(laidOut, [
     ...(prints.crossword && hasCrossword(paperDay(bundle)) ? (["crossword"] as const) : []),
     ...(prints.sudoku ? (["sudoku"] as const) : []),
+    ...(prints.codeword ? (["codeword"] as const) : []),
     ...(prints.didYouKnow ? (["didYouKnow"] as const) : []),
   ]);
 

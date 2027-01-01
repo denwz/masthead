@@ -13,15 +13,8 @@ export const sudokuSize = 9;
 const block = 3;
 const empty = " ";
 const letters = "abcdefghi";
-const dayMs = 24 * 60 * 60 * 1000;
 
 export const noDigits: SudokuDigits = empty.repeat(sudokuSize * sudokuSize);
-
-/** The sudoku of a paper's date "YYYY-MM-DD": one a day from the first date on, and again from the start after the last. */
-export function sudokuOn<T>(date: string, stock: readonly T[], first: string): T {
-  const day = (Date.parse(`${date}T00:00:00Z`) - Date.parse(`${first}T00:00:00Z`)) / dayMs;
-  return stock.at(day % stock.length) as T;
-}
 
 /** The digit printed on a square, or null where the reader fills one in. */
 export function printedDigit(sudoku: Sudoku, square: number): string | null {
