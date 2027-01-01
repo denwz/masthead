@@ -27,6 +27,8 @@ import { Link, router, useFocusEffect } from "../app-shell/Router";
 import { finishTapTiming } from "../diagnostics/TapTimer";
 import { rememberEdition, savedEdition, shownEdition } from "../edition/CurrentEdition";
 import { fullTextOf } from "../edition/FullTexts";
+import { printedPage } from "../story-page/ReadHere";
+import { useStoryPage } from "../story-page/useStoryPage";
 import { whyLinkLabel } from "../why/WhyWords";
 import {
   fullStoryLabel,
@@ -35,10 +37,12 @@ import {
   notInPaper,
   offlineNotice,
   originalLabel,
+  pageCredit,
   pageFailedNotice,
   picturesLeftOut,
   pictureTerms,
   published,
+  readingOn,
   storyCredit,
 } from "./ArticleWords";
 import { visitPage } from "./PublisherPage";
@@ -124,7 +128,11 @@ function Story({ bundle, item }: { bundle: EditionBundle; item: EditionItem }): 
   const { article } = item;
   const source = bundle.sources[article.sourceId] ?? article.sourceId;
   const [fullText] = useState(() => fullTextOf(article));
-  const printed = fullText === null ? null : printedStory(article, fullText);
+  const page = useStoryPage(article, { noWholeStories: bundle.noWholeStories, isHere: fullText !== null });
+  const pageStory = page?.kind === "whole" ? page : null;
+  const whole = fullText ?? pageStory;
+  const printed =
+    fullText !== null ? printedStory(article, fullText) : pageStory && printedPage(article, pageStory.blocks);
   const isLinkInStory =
     notice !== undefined && printed?.blocks.some((block) => block.runs.some((run) => run.url === notice.url));
   const imageUrl = pictureFailed ? null : article.imageUrl;
@@ -138,7 +146,7 @@ function Story({ bundle, item }: { bundle: EditionBundle; item: EditionItem }): 
     setNotice(undefined);
     const visit = await visitPage(url, { readerMode, palette });
     if (visit === "offline") {
-      say(fullText === null ? offlineNotice : linkOfflineNotice, url);
+      say(whole === null ? offlineNotice : linkOfflineNotice, url);
     } else if (visit === "failed") {
       say(pageFailedNotice, url);
     }
@@ -185,10 +193,14 @@ function Story({ bundle, item }: { bundle: EditionBundle; item: EditionItem }): 
                   ) : null
           }
           wrapZoomTarget={(target) => <Link.AppleZoomTarget>{target}</Link.AppleZoomTarget>}
-          action={fullText === null ? { label: fullStoryLabel(source), onPress: openOriginal } : undefined}
-          notice={isLinkInStory ? undefined : notice?.line}
+          action={
+            whole === null && page?.kind !== "asking"
+              ? { label: fullStoryLabel(source), onPress: openOriginal }
+              : undefined
+          }
+          notice={page?.kind === "asking" ? readingOn(source) : isLinkInStory ? undefined : notice?.line}
         >
-          {fullText === null || printed === null ? null : (
+          {whole === null || printed === null ? null : (
             <>
               <StoryText
                 blocks={isPastFirstFrame ? printed.blocks : printed.blocks.slice(0, firstFrameBlocks)}
@@ -197,11 +209,19 @@ function Story({ bundle, item }: { bundle: EditionBundle; item: EditionItem }): 
               />
               {isPastFirstFrame ? (
                 <StoryEnd
-                  credit={storyCredit(source, article.byline)}
-                  licence={{ name: fullText.licence.name, onPress: () => openPage(fullText.licence.url, false) }}
+                  credit={
+                    fullText === null
+                      ? pageCredit(source, pageStory?.author ?? article.byline)
+                      : storyCredit(source, article.byline)
+                  }
+                  licence={
+                    fullText === null
+                      ? undefined
+                      : { name: fullText.licence.name, onPress: () => openPage(fullText.licence.url, false) }
+                  }
                   notes={[
-                    ...(imageUrl === null ? [] : [pictureTerms]),
-                    ...(fullText.picturesLeftOut ? [picturesLeftOut] : []),
+                    ...(fullText === null || imageUrl === null ? [] : [pictureTerms]),
+                    ...(whole.picturesLeftOut ? [picturesLeftOut] : []),
                   ]}
                   link={{ label: originalLabel(source), onPress: openOriginal }}
                 />

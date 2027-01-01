@@ -63,7 +63,10 @@ export type PrintedStory = Pick<Article, "title" | "standfirst"> & { blocks: Tex
  * A story and its full text as the Article view prints them, with nothing twice: some publishers open the text
  * with the headline, or have the standfirst as one of its paragraphs. When the feed cut the headline short, the text's own is printed whole.
  */
-export function printedStory(article: Pick<Article, "title" | "standfirst">, { blocks }: FullText): PrintedStory {
+export function printedStory(
+  article: Pick<Article, "title" | "standfirst">,
+  { blocks }: Pick<FullText, "blocks">,
+): PrintedStory {
   const first = blocks[0];
   const heading = first?.kind === "heading" ? wordsOf([first]) : "";
   const headline = withoutCut(article.title);
