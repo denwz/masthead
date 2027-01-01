@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { pressedOpacity, space, touchTarget } from "../../tokens/Layout";
@@ -25,7 +25,8 @@ export type ColophonProps = {
   invitation?: { title: string; line: string; action: ColophonAction };
 };
 
-export type ColophonAction = { label: string; onPress: () => void };
+/** `note` stands under the link, such as what came of it. */
+export type ColophonAction = { label: string; onPress: () => void; note?: string };
 
 function QuietLink({ action, spaced = false }: { action: ColophonAction; spaced?: boolean }): React.JSX.Element {
   return (
@@ -90,7 +91,14 @@ export function Colophon({
           </>
         ) : null}
         {actions.map((action, index) => (
-          <QuietLink key={action.label} action={action} spaced={index === 0} />
+          <Fragment key={index}>
+            <QuietLink action={action} spaced={index === 0} />
+            {action.note ? (
+              <Type role="credit" tone="muted" style={styles.centred}>
+                {action.note}
+              </Type>
+            ) : null}
+          </Fragment>
         ))}
       </View>
     </View>

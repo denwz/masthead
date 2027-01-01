@@ -6,7 +6,7 @@ import type { SavedEditionStore } from "../edition/SavedEdition";
 export type FeedMemory = {
   seen: SeenStories;
   declinedSites: readonly string[];
-  /** The delivery the feeds were last asked for, whether or not its paper could be printed. */
+  /** The delivery, or the cutoff of the pool, they were last asked for, whether or not that paper could be printed. */
   askedFor: number | null;
 };
 

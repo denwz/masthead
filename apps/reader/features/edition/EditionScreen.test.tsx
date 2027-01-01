@@ -23,6 +23,7 @@ import { fileInMemory, storeInMemory } from "../parked/ParkedFixture";
 import type { PhoneCalendar } from "../your-day/PhoneCalendar";
 import { yourDayStoreFrom } from "../your-day/YourDayStore";
 import type { ParkedStore } from "../parked/ParkedStore";
+import { takeInShared } from "../parked/SharedPages";
 import type { ReadPaper } from "../shelf/ChosenPaper";
 import { type OwnPaperStore, ownPaperStoreFrom } from "../own/OwnPaperStore";
 import { lastPrintedEdition } from "./CurrentEdition";
@@ -251,7 +252,7 @@ describe("EditionScreen", () => {
     const offline = offlineWithNothing();
     const clock = { deliveryTime: "06:30", timezone: phoneTimezone() };
     await print(() => ({ ...offline, clock, now: Date.now() }));
-    expect(await screen.findByText("Today’s paper hasn’t arrived.")).toBeOnTheScreen();
+    expect(await screen.findByText("Your paper hasn’t arrived.")).toBeOnTheScreen();
     expect(screen.getByText("Friday, 25 December 2026")).toBeOnTheScreen();
     await act(() => jest.advanceTimersByTimeAsync(notArrivedRetryMs));
     expect(screen.getByText("Saturday, 26 December 2026")).toBeOnTheScreen();
@@ -274,7 +275,7 @@ describe("EditionScreen", () => {
 
   it("says today's paper has not arrived when offline with nothing saved", async () => {
     await print(offlineWithNothing);
-    expect(await screen.findByText("Today’s paper hasn’t arrived.")).toBeOnTheScreen();
+    expect(await screen.findByText("Your paper hasn’t arrived.")).toBeOnTheScreen();
   });
 
   it("brings today's paper in once the reader is back online, without being asked", async () => {
@@ -284,7 +285,7 @@ describe("EditionScreen", () => {
       { kind: "fetched", json: fixture },
     ];
     await print(source(async () => answers.shift() ?? { kind: "fetched", json: fixture }));
-    expect(await screen.findByText("Today’s paper hasn’t arrived.")).toBeOnTheScreen();
+    expect(await screen.findByText("Your paper hasn’t arrived.")).toBeOnTheScreen();
     await act(() => jest.advanceTimersByTimeAsync(notArrivedRetryMs));
     expect(await screen.findByText("Page 1 of 5")).toBeOnTheScreen();
   });
@@ -307,7 +308,11 @@ describe("EditionScreen", () => {
     const yesterday = JSON.stringify({
       ...fixture,
       date: "2026-12-13",
-      edition: { ...fixture.edition, nextDelivery: fixture.edition.cutoff },
+      edition: {
+        ...fixture.edition,
+        cutoff: fixture.edition.cutoff - dayMs,
+        nextDelivery: fixture.edition.cutoff,
+      },
     });
     await print(source({ kind: "offline", cause: new TypeError("Network request failed") }, yesterday));
     expect(await screen.findByText("You’re offline. This is the paper for Sunday, 13 December.")).toBeOnTheScreen();
@@ -353,6 +358,27 @@ describe("EditionScreen", () => {
     expect(screen.getByText("That’s the paper for Saturday, 2 January.")).toBeOnTheScreen();
   });
 
+  it("prints Saturday's crossword in a paper made early on Saturday, before the day's own is due", async () => {
+    const days = 18;
+    const { cutoff, nextDelivery } = fixture.edition;
+    const early = {
+      ...fixture,
+      date: "2027-01-01",
+      printedOn: "2027-01-02",
+      edition: { ...fixture.edition, cutoff: cutoff + days * dayMs, nextDelivery: nextDelivery + days * dayMs },
+    };
+    const crossword = crosswordStoreFrom({ readSync: () => null, write: async () => undefined }, jest.fn());
+    const deps = { ...source({ kind: "fetched", json: early })(), now: duringToday + days * dayMs };
+    await render(
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
+        <EditionScreen paper={morningBrief} dependencies={() => deps} crossword={crossword} />
+      </SafeAreaProvider>,
+    );
+    expect(await screen.findByRole("header", { name: "The Saturday crossword" })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Show the answers" }));
+    expect(crossword.current().filled?.date).toBe("2027-01-02");
+  });
+
   it("prints no crossword on another day", async () => {
     await print(today);
     expect(await screen.findByText("That’s the paper for Monday, 14 December.")).toBeOnTheScreen();
@@ -373,7 +399,7 @@ describe("EditionScreen", () => {
     const answers: FetchedJson[] = [{ kind: "fetched", json: yesterday }];
     await print(source(async () => answers.shift() ?? { kind: "fetched", json: fixture }));
     expect(
-      await screen.findByText("Today’s paper is running late. This is the paper for Sunday, 13 December."),
+      await screen.findByText("Your paper is running late. This is the paper for Sunday, 13 December."),
     ).toBeOnTheScreen();
     expect(screen.queryByText(/stories today/)).toBeNull();
     await act(() => jest.advanceTimersByTimeAsync(notArrivedRetryMs));
@@ -548,9 +574,9 @@ describe("EditionScreen", () => {
     it("keeps its messages to a reading width under the wide masthead", async () => {
       openWindow(1210, 834);
       await print(offlineWithNothing);
-      const { width } = await columnOf("Today’s paper hasn’t arrived.");
+      const { width } = await columnOf("Your paper hasn’t arrived.");
       expect(width).toBe("100%");
-      let view = screen.getByText("Today’s paper hasn’t arrived.").parent;
+      let view = screen.getByText("Your paper hasn’t arrived.").parent;
       while (view !== null && StyleSheet.flatten(view.props.style)?.maxWidth === undefined) {
         view = view.parent;
       }
@@ -608,7 +634,7 @@ describe("EditionScreen", () => {
     };
     await print(source({ kind: "fetched", json: quiet }));
     await fireEvent.press(await screen.findByRole("link", { name: "Read another paper" }));
-    expect(router.push).toHaveBeenCalledWith({ pathname: "/shelf", params: { from: "edition" } });
+    expect(router.push).toHaveBeenCalledWith("/shelf");
   });
 
   it("ends with the editor, opened on a copy of the Starter Paper being read", async () => {
@@ -944,6 +970,136 @@ describe("the delivery time at the end of the Edition (spec 010)", () => {
   });
 });
 
+describe("Print a paper now (spec 021, step 3)", () => {
+  const mine = {
+    ...fixture,
+    paper: { ...fixture.paper, id: ownPaperId },
+    sources: {},
+    edition: { ...fixture.edition, paperId: ownPaperId, frontPage: [], sections: [], storyCount: 0 },
+  };
+  const later = { ...fixture.edition, paperId: ownPaperId, cutoff: duringToday - 1 };
+  const news = {
+    ...fixture,
+    paper: mine.paper,
+    edition: {
+      ...later,
+      frontPage: later.frontPage.map((item) => ({ ...item, article: { ...item.article, firstSeenAt: later.cutoff } })),
+    },
+  };
+
+  /** A phone that has printed the reader's own quiet paper, and what the newest stories bring. */
+  function phoneWith(fetchNow: () => Promise<FetchedJson>): () => EditionDependencies {
+    let saved = JSON.stringify(mine);
+    const store = { read: async () => saved, write: async (json: string) => void (saved = json) };
+    const dependencies = { ...source({ kind: "fetched", json: mine })(), store, fetchNow };
+    return () => dependencies;
+  }
+
+  async function open(dependencies: () => EditionDependencies, parked: ParkedStore = storeInMemory()): Promise<void> {
+    await render(
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
+        <EditionScreen paper={{ id: ownPaperId, name: "Mine" }} dependencies={dependencies} parked={parked} />
+      </SafeAreaProvider>,
+    );
+  }
+  const tapPrint = async (): Promise<void> => {
+    await fireEvent.press(await screen.findByRole("link", { name: "Print a paper now" }));
+  };
+
+  it("says that it is printing, then shows the new paper with the pages parked since", async () => {
+    let arrive: (fetched: FetchedJson) => void = () => undefined;
+    const parked = storeInMemory();
+    await open(
+      phoneWith(() => new Promise((resolve) => (arrive = resolve))),
+      parked,
+    );
+    await screen.findByText("A quiet day.");
+    await act(() =>
+      parked.change((now) => park(now, { url: "https://example.org/tides", title: "Tides", at: duringToday })),
+    );
+    await tapPrint();
+    expect(screen.getByRole("link", { name: "Printing your paper…" })).toBeOnTheScreen();
+    await act(async () => arrive({ kind: "fetched", json: news }));
+    expect(await screen.findByText(/ Your parked page is on page two\.$/)).toBeOnTheScreen();
+    expect(screen.queryByText("A quiet day.")).toBeNull();
+    expect(screen.getByText("Monday, 14 December 2026")).toBeOnTheScreen();
+  });
+
+  it("prints the pages shared from other apps before the tap and while it prints", async () => {
+    let arrive: (fetched: FetchedJson) => void = () => undefined;
+    const parked = storeInMemory();
+    const share = (title: string): Promise<void> => {
+      const shared = { url: `https://example.org/${title}`, title, summary: null, at: duringToday };
+      const file = { name: title, readSync: () => JSON.stringify(shared), remove: () => undefined };
+      return act(() => takeInShared(parked, { isHere: () => true, files: () => [file] }));
+    };
+    await open(
+      phoneWith(() => new Promise((resolve) => (arrive = resolve))),
+      parked,
+    );
+    await screen.findByText("A quiet day.");
+    await share("tides");
+    expect(screen.queryByText(/parked page/)).toBeNull();
+    await tapPrint();
+    await share("winds");
+    await act(async () => arrive({ kind: "fetched", json: news }));
+    expect(await screen.findByText(/ Your two parked pages are on page two\.$/)).toBeOnTheScreen();
+  });
+
+  it.each<[string, FetchedJson, string]>([
+    [
+      "nothing new came",
+      { kind: "fetched", json: mine },
+      "Nothing new has come in since this paper. We look for stories every hour.",
+    ],
+    ["the phone is offline", { kind: "offline", cause: "none" }, "You’re offline. A new paper needs a connection."],
+    [
+      "our server fails",
+      { kind: "failed", reason: "answered 503" },
+      "Your new paper didn’t come through. Try again in a moment.",
+    ],
+  ])("keeps the paper and says why when %s", async (_, fetched, line) => {
+    await open(phoneWith(async () => fetched));
+    await tapPrint();
+    expect(await screen.findByText(line)).toBeOnTheScreen();
+    expect(screen.getByText("A quiet day.")).toBeOnTheScreen();
+    expect(screen.getByRole("link", { name: "Print a paper now" })).toBeOnTheScreen();
+  });
+
+  it("says that a parked page waits when no new story has come in", async () => {
+    const parked = storeInMemory();
+    await open(
+      phoneWith(async () => ({ kind: "fetched", json: mine })),
+      parked,
+    );
+    await screen.findByText("A quiet day.");
+    await act(() => parked.change((now) => park(now, { url: "https://example.org/a", title: "A", at: duringToday })));
+    await tapPrint();
+    expect(
+      await screen.findByText(/^No new stories yet, so what you parked waits for the next paper\./),
+    ).toBeOnTheScreen();
+  });
+
+  it("is for the day itself before that day's own paper is due, which still comes", async () => {
+    const evenings = { deliveryTime: "18:00", timezone: "Europe/London" };
+    const dependencies = phoneWith(async () => ({ kind: "fetched", json: news }))();
+    const sundays = { ...mine, date: "2026-12-13", edition: { ...mine.edition, cutoff: duringToday - dayMs } };
+    await dependencies.store.write(JSON.stringify(sundays));
+    const parked = storeInMemory();
+    await open(() => ({ ...dependencies, clock: evenings }), parked);
+    expect(await screen.findByText("Sunday, 13 December 2026")).toBeOnTheScreen();
+    await act(() => parked.change((now) => park(now, { url: "https://example.org/a", title: "A", at: duringToday })));
+    await tapPrint();
+    expect(await screen.findByText("Monday, 14 December 2026")).toBeOnTheScreen();
+    expect(screen.getByText(/stories today/)).toBeOnTheScreen();
+    expect(JSON.parse((await dependencies.store.read()) as string)).toMatchObject({
+      date: "2026-12-13",
+      edition: { nextDelivery: Date.UTC(2026, 11, 14, 18, 0) },
+    });
+    expect(parked.current()).toMatchObject({ lastPrinted: "2026-12-13", links: [{ printedOn: "2026-12-14" }] });
+  });
+});
+
 describe("pages the reader parked (spec 021, step 1)", () => {
   const quiet = {
     ...fixture,
@@ -1206,8 +1362,9 @@ describe("the reader's day (spec 021, step 2)", () => {
 });
 
 describe("the links at the end of the Edition", () => {
+  const printNow = { label: "Print a paper now", onPress: () => undefined };
   const labels = (paperId: string, hasOwnPaper: boolean, hasCalendar = false): string[] | undefined =>
-    endLinks(paperId, hasOwnPaper, false, hasCalendar).actions?.map((link) => link.label);
+    endLinks(paperId, hasOwnPaper, false, printNow, hasCalendar).actions?.map((link) => link.label);
 
   it("offer the editor on a Starter Paper until the reader has their own, and always on their own", () => {
     expect(labels("morning-brief", false)).toEqual([
@@ -1217,7 +1374,13 @@ describe("the links at the end of the Edition", () => {
       "About Slowpaper",
     ]);
     expect(labels("morning-brief", true)).toEqual(["Read another paper", "Parked pages", "About Slowpaper"]);
-    expect(labels("yours", true)).toEqual(["Read another paper", "Edit this paper", "Parked pages", "About Slowpaper"]);
+    expect(labels("yours", true)).toEqual([
+      "Print a paper now",
+      "Read another paper",
+      "Edit this paper",
+      "Parked pages",
+      "About Slowpaper",
+    ]);
     expect(labels("morning-brief", true, true)).toEqual([
       "Read another paper",
       "Parked pages",
@@ -1227,13 +1390,13 @@ describe("the links at the end of the Edition", () => {
   });
 
   it("open the reader's own Paper in the editor, not a copy", () => {
-    endLinks("yours", true, false, false).actions?.[1]?.onPress();
+    endLinks("yours", true, false, printNow, false).actions?.[2]?.onPress();
     expect(editingFrom()).toBeUndefined();
   });
 
   it("leave Make it yours out on the reader's own Paper, or a Starter Paper once they have one", () => {
-    expect(endLinks("yours", true, true, false).invitation).toBeUndefined();
-    expect(endLinks("morning-brief", true, true, false).invitation).toBeUndefined();
+    expect(endLinks("yours", true, true, printNow, false).invitation).toBeUndefined();
+    expect(endLinks("morning-brief", true, true, printNow, false).invitation).toBeUndefined();
   });
 });
 

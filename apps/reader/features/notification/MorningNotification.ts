@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import { AppState } from "react-native";
 
 import { readerClock } from "../delivery/DeliveryTime";
-import { shownEdition } from "../edition/CurrentEdition";
+import { shownDeliveredDate } from "../edition/CurrentEdition";
 import { morningNotificationFile, type MorningNotificationFile } from "./MorningNotificationFile";
 import { type NotificationPermission, phoneNotifications, type PhoneNotifications } from "./PhoneNotifications";
 
@@ -47,7 +47,7 @@ type Dependencies = {
   file: MorningNotificationFile;
   now: () => number;
   clock: () => DeliveryClock;
-  /** The date of the Edition on screen. */
+  /** The date of the last delivery the Edition on screen is for. */
   shownDate: () => string | null;
   /** Whether the reader is in the app, rather than iOS running it in the background. */
   isOpen: () => boolean;
@@ -287,7 +287,7 @@ export const morningNotification: MorningNotification | null =
         file: morningNotificationFile,
         now: Date.now,
         clock: readerClock,
-        shownDate: () => shownEdition()?.date ?? null,
+        shownDate: () => shownDeliveredDate(readerClock()),
         isOpen: () => AppState.currentState === "active",
         log: (message, cause) => console.error(message, ...(cause === undefined ? [] : [cause])),
       });

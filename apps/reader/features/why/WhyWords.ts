@@ -5,6 +5,7 @@ import {
   ownPaperId,
   type Reason,
   type TrustTier,
+  paperDay,
 } from "@slowpaper/core";
 import type { LedgerLine, PaperRulesViewProps } from "@slowpaper/ui";
 
@@ -167,7 +168,7 @@ export function explanation(bundle: EditionBundle, item: EditionItem): LedgerLin
     const at = isAddedByReader(bundle, item.article.sourceId)
       ? Math.max(recency.newestPublishedAt, item.article.publishedAt)
       : recency.newestPublishedAt;
-    const time = published(at, { date: bundle.date, timezone: bundle.paper.timezone });
+    const time = published(at, { date: paperDay(bundle), timezone: bundle.paper.timezone });
     add("Published", `${time}. Newer stories count for more: a story’s weight halves every ${halfLifeHours} hours.`);
   }
 

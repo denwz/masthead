@@ -10,11 +10,11 @@ import {
 } from "@slowpaper/core";
 
 import { fixturePool } from "../edition/EditionFixture";
-import { type Fetcher, fetchForDelivery } from "../edition/EditionSource";
-import { type EditionDependencies, openEdition, refreshSaved } from "../edition/OpenEdition";
+import { type Fetcher, fetchForDelivery, fetchLatest } from "../edition/EditionSource";
+import { type EditionDependencies, openEdition, printPaperNow, refreshSaved } from "../edition/OpenEdition";
 import { type AskSiteForPaper, backgroundPatience, openingPatience } from "../feeds/AskFeeds";
 import { documentLimits, fetchDocument } from "../feeds/FetchDocument";
-import { ownEditionSource, poolCutoff } from "./OwnEdition";
+import { ownEditionNow, type OwnEditionDependencies, ownEditionSource, poolCutoff } from "./OwnEdition";
 
 jest.mock("./OwnPaperFile", () => ({
   ownPaperFile: { readSync: () => null, write: async () => undefined, keepAside: () => undefined },
@@ -91,47 +91,70 @@ function phone(sites: Record<string, Site>) {
       signal,
       fetchImpl: internet,
     });
+  const ownPaper = (
+    paper: Paper,
+    now: number,
+    patience = { afterPoolMs: 5_000, inAllMs: 5_000 },
+  ): OwnEditionDependencies => ({
+    fetchPool: (forDelivery) =>
+      fetchForDelivery("https://ours.example", "pool", forDelivery, poolCutoff, internet, async () => true),
+    own: {
+      current: () => ({ from: "morning-brief", paper }),
+      edit: async () => {
+        throw new Error("not in this test");
+      },
+      start: async () => undefined,
+      keptAside: () => null,
+      subscribe: () => () => undefined,
+    },
+    storesOf,
+    feeds: { ask, patience, memory: file("feeds"), now: () => now },
+    readerClock: () => clock,
+    clock: () => performance.now(),
+    note: (message) => notes.push(message),
+  });
+  const phoneAt = (paper: Paper, now: number, own: OwnEditionDependencies): EditionDependencies => ({
+    ...storesOf(paper.id),
+    fetchEdition: ownEditionSource(own),
+    fetchNow: ownEditionNow(own, () => fetchLatest("https://ours.example", "pool", internet, async () => true)),
+    now,
+    clock,
+    log: (message) => notes.push(message),
+    note: (message) => notes.push(message),
+    textsStore: file("texts"),
+    fetchTexts: async () => ({ kind: "failed", reason: "no texts in this test" }),
+    prefetch: async () => true,
+  });
   return {
     files,
     asked,
     notes,
     sites,
+    /** The reader asks for a paper at this moment, while our newest pool was cut off at `cutoff`. */
+    printNow: async (paper: Paper, shown: EditionBundle, now: number, cutoff: number) => {
+      today = { ...pool, cutoff };
+      const deps = phoneAt(paper, now, ownPaper(paper, now));
+      const printed = await printPaperNow(deps, shown, false);
+      const { state } = await openEdition(deps);
+      if (state.kind !== "ready") {
+        throw new Error(`The paper is ${state.kind}`);
+      }
+      return { printed, bundle: state.bundle };
+    },
     open: async (
       paper: Paper,
       day = 0,
       {
-        patience = { afterPoolMs: 5_000, inAllMs: 5_000 },
+        patience = undefined as OwnEditionDependencies["feeds"]["patience"] | undefined,
         published = {} as Partial<StoryPool>,
         movedTo = clock.deliveryTime,
       } = {},
     ): Promise<EditionBundle> => {
       today = { ...pool, cutoff: pool.cutoff + day * dayMs, ...published };
       const dependencies: EditionDependencies = {
-        ...storesOf(paper.id),
-        fetchEdition: ownEditionSource({
-          fetchPool: (forDelivery) =>
-            fetchForDelivery("https://ours.example", "pool", forDelivery, poolCutoff, internet, async () => true),
-          own: {
-            current: () => ({ from: "morning-brief", paper }),
-            edit: async () => {
-              throw new Error("not in this test");
-            },
-            keptAside: () => null,
-            subscribe: () => () => undefined,
-          },
-          storesOf,
-          feeds: { ask, patience, memory: file("feeds"), now: () => delivery + day * dayMs },
-          readerClock: () => clock,
-          clock: () => performance.now(),
-          note: (message) => notes.push(message),
-        }),
+        ...phoneAt(paper, delivery + day * dayMs, ownPaper(paper, delivery + day * dayMs, patience)),
         now: delivery + day * dayMs + (movedTo === clock.deliveryTime ? 0 : dayMs / 2),
         clock: { ...clock, deliveryTime: movedTo },
-        log: (message) => notes.push(message),
-        note: (message) => notes.push(message),
-        textsStore: file("texts"),
-        fetchTexts: async () => ({ kind: "failed", reason: "no texts in this test" }),
-        prefetch: async () => true,
       };
       const { state, refreshAfter } = await openEdition(dependencies);
       if (refreshAfter !== null) {
@@ -410,5 +433,65 @@ describe("the time a paper waits for feeds", () => {
   it("is two seconds more than for the pool and five in all, or fifteen in the background", () => {
     expect(openingPatience).toEqual({ afterPoolMs: 2_000, inAllMs: 5_000 });
     expect(backgroundPatience.inAllMs).toBe(15_000);
+  });
+});
+
+describe("a paper printed when the reader asks (spec 021, step 3)", () => {
+  const noon = Date.UTC(2026, 11, 14, 12, 0);
+  const hourMs = 60 * 60 * 1000;
+  const headlines = ({ edition }: EditionBundle): string[] => itemsOf(edition).map(({ article }) => article.title);
+
+  it("asks the added sites once more, prints what is new, and the next regular paper repeats none of it", async () => {
+    const reader = phone({ [nos.url]: answers(rss({ slug: "morning" })) });
+    const morning = await reader.open(withNos);
+    reader.sites[nos.url] = answers(rss({ slug: "noon" }, { slug: "morning" }));
+    const { printed, bundle } = await reader.printNow(withNos, morning, noon, noon - hourMs);
+    expect(printed).toEqual({ outcome: "printed", bundle });
+    expect(headlines(bundle)).toContain("Headline noon");
+    expect(headlines(bundle).filter((headline) => headlines(morning).includes(headline))).toEqual([]);
+
+    reader.sites[nos.url] = answers(rss({ slug: "evening" }, { slug: "noon" }, { slug: "morning" }));
+    const tomorrow = await reader.open(withNos, 1);
+    expect(tomorrow.date).toBe("2026-12-15");
+    expect(headlines(tomorrow)).toContain("Headline evening");
+    const before = [...headlines(morning), ...headlines(bundle)];
+    expect(headlines(tomorrow).filter((headline) => before.includes(headline))).toEqual([]);
+  });
+
+  it("asks them once for a pool, also when nothing came of it", async () => {
+    const reader = phone({ [nos.url]: answers(rss({ slug: "morning" })) });
+    const onlyNos: Paper = { ...withNos, sources: withNos.sources.filter(({ feed }) => feed !== undefined) };
+    const morning = await reader.open(onlyNos);
+    reader.asked.length = 0;
+    for (const minutes of [0, 5]) {
+      const { printed } = await reader.printNow(onlyNos, morning, noon + minutes * 60_000, noon - hourMs);
+      expect(printed).toEqual({ outcome: "nothingNew" });
+    }
+    expect(reader.asked.filter((url) => url === nos.url)).toHaveLength(1);
+  });
+
+  it("repeats nothing when the reader prints many papers in a day", async () => {
+    const reader = phone({ [nos.url]: answers(rss({ slug: "morning" })) });
+    const morning = await reader.open(withNos);
+    let shown = morning;
+    for (const hour of [1, 2, 3, 4, 5]) {
+      reader.sites[nos.url] = answers(rss({ slug: `at${hour}` }));
+      const { bundle } = await reader.printNow(withNos, shown, noon + hour * hourMs, noon + (hour - 1) * hourMs);
+      expect(headlines(bundle)).toContain(`Headline at${hour}`);
+      expect(headlines(bundle).filter((headline) => headlines(morning).includes(headline))).toEqual([]);
+      shown = bundle;
+    }
+    const tomorrow = await reader.open(withNos, 1);
+    expect(headlines(tomorrow).filter((headline) => headlines(morning).includes(headline))).toEqual([]);
+  });
+
+  it("asks no added site while our pool is the one the paper was printed from", async () => {
+    const reader = phone({ [nos.url]: answers(rss({ slug: "morning" })) });
+    const morning = await reader.open(withNos);
+    reader.asked.length = 0;
+    const { printed, bundle } = await reader.printNow(withNos, morning, delivery + hourMs / 2, pool.cutoff);
+    expect(printed).toEqual({ outcome: "nothingNew" });
+    expect(bundle.edition).toEqual(morning.edition);
+    expect(reader.asked.filter((url) => url === nos.url)).toEqual([]);
   });
 });

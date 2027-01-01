@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import {
   arrivals,
   arrivalsAhead,
+  type DeliveryClock,
   deliveryAfter,
   deliveryOn,
   editionHour,
@@ -260,5 +261,40 @@ describe("stepDeliveryTime", () => {
 
   it("rejects a time that is not a quarter hour", () => {
     assert.throws(() => stepDeliveryTime("06:10", 1), /quarter hour/);
+  });
+});
+
+describe("papers on the days the reader chose (spec 021, step 3)", () => {
+  const monday = Date.UTC(2026, 11, 14, 6, 30);
+  const day = 24 * 60 * 60 * 1000;
+  const mondaysAndFridays: DeliveryClock = { deliveryTime: "06:30", timezone: "Europe/London", days: [1, 5] };
+
+  it("bring the next one on the next of those days", () => {
+    assert.equal(deliveryAfter(mondaysAndFridays, "2026-12-14"), monday + 4 * day);
+    assert.equal(deliveryAfter(mondaysAndFridays, "2026-12-17"), monday + 4 * day);
+    assert.equal(deliveryAfter(mondaysAndFridays, "2026-12-18"), monday + 7 * day);
+  });
+
+  it("keep the last one until then", () => {
+    assert.equal(lastDelivery(mondaysAndFridays, monday), monday);
+    assert.equal(lastDelivery(mondaysAndFridays, monday + 2 * day), monday);
+    assert.equal(lastDelivery(mondaysAndFridays, monday + 4 * day - 1), monday);
+    assert.equal(lastDelivery(mondaysAndFridays, monday + 4 * day), monday + 4 * day);
+    assert.equal(lastDelivery(mondaysAndFridays, monday - 1), monday - 3 * day);
+  });
+
+  it("go by the day where the reader is", () => {
+    const auckland: DeliveryClock = { deliveryTime: "06:30", timezone: "Pacific/Auckland", days: [1] };
+    assert.equal(deliveryAfter(auckland, "2026-12-13"), Date.UTC(2026, 11, 13, 17, 30));
+  });
+
+  it("tell of arrivals on those days alone, a week ahead", () => {
+    const from = { received: "2026-12-14", now: monday + 60 * 60 * 1000 };
+    assert.deepEqual(arrivals(mondaysAndFridays, from), ["2026-12-18T06:30", "2026-12-21T06:30"]);
+    assert.deepEqual(arrivals({ ...mondaysAndFridays, days: [1] }, from), ["2026-12-21T06:30"]);
+  });
+
+  it("need at least one day", () => {
+    assert.throws(() => lastDelivery({ ...mondaysAndFridays, days: [] }, monday), /at least one day/);
   });
 });

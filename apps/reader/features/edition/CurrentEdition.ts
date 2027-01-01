@@ -1,4 +1,4 @@
-import { type EditionBundle, parseEditionBundle } from "@slowpaper/core";
+import { deliveredDate, type DeliveryClock, type EditionBundle, parseEditionBundle } from "@slowpaper/core";
 
 import { chosenPaper } from "../shelf/ChosenPaper";
 import { rememberSavedTexts } from "./FullTexts";
@@ -14,6 +14,12 @@ export function rememberEdition(bundle: EditionBundle): void {
 /** The Edition on screen, if the chosen Paper's Edition has been printed in this run of the app. */
 export function shownEdition(): EditionBundle | null {
   return shown !== null && shown.paper.id === chosenPaper.current()?.id ? shown : null;
+}
+
+/** The date of the last delivery the Edition on screen is for: the next one comes after it. */
+export function shownDeliveredDate(clock: DeliveryClock): string | null {
+  const edition = shownEdition();
+  return edition === null ? null : deliveredDate(edition, clock);
 }
 
 /** The last Edition printed in this run, whichever Paper it is: the editor names sources from it. */

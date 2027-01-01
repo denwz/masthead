@@ -27,16 +27,16 @@ const dayMs = 24 * 60 * 60 * 1000;
 const eveningPaperFrom = "15:00";
 
 /**
- * Today by the phone's date, or tomorrow in a paper that was delivered today at 15:00 or later. A paper of another day
+ * Today by the phone's date, or tomorrow in a paper that was delivered or printed today at 15:00 or later. A paper of another day
  * always speaks of today. The phone's timezone is the one of this moment: the paper may be from before a trip.
  */
 export function dayShown(
-  paper: { date: string; cutoff: number; timezone: string },
+  paper: { date: string; cutoff: number; timezone: string; printedAt?: number },
   now: number,
   phoneTimezone: string,
 ): DayShown {
   const today = editionDate(now, phoneTimezone);
-  const delivered = wallClock(paper.cutoff + hourMs, paper.timezone);
+  const delivered = wallClock(paper.printedAt ?? paper.cutoff + hourMs, paper.timezone);
   return paper.date === today && delivered >= `${today}T${eveningPaperFrom}`
     ? { date: new Date(Date.parse(today) + dayMs).toISOString().slice(0, 10), is: "tomorrow" }
     : { date: today, is: "today" };

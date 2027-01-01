@@ -10,7 +10,7 @@ import { closeLabel, rulesWords } from "./WhyWords";
 /** Words for a rules view opened without an Edition in memory that carries its rules. */
 export const noRules = {
   title: "No rules to show",
-  body: "Open a story from today’s paper to see the rules it was printed with.",
+  body: "Open a story from your latest paper to see the rules it was printed with.",
 };
 
 function close(): void {

@@ -6,6 +6,7 @@ import {
   type EditionBundle,
   inOrder,
   leftOutNow,
+  paperDay,
   wallClock,
   type YourDay,
 } from "@slowpaper/core";
@@ -47,8 +48,9 @@ function readDay(
     if (calendar.permission() !== "allowed") {
       return "refused";
     }
-    const { date, edition, paper } = bundle;
-    const day = dayShown({ date, cutoff: edition.cutoff, timezone: paper.timezone }, now, timezone);
+    const { edition, paper, printedAt } = bundle;
+    const { cutoff } = edition;
+    const day = dayShown({ date: paperDay(bundle), cutoff, timezone: paper.timezone, printedAt }, now, timezone);
     const clock = day.is === "today" ? wallClock(now, timezone).slice(-"HH:MM".length) : null;
     return {
       day,
@@ -110,7 +112,7 @@ export function YourDayInPaper({
   return (
     <DayAhead
       isBesideNews={isBesideNews}
-      heading={dayHeading(day, bundle.date)}
+      heading={dayHeading(day, paperDay(bundle))}
       entries={shown.map((appointment) => ({
         time: appointmentTime(appointment),
         title: appointment.title.trim() || untitled,

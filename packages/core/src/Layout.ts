@@ -1,5 +1,5 @@
 import { dayOfYear, type MoonDay, moonOn, type YearDay } from "./Almanac.ts";
-import type { EditionBundle } from "./Bundle.ts";
+import { type EditionBundle, paperDay } from "./Bundle.ts";
 import {
   columnPictures,
   type ColumnSpace,
@@ -510,6 +510,7 @@ export function layoutEdition(
 ): LayoutRow[] {
   const options: PageOptions = { ...layout, measureText: rememberingMeasure() };
   const { edition, paper } = bundle;
+  const day = paperDay(bundle);
   const itemsBySection = new Map(edition.sections.map((section) => [section.sectionId, section.items]));
   const paged = paper.sections
     .map((section) => ({ ...section, items: itemsBySection.get(section.id) ?? [] }))
@@ -533,7 +534,7 @@ export function layoutEdition(
     kind: "masthead",
     key: "masthead",
     paperName: paper.name,
-    date: bundle.date,
+    date: day,
     timezone: paper.timezone,
     pageCount: pageCount === 1 ? null : pageCount,
   };
@@ -541,7 +542,7 @@ export function layoutEdition(
     kind: "end",
     key: "end",
     paperName: paper.name,
-    date: bundle.date,
+    date: day,
     timezone: paper.timezone,
     nextDelivery: edition.nextDelivery,
     storyCount: edition.storyCount,
@@ -582,7 +583,7 @@ export function layoutEdition(
     );
   }
 
-  const corner: DailyCorner = { moon: moonOn(bundle.date, paper.timezone), yearDay: dayOfYear(bundle.date) };
+  const corner: DailyCorner = { moon: moonOn(day, paper.timezone), yearDay: dayOfYear(day) };
   const sections = paged.map(({ id, name, items }, position) => ({
     sectionId: id,
     name,

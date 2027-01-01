@@ -1,11 +1,19 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { AppState } from "react-native";
 
 import { type EditionBundle, editionDate, lastDelivery } from "@slowpaper/core";
 
 import { useIsFocused } from "../app-shell/Router";
 import { keepFullTexts, showFullTexts } from "./FullTexts";
-import { type EditionDependencies, type EditionState, isOutOfDate, openEdition, refreshSaved } from "./OpenEdition";
+import {
+  type EditionDependencies,
+  type EditionState,
+  isOutOfDate,
+  openEdition,
+  type PrintedNow,
+  printPaperNow,
+  refreshSaved,
+} from "./OpenEdition";
 import { prefetchImages } from "./PrefetchImages";
 import { onOpenTodaysEdition } from "./TodaysEdition";
 
@@ -48,10 +56,15 @@ export function useEdition(dependencies: () => EditionDependencies): {
   /** The phone's date "YYYY-MM-DD" when the reader last opened the paper or came back to it. */
   today: string | null;
   retry: () => void;
+  /** Prints the reader's own Paper from the newest stories; `show` then puts it on screen. */
+  printNow: (shown: EditionBundle, hasParked: boolean) => Promise<PrintedNow>;
+  show: (printed: EditionBundle) => void;
 } {
   const [today, setToday] = useState<string | null>(null);
   const [latest, setLatest] = useState<EditionState>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
+  /** The cutoff of the paper the reader printed last: nothing older that was on its way takes its place. */
+  const printedCutoff = useRef(-Infinity);
 
   useEffect(() => {
     let isCurrent = true;
@@ -60,7 +73,8 @@ export function useEdition(dependencies: () => EditionDependencies): {
       const deps = dependencies();
       try {
         const opened = await openEdition(deps);
-        if (!isCurrent) {
+        const isReplaced = ({ edition }: EditionBundle): boolean => edition.cutoff < printedCutoff.current;
+        if (!isCurrent || (opened.state.kind === "ready" && isReplaced(opened.state.bundle))) {
           return;
         }
         setLatest(opened.state);
@@ -71,7 +85,7 @@ export function useEdition(dependencies: () => EditionDependencies): {
         if (opened.refreshAfter !== null) {
           const shown = opened.refreshAfter;
           const refreshed = await refreshSaved(deps, shown);
-          if (!isCurrent) {
+          if (!isCurrent || isReplaced(shown)) {
             return;
           }
           if (refreshed.network === "offline") {
@@ -148,6 +162,22 @@ export function useEdition(dependencies: () => EditionDependencies): {
   return {
     state,
     today,
+    printNow: async (shown, hasParked) => {
+      const deps = dependencies();
+      try {
+        return await printPaperNow(deps, shown, hasParked);
+      } catch (cause) {
+        deps.log("Printing a paper now failed", cause);
+        return { outcome: "failed" };
+      }
+    },
+    show: (printed) => {
+      const deps = dependencies();
+      printedCutoff.current = printed.edition.cutoff;
+      setLatest({ kind: "ready", bundle: printed, notice: null });
+      setToday(phoneDate(deps));
+      keepWhenIdle(printed, deps, showFullTexts);
+    },
     retry: () => {
       setLatest({ kind: "loading" });
       setAttempt((previous) => previous + 1);

@@ -1,4 +1,5 @@
 import { describe, expect, it, jest } from "@jest/globals";
+import { ownPaperVersion, paperOfSubjects } from "@slowpaper/core";
 import { act, render, screen, waitFor } from "@testing-library/react-native";
 import { Text } from "react-native";
 
@@ -36,7 +37,7 @@ describe("the chosen Paper", () => {
     expect(file.readSync).toHaveBeenCalledTimes(1);
   });
 
-  it("is none for a Paper that is no longer printed, so the shelf opens", () => {
+  it("is none for a Paper that is no longer printed", () => {
     expect(chosenPaperFrom(fileHolding(JSON.stringify({ paperId: "masthead-daily" })), noLog).current()).toBeNull();
     expect(chosenPaperFrom(fileHolding(JSON.stringify({ paper: 1 })), noLog).current()).toBeNull();
     expect(chosenPaperFrom(fileHolding("null"), noLog).current()).toBeNull();
@@ -110,6 +111,17 @@ describe("the reader's own Paper as the chosen one", () => {
     await own.edit({ kind: "renamePaper", name: "The Brief" });
     expect(chosen.current()).toEqual({ id: "yours", name: "The Brief" });
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("is what opens when the phone doesn't know which Paper was read last", () => {
+    const kept = JSON.stringify({ version: ownPaperVersion, ...paperOfSubjects(["world"]) });
+    const own = ownPaperStoreFrom(
+      { readSync: () => kept, write: async () => undefined, keepAside: () => undefined },
+      noLog,
+    );
+    for (const text of [null, "{", JSON.stringify({ paperId: "masthead-daily" })]) {
+      expect(chosenPaperFrom(fileHolding(text), noLog, own).current()).toEqual({ id: "yours", name: "Slowpaper" });
+    }
   });
 
   it("is none when the phone remembers the reader's own Paper but it cannot be read", () => {
