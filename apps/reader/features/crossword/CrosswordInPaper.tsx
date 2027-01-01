@@ -16,7 +16,7 @@ import { CrosswordView } from "@slowpaper/ui";
 import { useMemo, useState } from "react";
 
 import { crosswords, firstCrosswordDate } from "./Crosswords";
-import { type BackPageStore, backPageStore, type FilledCrossword, useBackPage } from "../back-page/BackPageStore";
+import { type BackPageStore, backPageStore, type FilledGame, useBackPage } from "../back-page/BackPageStore";
 import {
   answersBeforeTitle,
   answersLine,
@@ -87,13 +87,13 @@ function PlayedCrossword({
   store: BackPageStore;
 }): React.JSX.Element {
   const words = useMemo(() => crosswordWords(crossword), [crossword]);
-  const { filled: kept } = useBackPage(store);
+  const kept = useBackPage(store).filled.crossword;
   const [cursor, setCursor] = useState<CrosswordCursor | null>(null);
   /** The letters that checking marked, until the reader changes them. Null before the first check. */
   const [marked, setMarked] = useState<number[] | null>(null);
 
   const answers = crossword.rows.join("");
-  const filled: FilledCrossword =
+  const filled: FilledGame =
     kept?.date === date && kept.letters.length === answers.length
       ? kept
       : { date, letters: noLetters(crossword), showsAnswers: false };
@@ -102,7 +102,7 @@ function PlayedCrossword({
   const word = cursor === null ? null : wordAt(words, cursor);
 
   const fill = (next: { letters: string; cursor: CrosswordCursor }): void => {
-    store.fill({ ...filled, letters: next.letters });
+    store.fill("crossword", { ...filled, letters: next.letters });
     setMarked((squares) => {
       const still = squares?.filter((square) => next.letters[square] === letters[square]) ?? [];
       return still.length === 0 ? null : still;
@@ -110,7 +110,7 @@ function PlayedCrossword({
     setCursor(isSolved(crossword, next.letters) ? null : next.cursor);
   };
   const showAnswers = (shows: boolean): void => {
-    store.fill({ ...filled, showsAnswers: shows });
+    store.fill("crossword", { ...filled, showsAnswers: shows });
     setMarked(null);
     setCursor(null);
   };
@@ -174,7 +174,7 @@ function PlayedCrossword({
           ? null
           : {
               deleteLabel,
-              onLetter: (letter) => fill(typeLetter(words, letters, cursor, letter)),
+              onKey: (letter) => fill(typeLetter(words, letters, cursor, letter)),
               onDelete: () => fill(deleteLetter(words, letters, cursor)),
             }
       }

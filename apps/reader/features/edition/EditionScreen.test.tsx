@@ -340,7 +340,7 @@ describe("EditionScreen", () => {
     expect(screen.getByText("Day 348 of the year. Seventeen to go.")).toBeOnTheScreen();
   });
 
-  it("prints the crossword and the fact before the end of a Saturday's paper, until the reader leaves them out", async () => {
+  it("prints the crossword, the sudoku and the fact before the end of a Saturday's paper, until the reader leaves them out", async () => {
     const days = 19;
     const { cutoff, nextDelivery } = fixture.edition;
     const saturdays = {
@@ -357,17 +357,21 @@ describe("EditionScreen", () => {
     );
     expect(await screen.findByRole("header", { name: "The Saturday crossword" })).toBeOnTheScreen();
     const page = JSON.stringify(screen.toJSON());
-    expect(page.indexOf("The Saturday crossword")).toBeLessThan(page.indexOf("Did you know"));
+    expect(page.indexOf("The Saturday crossword")).toBeLessThan(page.indexOf("Each row, column and block"));
+    expect(page.indexOf("Each row, column and block")).toBeLessThan(page.indexOf("Did you know"));
     expect(page.indexOf("Did you know")).toBeLessThan(page.indexOf("That’s the paper for Saturday"));
     await act(() => backPage.turn("crossword", false));
     expect(screen.queryByText("The Saturday crossword")).toBeNull();
+    expect(screen.getByRole("header", { name: "Sudoku" })).toBeOnTheScreen();
+    await act(() => backPage.turn("sudoku", false));
+    expect(screen.queryByText("Sudoku")).toBeNull();
     expect(screen.getByRole("header", { name: "Did you know" })).toBeOnTheScreen();
     await act(() => backPage.turn("didYouKnow", false));
     expect(screen.queryByText("Did you know")).toBeNull();
     expect(screen.getByText("That’s the paper for Saturday, 2 January.")).toBeOnTheScreen();
   });
 
-  it("prints Saturday's crossword and fact in a paper made early on Saturday, before the day's own is due", async () => {
+  it("prints Saturday's crossword, sudoku and fact in a paper made early on Saturday, before the day's own is due", async () => {
     const days = 18;
     const { cutoff, nextDelivery } = fixture.edition;
     const early = {
@@ -385,13 +389,17 @@ describe("EditionScreen", () => {
     );
     expect(await screen.findByRole("header", { name: "The Saturday crossword" })).toBeOnTheScreen();
     expect(screen.getByText(factOn("2027-01-02", facts)?.title ?? "no fact")).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole("button", { name: "Show the answers" }));
-    expect(backPage.current().filled?.date).toBe("2027-01-02");
+    for (const button of screen.getAllByRole("button", { name: "Show the answers" })) {
+      await fireEvent.press(button);
+    }
+    const { crossword, sudoku } = backPage.current().filled;
+    expect([crossword?.date, sudoku?.date]).toEqual(["2027-01-02", "2027-01-02"]);
   });
 
-  it("prints the fact and no crossword on another day", async () => {
+  it("prints the sudoku and the fact, and no crossword, on another day", async () => {
     await print(today);
     expect(await screen.findByText("That’s the paper for Monday, 14 December.")).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Sudoku" })).toBeOnTheScreen();
     expect(screen.getByRole("header", { name: "Did you know" })).toBeOnTheScreen();
     expect(screen.queryByText("The Saturday crossword")).toBeNull();
   });
