@@ -1,5 +1,5 @@
 import { type ColumnStory, columnHeight } from "./Columns.ts";
-import type { LayoutOptions, LayoutRow } from "./Layout.ts";
+import type { LayoutOptions, LayoutRow, WideRow } from "./Layout.ts";
 import { rememberingMeasure } from "./TextFit.ts";
 import { heightAcross } from "./WidePage.ts";
 
@@ -12,6 +12,38 @@ function inColumns(columns: ColumnStory[][], top: number, columnWidth: number, l
   return columns.flatMap((column) =>
     column.map(({ key }, index) => ({ key, top: top + columnHeight(column.slice(0, index), space) })),
   );
+}
+
+/** About how tall a row of stories is, where rows stand under each other beside the reader's own column. */
+function heightOfRow(row: WideRow, layout: LayoutOptions): number {
+  const measured = { ...layout, measureText: rememberingMeasure() };
+  const tallest = (columns: ColumnStory[][], columnWidth: number): number =>
+    Math.max(0, ...columns.map((column) => columnHeight(column, { ...measured, columnWidth })));
+  const { main } = layout.wide as NonNullable<LayoutOptions["wide"]>;
+  switch (row.kind) {
+    case "main": {
+      const { acrossUnder, columnWidth } = row;
+      const under =
+        acrossUnder === null
+          ? tallest(row.under, columnWidth)
+          : heightAcross(acrossUnder, 1, layout.measures.across, measured);
+      return Math.max(heightAcross(row, 1, main[row.page], measured) + under, tallest(row.beside, columnWidth));
+    }
+    case "columns":
+      return tallest(row.columns, row.columnWidth);
+    case "across":
+      return heightAcross(row, 1, layout.measures.across, measured);
+  }
+}
+
+/** Rows under each other, which start so far down. */
+function inRows([row, ...others]: WideRow[], top: number, layout: LayoutOptions): Anchor[] {
+  return row === undefined
+    ? []
+    : [
+        ...anchorsIn(row, layout).map((anchor) => ({ ...anchor, top: top + anchor.top })),
+        ...inRows(others, top + heightOfRow(row, layout), layout),
+      ];
 }
 
 function anchorsIn(row: LayoutRow, layout: LayoutOptions): Anchor[] {
@@ -42,6 +74,13 @@ function anchorsIn(row: LayoutRow, layout: LayoutOptions): Anchor[] {
         ...inColumns(row.under, under, row.columnWidth, layout),
       ];
     }
+    case "frontWithSide":
+      // How long the reader's day is isn't known here, so what stands under it counts from the top of the column.
+      return [
+        ...inRows(row.rows, 0, layout),
+        ...(row.side.story === null ? [] : [{ key: row.side.story.key, top: 0 }]),
+        ...row.side.parked.map(({ url }) => ({ key: `parked:${url}`, top: 0 })),
+      ];
     default:
       return [];
   }

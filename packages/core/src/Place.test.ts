@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import { toEditionBundle } from "./Bundle.ts";
 import { withCrossword } from "./Crossword.ts";
 import type { EditionItem } from "./Domain.ts";
-import { layoutEdition, type LayoutRow } from "./Layout.ts";
+import { layoutEdition, type LayoutRow, storiesIn } from "./Layout.ts";
 import { nothingParked, park } from "./Parked.ts";
 import { findPlace, type LaidOut, placeAt } from "./Place.ts";
 import { article, hour, paper, start } from "./testing/Builders.ts";
@@ -74,6 +74,28 @@ describe("the reader's place", () => {
     }
   });
 
+  it("is found again in the news beside the reader's own column, further down for the rows under the first", () => {
+    const layout = pageIn(1210);
+    const long = items("front", 14, [7]);
+    const edition = { ...bundle.edition, frontPage: long };
+    const page = { layout, rows: layoutEdition({ ...bundle, edition }, layout, [], true) };
+    const index = indexOf(page, "frontWithSide");
+    const { rows } = page.rows[index] as Extract<LayoutRow, { kind: "frontWithSide" }>;
+    assert.ok(["main", "columns", "across"].every((kind) => rows.some((row) => row.kind === kind)));
+    const starts = rows.map((row) => findPlace(page, storiesIn(row)[0]?.key as string));
+    assert.ok(starts.every((start) => start?.index === index));
+    const downs = starts.map((start) => start?.down as number);
+    assert.deepEqual(
+      downs,
+      [...new Set(downs)].toSorted((left, right) => left - right),
+    );
+    for (const { storyKey } of long) {
+      const { down } = findPlace(page, storyKey) as { down: number };
+      const again = findPlace(page, placeAt(page, [{ index, top: -down }]) as string);
+      assert.ok(Math.abs((again?.down as number) - down) < 1, storyKey);
+    }
+  });
+
   it("is the story nearest the top of the screen", () => {
     const page = laidOut(834);
     const index = indexOf(page, "main");
@@ -103,7 +125,7 @@ describe("the reader's place", () => {
       return { rows: layoutEdition(bundle, layout, link), layout };
     }) as [LaidOut, LaidOut];
     const place = placeAt(narrow, [{ index: indexOf(narrow, "parkedLink"), top: 4 }]);
-    assert.deepEqual(findPlace(wide, place as string), { index: indexOf(wide, "parkedLink"), down: 0 });
+    assert.deepEqual(findPlace(wide, place as string), { index: indexOf(wide, "frontWithSide"), down: 0 });
   });
 
   it("is in the next row where the first holds no story", () => {

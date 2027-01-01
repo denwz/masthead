@@ -1,14 +1,20 @@
 import { dayOfYear, type MoonDay, moonOn, type YearDay } from "./Almanac.ts";
 import type { EditionBundle } from "./Bundle.ts";
 import {
+  columnPictures,
   type ColumnSpace,
+  type ColumnStory,
+  columnStory,
   columnsThatFit,
   headlineScale,
   type HeadlineSize,
   inColumns,
+  mostColumns,
   sentencesIn,
+  spanOf,
   type StoryBlock,
   type StoryMeasures,
+  widthOf,
 } from "./Columns.ts";
 import { readsFromRight } from "./Direction.ts";
 import type { Article, EditionItem } from "./Domain.ts";
@@ -16,7 +22,15 @@ import { type ParkedLink, parkedSection } from "./Parked.ts";
 import { wholeSentences } from "./Sentences.ts";
 import { isUsableStandfirst } from "./Text.ts";
 import { rememberingMeasure } from "./TextFit.ts";
-import { type AcrossStory, type MainBlock, wideBlocks, type WideSpace } from "./WidePage.ts";
+import {
+  type AcrossStory,
+  type Fit,
+  fitOf,
+  type FrontWay,
+  type MainBlock,
+  wideBlocks,
+  type WideSpace,
+} from "./WidePage.ts";
 
 /** How a story is printed, from what it has: an image, a usable standfirst, or neither. */
 export type StoryTemplate = "picture" | "text" | "brief";
@@ -61,11 +75,17 @@ export type Opening = {
   timezone: string;
   storyCount: number;
   minutes: number;
-  /** How many pages the reader parked for this paper (docs/specs/021-your-whole-morning.md, step 1). */
+  /** How many pages the reader parked are on page two (docs/specs/021-your-whole-morning.md, step 1). */
   parkedCount: number;
 };
 
 type DailyCorner = { moon: MoonDay; yearDay: YearDay };
+
+/**
+ * What is the reader's own beside the Front Page: their day, and the pages they parked. Under a day alone stands the
+ * last story of the Front Page, so that the column isn't left empty.
+ */
+export type SideColumn = { width: number; hasYourDay: boolean; parked: ParkedLink[]; story: ColumnStory | null };
 
 /** Dates are the bundle's "YYYY-MM-DD" and times epoch milliseconds: the app writes the words. */
 export type LayoutRow =
@@ -90,6 +110,8 @@ export type LayoutRow =
   | ({ kind: "main"; key: string; page: "front" | "section" } & MainBlock)
   /** On a wide page, a later story that no columns had room for. */
   | ({ kind: "across"; key: string } & AcrossStory)
+  /** On a page of four columns, the Front Page's stories with the reader's own column beside them. */
+  | { kind: "frontWithSide"; key: "front"; rows: WideRow[]; width: number; side: SideColumn }
   /** The moon and the day of the year, at the foot of the Front Page. */
   | ({ kind: "dailyCorner"; key: "corner" } & DailyCorner)
   | { kind: "sectionIndex"; key: "index"; sections: IndexedSection[] }
@@ -123,6 +145,9 @@ export type LayoutRow =
       pageCount: number;
     };
 
+/** The rows a wide page sets its stories in. */
+export type WideRow = Extract<LayoutRow, { kind: "main" | "columns" | "across" }>;
+
 export type LayoutOptions = {
   /** The paper's width between its margins, in points. The number of columns follows from it and the text size. */
   width: number;
@@ -146,6 +171,32 @@ type PageOptions = LayoutOptions & Pick<ColumnSpace, "measureText">;
 
 /** A Section this long ends in brief: its last stories are headlines, after the first four, and four at most. */
 const inBrief = { fromStories: 6, afterStories: 4, atMost: 4 };
+
+/** So many parked pages stand beside the Front Page; more would make that column longer than the news, and get a page. */
+const mostParkedBeside = { alone: 4, withYourDay: 3 };
+
+/** On a Front Page this wide the pictures in columns are low, so that every headline is on the first screen. */
+const lowPictures = { proportion: 16 / 9, tallest: 1 };
+/**
+ * The ways to set it, the liveliest first. The first that has every headline on the first screen is taken. Summaries go
+ * only to keep the last picture beside the main story's, or where no picture is left.
+ */
+const frontWays: FrontWay[] = [
+  { mostPictures: Infinity, isBrief: false },
+  { mostPictures: 2, isBrief: false },
+  { mostPictures: 1, isBrief: false },
+  { mostPictures: 1, isBrief: true },
+  { mostPictures: 0, isBrief: false },
+  { mostPictures: 0, isBrief: true },
+].flatMap((way) =>
+  [false, true].flatMap((hasLowMain) => [false, true].map((inOneRow) => ({ ...way, hasLowMain, inOneRow }))),
+);
+/** Columns that end further apart than this, in points, leave a hole on the page. */
+const largestFrontHole = 120;
+/** So many points don't matter when no setting has every headline on the first screen. */
+const nearly = 8;
+/** So many stories stay beside the main one before the last of them goes under the reader's day. */
+const fewestBesideMain = 2;
 
 /** An unhurried reader. */
 const wordsPerMinute = 200;
@@ -227,9 +278,112 @@ function columnRows(key: string, stories: PrintedStory[], space: ColumnSpace, op
   );
 }
 
+function columnSpace(columns: number, options: PageOptions): ColumnSpace {
+  const { width, columnGap, fontScale, measures, measureText } = options;
+  const columnWidth = (width - (columns - 1) * columnGap) / columns;
+  return { columns, columnWidth, columnGap, fontScale, measures, measureText, pictures: columnPictures };
+}
+
 /** Whether the wide page is set, which takes two columns or more. */
 function isWide(space: ColumnSpace, { wide }: PageOptions): boolean {
   return wide !== undefined && space.columns > 1;
+}
+
+/** Two lines of the main story's summary, or three when its first sentence needs them, or none. */
+function shortSummary(
+  { standfirst }: PrintedStory,
+  { longestLine, main }: NonNullable<LayoutOptions["wide"]>,
+  space: ColumnSpace,
+): string | null {
+  const textWidth = Math.min(widthOf(2, space), longestLine);
+  const summaryIn = (lines: number): string | null => sentencesIn(standfirst, textWidth, main.front, space, lines);
+  return summaryIn(2) ?? summaryIn(3);
+}
+
+/**
+ * The Front Page with the reader's own column beside it. Its main story is all words there, and few under its headline:
+ * with a picture or a long summary, the headlines under it would leave the first screen.
+ */
+function besideOwnColumn(
+  [lead, ...secondaries]: [PrintedStory, ...PrintedStory[]],
+  own: Pick<SideColumn, "hasYourDay" | "parked">,
+  wide: NonNullable<LayoutOptions["wide"]>,
+  space: ColumnSpace,
+  options: PageOptions,
+): LayoutRow {
+  const newsSpace = { ...space, columns: space.columns - 1 };
+  const standfirst = shortSummary(lead, wide, space);
+  const words: PrintedStory = { ...lead, imageUrl: null, standfirst, template: standfirst === null ? "brief" : "text" };
+  const worst = own.parked.length === 0 && secondaries.length > fewestBesideMain ? secondaries.at(-1) : undefined;
+  // A headline with a word wider than the column stays in the news, where it can go across.
+  const last = worst !== undefined && spanOf(worst, space) === 1 ? worst : undefined;
+  const news = last === undefined ? secondaries : secondaries.slice(0, -1);
+  const rows = wideRows("front", [words, ...news], newsSpace, options) as WideRow[];
+  const width = widthOf(newsSpace.columns, space);
+  const story = last === undefined ? null : columnStory(last, { ...space, pictures: lowPictures });
+  return { kind: "frontWithSide", key: "front", rows, width, side: { width: space.columnWidth, ...own, story } };
+}
+
+type Blocks = ReturnType<typeof wideBlocks> & { space: WideSpace };
+
+/**
+ * A main story without a picture has nothing to put beside its words: where too few stories follow to fill four columns
+ * around it, they are set in three.
+ */
+function blocksIn(
+  main: PrintedStory,
+  later: PrintedStory[],
+  measures: StoryMeasures,
+  space: WideSpace,
+  options: PageOptions,
+): Blocks {
+  const inFour = { ...wideBlocks(main, later, measures, space), space };
+  if (space.columns < mostColumns || main.imageUrl !== null || inFour.main.beside.length > 0) {
+    return inFour;
+  }
+  const { columns, columnWidth } = columnSpace(mostColumns - 1, options);
+  const three = { ...space, columns, columnWidth };
+  const inThree = { ...wideBlocks(main, later, measures, three), space: three };
+  return inThree.main.beside.length > 0 ? inThree : inFour;
+}
+
+/**
+ * How much of the first screen is left for the Front Page under the nameplate, in points: about half the paper's width
+ * on an 11-inch iPad on its side, less on an iPad mini, and as much as a computer's screen of 900 points has.
+ */
+function firstScreen(width: number): number {
+  return Math.min(width * (width < 1100 ? 0.45 : 0.495), 656);
+}
+
+/**
+ * The Front Page set in the liveliest way that has all its headlines on the first screen and leaves no hole. Where none
+ * does both, the headlines count first; and where they can't all be there, the setting that comes nearest is taken.
+ */
+function firstScreenBlocks(
+  main: PrintedStory,
+  later: PrintedStory[],
+  wide: NonNullable<LayoutOptions["wide"]>,
+  space: ColumnSpace,
+  options: PageOptions,
+): Blocks {
+  const measures = wide.main.front;
+  const room = firstScreen(options.width);
+  const tried: { blocks: Blocks; fit: Fit }[] = [];
+  for (const front of frontWays) {
+    const set = { ...space, pictures: lowPictures, longestLine: wide.longestLine, front };
+    const lead = front.hasLowMain ? { ...main, standfirst: shortSummary(main, wide, space) } : main;
+    const blocks = blocksIn(lead, later, measures, set, options);
+    const fit = fitOf(blocks, measures, blocks.space);
+    if (fit.headline <= room && fit.hole <= largestFrontHole) {
+      return blocks;
+    }
+    tried.push({ blocks, fit });
+  }
+  const fitting = tried.filter(({ fit }) => fit.headline <= room);
+  const smallest = Math.min(...fitting.map(({ fit }) => fit.hole));
+  const highest = Math.min(...tried.map(({ fit }) => fit.headline)) + nearly;
+  const best = fitting.find(({ fit }) => fit.hole === smallest) ?? tried.find(({ fit }) => fit.headline <= highest);
+  return (best as { blocks: Blocks }).blocks;
 }
 
 /** A main story and those after it on a wide page, or null on any other. */
@@ -237,16 +391,19 @@ function wideRows(
   page: "front" | "section",
   [main, ...later]: [PrintedStory, ...PrintedStory[]],
   space: ColumnSpace,
-  { wide }: PageOptions,
-): LayoutRow[] | null {
+  options: PageOptions,
+): WideRow[] | null {
+  const { wide, width } = options;
   if (wide === undefined || space.columns === 1) {
     return null;
   }
-  const wideSpace: WideSpace = { ...space, longestLine: wide.longestLine };
-  const blocks = wideBlocks(main, later, wide.main[page], wideSpace);
+  const blocks =
+    page === "front" && columnsThatFit(width, space.columnGap, space.fontScale) === mostColumns
+      ? firstScreenBlocks(main, later, wide, space, options)
+      : blocksIn(main, later, wide.main[page], { ...space, longestLine: wide.longestLine, front: null }, options);
   return [
     { kind: "main", key: `${page === "front" ? "lead" : "story"}:${main.key}`, page, ...blocks.main },
-    ...blocks.later.map((block): LayoutRow => {
+    ...blocks.later.map((block): WideRow => {
       if (block.kind === "across") {
         return { key: `story:${block.story.key}`, ...block };
       }
@@ -320,6 +477,8 @@ export function storiesIn(row: LayoutRow): PrintedStory[] {
       return [...(row.across === null ? [] : [row.across.story]), ...row.columns.flat()];
     case "briefs":
       return row.stories;
+    case "frontWithSide":
+      return [...row.rows.flatMap(storiesIn), ...(row.side.story === null ? [] : [row.side.story])];
     default:
       return [];
   }
@@ -341,6 +500,7 @@ function minutesToLookThrough(stories: PrintedStory[]): number {
  * Turns an Edition into the rows the screen draws, from the masthead to the end. The same bundle and
  * options always give the same rows, so a printed Edition never reshuffles. `parked` are the pages the reader parked
  * for this paper: they are on the page after the Front Page. With `hasYourDay` there is a place for the reader's day.
+ * In four columns both stand beside the Front Page instead (docs/specs/026-the-morning-broadsheet.md, item 3).
  */
 export function layoutEdition(
   bundle: EditionBundle,
@@ -354,7 +514,18 @@ export function layoutEdition(
   const paged = paper.sections
     .map((section) => ({ ...section, items: itemsBySection.get(section.id) ?? [] }))
     .filter(({ items }) => items.length > 0);
-  const firstSectionPage = parked.length === 0 ? 2 : 3;
+
+  const columns = columnsThatFit(options.width, options.columnGap, options.fontScale);
+  const space = columnSpace(columns, options);
+  const withRoomBeside = columns === mostColumns && edition.frontPage.length > 0 ? options.wide : undefined;
+  const parkedBeside =
+    withRoomBeside !== undefined && parked.length <= mostParkedBeside[hasYourDay ? "withYourDay" : "alone"]
+      ? [...parked]
+      : [];
+  const hasParkedPage = parked.length > parkedBeside.length;
+  const besideNews = hasYourDay || parkedBeside.length > 0 ? withRoomBeside : undefined;
+
+  const firstSectionPage = hasParkedPage ? 3 : 2;
   const pageCount = firstSectionPage - 1 + paged.length;
   const allItems = [...edition.frontPage, ...edition.sections.flatMap((section) => section.items)];
   const sourceCount = new Set(allItems.map((item) => item.article.sourceId)).size;
@@ -378,14 +549,13 @@ export function layoutEdition(
     pageCount,
   };
   const parkedPage = { sectionId: parkedSection.id, name: parkedSection.name, page: 2 };
-  const parkedRows: LayoutRow[] =
-    parked.length === 0
-      ? []
-      : [
-          { kind: "sectionHead", key: `head:${parkedSection.id}`, ...parkedPage, pageCount },
-          ...parked.map((link): LayoutRow => ({ kind: "parkedLink", key: `parked:${link.url}`, link })),
-        ];
-  const yourDay: LayoutRow[] = hasYourDay ? [{ kind: "yourDay", key: "yourDay" }] : [];
+  const parkedRows: LayoutRow[] = !hasParkedPage
+    ? []
+    : [
+        { kind: "sectionHead", key: `head:${parkedSection.id}`, ...parkedPage, pageCount },
+        ...parked.map((link): LayoutRow => ({ kind: "parkedLink", key: `parked:${link.url}`, link })),
+      ];
+  const yourDay: LayoutRow[] = hasYourDay && besideNews === undefined ? [{ kind: "yourDay", key: "yourDay" }] : [];
   if (edition.storyCount === 0) {
     return [
       masthead,
@@ -396,15 +566,6 @@ export function layoutEdition(
     ];
   }
 
-  const columns = columnsThatFit(options.width, options.columnGap, options.fontScale);
-  const space: ColumnSpace = {
-    columns,
-    columnWidth: (options.width - (columns - 1) * options.columnGap) / columns,
-    columnGap: options.columnGap,
-    fontScale: options.fontScale,
-    measures: options.measures,
-    measureText: options.measureText,
-  };
   const names = new Map(paper.sections.map((section) => [section.id, section.name]));
   const frontPageSections = edition.frontPage.map(sectionOf);
   const [lead, ...secondaries] = edition.frontPage.map((item, position) => ({
@@ -414,7 +575,11 @@ export function layoutEdition(
 
   const rows: LayoutRow[] = [masthead];
   if (lead !== undefined) {
-    rows.push(...frontRows([lead, ...secondaries], space, options));
+    rows.push(
+      ...(besideNews === undefined
+        ? frontRows([lead, ...secondaries], space, options)
+        : [besideOwnColumn([lead, ...secondaries], { hasYourDay, parked: parkedBeside }, besideNews, space, options)]),
+    );
   }
 
   const corner: DailyCorner = { moon: moonOn(bundle.date, paper.timezone), yearDay: dayOfYear(bundle.date) };
@@ -425,7 +590,7 @@ export function layoutEdition(
     items,
   }));
   const indexed = [
-    ...(parked.length === 0 ? [] : [{ ...parkedPage, storyCount: parked.length }]),
+    ...(hasParkedPage ? [{ ...parkedPage, storyCount: parked.length }] : []),
     ...sections.map(({ items, ...section }) => ({ ...section, storyCount: items.length })),
   ];
   if (indexed.length > 0 && isWide(space, options)) {
@@ -455,7 +620,7 @@ export function layoutEdition(
     timezone: paper.timezone,
     storyCount: edition.storyCount,
     minutes: minutesToLookThrough(rows.flatMap(storiesIn)),
-    parkedCount: parked.length,
+    parkedCount: hasParkedPage ? parked.length : 0,
   };
   return options.wide !== undefined
     ? rows.toSpliced(0, 1, { ...masthead, opening }, ...yourDay)

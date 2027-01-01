@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import { assembleEdition } from "./Assemble.ts";
 import { itemsOf, parseEditionBundle, toEditionBundle } from "./Bundle.ts";
 import { clusterArticles } from "./Clustering.ts";
+import { noWholeStories } from "./DeclinedSites.ts";
 import type { Article } from "./Domain.ts";
 import { editPaper, ownPaperId } from "./OwnPaper.ts";
 import { parseStoryPool, printOwnEdition, storyPoolVersion, type StoryPool } from "./Pool.ts";
@@ -51,6 +52,7 @@ const pool: StoryPool = {
   stories: clusterArticles(articles, []),
   textsPath: "papers/full-texts/2026-12-20T06Z-pool.json",
   declinedSites: ["courier.example"],
+  noWholeStories: ["gazette.example"],
 };
 
 const own = editPaper(
@@ -62,7 +64,8 @@ describe("printOwnEdition", () => {
   it("prints the same Edition the server would, from the same Paper and the same articles", () => {
     const serverStories = storiesForPaper(indexStoriesBySource(clusterArticles(articles, [])), own);
     const server = toEditionBundle(own, assembleEdition(own, serverStories, null, start), names);
-    assert.deepEqual(printOwnEdition(own, pool, null), { ...server, textsPath: pool.textsPath });
+    const expected = { ...server, textsPath: pool.textsPath, noWholeStories: pool.noWholeStories };
+    assert.deepEqual(printOwnEdition(own, pool, null), expected);
   });
 
   it("follows the reader's rules: a word a Section looks for, and a word left out", () => {
@@ -381,6 +384,12 @@ describe("parseStoryPool", () => {
       ok: false,
       reason: "pool.declinedSites[0] is not text",
     });
+  });
+
+  it("knows the publishers whose stories open on their own site, also in a pool from before it named them", () => {
+    const { noWholeStories: _sites, ...before } = json;
+    const result = parseStoryPool(before);
+    assert.deepEqual(result.ok && result.pool.noWholeStories, noWholeStories);
   });
 
   it("refuses another version, a source without a name and a story without articles", () => {

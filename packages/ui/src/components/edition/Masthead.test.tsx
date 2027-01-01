@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 
 import { setLargestText } from "../../testing/LargeText";
 import { printNightEdition } from "../../testing/NightEdition";
@@ -104,19 +104,15 @@ describe("Masthead", () => {
 
   describe("on a wide page", () => {
     const date = "Monday, 14 December 2026";
-    const drawings = { before: <View testID="sun" />, after: <View testID="moon" /> };
 
-    it("sets the name larger, between its drawings, which VoiceOver skips", async () => {
-      await render(<Masthead paperName={paperName} dateLine={date} wide={{ nameScale: 1.8, ...drawings }} />);
+    it("sets the name larger, with nothing beside it", async () => {
+      await render(<Masthead paperName={paperName} dateLine={date} wide={{ nameScale: 1.8 }} />);
       const name = screen.getByRole("header", { name: paperName });
       expect(StyleSheet.flatten(name.props.style).fontSize).toBeCloseTo(mastheadSize * 1.8);
-      expect(screen.queryByTestId("sun")).toBeNull();
-      expect(screen.getByTestId("sun", { includeHiddenElements: true })).toBeOnTheScreen();
-      expect(screen.getByTestId("moon", { includeHiddenElements: true })).toBeOnTheScreen();
     });
 
     it("sets a name that doesn't fit at that size as large as there is room", async () => {
-      await render(<Masthead paperName={paperName} dateLine={date} wide={{ nameScale: 1.8, ...drawings }} />);
+      await render(<Masthead paperName={paperName} dateLine={date} wide={{ nameScale: 1.8 }} />);
       const [measuring, name] = screen.getAllByText(paperName, { includeHiddenElements: true });
       await fireEvent(measuring as NonNullable<typeof measuring>, "layout", layout(400));
       const box = name?.parent?.parent as NonNullable<typeof name>;
@@ -127,7 +123,7 @@ describe("Masthead", () => {
 
     it("says what the paper holds in the row of the date, or in a row of its own", async () => {
       const text = "18 stories, about 9 minutes.";
-      const wide = { nameScale: 1, ...drawings };
+      const wide = { nameScale: 1 };
       await render(
         <Masthead paperName={paperName} dateLine={date} wide={{ ...wide, opening: { text, besideDate: true } }} />,
       );

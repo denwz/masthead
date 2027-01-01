@@ -9,12 +9,14 @@ import {
   type LayoutOptions,
   type LayoutRow,
   type MoonDay,
+  parkedSection,
   namesPerLine,
   ownPaperId,
   paperWidth,
   type PrintedStory,
   printParked,
   retime,
+  type WideRow,
   withCrossword,
   type YearDay,
 } from "@slowpaper/core";
@@ -22,18 +24,19 @@ import {
   AcrossStory,
   articleMeasure,
   type AcrossStorySize,
+  BesideNews,
   Brief,
   Colophon,
   type ColophonAction,
   type ColophonProps,
   ColumnStory,
   DailyCorner,
-  drawingWidth,
   InBrief,
   LeadStory,
   Masthead,
   type MastheadProps,
   OpeningLine,
+  OwnPages,
   paperMeasure,
   PaperScreen,
   paperSpacing,
@@ -94,8 +97,7 @@ import { yourDayTitle } from "../your-day/YourDayWords";
 import type { ReadPaper } from "../shelf/ChosenPaper";
 import { ownPaperKeptAside, readAnotherPaper } from "../shelf/ShelfWords";
 import { rememberEdition } from "./CurrentEdition";
-import { Drawing } from "./Drawing";
-import { sectionDrawing } from "./Drawings";
+import { EndDrawing } from "./EndDrawing";
 import { firstEdition, type FirstEdition } from "./FirstEdition";
 import { liveDependencies } from "./LiveDependencies";
 import { type EditionDependencies, type EditionNotice, isOutOfDate } from "./OpenEdition";
@@ -117,7 +119,6 @@ import {
   offlineLine,
   openingLine,
   pageLine,
-  partOfDay,
   pressesJammed,
   quietEdition,
   yearDayLine,
@@ -311,35 +312,116 @@ function columnsOf(columns: PlacedStory[][], { reduceMotion }: RowContext): Reac
 }
 
 function DayInSmall({ moon, yearDay }: { moon: MoonDay; yearDay: YearDay }): React.JSX.Element {
-  return (
-    <DailyCorner
-      label={dailyCornerLabel}
-      facts={[
-        { text: moonLine(moon), drawing: <Drawing name="moon" width={drawingWidth.dayInSmall} /> },
-        { text: yearDayLine(yearDay), drawing: <Drawing name="calendar" width={drawingWidth.dayInSmall} /> },
-      ]}
-    />
-  );
+  return <DailyCorner label={dailyCornerLabel} facts={[moonLine(moon), yearDayLine(yearDay)]} />;
 }
 
 /** Paper widths, in points at the default text size, from which two things fit side by side at the top and the foot. */
 const openingBesideDateFrom = 860;
 const footBesideFrom = 600;
 
-/** The top of a wide page: the name as large as the paper allows, between the sun and the moon. */
+/** The top of a wide page: the name as large as the paper allows, and what it holds beside the date. */
 function wideMasthead(page: Page, opening?: string): MastheadProps["wide"] {
   if (!page.isWide) {
     return undefined;
   }
-  const width = Math.min(drawingWidth.section, page.width / 9);
   return {
-    nameScale: Math.min(Math.max(page.width / 390, 1), 2.1),
-    before: <Drawing name="sun" width={width} />,
-    after: <Drawing name="moon" width={width} />,
+    nameScale: Math.min(Math.max(page.width / 390, 1), 1.65),
     ...(opening !== undefined && {
       opening: { text: opening, besideDate: page.width >= openingBesideDateFrom * page.fontScale },
     }),
   };
+}
+
+/** A main story with the columns around it, a row of columns, or a story across them. */
+function WideStories({ row, context }: { row: WideRow; context: RowContext }): React.JSX.Element {
+  const { columnGap } = context.page;
+  switch (row.kind) {
+    case "main":
+      return (
+        <StoryColumns
+          across={{
+            width: row.width,
+            story: <StoryAcross placed={row} size={row.page === "front" ? "lead" : "sectionLead"} context={context} />,
+            under:
+              row.acrossUnder === null
+                ? { columns: columnsOf(row.under, context), columnWidth: row.columnWidth }
+                : {
+                    columns: [[<StoryAcross key="only" placed={row.acrossUnder} size="later" context={context} />]],
+                    columnWidth: row.acrossUnder.width,
+                  },
+          }}
+          columns={columnsOf(row.beside, context)}
+          columnWidth={row.columnWidth}
+          gap={columnGap}
+        />
+      );
+    case "across":
+      return (
+        <>
+          <Rule weight="thin" tone="ink" />
+          <View style={styles.sectionStory}>
+            <StoryAcross placed={row} size="later" context={context} />
+          </View>
+        </>
+      );
+    case "columns":
+      return (
+        <StoryColumns
+          across={
+            row.across === null
+              ? undefined
+              : {
+                  width: row.across.width,
+                  story: <Story story={row.across.story} reduceMotion={context.reduceMotion} place="across" />,
+                }
+          }
+          columns={columnsOf(row.columns, context)}
+          columnWidth={row.columnWidth}
+          gap={columnGap}
+        />
+      );
+  }
+}
+
+/** The Front Page of four columns, with the reader's day and parked pages in the last (spec 026, item 3). */
+function FrontWithSide({
+  row: { rows, width, side },
+  context,
+}: {
+  row: Extract<LayoutRow, { kind: "frontWithSide" }>;
+  context: RowContext;
+}): React.JSX.Element {
+  const { store, calendar } = context.yourDay;
+  const yourDay =
+    side.hasYourDay && calendar !== null
+      ? [
+          {
+            key: "yourDay",
+            content: <YourDayInPaper bundle={context.bundle} store={store} calendar={calendar} isBesideNews />,
+          },
+        ]
+      : [];
+  const pages = side.parked.map((link) => ({
+    key: link.url,
+    page: <ParkedInPaper link={link} store={context.parked} />,
+  }));
+  const story =
+    side.story === null
+      ? []
+      : [{ key: side.story.key, content: <StoryInColumn story={side.story} reduceMotion={context.reduceMotion} /> }];
+  const parked =
+    pages.length === 0 ? [] : [{ key: "parked", content: <OwnPages heading={parkedSection.name} pages={pages} /> }];
+  return (
+    <BesideNews
+      news={rows.map((row) => (
+        <WideStories key={row.key} row={row} context={context} />
+      ))}
+      newsWidth={width}
+      own={[...yourDay, ...story, ...parked]}
+      ownWidth={side.width}
+      gap={context.page.columnGap}
+    />
+  );
 }
 
 function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.JSX.Element {
@@ -377,10 +459,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
         <></>
       ) : (
         <Column>
-          <OpeningLine
-            text={openingLine(row)}
-            drawing={<Drawing name={partOfDay(row) === "evening" ? "moon" : "sun"} width={drawingWidth.opening} />}
-          />
+          <OpeningLine text={openingLine(row)} />
         </Column>
       );
     case "yourDay": {
@@ -394,35 +473,17 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
       );
     }
     case "main":
-      return (
-        <Column>
-          <StoryColumns
-            across={{
-              width: row.width,
-              story: (
-                <StoryAcross placed={row} size={row.page === "front" ? "lead" : "sectionLead"} context={context} />
-              ),
-              under:
-                row.acrossUnder === null
-                  ? { columns: columnsOf(row.under, context), columnWidth: row.columnWidth }
-                  : {
-                      columns: [[<StoryAcross key="only" placed={row.acrossUnder} size="later" context={context} />]],
-                      columnWidth: row.acrossUnder.width,
-                    },
-            }}
-            columns={columnsOf(row.beside, context)}
-            columnWidth={row.columnWidth}
-            gap={context.page.columnGap}
-          />
-        </Column>
-      );
+    case "columns":
     case "across":
       return (
         <Column>
-          <Rule weight="thin" tone="ink" />
-          <View style={styles.sectionStory}>
-            <StoryAcross placed={row} size="later" context={context} />
-          </View>
+          <WideStories row={row} context={context} />
+        </Column>
+      );
+    case "frontWithSide":
+      return (
+        <Column>
+          <FrontWithSide row={row} context={context} />
         </Column>
       );
     case "foot": {
@@ -453,7 +514,6 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
                     id: section.sectionId,
                     name: section.name,
                     detail: indexDetail(section),
-                    drawing: <Drawing name={sectionDrawing(section.name)} width={drawingWidth.opening} />,
                   }))}
                   width={indexWidth}
                   perLine={perLine}
@@ -474,24 +534,6 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
           <View style={styles.lead}>
             <Story story={row.story} reduceMotion={context.reduceMotion} place="lead" />
           </View>
-        </Column>
-      );
-    case "columns":
-      return (
-        <Column>
-          <StoryColumns
-            across={
-              row.across === null
-                ? undefined
-                : {
-                    width: row.across.width,
-                    story: <Story story={row.across.story} reduceMotion={context.reduceMotion} place="across" />,
-                  }
-            }
-            columns={columnsOf(row.columns, context)}
-            columnWidth={row.columnWidth}
-            gap={context.page.columnGap}
-          />
         </Column>
       );
     case "dailyCorner":
@@ -517,11 +559,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
     case "sectionHead":
       return (
         <Column>
-          <SectionHead
-            name={row.name}
-            pageLine={pageLine(row.page, row.pageCount)}
-            drawing={<Drawing name={sectionDrawing(row.name)} width={drawingWidth.section} />}
-          />
+          <SectionHead name={row.name} pageLine={pageLine(row.page, row.pageCount)} />
         </Column>
       );
     case "sectionLead":
@@ -590,7 +628,7 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
         <Column>
           <Colophon
             paperName={row.paperName}
-            drawing={<Drawing name="cup" width={drawingWidth.end} />}
+            drawing={<EndDrawing />}
             line={words.line}
             nextLine={words.nextLine}
             nextAction={context.nextAction}
@@ -647,7 +685,8 @@ function PrintedEdition({
   };
   // A paper that fills in for today's takes nothing new: what waits is for today's.
   const fillsIn = notice === "late" || notice === "offlineOlder";
-  const hasYourDay = useKept(yourDay.store).isOn && yourDay.calendar !== null;
+  // Without permission there is no day to print, and so no column for it.
+  const hasYourDay = useKept(yourDay.store).isOn && yourDay.calendar?.permission() === "allowed";
   const laidOut = layoutEdition(bundle, layout, parkedFor(useParked(parked), bundle.date, fillsIn), hasYourDay);
   const rows = hasCrossword(bundle.date, useCrossword(crossword).isOn) ? withCrossword(laidOut) : laidOut;
 
