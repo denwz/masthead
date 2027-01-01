@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { toEditionBundle } from "./Bundle.ts";
 import type { EditionItem } from "./Domain.ts";
-import { layoutEdition, type LayoutRow, storiesIn } from "./Layout.ts";
+import { layoutEdition, type LayoutRow, storiesIn, withBackPage } from "./Layout.ts";
 import { nothingParked, park } from "./Parked.ts";
 import { findPlace, type LaidOut, placeAt } from "./Place.ts";
 import { article, hour, paper, start } from "./testing/Builders.ts";
@@ -135,6 +135,17 @@ describe("the reader's place", () => {
       { index: index + 1, top: 160 },
     ];
     assert.equal(placeAt(page, inView), "head:world");
+  });
+
+  it("is a piece of the back page for a reader who is at it", () => {
+    const page = laidOut(834);
+    const saturday = { ...page, rows: withBackPage(page.rows, ["crossword", "sudoku", "didYouKnow"]) };
+    const index = indexOf(saturday, "crossword");
+    assert.equal(placeAt(saturday, [{ index, top: -20 }]), "crossword");
+    assert.deepEqual(findPlace(saturday, "crossword"), { index, down: 0 });
+    assert.equal(placeAt(saturday, [{ index: index + 1, top: 0 }]), "sudoku");
+    assert.equal(placeAt(saturday, [{ index: index + 2, top: 0 }]), "didYouKnow");
+    assert.equal(saturday.rows[index + 3]?.kind, "end");
   });
 
   it("is nowhere past the last story, and for a story that isn't in the paper", () => {

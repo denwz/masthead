@@ -3,6 +3,7 @@ import { openConfiguredDatabase } from "@slowpaper/db";
 import { deliver } from "./Deliver.ts";
 import { fallbackHour } from "./Schedule.ts";
 import { configuredStorage, parseDeliverOptions } from "./Options.ts";
+import { suggestedSites } from "./SuggestedSites.ts";
 import { starterPapers, withdrawnSources } from "@slowpaper/core";
 
 const options = parseDeliverOptions(process.argv.slice(2), Date.now());
@@ -26,6 +27,7 @@ try {
     storage: configured.storage,
     papers: starterPapers,
     withdrawnSources,
+    siteLists: suggestedSites,
     clock: () => Date.now() + offset,
     ...(options.fallback ? { hour: fallbackHour(options.now) } : {}),
     log: (message, cause) => console.error(message, ...(cause === undefined ? [] : [cause])),
@@ -50,7 +52,9 @@ try {
     console.error(`Full texts: ${what} failed for ${report.hour}Z.`);
   }
   const troubles = [report.failed, report.publishedLate, report.missed, report.textsFailed].flat().length;
-  const failedSteps = [report.shelf, report.pool, report.withdrawal, report.removed].includes("failed");
+  const failedSteps = [report.shelf, report.pool, report.siteLists, report.withdrawal, report.removed].includes(
+    "failed",
+  );
   process.exitCode = troubles > 0 || failedSteps ? 1 : 0;
 } finally {
   await database.close();
