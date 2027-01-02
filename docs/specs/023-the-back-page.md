@@ -1,6 +1,6 @@
 # 023 — The back page
 
-Status: Steps A and B are built: the Saturday crossword, Did you know with the first 50 facts, the choice by subject, the list of withdrawn facts, and a daily sudoku. Step C is built too: the codeword and the word search. Next: the first facts for the nine subjects, and facts by country.
+Status: Steps A and B are built: the Saturday crossword, Did you know with 140 facts, 90 of them for the nine subjects a new reader can choose, the list of withdrawn facts, and a daily sudoku. Step C is built too: the codeword and the word search. Next: more facts, and facts by country.
 Milestone: before the first public beta
 Design: a private page with samples to play, in English, Dutch and Turkish. The look follows the one Deniz chooses for the whole app.
 
@@ -53,7 +53,7 @@ A. The Saturday crossword, and beside it Did you know with the first 50 facts, e
 - [x] Given the words the paper hides, then each is on our own list of words picked by hand, about 5,200 in English (43 KB with the other lists), with hardly any names and nothing rude or grim. A second list says what may not stand in the squares by chance, in any direction, and a headline with a word of the third, such as "killed", gives no words at all. A feed in a language without such a list, or one that doesn't say its language, gives no words. A paper with fewer than six good headline words prints no word search.
 - [x] Given a paper that is opened again, then it has the same word search, with what the reader found. Given one that is printed again the same day, then its word search begins anew.
 - [x] Given a 375 x 667 screen, then every square is at least 32 points wide and every key 44 high.
-- [ ] The first story comes as fast as before, every tap answers within 100 ms, and `pnpm budget` passes: the crosswords are part of the code (about 4 KB), and the larger stock ships as files beside it: the sudokus (30 KB a year), the facts (20 KB now, about 1 MB for a year), the codewords (38 KB a year), and the words that a word search may hide (43 KB).
+- [ ] The first story comes as fast as before, every tap answers within 100 ms, and `pnpm budget` passes: the crosswords are part of the code (about 4 KB), and the larger stock ships as files beside it: the sudokus (30 KB a year), the facts (54 KB now, about 1 MB for a year), the codewords (38 KB a year), and the words that a word search may hide (43 KB).
 
 ## States
 
