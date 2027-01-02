@@ -249,7 +249,7 @@ describe("printing with sites we suggested (spec 022)", () => {
     assert.equal(itemsOf(edition).filter((item) => item.article.sourceId === one).length, 2);
   });
 
-  it("holds a publisher to the limits we agreed, also when its stories open at two hosts", () => {
+  it("holds a capped publisher to its limit, also when its stories open at two hosts", () => {
     const many = [one, two].flatMap((sourceId, index) =>
       ["Alpha", "Bravo"].map((word) =>
         told(`${sourceId}-${word}`, sourceId, `${word} ${sourceId}`, {
