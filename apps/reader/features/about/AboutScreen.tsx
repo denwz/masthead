@@ -84,9 +84,13 @@ function Links(): React.JSX.Element {
   );
 }
 
+function installedVersion(): string {
+  return Constants.expoConfig?.version ?? "unknown";
+}
+
 /** About Slowpaper (docs/specs/012-launch-essentials.md, item 2): the back page, in a modal over whatever opened it. */
 export function AboutScreen({
-  appVersion = Constants.expoConfig?.version ?? "unknown",
+  appVersion = installedVersion(),
   iosVersion = String(Platform.Version),
 }: {
   /** app.json's version, which the build puts in the app; tests pass their own. */
