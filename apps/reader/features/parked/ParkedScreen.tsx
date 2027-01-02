@@ -78,12 +78,12 @@ function Pages({
 /** The pages the reader parked (docs/specs/021-your-whole-morning.md, step 1): one more, what waits, and what was printed. */
 export function ParkedScreen({
   store = parkedStore,
-  readNewTitles = () => readTitles(store),
+  readNewTitles = readTitles,
   hasShareButton = sharedInbox.isHere(),
 }: {
   store?: ParkedStore;
   /** Tests pass their own, so that no page is opened. */
-  readNewTitles?: () => Promise<void>;
+  readNewTitles?: (store: ParkedStore) => Promise<void>;
   hasShareButton?: boolean;
 }): React.JSX.Element {
   const parked: Parked = useParked(store);
@@ -104,7 +104,7 @@ export function ParkedScreen({
     if (await change((current) => park(current, { url, title: null, at: Date.now() }))) {
       setTyped("");
       say(parkedNow);
-      await readNewTitles();
+      await readNewTitles(store);
     }
   };
 
