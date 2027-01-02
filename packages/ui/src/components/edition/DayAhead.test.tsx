@@ -30,6 +30,36 @@ describe("DayAhead", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+  describe("with the weather", () => {
+    const onOpenSources = jest.fn();
+    const weather = {
+      line: "4° to 9°.",
+      mark: "Weather",
+      markLabel: "Apple Weather, other data sources",
+      onOpenSources,
+    };
+
+    it("puts it above the appointments, with a mark that opens its sources", async () => {
+      await render(<DayAhead heading="Your day" weather={weather} entries={entries} empty={empty} />);
+      const texts = screen.getAllByText(/./).map(({ props }) => props.children);
+      expect(texts.slice(0, 4)).toEqual(["Your day", "Weather", "4° to 9°.", "All day"]);
+      await fireEvent.press(screen.getByRole("link", { name: "Apple Weather, other data sources" }));
+      expect(onOpenSources).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps its line free, unseen and unread, until the forecast is there", async () => {
+      await render(<DayAhead heading="Your day" weather={{ ...weather, isOnItsWay: true }} entries={[]} />);
+      expect(screen.queryByRole("link")).toBeNull();
+      const mark = screen.getByText("Weather", { includeHiddenElements: true });
+      expect(StyleSheet.flatten(mark.parent?.props.style)).toMatchObject({ opacity: 0 });
+    });
+
+    it("says why the sources didn't open", async () => {
+      await render(<DayAhead heading="Your day" weather={{ ...weather, notice: "You’re offline." }} entries={[]} />);
+      expect(screen.getByText("You’re offline.")).toBeOnTheScreen();
+    });
+  });
+
   it("says so when there is nothing", async () => {
     await render(<DayAhead heading="Your day" entries={[]} empty={empty} />);
     expect(screen.getByText(empty)).toBeOnTheScreen();

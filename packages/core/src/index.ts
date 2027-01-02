@@ -116,6 +116,7 @@ export type {
   PrintedStory,
   Reading,
   StoryTemplate,
+  YourDayHolds,
 } from "./Layout.ts";
 export { layoutEdition, readingOf, withBackPage } from "./Layout.ts";
 export type { Codeword, CodewordLetters } from "./Codeword.ts";
@@ -173,5 +174,7 @@ export type { StoryElement, StoryNode } from "./WholeStory.ts";
 export { stopsShort, wholeStory } from "./WholeStory.ts";
 export { editionWithout, poolWithout } from "./Withdraw.ts";
 export { withdrawnSources } from "./WithdrawnLicences.ts";
+export type { Forecast, ParsedWeather, Town, Weather } from "./Weather.ts";
+export { parseWeather, weatherOff, weatherVersion } from "./Weather.ts";
 export type { Appointment, CalendarName, DayShown, ParsedYourDay, YourDay } from "./YourDay.ts";
 export { dayShown, firstLines, inOrder, leftOutNow, parseYourDay, yourDayOff, yourDayVersion } from "./YourDay.ts";

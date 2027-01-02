@@ -1,6 +1,6 @@
 # 021 — Your whole morning in one paper
 
-Status: Steps 1, 2 and 6 are being built. Step 3 is being built too, in two parts. Step 4 waits for WeatherKit in our Apple account. Step 5 became spec 023.
+Status: Steps 1, 2, 3 and 6 are built. Step 4 is being built, and needs WeatherKit in our Apple account before it can go on a real iPhone. Step 5 became spec 023.
 Milestone: before the first public beta
 Design: private sample pages of the whole, and a clickable version that is being made. Until Deniz has chosen from it, the place and look of steps 1 and 2 can change.
 
@@ -35,7 +35,7 @@ Six steps. Each can be merged alone and is off, or empty, until the reader uses 
 - Appointments are read as the paper is printed, so nothing below them moves later, and again each time the reader comes back to the app. They are not saved in the paper, not logged and never leave the phone. What is kept is whether Your day is on and which calendars are left out, by identifier, name and account: iOS gives a calendar [a new identifier](https://developer.apple.com/documentation/eventkit/ekcalendar/calendaridentifier) after a full sync, and a work calendar must not come back by that.
 - On a new phone the choice can come along without iOS's permission. Then Your day is off until the reader turns it on there and iOS asks.
 - Appointments that were cancelled, or that the reader declined, stay out. One that began on an earlier day says "Until 10:00".
-- **Room:** where five entries would push the first headline off the first screen, there are two, then "and 5 more". Those still to come go before those that are over. That line shows the rest where it stands. For now that is every window lower than 750 points at the default text size, and higher ones as the text grows.
+- **Room:** where five entries would push the first headline off the first screen, there are two, then "and 5 more". The weather, when it is on, takes the place of one. Those still to come go before those that are over. That line shows the rest where it stands. For now that is every window lower than 750 points at the default text size, and higher ones as the text grows.
 
 **3. A paper when you want it.** Built in two parts: the days (3a), then "Print a paper now" (3b).
 
@@ -53,7 +53,16 @@ In the reader's own Paper, "Print a paper now" at the end makes one at once, fro
 - **Sites the reader added** are asked again only when our own stories are newer than the paper's, once for each hour's.
 - The finished papers don't offer it: each covers a fixed 24 hours, so it would repeat stories.
 
-**4. The weather.** One line in Your day: today's high and low and the chance of rain, for where the phone is, unless the reader chooses a town. iOS asks for the location once, when the weather is first printed. After a no, the line stays out until the reader chooses a town. Our code asks for an approximate place, only while the app is open, and never sends it to our server. It comes from [Apple's WeatherKit](https://developer.apple.com/weatherkit/get-started/): 500,000 requests a month are included in the Apple membership we have, enough for about 16,000 daily papers. Apple's mark and its link to sources must stand beside it.
+**4. The weather.** One line in Your day, above the appointments: "4° to 9°. Rain is likely, 70%." No hourly forecast, map or warnings.
+
+- **A switch on the Your day page** turns it on, beside the one for the appointments, and only then does iOS ask for the location. Both are off until the reader turns them on, and each works without the other.
+- **The place** is where the phone is, so it follows the reader on a trip. Our code asks iOS for an approximate place, and only while the app is open. After a no the line stays out, nobody asks again, and the page says why. "Choose a town" takes a town instead, also from a reader who was never asked; it stays until the reader changes it or taps "Use my location" and iOS allows that.
+- **Which day:** the one the appointments are for, so tomorrow in a paper of 15:00 or later.
+- **The words:** the lowest and highest temperature, in Celsius or Fahrenheit as the phone is set, and the chance of rain in tens: none, unlikely below 40%, possible below 70%, likely from there. Snow is called snow.
+- **The paper never waits.** The phone asks as the app opens. For a second after the paper is printed, or the reader comes back to it, room is kept free for a line of the usual length, so nothing moves when the forecast comes. Without an answer by then, or offline, the line goes out, and a later answer stands the next time they come back. What they turn on or change while the paper is open stands as soon as it is there, until they leave the app. An answer is good for an hour: then the phone asks anew when the reader comes back.
+- **It comes from [Apple's WeatherKit](https://developer.apple.com/weatherkit/get-started/):** 500,000 requests a month are included in the Apple membership we have, enough for about 16,000 readers who open the app once a day. Apple's mark stands beside the line and opens the page with its sources, as [Apple's rules](https://developer.apple.com/weatherkit/data-source-attribution/) ask.
+- **Who learns what:** Apple gets the approximate place, or the town and the words typed to find it. Our server gets nothing. On the phone are kept whether the weather is on, and the town; where the phone is and the forecast are never saved.
+- **On a wide page** the weather alone is a line across the page. With the appointments it stands in their column.
 
 **5. The back page** is [spec 023](023-the-back-page.md) now: games to choose from, and "Did you know" as the last thing in the paper.
 
@@ -96,7 +105,7 @@ In the reader's own Paper, "Print a paper now" at the end makes one at once, fro
 - [ ] **Private.** Given any parked link or appointment, then our server gets the same requests as without it, checked by a test. No appointment is in a saved file or a log.
 - [ ] **Your days.** Given Mondays and Fridays, then papers and notifications come only then, and the end of Monday's names Friday. Given that reader back on a Thursday without Monday's paper, then the newest is printed with Thursday's date, and Friday's still comes. Given a reader from before this step, then their paper comes every day.
 - [ ] **When you want.** Given a paper printed at noon, then it holds the stories and pages that came since the morning, and tomorrow's comes at its own time and repeats none of them. Given one printed before the delivery time, then the day's own paper still comes. Given nothing new, no network or a failure, then the paper stays and a line says why.
-- [ ] **Weather.** Given no answer from Apple within a second, then the paper opens without the line.
+- [ ] **Weather.** Given it turned on and a yes to iOS, then the line is right for where the phone is, and for a town that was chosen. Given no answer from Apple within a second, then the paper stands without the line, and nothing above or below it moves after that second. Given a no, then the paper is complete, iOS isn't asked again and the page says why. Given any of it, then our server gets the same requests as without it.
 - [ ] **Unchanged.** Given a reader who uses none of it, then the paper is the same as before.
 - [ ] **Room.** Given a 375 x 667 and a 402 x 874 screen, the default text size, a main story with a picture and seven appointments, then the first headline begins on the first screen.
 - [ ] **Your own first.** Given a new install, then the first page is there when the splash screen goes, one tap prints a paper from the ticked subjects, and the next launch opens on it. Given a phone that can't save it, or has no network, then the page says so and nothing is lost. Given a reader from before this step, then their paper opens as it did.
@@ -104,7 +113,7 @@ In the reader's own Paper, "Print a paper now" at the end makes one at once, fro
 
 ## States
 
-Loading: the paper never waits for a title or the weather; the phone's calendar is read as the paper is printed. A late title takes the address's place; late weather stays out. Empty: no links, no Parked; no appointments, "Nothing in your calendar today." Error: as in the criteria. Offline: everything but the weather and pages that weren't opened. Largest text: the parts stand under each other. Dark: the night palette. VoiceOver: date, opening line, your day, news, Parked, puzzle. Tablets: your day under the nameplate, across the page. Web: no share button, calendar or weather.
+Loading: the paper never waits for a title or the weather; the phone's calendar is read as the paper is printed. A late title takes the address's place; late weather stays out until the reader comes back. Empty: no links, no Parked; no appointments, "Nothing in your calendar today." Error: as in the criteria. Offline: everything but the weather and pages that weren't opened. Largest text: the parts stand under each other. Dark: the night palette. VoiceOver: date, opening line, your day, news, Parked, puzzle. Tablets: your day under the nameplate, across the page. Web: no share button, calendar or weather.
 
 ## Out of scope
 
@@ -112,7 +121,7 @@ Mail, tasks, work tools, share prices, horoscopes, AI summaries, an email addres
 
 ## What changes elsewhere
 
-With step 1: "Parked link" in docs/02 §1, next to Clipping, which is an article cut out to keep or share and not one to read tomorrow; a row in docs/SECURITY.md for the pages the phone opens for a title. Spec 002's "article pages are never fetched" stays true for our server. With step 2: the calendar in docs/SECURITY.md. The launch plan names both under what is left to build.
+With step 1: "Parked link" in docs/02 §1, next to Clipping, which is an article cut out to keep or share and not one to read tomorrow; a row in docs/SECURITY.md for the pages the phone opens for a title. Spec 002's "article pages are never fetched" stays true for our server. With step 2: the calendar in docs/SECURITY.md. With step 4: the place, there too. The launch plan names both under what is left to build.
 
 ## Tenet check
 
@@ -128,7 +137,8 @@ With step 1: "Parked link" in docs/02 §1, next to Clipping, which is an article
 - **Deniz, 31 Dec 2026, yes:** a parked link may print the page's own one-line summary as well as its title, and the app opens on the reader's own paper instead of the shelf with four papers.
 - **Deniz, 31 Dec 2026,** asked whether the weather may come from a town the reader types, without ever asking for the location: "Lets keep the asking the user to minimal."
 - **Deniz, 31 Dec 2026,** after trying a clickable version: "Weather should by default use the location, unless the user decides to change it". And: "Sudoku is just one thing, can we offer other games and interesting things that are traditionally on papers like crossword etc. for the reader to choose from ?"
-- Ours, for Deniz to change: an approximate location is enough for the weather, and a no to it leaves the line out; parked pages are printed once, with "Keep for the next paper"; all calendars are shown until the reader leaves one out, to ask as little as possible; a refused permission leaves a complete paper; the nine subjects, the three that are ticked, and "Slowpaper" as the paper's name.
+- **Deniz, 1 Jan 2027, yes:** iOS asks for the location when the reader switches the weather on, and not over the first paper.
+- Ours, for Deniz to change: an approximate location is enough for the weather, and a no to it leaves the line out; the words for the chance of rain; parked pages are printed once, with "Keep for the next paper"; all calendars are shown until the reader leaves one out, to ask as little as possible; a refused permission leaves a complete paper; the nine subjects, the three that are ticked, and "Slowpaper" as the paper's name.
 - **Deniz, 31 Dec 2026,** leaving for the evening: "go ahead autonomously as much as you can". We started step 3 on it. Its words and its place on the Delivery time page are ours, for Deniz to change.
 
 **Open, for Deniz, as far as the answers above don't settle them:** how many stories a paper should hold and whether the reader can go on to more, how we know that the news is relevant, local news, which controls the reader gets, whether the whole app should change to fit this paper, and which games and other old newspaper things it offers.

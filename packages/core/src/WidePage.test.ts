@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import { type EditionBundle, toEditionBundle } from "./Bundle.ts";
 import { columnHeight, columnPictures, columnsThatFit, type ColumnStory, paperWidth } from "./Columns.ts";
 import type { Article, EditionItem } from "./Domain.ts";
-import { layoutEdition, type LayoutOptions, type LayoutRow, storiesIn } from "./Layout.ts";
+import { layoutEdition, type LayoutOptions, type LayoutRow, storiesIn, type YourDayHolds } from "./Layout.ts";
 import { article, hour, paper, start } from "./testing/Builders.ts";
 import { longestLine, pageIn } from "./testing/Page.ts";
 import { nothingParked, park } from "./Parked.ts";
@@ -269,7 +269,7 @@ describe("a Front Page in four columns", () => {
     (parked, name) => park(parked, { url: `https://${name}.example/`, title: name, at: start }),
     nothingParked,
   ).links;
-  const front = (parkedCount: number, hasYourDay: boolean, width = 1194): LayoutRow[] =>
+  const front = (parkedCount: number, yourDay: YourDayHolds | null, width = 1194): LayoutRow[] =>
     layoutEdition(
       bundleOf(
         five,
@@ -277,7 +277,7 @@ describe("a Front Page in four columns", () => {
       ),
       pageIn(width),
       waiting.slice(0, parkedCount),
-      hasYourDay,
+      yourDay,
     );
 
   /** How far down the Front Page its lowest headline ends, by the same estimate that sets it. */
@@ -327,7 +327,7 @@ describe("a Front Page in four columns", () => {
           const options = pageIn(width);
           const stories = bundleOf([main, ...others], []);
           const end = lowestHeadline(
-            layoutEdition(stories, options, waiting.slice(0, parkedCount), parkedCount > 0),
+            layoutEdition(stories, options, waiting.slice(0, parkedCount), parkedCount > 0 ? "appointments" : null),
             options,
           );
           // The estimate is up to 8 points short of what an iPad shows.
@@ -365,7 +365,7 @@ describe("a Front Page in four columns", () => {
   });
 
   it("holds the reader's day and up to three parked pages beside the news, which then has three columns", () => {
-    const { side, rows, width } = only(front(3, true), "frontWithSide");
+    const { side, rows, width } = only(front(3, "appointments"), "frontWithSide");
     const column = columnsIn(pageIn(1194)).width;
     assert.deepEqual([side.width, side.hasYourDay, side.parked.length], [column, true, 3]);
     assert.equal(width, 3 * column + 2 * 22);
@@ -377,10 +377,10 @@ describe("a Front Page in four columns", () => {
       ["1", "2", "3", "4", "5"],
     );
     assert.equal(rows.flatMap(storiesIn)[0]?.imageUrl, null);
-    const kinds = front(3, true).map(({ kind }) => kind);
+    const kinds = front(3, "appointments").map(({ kind }) => kind);
     assert.ok(!kinds.includes("yourDay") && !kinds.includes("parkedLink"));
     assert.deepEqual(
-      only(front(3, true), "foot").sections.map(({ name, page }) => [name, page]),
+      only(front(3, "appointments"), "foot").sections.map(({ name, page }) => [name, page]),
       [["World", 2]],
     );
   });
@@ -390,7 +390,7 @@ describe("a Front Page in four columns", () => {
       const [lead, ...others] = five as [EditionItem, ...EditionItem[]];
       const first = { ...lead, article: { ...lead.article, standfirst } };
       return only(
-        layoutEdition(bundleOf([first, ...others], []), pageIn(1194), [], true),
+        layoutEdition(bundleOf([first, ...others], []), pageIn(1194), [], "appointments"),
         "frontWithSide",
       ).rows.flatMap(storiesIn)[0]?.standfirst;
     };
@@ -401,16 +401,16 @@ describe("a Front Page in four columns", () => {
   });
 
   it("gives more parked pages than that a page of their own", () => {
-    const rows = front(4, true);
+    const rows = front(4, "appointments");
     assert.deepEqual(only(rows, "frontWithSide").side.parked, []);
     assert.equal(rows.filter(({ kind }) => kind === "parkedLink").length, 4);
-    assert.equal(only(front(4, false), "frontWithSide").side.parked.length, 4);
-    assert.ok(!front(5, false).some(({ kind }) => kind === "frontWithSide"));
+    assert.equal(only(front(4, null), "frontWithSide").side.parked.length, 4);
+    assert.ok(!front(5, null).some(({ kind }) => kind === "frontWithSide"));
   });
 
   it("puts the last story under the reader's day when no parked page stands there, if it fits and two others stay beside the main one", () => {
     for (const parkedCount of [0, 4]) {
-      const { side, rows } = only(front(parkedCount, true), "frontWithSide");
+      const { side, rows } = only(front(parkedCount, "appointments"), "frontWithSide");
       assert.deepEqual([side.story?.key, side.story?.pictureHeight], ["5", Math.round((side.width * 9) / 16)]);
       assert.deepEqual(
         rows
@@ -420,22 +420,22 @@ describe("a Front Page in four columns", () => {
         ["1", "2", "3", "4"],
       );
     }
-    assert.equal(only(front(1, true), "frontWithSide").side.story, null);
-    assert.equal(only(front(1, false), "frontWithSide").side.story, null);
-    const few = layoutEdition(bundleOf(five.slice(0, 3), []), pageIn(1194), [], true);
+    assert.equal(only(front(1, "appointments"), "frontWithSide").side.story, null);
+    assert.equal(only(front(1, null), "frontWithSide").side.story, null);
+    const few = layoutEdition(bundleOf(five.slice(0, 3), []), pageIn(1194), [], "appointments");
     assert.equal(only(few, "frontWithSide").side.story, null);
     const long = five.map((item, index) =>
       index < 4
         ? item
         : { ...item, article: { ...item.article, title: "Arbeitsunfähigkeitsbescheinigung wird digital" } },
     );
-    const { side, rows } = only(layoutEdition(bundleOf(long, []), pageIn(1194), [], true), "frontWithSide");
+    const { side, rows } = only(layoutEdition(bundleOf(long, []), pageIn(1194), [], "appointments"), "frontWithSide");
     assert.equal(side.story, null);
     assert.equal(rows.flatMap(storiesIn).length, 5);
   });
 
   it("gives the news all four columns when the reader has nothing beside it", () => {
-    const main = front(0, false)[1] as Row<"main">;
+    const main = front(0, null)[1] as Row<"main">;
     assert.deepEqual([main.kind, main.story.key, main.picture === null], ["main", "1", false]);
   });
 
@@ -459,11 +459,19 @@ describe("a Front Page in four columns", () => {
 
   it("speaks of a second page only for the parked pages that are on it", () => {
     const parkedOnPageTwo = (rows: LayoutRow[]): number | undefined => only(rows, "masthead").opening?.parkedCount;
-    assert.deepEqual([front(4, false), front(5, false), front(2, false, 834)].map(parkedOnPageTwo), [0, 5, 2]);
+    assert.deepEqual([front(4, null), front(5, null), front(2, null, 834)].map(parkedOnPageTwo), [0, 5, 2]);
+  });
+
+  it("has the weather alone across the page, and changes nothing else", () => {
+    for (const parkedCount of [0, 2]) {
+      const [masthead, day, ...rest] = front(parkedCount, "weather");
+      assert.deepEqual(day, { kind: "yourDay", key: "yourDay" });
+      assert.deepEqual([masthead, ...rest], front(parkedCount, null));
+    }
   });
 
   it("keeps both under each other on a page of three columns", () => {
-    const kinds = front(2, true, 834).map(({ kind }) => kind);
+    const kinds = front(2, "appointments", 834).map(({ kind }) => kind);
     assert.deepEqual(kinds.slice(0, 3), ["masthead", "yourDay", "main"]);
     assert.equal(kinds.filter((kind) => kind === "parkedLink").length, 2);
   });

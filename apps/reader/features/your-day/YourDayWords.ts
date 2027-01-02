@@ -32,7 +32,7 @@ export function andMore(count: number): string {
 }
 
 export const yourDayLine =
-  "Today’s appointments at the top of your paper, their time and title. They stay on this device.";
+  "The weather and the day’s appointments at the top of your paper. Your appointments stay on this device.";
 
 /** Before iOS asks: its question speaks of full access, because it has none for reading alone. */
 export const beforeAsking =

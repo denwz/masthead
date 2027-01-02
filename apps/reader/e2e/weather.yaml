@@ -1,0 +1,25 @@
+appId: app.slowpaper.reader
+name: The reader chooses a town for the weather, without iOS asking where they are
+# Finding the town needs a network. The forecast itself needs WeatherKit, which a simulator may not have (spec 021, step 4).
+---
+- runFlow: subflows/open-morning-brief.yaml
+- scrollUntilVisible:
+    element:
+      text: "Your day"
+    direction: DOWN
+    centerElement: true
+    speed: 80
+    timeout: 180000
+- waitForAnimationToEnd
+- tapOn: "Your day"
+- assertVisible: "Show the weather"
+- tapOn: "Choose a town"
+- inputText: "Utrecht"
+- tapOn: "Find this town"
+- extendedWaitUntil:
+    visible: "For Utrecht, .*"
+    timeout: 15000
+- assertVisible: "Use my location"
+- tapOn: "Show the weather"
+- assertNotVisible: "For Utrecht, .*"
+- tapOn: "Done"

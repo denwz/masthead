@@ -7,12 +7,15 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { fileInMemory } from "../parked/ParkedFixture";
 import type { PhoneCalendar } from "./PhoneCalendar";
+import { type WeatherDesk, weatherDeskFrom } from "./WeatherDesk";
+import { weatherStoreFrom } from "./WeatherStore";
 import { YourDayInPaper } from "./YourDayInPaper";
 import { YourDayScreen } from "./YourDayScreen";
 import { type YourDayStore, yourDayStoreFrom } from "./YourDayStore";
 import { appointmentTime, calendarLabel } from "./YourDayWords";
 
 jest.mock("./YourDayFile", () => ({ yourDayFile: {} }));
+jest.mock("./WeatherFile", () => ({ weatherFile: {} }));
 jest.mock("../parked/ParkedFile", () => ({ parkedFile: {} }));
 jest.mock("../own/OwnPaperFile", () => ({ ownPaperFile: { readSync: () => null } }));
 jest.mock("../app-shell/Router", () => ({ router: { push: jest.fn(), back: jest.fn() } }));
@@ -25,6 +28,8 @@ const at = (title: string, starts: string): Appointment => ({ title, isAllDay: f
 const home = { id: "home", title: "Home", account: "iCloud" };
 const work = { id: "work", title: "Work", account: "Gmail" };
 const seven = ["08", "09", "10", "11", "12", "13", "14"].map((hour) => at(`Meeting at ${hour}`, `${hour}:00`));
+
+const noWeather = (): WeatherDesk => weatherDeskFrom(weatherStoreFrom(fileInMemory()), null);
 
 type Permission = ReturnType<PhoneCalendar["permission"]>;
 
@@ -74,7 +79,15 @@ describe("the reader's day in the paper (spec 021, step 2)", () => {
     now = () => morning,
     timezone = () => "Europe/London",
   ): Promise<void> {
-    await render(<YourDayInPaper bundle={bundle} store={store} calendar={calendar} now={now} timezone={timezone} />);
+    await render(
+      <YourDayInPaper
+        bundle={bundle}
+        sources={{ store, calendar, weather: noWeather() }}
+        settledFor={null}
+        now={now}
+        timezone={timezone}
+      />,
+    );
   }
 
   it("prints five and offers the rest where they stand, two on a low screen", async () => {
@@ -113,8 +126,8 @@ describe("the reader's day in the paper (spec 021, step 2)", () => {
     await render(
       <YourDayInPaper
         bundle={printed}
-        store={store}
-        calendar={calendarWith(seven)}
+        sources={{ store, calendar: calendarWith(seven), weather: noWeather() }}
+        settledFor={null}
         now={() => morning}
         timezone={() => "Europe/London"}
       />,
