@@ -51,6 +51,7 @@ export {
   CrosswordView,
   type CrosswordViewProps,
 } from "./components/games/CrosswordView";
+export { CodewordView, type CodewordViewProps } from "./components/games/CodewordView";
 export { SudokuView, type SudokuSquare, type SudokuViewProps } from "./components/games/SudokuView";
 export { DidYouKnowView, type DidYouKnowViewProps } from "./components/games/DidYouKnowView";
 export { StoryReading, type StoryReadingProps } from "./components/StoryReading";

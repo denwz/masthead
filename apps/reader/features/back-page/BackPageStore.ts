@@ -38,14 +38,14 @@ export type BackPageStore = {
 };
 
 const atFirst: KeptBackPage = {
-  prints: { crossword: true, sudoku: true, didYouKnow: true },
-  filled: { crossword: null, sudoku: null },
+  prints: { crossword: true, sudoku: true, codeword: false, didYouKnow: true },
+  filled: { crossword: null, sudoku: null, codeword: null },
   facts: {},
   factOfPaper: {},
 };
 
 /** What can stand in the squares of each game. */
-const usable: Record<Game, RegExp> = { crossword: /^[A-Z ]*$/, sudoku: /^[1-9 ]*$/ };
+const usable: Record<Game, RegExp> = { crossword: /^[A-Z ]*$/, sudoku: /^[1-9 ]*$/, codeword: /^[A-Z ]*$/ };
 
 function isRecord(json: unknown): json is Record<string, unknown> {
   return typeof json === "object" && json !== null;
@@ -97,11 +97,19 @@ function keptFrom(text: string): KeptBackPage | null {
   if (!isRecord(json) || !isRecord(json.prints)) {
     return null;
   }
-  // A piece that came with a later version of the app is printed until the reader takes it out.
-  const { crossword, sudoku, didYouKnow } = json.prints;
+  const { prints } = json;
+  // A file from before a piece came with the app doesn't name it: then it is as it is at first.
+  const pieces = Object.entries(atFirst.prints).map(([piece, isOnAtFirst]) => {
+    const isOn = prints[piece];
+    return [piece, typeof isOn === "boolean" ? isOn : isOnAtFirst];
+  });
   return {
-    prints: { crossword: crossword !== false, sudoku: sudoku !== false, didYouKnow: didYouKnow !== false },
-    filled: { crossword: filledFrom(json.filled, "crossword"), sudoku: filledFrom(json.filled, "sudoku") },
+    prints: Object.fromEntries(pieces) as KeptBackPage["prints"],
+    filled: {
+      crossword: filledFrom(json.filled, "crossword"),
+      sudoku: filledFrom(json.filled, "sudoku"),
+      codeword: filledFrom(json.filled, "codeword"),
+    },
     facts: factsFrom(json.facts),
     factOfPaper: factOfPaperFrom(json.factOfPaper),
   };
