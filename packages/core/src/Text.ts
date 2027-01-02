@@ -14,8 +14,11 @@ const stopwords = new Set(
   ).split(" "),
 );
 
-/** A letter or digit, with the vowel signs and accents that belong to it. */
-const wordPattern = /[\p{L}\p{N}][\p{L}\p{N}\p{Mn}\p{Mc}]*/gu;
+/**
+ * A letter or digit, with the vowel signs and accents that belong to it. Patterns with a class such as \p{L} are built
+ * while the app runs: written as /…/, each class adds about 5 KB to the app's code (ADR 0002, condition 5).
+ */
+const wordPattern = new RegExp(String.raw`[\p{L}\p{N}][\p{L}\p{N}\p{Mn}\p{Mc}]*`, "gu");
 /** The wide and narrow forms that East Asian type gives to ordinary letters. */
 const wideForms = /[\uFF00-\uFFEF]+/g;
 /**
@@ -23,8 +26,10 @@ const wideForms = /[\uFF00-\uFFEF]+/g;
  * stretches an Arabic word, and the invisible characters that join letters or choose how one is drawn. The one
  * that parts letters goes only beside an Indian vowel sign: in Persian it stands before an ending, as in کتاب‌ها.
  */
-const optionalSigns =
-  /[\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7\u0610-\u061A\u0640\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED\u200D\uFE00-\uFE0F]|(?<=\p{M})\u200C|\u200C(?=\p{M})/gu;
+const optionalSigns = new RegExp(
+  String.raw`[\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7\u0610-\u061A\u0640\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED\u200D\uFE00-\uFE0F]|(?<=\p{M})\u200C|\u200C(?=\p{M})`,
+  "gu",
+);
 /** Arabic letters that keyboards and writers use for one another. Not ى and ي, which tell على (on) from علي (Ali). */
 const arabicSpellings: Record<string, string> = { أ: "ا", إ: "ا", آ: "ا", ٱ: "ا", ی: "ي", ک: "ك" };
 const arabicVariant = /[أإآٱیک]/g;
@@ -36,7 +41,10 @@ const plainText = /^[\u0000-\u012F\u2010-\u2027]*$/;
  * A letter with its marks in the scripts written without spaces between words: Chinese, Japanese, Thai, Lao,
  * Khmer and Burmese.
  */
-const unspacedLetter = /[\p{scx=Hani}\p{scx=Hira}\p{scx=Kana}\p{scx=Thai}\p{scx=Laoo}\p{scx=Khmr}\p{scx=Mymr}]\p{M}*/gu;
+const unspacedLetter = new RegExp(
+  String.raw`[\p{scx=Hani}\p{scx=Hira}\p{scx=Kana}\p{scx=Thai}\p{scx=Laoo}\p{scx=Khmr}\p{scx=Mymr}]\p{M}*`,
+  "gu",
+);
 /** Endings that look plural but are not: crisis, virus, address, bus. */
 const notPlural = /(?:ss|us|is)$/;
 
@@ -152,8 +160,10 @@ export function jaccard(a: ReadonlySet<string>, b: ReadonlySet<string>): number 
  * "read more" in small letters counts only where a sentence has ended: "wants children to read more." is the
  * writer's own. What stands before such a mark is captured, to be kept.
  */
-export const truncationMark =
-  /(?:…|\.\.\.|\[…\]|\[\.\.\.\]|\b(?:R(?:ead|EAD) [Mm](?:ore|ORE)|C(?:ontinue|ONTINUE) [Rr](?:eading|EADING))|(^|[^\p{L}\p{N}\s,;'’-]\s*)(?:read more|continue reading))\W*$/u;
+export const truncationMark = new RegExp(
+  String.raw`(?:…|\.\.\.|\[…\]|\[\.\.\.\]|\b(?:R(?:ead|EAD) [Mm](?:ore|ORE)|C(?:ontinue|ONTINUE) [Rr](?:eading|EADING))|(^|[^\p{L}\p{N}\s,;'’-]\s*)(?:read more|continue reading))\W*$`,
+  "u",
+);
 
 /** A text without the marks a feed left where it cut it short. */
 export function withoutTruncationMark(text: string): string {

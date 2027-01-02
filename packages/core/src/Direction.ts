@@ -1,5 +1,8 @@
-const letters = /\p{L}/gu;
-const lettersFromRight = /[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}]/u;
+const letters = new RegExp(String.raw`\p{L}`, "gu");
+const lettersFromRight = new RegExp(
+  String.raw`[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}]`,
+  "u",
+);
 
 /**
  * Whether a text reads from the right: most of its letters do. Read from the letters, because feeds often name the

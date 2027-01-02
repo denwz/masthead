@@ -485,6 +485,18 @@ describe("a story from its publisher's page (spec 024)", () => {
     expect(mockSavedStore.write).not.toHaveBeenCalled();
   });
 
+  it("names the licence that the page gives for its text, and opens it", async () => {
+    await openAndAsk();
+    const licence = "https://creativecommons.org/licenses/by-nd/4.0/";
+    const footer = `<footer><a rel="license" href="${licence}">Our licence</a></footer></body>`;
+    await act(async () => answer(new Response(page.replace("</body>", footer))));
+    expect(
+      await screen.findByText(/and doesn’t keep it\. Its text is under CC BY-ND 4\.0\. Pictures/),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("link", { name: "CC BY-ND 4.0" }));
+    expect(WebBrowser.openBrowserAsync).toHaveBeenLastCalledWith(licence, expect.anything());
+  });
+
   it("asks for the publisher's visit counter once, without a cookie, and only when the whole story is there", async () => {
     const bundle = shownEdition() as EditionBundle;
     const [lead, ...rest] = bundle.edition.frontPage as [EditionBundle["edition"]["frontPage"][number]];
