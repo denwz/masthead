@@ -48,18 +48,28 @@ const lackingInHermes = {
   ].map((name) => ({ name, message })),
 };
 
+/** Hermes writes every range of a Unicode class such as \p{L} into the app's code, for each pattern that names one. */
+const largeInHermes = [
+  {
+    selector: "Literal[regex.pattern=/\\\\p\\{/i]",
+    message:
+      'A Unicode class in a literal adds about 5 KB to the app (ADR 0002, condition 5). Build the pattern once, outside the function: new RegExp(String.raw`\\p{L}`, "u").',
+  },
+];
+
 /** For code in packages/ui and apps/reader; packages/core has the same list among its own rules. Tests run on Node. */
 const hermes = [
   {
     rules: {
       "no-restricted-properties": ["error", ...lackingInHermes.properties],
       "no-restricted-globals": ["error", ...lackingInHermes.globals],
+      "no-restricted-syntax": ["error", ...largeInHermes],
     },
   },
   {
     files: ["**/*.test.ts", "**/*.test.tsx"],
-    rules: { "no-restricted-properties": "off", "no-restricted-globals": "off" },
+    rules: { "no-restricted-properties": "off", "no-restricted-globals": "off", "no-restricted-syntax": "off" },
   },
 ];
 
-module.exports = { hermes, lackingInHermes };
+module.exports = { hermes, lackingInHermes, largeInHermes };

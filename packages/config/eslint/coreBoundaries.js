@@ -1,6 +1,6 @@
 const { builtinModules } = require("node:module");
 
-const { lackingInHermes } = require("./hermes");
+const { lackingInHermes, largeInHermes } = require("./hermes");
 const { appsAndServices, restrictedImports, spikes } = require("./restrictedImports");
 
 const purity =
@@ -52,6 +52,7 @@ module.exports = [
           selector: "NewExpression[callee.name='Date'][arguments.length=0]",
           message: `${purity} Take the time as an argument.`,
         },
+        ...largeInHermes,
       ],
     },
   },

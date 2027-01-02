@@ -1,0 +1,2 @@
+# Git for Windows would otherwise write Windows line endings, which break shell scripts and fail the format check.
+* text=auto eol=lf
