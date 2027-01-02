@@ -1,3 +1,5 @@
+const { largeInHermes } = require("./hermes");
+
 const colourKeys =
   "color|backgroundColor|borderColor|borderTopColor|borderRightColor|borderBottomColor|borderLeftColor|tintColor|shadowColor|textDecorationColor|overlayColor";
 
@@ -26,6 +28,8 @@ module.exports = [
           selector: "Property[key.name='fontFamily'][value.type='Literal']",
           message: typeMessage,
         },
+        // ESLint keeps only the last list of a rule, so this one repeats what hermes.js restricts.
+        ...largeInHermes,
       ],
     },
   },
