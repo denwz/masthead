@@ -5,6 +5,7 @@ export const backPageHeading = "At the end of the paper";
 export const pieceSwitches: { piece: BackPagePiece; label: string }[] = [
   { piece: "crossword", label: "Print a crossword on Saturdays" },
   { piece: "sudoku", label: "Print a sudoku every day" },
+  { piece: "codeword", label: "Print a codeword every day" },
   { piece: "didYouKnow", label: "Print a “Did you know” every day" },
 ];
 export const switchWords = { on: "On", off: "Off" };

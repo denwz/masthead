@@ -6,6 +6,7 @@ import { AccessibilityInfo, Linking } from "react-native";
 import { pageFailed } from "../about/AboutWords";
 import { showPublisherPage } from "../article/PublisherPage";
 import { type BackPageStore, backPageStore } from "../back-page/BackPageStore";
+import { type Stock, useStock } from "../back-page/Stock";
 import { didYouKnow, noMailApp, reasonLine, reportUrl, somethingWrong, writtenByLine } from "./DidYouKnowWords";
 import { facts } from "./Facts";
 
@@ -19,27 +20,36 @@ type DidYouKnowInPaperProps = {
   /** Which facts were printed; tests pass their own. */
   store?: BackPageStore;
   /** The facts to choose from; tests pass their own. */
-  stock?: readonly Fact[];
+  stock?: Stock<readonly Fact[]>;
 };
 
 /**
  * The fact of this paper, for its date and its Sections, with the page it was written from and a way to say that it's
  * wrong. The phone chooses it and keeps which ones it printed; no server learns of either.
  */
-export function DidYouKnowInPaper(props: DidYouKnowInPaperProps): React.JSX.Element {
-  const { paper, withdrawnFacts } = props.bundle;
-  return <ChosenFact key={JSON.stringify([paperDay(props.bundle), paper, withdrawnFacts])} {...props} />;
+export function DidYouKnowInPaper({
+  bundle,
+  store = backPageStore,
+  stock = facts,
+}: DidYouKnowInPaperProps): React.JSX.Element | null {
+  const all = useStock(stock);
+  return all === null ? null : (
+    <ChosenFact
+      key={JSON.stringify([paperDay(bundle), bundle.paper, bundle.withdrawnFacts])}
+      bundle={bundle}
+      store={store}
+      all={all}
+    />
+  );
 }
+
+type ChosenFactProps = Required<Omit<DidYouKnowInPaperProps, "stock">> & { all: readonly Fact[] };
 
 /**
  * Chosen once, when this paper comes to its end, and not again when another tab of the browser keeps a fact for its own
  * paper: two tabs with papers of different days would go on answering each other.
  */
-function ChosenFact({
-  bundle,
-  store = backPageStore,
-  stock = facts,
-}: DidYouKnowInPaperProps): React.JSX.Element | null {
+function ChosenFact({ bundle, store, all }: ChosenFactProps): React.JSX.Element | null {
   const palette = usePalette();
   const [problem, setProblem] = useState<string | null>(null);
   const date = paperDay(bundle);
@@ -49,7 +59,7 @@ function ChosenFact({
     const { facts: printed, factOfPaper } = store.current();
     const last = factOfPaper[paperId];
     const kept = last?.date === date ? last.factId : null;
-    const found = factOn(date, stock, {
+    const found = factOn(date, all, {
       subjects: chosen.map(({ id }) => id),
       printed,
       kept,

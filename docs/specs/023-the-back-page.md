@@ -1,6 +1,6 @@
 # 023 — The back page
 
-Status: Steps A and B are built: the Saturday crossword, Did you know with the first 50 facts, and a daily sudoku. Being built: facts by the subjects in the reader's paper, and the list of withdrawn facts.
+Status: Steps A and B are built: the Saturday crossword, Did you know with 140 facts, 90 of them for the nine subjects a new reader can choose, the list of withdrawn facts, and a daily sudoku. Of step C, the codeword is built. Next: word search, more facts, and facts by country.
 Milestone: before the first public beta
 Design: a private page with samples to play, in English, Dutch and Turkish. The look follows the one Deniz chooses for the whole app.
 
@@ -22,13 +22,13 @@ A printed paper ended with something to do and something to tell at the table. O
 - **Said openly.** Under each fact: "Written by Claude, an AI, from this page:" and the link. One switch under Edit takes the facts out (docs/02 §5).
 - **When one is wrong:** "Something wrong?" opens an email. A short list of withdrawn facts, the same for every phone, comes with the paper (`withdrawnFacts` in packages/core): add the fact's id there, and the next paper on every phone is without it.
 
-**2. Games, picked under Edit.** The crossword is on from the start, on Saturdays. A paper prints two games at most, before Did you know.
+**2. Games, picked under Edit.** The crossword, on Saturdays, and the sudoku are on from the start; the codeword waits until the reader picks it. A paper prints the games its reader picked, before Did you know, so nobody gets more than two without asking.
 
 | Game | Where a year comes from | When |
 |---|---|---|
 | Small crossword, on Saturdays | A script for the grid. Every clue is written and read: about 520 per language a year. The first batch is eight crosswords, 80 clues. Deniz reads a sample of the later ones | First |
 | Sudoku, every day | A script made 365, 30 KB. Each has one answer and needs no guessing; after a year they begin again | Second |
-| Codeword: a crossword without clues, each number is a letter | A script, from one cleaned word list per language | Third |
+| Codeword, every day: a crossword without clues, each number is a letter | A script made 365 in English, 38 KB, from words that were read one by one. Each has one answer among 53,000 words, two letters are printed, and no word of five letters or more comes back within 60 days | Third |
 | Word search | The phone makes it from the words in today's headlines | Third |
 | Chess problem, mate in two | [Lichess](https://github.com/lichess-org/database/blob/master/web/index.html.tpl), free for any use (CC0) | If beta readers ask |
 
@@ -49,10 +49,10 @@ A. The Saturday crossword, and beside it Did you know with the first 50 facts, e
 - [x] Given a withdrawn fact, then the phone doesn't print it again once it has a newer paper.
 - [ ] Given any choice, then our server gets the same requests as without it, checked by a test.
 - [x] Given the year's sudokus, then a test proves that each has one answer, which certain steps alone lead to.
-- [ ] Given the year's codewords, then a test proves that each has one answer.
+- [x] Given the year's codewords, then a test proves that each has one answer among all the words of the year. The script that made them checked it among 53,000 words; that list isn't in this repository.
 - [ ] Given the words the paper hides or asks for, then none is on the list of rude or grim words of its language, and a feed in a language without such a list gives no words. A day with fewer than six good headline words prints no word search.
 - [x] Given a 375 x 667 screen, then every square is at least 32 points wide and every key 44 high.
-- [ ] The first story comes as fast as before, every tap answers within 100 ms, and `pnpm budget` passes: the crosswords and the year's sudokus are part of the code (about 4 and 30 KB), and the larger stock ships as files beside it: about 1 MB of facts, and the codewords.
+- [ ] The first story comes as fast as before, every tap answers within 100 ms, and `pnpm budget` passes: the crosswords are part of the code (about 4 KB), and the larger stock ships as files beside it: the sudokus (30 KB a year), the facts (54 KB now, about 1 MB for a year), and the codewords (38 KB a year).
 
 ## States
 
@@ -74,6 +74,7 @@ Timers, scores, streaks, levels, playing against others, a game archive, a news 
 - **Deniz, 31 Dec 2026, on a card: "Crossword first".** The card said that it takes the most work: 520 clues per language for one a week, all to be written and read.
 - **Deniz, 1 Jan 2027:** the first 80 clues and 50 facts go in, and later ones may go in with only a sample read by Deniz.
 - Deniz, 1 Jan 2027: the sudoku is on from the start.
+- Ours, for Deniz to change: the codeword is off until the reader picks it, and a paper prints every game its reader picked. It was two at most, but then "Print a sudoku every day" wouldn't be true on a Saturday for someone who picked all three.
 - Ours, for Deniz to change: a second Claude checks every later fact against its source page, and every clue against its answer. The fact is built alongside, English comes first, and the crossword is on until the reader takes it out.
 
 **Open, for Deniz:** who reads the Dutch and Turkish before readers see it.

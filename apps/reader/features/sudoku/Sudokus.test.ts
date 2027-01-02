@@ -1,7 +1,10 @@
 import { describe, expect, it } from "@jest/globals";
 import { isSharedWith, noDigits, printedDigit, sudokuAnswers } from "@slowpaper/core";
 
-import { sudokus } from "./Sudokus";
+import { textOfAsset } from "../back-page/StockFixture";
+import { sudokusFrom } from "./Sudokus";
+
+const sudokus = sudokusFrom(textOfAsset("sudokus.txt"));
 
 const all = Array.from({ length: 81 }, (_, square) => square);
 const shared = all.map((square) => all.filter((other) => isSharedWith(square, other)));
