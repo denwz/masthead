@@ -13,7 +13,7 @@ import {
   type YourDayHolds,
 } from "@slowpaper/core";
 import { DayAhead, usePalette } from "@slowpaper/ui";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { AccessibilityInfo, AppState, useWindowDimensions } from "react-native";
 
 import { useKept } from "../app-shell/KeptStore";
@@ -63,14 +63,19 @@ function readDay(
 /** Where the reader's day comes from: what they chose, the phone's calendar if it has one for us, and the weather. */
 export type YourDaySources = { store: YourDayStore; calendar: PhoneCalendar | null; weather: WeatherDesk };
 
+/** Asked at every render: React Compiler would keep the first answer of a plain call, as the desk stays the same. */
+function useWantedFor(desk: WeatherDesk): string | null {
+  return useSyncExternalStore(desk.store.subscribe, desk.wantedFor);
+}
+
 /** What the reader's day holds, or null when there is nothing to print: not turned on, or without iOS's permission. */
 export function useYourDayHolds({ store, calendar, weather }: YourDaySources): YourDayHolds | null {
   const { isOn } = useKept(store);
-  useKept(weather.store);
+  const wantedFor = useWantedFor(weather);
   if (isOn && calendar?.permission() === "allowed") {
     return "appointments";
   }
-  return weather.wantedFor() === null ? null : "weather";
+  return wantedFor === null ? null : "weather";
 }
 
 /**
@@ -101,8 +106,7 @@ function useForecast(
   date: string,
   settledFor: string | null,
 ): { forecast: Forecast; sources: string } | "onItsWay" | null {
-  useKept(desk.store);
-  const wantedFor = desk.wantedFor();
+  const wantedFor = useWantedFor(desk);
   const [shown, setShown] = useState(() => ({ place: wantedFor, answer: desk.current() }));
   /** A new one each time the line is kept free anew. */
   const [room, setRoom] = useState<object | null>({});
