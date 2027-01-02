@@ -1324,6 +1324,29 @@ describe("the reader's day (spec 021, step 2)", () => {
     clock.mockRestore();
   });
 
+  it("stands in the paper as soon as the calendar is allowed, where it was turned on before iOS was asked", async () => {
+    const clock = jest.spyOn(Date, "now").mockReturnValue(duringToday);
+    let permission: ReturnType<PhoneCalendar["permission"]> = "notAsked";
+    const store = yourDayStoreFrom(fileInMemory());
+    await store.change((current) => ({ ...current, isOn: true }));
+    await render(
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
+        <EditionScreen
+          paper={morningBrief}
+          dependencies={today}
+          parked={storeInMemory()}
+          yourDay={{ store, calendar: { ...calendar, permission: () => permission } }}
+        />
+      </SafeAreaProvider>,
+    );
+    await screen.findByText(/^Good morning\./);
+    expect(screen.queryByText("Dentist")).toBeNull();
+    permission = "allowed";
+    await act(() => store.change((current) => ({ ...current, isOn: true })));
+    expect(await screen.findByText("Dentist")).toBeOnTheScreen();
+    clock.mockRestore();
+  });
+
   it("stands beside the news in four columns, with the parked pages under it, and is read after the news", async () => {
     const clock = jest.spyOn(Date, "now").mockReturnValue(duringToday);
     windowDimensions.mockReturnValue({ width: 1210, height: 834, scale: 2, fontScale: 1 });

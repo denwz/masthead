@@ -83,7 +83,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { aboutSlowpaper } from "../about/AboutWords";
 import { type Href, Link, router } from "../app-shell/Router";
 import { useReduceMotion } from "../app-shell/useReduceMotion";
-import { useKept } from "../app-shell/KeptStore";
 import { useWhenActive } from "../app-shell/useWhenActive";
 import { CodewordInPaper } from "../codeword/CodewordInPaper";
 import { CrosswordInPaper, hasCrossword } from "../crossword/CrosswordInPaper";
@@ -110,6 +109,7 @@ import { readTitles } from "../parked/PageTitle";
 import { parkedFor, type ParkedStore, parkedStore, useParked } from "../parked/ParkedStore";
 import { parkedPages } from "../parked/ParkedWords";
 import { type PhoneCalendar, phoneCalendar } from "../your-day/PhoneCalendar";
+import { usePrintsYourDay } from "../your-day/usePrintsYourDay";
 import { YourDayInPaper } from "../your-day/YourDayInPaper";
 import { type YourDayStore, yourDayStore } from "../your-day/YourDayStore";
 import { yourDayTitle } from "../your-day/YourDayWords";
@@ -766,7 +766,7 @@ function PrintedEdition({
   const reduceMotion = useReduceMotion();
   const page = usePage();
   const kept = useParked(parked);
-  const hasYourDayOn = useKept(yourDay.store).isOn;
+  const hasYourDay = usePrintsYourDay(yourDay);
   const { prints } = useBackPage(backPage);
   // No hook from here to the rows: React Compiler would lay the paper out again each time a story opens over it.
   const layout: LayoutOptions = {
@@ -779,8 +779,6 @@ function PrintedEdition({
   };
   // A paper that fills in for today's takes nothing new: what waits is for today's.
   const fillsIn = notice === "late" || notice === "offlineOlder";
-  // Without permission there is no day to print, and so no column for it.
-  const hasYourDay = hasYourDayOn && yourDay.calendar?.permission() === "allowed";
   const laidOut = layoutEdition(bundle, layout, parkedFor(kept, bundle, fillsIn), hasYourDay);
   const rows = withBackPage(laidOut, [
     ...(prints.crossword && hasCrossword(paperDay(bundle)) ? (["crossword"] as const) : []),
