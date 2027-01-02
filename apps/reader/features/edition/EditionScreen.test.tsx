@@ -85,7 +85,7 @@ jest.mock("./FirstEditionFile", () => ({
 jest.mock("../notification/MorningNotification", () => ({ morningNotification: { editionSettled: jest.fn() } }));
 
 jest.mock("../app-shell/Router", () => {
-  const { cloneElement } = jest.requireActual<typeof import("react")>("react");
+  const { cloneElement, useSyncExternalStore } = jest.requireActual<typeof import("react")>("react");
   const router = { push: jest.fn() };
   const Link = ({
     href,
@@ -95,26 +95,42 @@ jest.mock("../app-shell/Router", () => {
     href: unknown;
     onPress?: (event: unknown) => void;
     children: React.ReactElement<{ onPress?: (event: unknown) => void }>;
-  }): React.ReactElement =>
-    cloneElement(children, {
+  }): React.ReactElement => {
+    mockStoryDrawn();
+    return cloneElement(children, {
       onPress: (event) => {
         onPress?.(event);
         router.push(href);
       },
     });
+  };
   Link.AppleZoom = ({ children }: { children: React.ReactNode }) => children;
-  return { router, Link, useIsFocused: () => mockIsInFront };
+  const subscribe = (listener: () => void): (() => void) => {
+    mockFrontListeners.add(listener);
+    return () => mockFrontListeners.delete(listener);
+  };
+  return { router, Link, useIsFocused: () => useSyncExternalStore(subscribe, () => mockIsInFront) };
 });
 
 jest.mock("../diagnostics/TapTimer", () => ({ startTapTiming: jest.fn(), liftTapTiming: jest.fn() }));
 
+/** Called each time a story of the paper is drawn. */
+const mockStoryDrawn = jest.fn();
+
 /** Whether the Edition is the screen in front, rather than a story or a sheet over it. */
 let mockIsInFront = true;
+const mockFrontListeners = new Set<() => void>();
 
 /** An iPhone 18 Pro's screen and safe area, so the paper strip over the status bar has a height. */
 const phoneMetrics = {
   frame: { x: 0, y: 0, width: 402, height: 874 },
   insets: { top: 62, left: 0, right: 0, bottom: 34 },
+};
+
+/** An iPad's, on its side, where the paper is set in columns. */
+const tabletMetrics = {
+  frame: { x: 0, y: 0, width: 1210, height: 834 },
+  insets: { top: 24, left: 0, right: 0, bottom: 20 },
 };
 
 const morningBrief = findStarterPaper("morning-brief") ?? starterPaperMissing();
@@ -207,6 +223,29 @@ describe("EditionScreen", () => {
     expect(startTapTiming).toHaveBeenLastCalledWith(100);
     await fireEvent.press(story, { nativeEvent: { timestamp: 170 } });
     expect(liftTapTiming).toHaveBeenLastCalledWith(170);
+  });
+
+  it.each([
+    ["an iPhone", phoneMetrics, { ...largeTextWindow, fontScale: 1 }],
+    ["an iPad", tabletMetrics, { width: 1210, height: 834, scale: 2, fontScale: 1 }],
+  ])("draws no story of the paper again on %s when one opens over it", async (_device, metrics, window) => {
+    windowDimensions.mockReturnValue(window);
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <EditionScreen paper={morningBrief} dependencies={today} />
+      </SafeAreaProvider>,
+    );
+    await screen.findByRole("link", { name: /^Coastal towns agree a shared plan/ });
+    // FlashList measures and draws in a few steps; what comes after is the tap's own work.
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 100)));
+    expect(mockStoryDrawn).toHaveBeenCalled();
+    mockStoryDrawn.mockClear();
+    await act(async () => {
+      mockIsInFront = false;
+      mockFrontListeners.forEach((listener) => listener());
+    });
+    mockIsInFront = true;
+    expect(mockStoryDrawn).not.toHaveBeenCalled();
   });
 
   it("shows only the masthead while the paper is on its way", async () => {
