@@ -17,7 +17,7 @@ import {
 } from "./DiagnosticsWords";
 import { type Reading, readingsOf } from "./Readings";
 import { readTapTimings } from "./TapTimer";
-import { type TimingSummary, timingSummary } from "./TapTimings";
+import { type TapTiming, type TimingSummary, timingSummary } from "./TapTimings";
 
 type ReadingsState = { kind: "loading" } | { kind: "ready"; readings: Reading[] } | { kind: "error" };
 
@@ -70,7 +70,7 @@ function MeasurementLine({ measurement, context }: { measurement: Measurement; c
 type TimingsState = { kind: "loading" } | { kind: "ready"; summary: TimingSummary | null } | { kind: "error" };
 
 /** How fast stories opened on this phone, from the app's own timer (spec 006, item 7). */
-function TapTimingsBlock({ read }: { read: () => Promise<number[]> }): React.JSX.Element | null {
+function TapTimingsBlock({ read }: { read: () => Promise<TapTiming[]> }): React.JSX.Element | null {
   const [state, setState] = useState<TimingsState>({ kind: "loading" });
   useEffect(() => {
     let isCurrent = true;
@@ -145,7 +145,7 @@ export function DiagnosticsScreen({
   /** Where the payloads come from; tests pass their own. */
   read?: () => Promise<string[]>;
   /** Where the tap-to-article timings come from; tests pass their own. */
-  readTimings?: () => Promise<number[]>;
+  readTimings?: () => Promise<TapTiming[]>;
 }): React.JSX.Element {
   const { state, retry } = useReadings(read);
   return (

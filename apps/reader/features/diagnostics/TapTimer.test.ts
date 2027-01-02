@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 
-import { finishTapTiming, readTapTimings, startTapTiming } from "./TapTimer";
+import { finishTapTiming, liftTapTiming, readTapTimings, startTapTiming } from "./TapTimer";
 
 const mockFiles = new Map<string, string>();
 
@@ -39,26 +39,28 @@ describe("the tap-to-article timer", () => {
     jest.useRealTimers();
   });
 
-  it("keeps the time from the touch to the frame after the Article view comes into focus", async () => {
+  it("keeps how long the finger was down, and the time from its lifting to the Article view's first frame", async () => {
     startTapTiming(performance.now() - 8);
     jest.advanceTimersByTime(70);
+    liftTapTiming(performance.now() - 5);
+    jest.advanceTimersByTime(30);
     finishTapTiming();
     await nextFrame();
 
     const [timing] = await readTapTimings();
-    expect(timing).toBeGreaterThanOrEqual(78);
-    expect(timing).toBeLessThan(100);
+    expect(timing?.fingerMs).toBe(73);
+    expect(timing?.openingMs).toBeGreaterThanOrEqual(35);
+    expect(timing?.openingMs).toBeLessThan(55);
   });
 
   it("starts from the press when the touch's clock is not the app's", async () => {
     startTapTiming(-1_000_000);
     jest.advanceTimersByTime(60);
+    liftTapTiming(-999_940);
     finishTapTiming();
     await nextFrame();
 
-    const [timing] = await readTapTimings();
-    expect(timing).toBeGreaterThanOrEqual(60);
-    expect(timing).toBeLessThan(100);
+    expect((await readTapTimings())[0]?.fingerMs).toBe(60);
   });
 
   it("keeps nothing for an Article view opened without a tap", async () => {
@@ -70,6 +72,13 @@ describe("the tap-to-article timer", () => {
   it("keeps nothing for a press that did not open the story", async () => {
     startTapTiming(performance.now());
     jest.advanceTimersByTime(5_000);
+    finishTapTiming();
+    await nextFrame();
+    expect(await readTapTimings()).toEqual([]);
+  });
+
+  it("keeps nothing when the finger that landed on a story was not the tap that opened one", async () => {
+    startTapTiming(performance.now());
     finishTapTiming();
     await nextFrame();
     expect(await readTapTimings()).toEqual([]);
