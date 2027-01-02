@@ -13,7 +13,15 @@ export type FilledGame = {
   showsAnswers: boolean;
 };
 
-export type Game = Exclude<BackPagePiece, "didYouKnow">;
+export type Game = Exclude<BackPagePiece, "wordSearch" | "didYouKnow">;
+
+/** The words that the reader found in a paper of this date. */
+export type FoundWords = {
+  date: string;
+  words: readonly string[];
+  /** Whether all words are marked in the squares. The ones the reader found are kept. */
+  showsAnswers: boolean;
+};
 
 /** The fact that a paper has: the last one printed in each Paper, by the Paper's id. */
 type FactOfPaper = { date: string; factId: string };
@@ -24,6 +32,8 @@ export type KeptBackPage = {
   filled: Record<Game, FilledGame | null>;
   facts: PrintedFacts;
   factOfPaper: Record<string, FactOfPaper>;
+  /** By the Paper's id, because every paper has a word search of its own. */
+  foundInPaper: Record<string, FoundWords>;
 };
 
 export type BackPageStore = {
@@ -34,14 +44,17 @@ export type BackPageStore = {
   fill: (game: Game, filled: FilledGame) => void;
   /** Keeps which fact this paper has, so that it stays when it's opened again and the next papers bring others. */
   keepFact: (paperId: string, fact: FactOfPaper) => void;
+  /** Keeps what was found in the word search of this paper, in place of its last one. */
+  keepFound: (paperId: string, found: FoundWords) => void;
   subscribe: (listener: () => void) => () => void;
 };
 
 const atFirst: KeptBackPage = {
-  prints: { crossword: true, sudoku: true, codeword: false, didYouKnow: true },
+  prints: { crossword: true, sudoku: true, codeword: false, wordSearch: false, didYouKnow: true },
   filled: { crossword: null, sudoku: null, codeword: null },
   facts: {},
   factOfPaper: {},
+  foundInPaper: {},
 };
 
 /** What can stand in the squares of each game. */
@@ -83,6 +96,17 @@ function factOfPaperFrom(json: unknown): Record<string, FactOfPaper> {
   return kept;
 }
 
+function foundInPaperFrom(json: unknown): Record<string, FoundWords> {
+  const kept: Record<string, FoundWords> = {};
+  for (const [paperId, found] of Object.entries(isRecord(json) ? json : {})) {
+    if (isRecord(found) && typeof found.date === "string" && Array.isArray(found.words)) {
+      const words = found.words.filter((word) => typeof word === "string");
+      kept[paperId] = { date: found.date, words, showsAnswers: found.showsAnswers === true };
+    }
+  }
+  return kept;
+}
+
 function jsonFrom(text: string): unknown {
   try {
     return JSON.parse(text);
@@ -112,6 +136,7 @@ function keptFrom(text: string): KeptBackPage | null {
     },
     facts: factsFrom(json.facts),
     factOfPaper: factOfPaperFrom(json.factOfPaper),
+    foundInPaper: foundInPaperFrom(json.foundInPaper),
   };
 }
 
@@ -176,6 +201,8 @@ export function backPageStoreFrom(file: DocumentFile, log: Log): BackPageStore {
         facts: { ...page.facts, [fact.factId]: fact.date },
         factOfPaper: { ...page.factOfPaper, [paperId]: fact },
       })),
+    keepFound: (paperId, found) =>
+      change((page) => ({ ...page, foundInPaper: { ...page.foundInPaper, [paperId]: found } })),
     subscribe: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);

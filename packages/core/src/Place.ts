@@ -52,6 +52,7 @@ function anchorsIn(row: LayoutRow, layout: LayoutOptions): Anchor[] {
     case "crossword":
     case "sudoku":
     case "codeword":
+    case "wordSearch":
     case "didYouKnow":
     case "parkedLink":
       return [{ key: row.key, top: 0 }];

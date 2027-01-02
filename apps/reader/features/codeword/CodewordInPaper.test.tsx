@@ -25,7 +25,7 @@ describe("CodewordInPaper", () => {
     expect(screen.getByRole("header", { name: "Codeword" })).toBeOnTheScreen();
     expect(screen.getByText(/^A crossword without clues\. Each number is one letter/)).toBeOnTheScreen();
     expect(screen.getByText("Tap a square, then a letter.")).toBeOnTheScreen();
-    expect(screen.getAllByRole("button", { name: /number 1, E$/ })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: /number 1, E, printed$/ })).toHaveLength(2);
     expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
   });
 
@@ -52,7 +52,7 @@ describe("CodewordInPaper", () => {
 
   it("leaves a printed letter alone", async () => {
     await print();
-    await press("Row 1, column 2, number 1, E");
+    await press("Row 1, column 2, number 1, E, printed");
     expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
   });
 

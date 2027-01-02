@@ -135,6 +135,7 @@ export type LayoutRow =
   | { kind: "crossword"; key: "crossword" }
   | { kind: "sudoku"; key: "sudoku" }
   | { kind: "codeword"; key: "codeword" }
+  | { kind: "wordSearch"; key: "wordSearch" }
   | { kind: "didYouKnow"; key: "didYouKnow" }
   | {
       kind: "end";
@@ -632,7 +633,7 @@ export function layoutEdition(
 }
 
 /** What can stand at the end of the paper, before the colophon. */
-export type BackPagePiece = "crossword" | "sudoku" | "codeword" | "didYouKnow";
+export type BackPagePiece = "crossword" | "sudoku" | "codeword" | "wordSearch" | "didYouKnow";
 
 /** The paper's rows with these pieces of the back page after the last story, before the end. */
 export function withBackPage(rows: readonly LayoutRow[], pieces: readonly BackPagePiece[]): LayoutRow[] {

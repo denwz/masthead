@@ -130,6 +130,9 @@ export {
   wrongNumbers,
 } from "./Codeword.ts";
 export { gameOfDay } from "./GameOfDay.ts";
+export type { HiddenWord, WordSearch, WordSearchLists } from "./WordSearch.ts";
+export { headlineWords, wordBetween, wordSearchOf, wordSearchSize } from "./WordSearch.ts";
+
 export type { Sudoku, SudokuDigits } from "./Sudoku.ts";
 export {
   isSharedWith,

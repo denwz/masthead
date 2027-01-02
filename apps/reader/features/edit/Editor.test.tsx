@@ -111,7 +111,13 @@ describe("the Paper page", () => {
     expect(screen.getByText(/The clues and the facts are written by Claude, an AI/)).toBeOnTheScreen();
     await fireEvent.press(control);
     expect(control).not.toBeChecked();
-    expect(backPage.current().prints).toEqual({ crossword: false, sudoku: true, codeword: false, didYouKnow: true });
+    expect(backPage.current().prints).toEqual({
+      crossword: false,
+      sudoku: true,
+      codeword: false,
+      wordSearch: false,
+      didYouKnow: true,
+    });
     const facts = screen.getByRole("switch", { name: "Print a “Did you know” every day" });
     await fireEvent.press(facts);
     expect(facts).not.toBeChecked();
