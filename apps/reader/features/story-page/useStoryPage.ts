@@ -7,7 +7,7 @@ export type StoryPage = { kind: "asking" } | StoryHere;
 
 /** The page of a story the reader opened, asked for once. Null when the phone doesn't ask for it. */
 export function useStoryPage(
-  article: Article,
+  article: Pick<Article, "canonicalUrl" | "standfirst">,
   { noWholeStories, isHere }: { noWholeStories: readonly string[]; isHere: boolean },
 ): StoryPage | null {
   const [asks] = useState(() => !isHere && mayReadPage(article, noWholeStories));

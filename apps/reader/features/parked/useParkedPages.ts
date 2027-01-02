@@ -3,12 +3,18 @@ import { usePalette } from "@slowpaper/ui";
 import { useState } from "react";
 import { AccessibilityInfo } from "react-native";
 
+import { router } from "../app-shell/Router";
 import { visitPage } from "../article/PublisherPage";
+import { mayReadPage } from "../story-page/ReadHere";
+import { pageKey, sitesWithoutWholeStories } from "./PageToRead";
 import { parkedNotSaved, parkedOffline, parkedPageFailed } from "./ParkedWords";
 import type { ParkedStore } from "./ParkedStore";
 
-/** Opening and keeping parked pages, and what to say when that didn't work. */
-export function useParkedPages(store: ParkedStore): {
+/** Opening and keeping parked pages from the paper or their list, and what to say when that didn't work. */
+export function useParkedPages(
+  store: ParkedStore,
+  from: "paper" | "list",
+): {
   /** `url` is the page it is about, or null for the page as a whole. */
   notice: { line: string; url: string | null } | undefined;
   say: (line: string | undefined, url?: string) => void;
@@ -41,6 +47,10 @@ export function useParkedPages(store: ParkedStore): {
     change,
     open: async ({ url }) => {
       say(undefined);
+      if (mayReadPage({ canonicalUrl: url }, sitesWithoutWholeStories())) {
+        router.push({ pathname: "/parked-page", params: { page: pageKey(url), from } });
+        return;
+      }
       const visit = await visitPage(url, { readerMode: true, palette });
       if (visit !== "opened") {
         say(visit === "offline" ? parkedOffline : parkedPageFailed, url);

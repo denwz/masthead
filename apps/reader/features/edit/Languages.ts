@@ -111,9 +111,11 @@ export function languageOf(tag: string | null): Language | undefined {
   return languages.find((language) => language.tag === known);
 }
 
+const marks = new RegExp(String.raw`\p{M}`, "gu");
+
 /** Lets "turk" and "türkçe" both find Turkish, whether or not the reader types the marks on letters. */
 function bare(text: string): string {
-  return text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").trim();
+  return text.toLowerCase().normalize("NFD").replace(marks, "").trim();
 }
 
 export function languagesNamed(typed: string): readonly Language[] {
