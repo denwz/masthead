@@ -30,7 +30,7 @@ jobs:
       - name: Get the code as Git for Windows does
         run: |
           git config --show-origin --get core.autocrlf
-          git clone https://github.com/denwz/masthead.git "$env:USERPROFILE\masthead"
+          git clone --no-checkout https://github.com/denwz/masthead.git "$env:USERPROFILE\masthead"
           cd "$env:USERPROFILE\masthead"
           git checkout --detach ${{ matrix.ref }}
           git ls-files --eol apps/reader/plugins/hermescWithoutNames.sh
