@@ -1,5 +1,5 @@
 import type { EditionFontName } from "@slowpaper/ui/src/fonts/EditionFonts.ts";
-import { articleMeasure, space, touchTarget } from "@slowpaper/ui/src/tokens/Layout.ts";
+import { articleMeasure, paperMeasure, space, touchTarget } from "@slowpaper/ui/src/tokens/Layout.ts";
 import { dayEdition, nightEdition, type Palette } from "@slowpaper/ui/src/tokens/Tones.ts";
 import { type TypeRole, typeRoleNames, typeRoles } from "@slowpaper/ui/src/tokens/TypeRoles.ts";
 
@@ -33,6 +33,7 @@ export function stylesheet(siteCss: string): Stylesheet {
     ...used.flatMap((name) => typeVariables(name, typeRoles[name])),
     ...Object.entries(space).map(([name, points]) => `--space-${name}: ${rem(points)};`),
     `--measure: ${rem(articleMeasure)};`,
+    `--paper-measure: ${rem(paperMeasure)};`,
     `--touch-target: ${rem(touchTarget)};`,
   ];
   const css = [

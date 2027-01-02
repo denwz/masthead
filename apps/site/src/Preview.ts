@@ -10,6 +10,7 @@ const types: Record<string, string> = {
   ".css": "text/css; charset=utf-8",
   ".woff2": "font/woff2",
   ".png": "image/png",
+  ".webp": "image/webp",
 };
 
 // pnpm runs this in apps/site; a folder is given relative to where pnpm was started.
