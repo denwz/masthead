@@ -1,5 +1,4 @@
 const { chmodSync } = require("node:fs");
-const path = require("node:path");
 
 const { withXcodeProject } = require("expo/config-plugins");
 
@@ -12,7 +11,7 @@ module.exports = function withoutFunctionNames(config) {
   return withXcodeProject(config, (modConfig) => {
     const compiler = '"$(PROJECT_DIR)/../plugins/hermescWithoutNames.sh"';
     modConfig.modResults.updateBuildProperty("HERMES_CLI_PATH", compiler, "Release");
-    chmodSync(path.join(__dirname, "hermescWithoutNames.sh"), 0o755);
+    chmodSync(require.resolve("./hermescWithoutNames.sh"), 0o755);
     return modConfig;
   });
 };
