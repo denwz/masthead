@@ -13,7 +13,7 @@ export const pages: Page[] = [
   {
     file: "index.html",
     title: "Slowpaper: a calm daily newspaper you edit yourself",
-    description: "A calm daily newspaper you edit yourself, from front page to last. Coming to iPhone.",
+    description: "A calm daily newspaper you edit yourself, from front page to last. Coming to iPhone and iPad.",
     look: "home",
     end: "That’s the front page.",
   },
