@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import { editionDate, findEditionItem, parseEditionBundle, toEditionBundle } from "./Bundle.ts";
 import { noWholeStories } from "./DeclinedSites.ts";
+import { withdrawnFacts } from "./DidYouKnow.ts";
 import type { Edition, EditionItem, Reason } from "./Domain.ts";
 import { article, hour, paper, start } from "./testing/Builders.ts";
 
@@ -185,6 +186,17 @@ describe("parseEditionBundle", () => {
       assert.deepEqual(result.ok && result.bundle.noWholeStories, read);
     }
     assert.equal(reasonOf(withValue(["noWholeStories"], [3])), "bundle.noWholeStories[0] is not text");
+  });
+
+  it("reads which facts turned out to be wrong, and the app's own list in a file from before it had one (spec 023)", () => {
+    for (const [given, read] of [
+      [["a-wrong-fact"], ["a-wrong-fact"]],
+      [undefined, withdrawnFacts],
+    ] as const) {
+      const result = parseEditionBundle(withValue(["withdrawnFacts"], given));
+      assert.deepEqual(result.ok && result.bundle.withdrawnFacts, read);
+    }
+    assert.equal(reasonOf(withValue(["withdrawnFacts"], "all")), "bundle.withdrawnFacts is not a list");
   });
 
   it("leaves out a reason of a kind it does not know, and names that kind once", () => {

@@ -1,25 +1,67 @@
-import { type Fact, factOn } from "@slowpaper/core";
+import { type EditionBundle, type Fact, factOn, paperDay, subjects } from "@slowpaper/core";
 import { DidYouKnowView, usePalette } from "@slowpaper/ui";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AccessibilityInfo, Linking } from "react-native";
 
 import { pageFailed } from "../about/AboutWords";
 import { showPublisherPage } from "../article/PublisherPage";
+import { type BackPageStore, backPageStore } from "../back-page/BackPageStore";
 import { didYouKnow, noMailApp, reasonLine, reportUrl, somethingWrong, writtenByLine } from "./DidYouKnowWords";
 import { facts } from "./Facts";
 
-/** The fact of this paper's date, with the page it was written from and a way to say that it's wrong. */
-export function DidYouKnowInPaper({
-  date,
-  stock = facts,
-}: {
-  date: string;
+/** The subjects we have facts for. A Section that the reader gave another name may be about something else by now. */
+function subjectsIn(sections: EditionBundle["paper"]["sections"]): EditionBundle["paper"]["sections"] {
+  return sections.filter(({ id, name }) => subjects.some((subject) => subject.id === id && subject.name === name));
+}
+
+type DidYouKnowInPaperProps = {
+  bundle: Pick<EditionBundle, "date" | "printedOn" | "paper" | "withdrawnFacts">;
+  /** Which facts were printed; tests pass their own. */
+  store?: BackPageStore;
   /** The facts to choose from; tests pass their own. */
   stock?: readonly Fact[];
-}): React.JSX.Element | null {
+};
+
+/**
+ * The fact of this paper, for its date and its Sections, with the page it was written from and a way to say that it's
+ * wrong. The phone chooses it and keeps which ones it printed; no server learns of either.
+ */
+export function DidYouKnowInPaper(props: DidYouKnowInPaperProps): React.JSX.Element {
+  const { paper, withdrawnFacts } = props.bundle;
+  return <ChosenFact key={JSON.stringify([paperDay(props.bundle), paper, withdrawnFacts])} {...props} />;
+}
+
+/**
+ * Chosen once, when this paper comes to its end, and not again when another tab of the browser keeps a fact for its own
+ * paper: two tabs with papers of different days would go on answering each other.
+ */
+function ChosenFact({
+  bundle,
+  store = backPageStore,
+  stock = facts,
+}: DidYouKnowInPaperProps): React.JSX.Element | null {
   const palette = usePalette();
   const [problem, setProblem] = useState<string | null>(null);
-  const fact = factOn(date, stock);
+  const date = paperDay(bundle);
+  const paperId = bundle.paper.id;
+  const chosen = subjectsIn(bundle.paper.sections);
+  const [{ fact, isKept }] = useState(() => {
+    const { facts: printed, factOfPaper } = store.current();
+    const last = factOfPaper[paperId];
+    const kept = last?.date === date ? last.factId : null;
+    const found = factOn(date, stock, {
+      subjects: chosen.map(({ id }) => id),
+      printed,
+      kept,
+      withdrawn: bundle.withdrawnFacts,
+    });
+    return { fact: found, isKept: found?.id === kept };
+  });
+  useEffect(() => {
+    if (fact !== null && !isKept) {
+      store.keepFact(paperId, { date, factId: fact.id });
+    }
+  }, [store, paperId, date, fact, isKept]);
   if (fact === null) {
     return null;
   }
@@ -54,7 +96,7 @@ export function DidYouKnowInPaper({
       label={didYouKnow}
       title={fact.title}
       text={fact.text}
-      reason={reasonLine(fact)}
+      reason={reasonLine(fact, chosen.find(({ id }) => id === fact.subject)?.name)}
       writtenBy={writtenByLine}
       source={{ label: fact.source.name, onPress: () => void openSource() }}
       report={{ label: somethingWrong, onPress: () => void report() }}

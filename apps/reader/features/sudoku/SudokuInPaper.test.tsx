@@ -2,7 +2,8 @@ import { describe, expect, it, jest } from "@jest/globals";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { printedDigit, sudokuAnswers } from "@slowpaper/core";
 
-import { type BackPageStore, backPageStoreFrom } from "../back-page/BackPageStore";
+import { backPageInMemory } from "../back-page/BackPageFixture";
+import type { BackPageStore } from "../back-page/BackPageStore";
 import { SudokuInPaper } from "./SudokuInPaper";
 import { sudokus } from "./Sudokus";
 
@@ -18,11 +19,7 @@ const nameOf = (square: number): string => `Row ${Math.floor(square / 9) + 1}, c
 const rightDigit = answers[firstEmpty] as string;
 const wrongDigit = rightDigit === "9" ? "1" : "9";
 
-function emptyStore(): BackPageStore {
-  return backPageStoreFrom({ readSync: () => null, write: async () => undefined }, jest.fn());
-}
-
-async function print(store: BackPageStore = emptyStore(), date = "2027-01-01"): Promise<void> {
+async function print(store: BackPageStore = backPageInMemory(), date = "2027-01-01"): Promise<void> {
   await render(<SudokuInPaper date={date} width={343} store={store} />);
 }
 
@@ -40,7 +37,7 @@ describe("SudokuInPaper", () => {
   });
 
   it("puts a digit in the chosen square and takes it out again, and keeps it chosen", async () => {
-    const store = emptyStore();
+    const store = backPageInMemory();
     await print(store);
     await press(`${nameOf(firstEmpty)}, empty`);
     await press(rightDigit);
@@ -84,7 +81,7 @@ describe("SudokuInPaper", () => {
   });
 
   it("is done with the last digit: the keys and the actions go", async () => {
-    const store = emptyStore();
+    const store = backPageInMemory();
     const own = [...answers].map((digit, square) => (toFill.includes(square) && square !== firstEmpty ? digit : " "));
     await act(() => store.fill("sudoku", { date: "2027-01-01", letters: own.join(""), showsAnswers: false }));
     await print(store);
@@ -96,7 +93,7 @@ describe("SudokuInPaper", () => {
   });
 
   it("begins empty the next day", async () => {
-    const store = emptyStore();
+    const store = backPageInMemory();
     await act(() => store.fill("sudoku", { date: "2027-01-01", letters: "1".repeat(81), showsAnswers: true }));
     await print(store, "2027-01-02");
     expect(screen.getByText("Tap a square, then a digit.")).toBeOnTheScreen();

@@ -73,10 +73,10 @@ export function checked<T>(parse: () => T): { ok: true; value: T } | { ok: false
   }
 }
 
-/** The sites on a list that a file carries, or `before` in a file from before it did. */
-export function sitesAt(fields: Fields, field: string, path: string, before: readonly string[]): readonly string[] {
-  const sites = fields[field];
-  return sites === undefined
+/** The names on a list that a file carries, such as sites, or `before` in a file from before it did. */
+export function namesAt(fields: Fields, field: string, path: string, before: readonly string[]): readonly string[] {
+  const names = fields[field];
+  return names === undefined
     ? before
-    : listAt(sites, `${path}.${field}`).map((site, index) => textAt(site, `${path}.${field}[${index}]`));
+    : listAt(names, `${path}.${field}`).map((name, index) => textAt(name, `${path}.${field}[${index}]`));
 }

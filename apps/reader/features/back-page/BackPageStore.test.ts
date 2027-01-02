@@ -1,6 +1,6 @@
 import { describe, expect, it, jest } from "@jest/globals";
 
-import type { BackPageFile } from "./BackPageFile";
+import type { DocumentFile } from "../app-shell/DocumentFile";
 import { backPageStoreFrom, type FilledGame } from "./BackPageStore";
 
 const filled: FilledGame = { date: "2027-01-02", letters: " PA  ", showsAnswers: false };
@@ -8,14 +8,15 @@ const filled: FilledGame = { date: "2027-01-02", letters: " PA  ", showsAnswers:
 /** Lets the writes that wait for each other finish. */
 const settled = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
-function file(text: string | null, write: BackPageFile["write"] = async () => undefined) {
+function file(text: string | null, write: DocumentFile["write"] = async () => undefined) {
   const written: string[] = [];
-  const stored: BackPageFile = {
+  const stored: DocumentFile = {
     readSync: () => text,
     write: async (next) => {
       await write(next);
       written.push(next);
     },
+    keepAside: jest.fn(),
   };
   return { stored, written };
 }
@@ -23,6 +24,8 @@ function file(text: string | null, write: BackPageFile["write"] = async () => un
 const untouched = {
   prints: { crossword: true, sudoku: true, didYouKnow: true },
   filled: { crossword: null, sudoku: null },
+  facts: {},
+  factOfPaper: {},
 };
 
 describe("the back page on the phone", () => {
@@ -40,52 +43,59 @@ describe("the back page on the phone", () => {
     expect(store.current()).toEqual({
       prints: { crossword: false, sudoku: true, didYouKnow: true },
       filled: { crossword: filled, sudoku: null },
+      facts: {},
+      factOfPaper: {},
     });
     expect(listener).toHaveBeenCalledTimes(2);
     await settled();
     expect(backPageStoreFrom(file(written.at(-1) as string).stored, jest.fn()).current()).toEqual({
       prints: { crossword: false, sudoku: true, didYouKnow: true },
       filled: { crossword: filled, sudoku: null },
+      facts: {},
+      factOfPaper: {},
     });
   });
 
-  it("writes letters in the order they were typed, also when an earlier write is slow or fails", async () => {
+  it("keeps the letters for this run when the phone can't save them, and saves them with the next", async () => {
     const log = jest.fn();
-    const slow = [30, 1, 1];
     const { stored, written } = file(null, async (text) => {
-      await new Promise((resolve) => setTimeout(resolve, slow.shift()));
       if (text.includes("SECOND")) {
         throw new Error("disk full");
       }
     });
     const store = backPageStoreFrom(stored, log);
-    for (const letters of ["FIRST", "SECOND", "THIRD"]) {
-      store.fill("crossword", { ...filled, letters });
-    }
-    await new Promise((resolve) => setTimeout(resolve, 60));
-    expect(
-      written.map((text) => (JSON.parse(text) as { filled: { crossword: FilledGame } }).filled.crossword.letters),
-    ).toEqual(["FIRST", "THIRD"]);
+    store.fill("crossword", { ...filled, letters: "SECOND" });
+    await settled();
     expect(log).toHaveBeenCalledWith("The back page could not be kept on the phone", expect.any(Error));
+    expect(store.current().filled.crossword?.letters).toBe("SECOND");
+    store.fill("crossword", { ...filled, letters: "THIRD" });
+    await settled();
+    expect(written).toHaveLength(1);
   });
 
-  it("starts afresh when the file can't be read or used, and says why", () => {
-    const log = jest.fn();
-    const unreadable: BackPageFile = {
-      readSync: () => {
-        throw new Error("disk error");
-      },
-      write: async () => undefined,
-    };
-    for (const stored of [unreadable, file("{").stored, file("[]").stored, file('{"prints":"no"}').stored]) {
+  it("never writes over a file it can't read, and lets the reader play on until it can", async () => {
+    const { stored, written } = file('{"prints":{"crossword":false}}');
+    const readSync = jest.fn(stored.readSync).mockImplementation(() => {
+      throw new Error("disk error");
+    });
+    const store = backPageStoreFrom({ ...stored, readSync }, jest.fn());
+    store.fill("crossword", filled);
+    store.keepFact("morning-brief", { date: "2027-01-02", factId: "snow" });
+    expect(store.current()).toMatchObject({ filled: { crossword: filled }, facts: { snow: "2027-01-02" } });
+    await settled();
+    expect(written).toEqual([]);
+    readSync.mockImplementation(stored.readSync);
+    expect(store.current().prints.crossword).toBe(false);
+  });
+
+  it("starts afresh when what the file holds is no back page, and puts it aside", () => {
+    for (const text of ["{", "[]", '{"prints":"no"}']) {
+      const log = jest.fn();
+      const { stored } = file(text);
       expect(backPageStoreFrom(stored, log).current()).toEqual(untouched);
+      expect(stored.keepAside).toHaveBeenCalledTimes(1);
+      expect(log).toHaveBeenCalledWith("The back page on the phone is unusable and was put aside");
     }
-    expect(log.mock.calls.map((call) => call[0])).toEqual([
-      "The back page could not be read",
-      "The back page could not be read",
-      "The back page on the phone is unusable",
-      "The back page on the phone is unusable",
-    ]);
   });
 
   it("keeps each game's squares apart", () => {
@@ -105,6 +115,31 @@ describe("the back page on the phone", () => {
     expect(backPageStoreFrom(file(text).stored, jest.fn()).current()).toEqual({
       prints: { crossword: false, sudoku: true, didYouKnow: true },
       filled: { crossword: null, sudoku: digits },
+      facts: {},
+      factOfPaper: {},
     });
+  });
+
+  it("keeps the last date of each fact and the fact of each paper, and leaves out what it can't use", async () => {
+    const { stored, written } = file(
+      JSON.stringify({
+        prints: {},
+        facts: { "three-hearts": "2027-01-02", ceres: "today", swift: 3 },
+        factOfPaper: { "world-desk": { date: "2027-01-02", factId: "three-hearts" }, own: { date: 3 } },
+      }),
+    );
+    const store = backPageStoreFrom(stored, jest.fn());
+    store.keepFact("morning-brief", { date: "2027-01-03", factId: "snow" });
+    const expected = {
+      ...untouched,
+      facts: { "three-hearts": "2027-01-02", snow: "2027-01-03" },
+      factOfPaper: {
+        "world-desk": { date: "2027-01-02", factId: "three-hearts" },
+        "morning-brief": { date: "2027-01-03", factId: "snow" },
+      },
+    };
+    expect(store.current()).toEqual(expected);
+    await settled();
+    expect(backPageStoreFrom(file(written.at(-1) as string).stored, jest.fn()).current()).toEqual(expected);
   });
 });
