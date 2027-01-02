@@ -5,6 +5,7 @@ import {
   siteListsVersion,
   type StoryPool,
   storyPoolVersion,
+  withdrawnFacts,
 } from "@slowpaper/core";
 
 import type { FetchedJson } from "./EditionSource";
@@ -42,6 +43,7 @@ export function fixturePool(): StoryPool {
     textsPath: fixtureBundle.textsPath,
     declinedSites: [],
     noWholeStories,
+    withdrawnFacts,
     sitesWithoutPictures: [],
     siteLists: null,
   };

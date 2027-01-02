@@ -81,8 +81,8 @@ export {
   wordAt,
   wrongSquares,
 } from "./Crossword.ts";
-export type { Fact } from "./DidYouKnow.ts";
-export { factOn } from "./DidYouKnow.ts";
+export type { Fact, PrintedFacts } from "./DidYouKnow.ts";
+export { factOn, withdrawnFacts } from "./DidYouKnow.ts";
 export type { PageToPark, Parked, ParkedLink, ParsedParked, ParsedSharedPage } from "./Parked.ts";
 export {
   keepLink,

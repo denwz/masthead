@@ -24,7 +24,7 @@ import { forgetCatalogue, knownNames, loadCatalogue, sitesThatDeclined } from ".
 import { applyEdit, beginEditing, editingFrom, finishEditing, makeEdit } from "./EditSession";
 import { budgetLabel, printedIn, removeSectionQuestion, wholeWordsLine } from "./EditWords";
 import { Field, fieldEdit, isFieldKind } from "./FieldScreen";
-import { backPageStoreFrom } from "../back-page/BackPageStore";
+import { backPageInMemory } from "../back-page/BackPageFixture";
 import { PaperEditor } from "./PaperEditorScreen";
 import { SectionEditor } from "./SectionEditorScreen";
 
@@ -104,7 +104,7 @@ describe("the Paper page", () => {
 
   it("leaves the crossword or the fact out of every paper, and not only of this one", async () => {
     const edit = jest.fn<(change: PaperEdit) => void>();
-    const backPage = backPageStoreFrom({ readSync: () => null, write: async () => undefined }, jest.fn());
+    const backPage = backPageInMemory();
     await show(<PaperEditor paper={paper} names={names} edit={edit} backPage={backPage} />);
     const control = screen.getByRole("switch", { name: "Print a crossword on Saturdays" });
     expect(control).toBeChecked();

@@ -1,5 +1,6 @@
 import type { Article, Edition, EditionItem, EditionSection, Paper, Reason, TrustTier } from "./Domain.ts";
 import { noWholeStories } from "./DeclinedSites.ts";
+import { withdrawnFacts } from "./DidYouKnow.ts";
 import { trustTiers } from "./Domain.ts";
 import { type MissingFeed, missingFeedKinds } from "./ReaderFeeds.ts";
 import {
@@ -12,7 +13,7 @@ import {
   nullableText,
   number,
   objectAt,
-  sitesAt,
+  namesAt,
   text,
   textAt,
 } from "./Parse.ts";
@@ -64,6 +65,8 @@ export type EditionBundle = {
   textsPath: string | null;
   /** Publishers whose stories open on their own site (spec 024, item 4). */
   noWholeStories: readonly string[];
+  /** Facts that turned out to be wrong, by id (spec 023, item 1). */
+  withdrawnFacts: readonly string[];
 };
 
 /** A usable bundle names the kinds of reason it left out, so a newer reason never makes an Edition unreadable. */
@@ -152,6 +155,7 @@ export function toEditionBundle(
     edition,
     textsPath: null,
     noWholeStories,
+    withdrawnFacts,
   };
 }
 
@@ -398,7 +402,8 @@ function parseBundle(value: unknown, unknown: UnknownKinds): EditionBundle {
     sources,
     edition,
     textsPath: parseTextsPath(fields, "bundle"),
-    noWholeStories: sitesAt(fields, "noWholeStories", "bundle", noWholeStories),
+    noWholeStories: namesAt(fields, "noWholeStories", "bundle", noWholeStories),
+    withdrawnFacts: namesAt(fields, "withdrawnFacts", "bundle", withdrawnFacts),
   };
 }
 

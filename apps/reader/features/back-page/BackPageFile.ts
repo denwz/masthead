@@ -1,21 +1,4 @@
-import { File, Paths } from "expo-file-system";
+import { type DocumentFile, documentFile } from "../app-shell/DocumentFile";
 
-/** The file that holds what the reader chose and filled in on the back page, so a test can stand in for it. */
-export type BackPageFile = {
-  /** Read at once, so the page prints with the letters in it. */
-  readSync: () => string | null;
-  write: (text: string) => Promise<void>;
-};
-
-function current(): File {
-  return new File(Paths.document, "back-page.json");
-}
-
-/** In Documents: kept on the phone and in its own backups, never sent anywhere. */
-export const backPageFile: BackPageFile = {
-  readSync: () => {
-    const file = current();
-    return file.exists ? file.textSync() : null;
-  },
-  write: (text) => current().write(text),
-};
+/** The file that holds what the reader chose and filled in on the back page (docs/specs/023-the-back-page.md). */
+export const backPageFile: DocumentFile = documentFile("back-page");

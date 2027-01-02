@@ -5,6 +5,7 @@ import { assembleEdition } from "./Assemble.ts";
 import { itemsOf, parseEditionBundle, toEditionBundle } from "./Bundle.ts";
 import { clusterArticles } from "./Clustering.ts";
 import { noWholeStories } from "./DeclinedSites.ts";
+import { withdrawnFacts } from "./DidYouKnow.ts";
 import type { Article } from "./Domain.ts";
 import { editPaper, ownPaperId } from "./OwnPaper.ts";
 import { parseStoryPool, printOwnEdition, storyPoolVersion, type StoryPool } from "./Pool.ts";
@@ -53,6 +54,7 @@ const pool: StoryPool = {
   textsPath: "papers/full-texts/2026-12-20T06Z-pool.json",
   declinedSites: ["courier.example"],
   noWholeStories: ["gazette.example"],
+  withdrawnFacts: ["a-wrong-fact"],
   sitesWithoutPictures: [],
   siteLists: "1f2e3d",
 };
@@ -66,7 +68,8 @@ describe("printOwnEdition", () => {
   it("prints the same Edition the server would, from the same Paper and the same articles", () => {
     const serverStories = storiesForPaper(indexStoriesBySource(clusterArticles(articles, [])), own);
     const server = toEditionBundle(own, assembleEdition(own, serverStories, null, start), names);
-    const expected = { ...server, textsPath: pool.textsPath, noWholeStories: pool.noWholeStories };
+    const { textsPath, noWholeStories, withdrawnFacts } = pool;
+    const expected = { ...server, textsPath, noWholeStories, withdrawnFacts };
     assert.deepEqual(printOwnEdition(own, pool, null), expected);
   });
 
@@ -453,6 +456,12 @@ describe("parseStoryPool", () => {
     const { noWholeStories: _sites, ...before } = json;
     const result = parseStoryPool(before);
     assert.deepEqual(result.ok && result.pool.noWholeStories, noWholeStories);
+  });
+
+  it("knows the withdrawn facts, also in a pool from before it named them (spec 023)", () => {
+    const { withdrawnFacts: _facts, ...before } = json;
+    const result = parseStoryPool(before);
+    assert.deepEqual(result.ok && result.pool.withdrawnFacts, withdrawnFacts);
   });
 
   it("reads a pool from before it had suggested sites, and one that couldn't name their lists", () => {

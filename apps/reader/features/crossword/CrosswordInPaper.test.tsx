@@ -2,7 +2,8 @@ import { describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import { CrosswordInPaper, hasCrossword } from "./CrosswordInPaper";
-import { type BackPageStore, backPageStoreFrom } from "../back-page/BackPageStore";
+import { backPageInMemory } from "../back-page/BackPageFixture";
+import type { BackPageStore } from "../back-page/BackPageStore";
 
 jest.mock("../back-page/BackPageFile", () => ({
   backPageFile: { readSync: () => null, write: async () => undefined },
@@ -11,11 +12,7 @@ jest.mock("../back-page/BackPageFile", () => ({
 const first = "2027-01-02";
 const second = "2027-01-09";
 
-function emptyStore(): BackPageStore {
-  return backPageStoreFrom({ readSync: () => null, write: async () => undefined }, jest.fn());
-}
-
-async function print(store: BackPageStore = emptyStore(), date = first): Promise<void> {
+async function print(store: BackPageStore = backPageInMemory(), date = first): Promise<void> {
   await render(<CrosswordInPaper date={date} width={343} store={store} />);
 }
 
@@ -100,7 +97,7 @@ describe("CrosswordInPaper", () => {
   });
 
   it("keeps the letters for this crossword and starts the next one empty, over last week's answers", async () => {
-    const store = emptyStore();
+    const store = backPageInMemory();
     await print(store);
     await press("Row 1, column 2, number 1, empty");
     await type("PAY");
