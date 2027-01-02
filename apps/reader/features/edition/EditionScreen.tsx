@@ -108,6 +108,7 @@ import { yourDayTitle } from "../your-day/YourDayWords";
 import type { ReadPaper } from "../shelf/ChosenPaper";
 import { ownPaperKeptAside, readAnotherPaper } from "../shelf/ShelfWords";
 import { SudokuInPaper } from "../sudoku/SudokuInPaper";
+import { WordSearchInPaper } from "../word-search/WordSearchInPaper";
 import { rememberEdition } from "./CurrentEdition";
 import { EndDrawing } from "./EndDrawing";
 import { firstEdition, type FirstEdition } from "./FirstEdition";
@@ -647,6 +648,12 @@ function Row({ row, context }: { row: LayoutRow; context: RowContext }): React.J
           <CodewordInPaper date={paperDay(context.bundle)} width={context.page.width} store={context.backPage} />
         </Column>
       );
+    case "wordSearch":
+      return (
+        <Column>
+          <WordSearchInPaper bundle={context.bundle} width={context.page.width} store={context.backPage} />
+        </Column>
+      );
     case "didYouKnow":
       return (
         <Column>
@@ -764,6 +771,7 @@ function PrintedEdition({
     ...(prints.crossword && hasCrossword(paperDay(bundle)) ? (["crossword"] as const) : []),
     ...(prints.sudoku ? (["sudoku"] as const) : []),
     ...(prints.codeword ? (["codeword"] as const) : []),
+    ...(prints.wordSearch ? (["wordSearch"] as const) : []),
     ...(prints.didYouKnow ? (["didYouKnow"] as const) : []),
   ]);
 

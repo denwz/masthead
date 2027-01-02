@@ -22,10 +22,11 @@ function file(text: string | null, write: DocumentFile["write"] = async () => un
 }
 
 const untouched = {
-  prints: { crossword: true, sudoku: true, codeword: false, didYouKnow: true },
+  prints: { crossword: true, sudoku: true, codeword: false, wordSearch: false, didYouKnow: true },
   filled: { crossword: null, sudoku: null, codeword: null },
   facts: {},
   factOfPaper: {},
+  foundInPaper: {},
 };
 
 describe("the back page on the phone", () => {
@@ -41,18 +42,20 @@ describe("the back page on the phone", () => {
     store.fill("crossword", filled);
     store.turn("crossword", false);
     expect(store.current()).toEqual({
-      prints: { crossword: false, sudoku: true, codeword: false, didYouKnow: true },
+      prints: { crossword: false, sudoku: true, codeword: false, wordSearch: false, didYouKnow: true },
       filled: { crossword: filled, sudoku: null, codeword: null },
       facts: {},
       factOfPaper: {},
+      foundInPaper: {},
     });
     expect(listener).toHaveBeenCalledTimes(2);
     await settled();
     expect(backPageStoreFrom(file(written.at(-1) as string).stored, jest.fn()).current()).toEqual({
-      prints: { crossword: false, sudoku: true, codeword: false, didYouKnow: true },
+      prints: { crossword: false, sudoku: true, codeword: false, wordSearch: false, didYouKnow: true },
       filled: { crossword: filled, sudoku: null, codeword: null },
       facts: {},
       factOfPaper: {},
+      foundInPaper: {},
     });
   });
 
@@ -113,10 +116,11 @@ describe("the back page on the phone", () => {
       filled: { crossword: { ...filled, letters: "pa?" }, sudoku: digits },
     });
     expect(backPageStoreFrom(file(text).stored, jest.fn()).current()).toEqual({
-      prints: { crossword: false, sudoku: true, codeword: false, didYouKnow: true },
+      prints: { crossword: false, sudoku: true, codeword: false, wordSearch: false, didYouKnow: true },
       filled: { crossword: null, sudoku: digits, codeword: null },
       facts: {},
       factOfPaper: {},
+      foundInPaper: {},
     });
   });
 
@@ -141,5 +145,24 @@ describe("the back page on the phone", () => {
     expect(store.current()).toEqual(expected);
     await settled();
     expect(backPageStoreFrom(file(written.at(-1) as string).stored, jest.fn()).current()).toEqual(expected);
+  });
+
+  it("keeps the words found in each paper, and leaves out what it can't use", async () => {
+    const morning = { letters: "OCEANROBOT", words: ["OCEAN"], showsAnswers: false };
+    const { stored, written } = file(
+      JSON.stringify({
+        prints: {},
+        foundInPaper: { "morning-brief": { ...morning, words: ["OCEAN", 3] }, own: { letters: "OCEANROBOT" } },
+      }),
+    );
+    const store = backPageStoreFrom(stored, jest.fn());
+    expect(store.current().foundInPaper).toEqual({ "morning-brief": morning });
+    const world = { letters: "OCEANROBOT", words: ["ROBOT"], showsAnswers: true };
+    store.keepFound("world-desk", world);
+    await settled();
+    expect(backPageStoreFrom(file(written.at(-1) as string).stored, jest.fn()).current().foundInPaper).toEqual({
+      "morning-brief": morning,
+      "world-desk": world,
+    });
   });
 });

@@ -17,6 +17,7 @@ import { articleMeasure, columnGap, paperMeasure, resolveTypeRole, space } from 
 
 import { router } from "../app-shell/Router";
 import type * as StockFixture from "../back-page/StockFixture";
+import type * as HeadlineWords from "../word-search/HeadlineWords";
 import { backPageInMemory } from "../back-page/BackPageFixture";
 import { deliveryTimeFrom, phoneTimezone } from "../delivery/DeliveryTime";
 import { editingFrom } from "../edit/EditSession";
@@ -54,6 +55,11 @@ jest.mock("../did-you-know/Facts", () => {
 jest.mock("../codeword/Codewords", () => {
   const { stockOf, textOfAsset } = jest.requireActual<typeof StockFixture>("../back-page/StockFixture");
   return { firstCodewordDate: "2027-01-01", codewords: stockOf(JSON.parse(textOfAsset("codewords-en.txt"))) };
+});
+jest.mock("../word-search/HeadlineWords", () => {
+  const { stockOf, textOfAsset } = jest.requireActual<typeof StockFixture>("../back-page/StockFixture");
+  const { listsFrom } = jest.requireActual<typeof HeadlineWords>("../word-search/HeadlineWords");
+  return { headlineWordLists: stockOf(listsFrom(textOfAsset("headline-words-en.txt"))) };
 });
 jest.mock("../sudoku/Sudokus", () => {
   const { stockOf, textOfAsset } = jest.requireActual<typeof StockFixture>("../back-page/StockFixture");
@@ -376,6 +382,8 @@ describe("EditionScreen", () => {
     expect(screen.queryByText("Codeword")).toBeNull();
     await act(() => backPage.turn("codeword", true));
     expect(screen.getByRole("header", { name: "Codeword" })).toBeOnTheScreen();
+    await act(() => backPage.turn("wordSearch", true));
+    expect(screen.getByRole("header", { name: "Word search" })).toBeOnTheScreen();
     expect(screen.getByRole("header", { name: "Did you know" })).toBeOnTheScreen();
     await act(() => backPage.turn("didYouKnow", false));
     expect(screen.queryByText("Did you know")).toBeNull();

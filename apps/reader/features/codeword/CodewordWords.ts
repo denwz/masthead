@@ -8,3 +8,6 @@ export const codewordRule =
 export function usedLabel(letter: string): string {
   return `${letter}, used`;
 }
+
+/** What VoiceOver says for a square with a printed letter, after the rest. */
+export const printedLabel = "printed";

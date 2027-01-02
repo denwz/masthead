@@ -27,7 +27,7 @@ import {
   squareLabel,
 } from "../crossword/CrosswordWords";
 import { codewords, firstCodewordDate } from "./Codewords";
-import { codewordRule, codewordTitle, usedLabel } from "./CodewordWords";
+import { codewordRule, codewordTitle, printedLabel, usedLabel } from "./CodewordWords";
 
 type CodewordInPaperProps = {
   date: string;
@@ -97,19 +97,20 @@ function PlayedCodeword({ date, codeword, width, store }: PlayedCodewordProps): 
     }
     const letter = shown[number - 1] as string;
     const isWrong = marked?.includes(number) ?? false;
+    const label = squareLabel({
+      row: Math.floor(square / codewordSize) + 1,
+      column: (square % codewordSize) + 1,
+      number,
+      letter,
+      isWrong,
+    });
     return {
       letter,
       number,
       isWrong,
       isCurrent: chosen === square,
       isInWord: number === chosenNumber,
-      accessibilityLabel: squareLabel({
-        row: Math.floor(square / codewordSize) + 1,
-        column: (square % codewordSize) + 1,
-        number,
-        letter,
-        isWrong,
-      }),
+      accessibilityLabel: isPrintedNumber(codeword, number) ? `${label}, ${printedLabel}` : label,
     };
   });
 
