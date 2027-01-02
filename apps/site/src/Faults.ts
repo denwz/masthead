@@ -22,7 +22,7 @@ const allowed: Record<string, string[]> = {
   strong: [],
   em: [],
   mark: [],
-  figure: [],
+  figure: ["class"],
   picture: [],
   source: ["srcset", "media"],
   img: ["src", "alt", "width", "height"],
@@ -149,6 +149,6 @@ export function faultsOf(
     ];
     return [...new Set(found)].map((fault) => `${page}: ${fault}`);
   });
-  const strays = others.filter((file) => !file.endsWith(".png") || !shown.has(file));
+  const strays = others.filter((file) => !/\.(?:png|webp)$/.test(file) || !shown.has(file));
   return [...pageFaults, ...strays.map((file) => `${file}: neither a page's text nor a picture that a page shows`)];
 }
