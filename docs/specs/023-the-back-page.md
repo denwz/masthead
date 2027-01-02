@@ -1,6 +1,6 @@
 # 023 — The back page
 
-Status: Steps A and B are built: the Saturday crossword, Did you know with the first 50 facts, the choice by subject, the list of withdrawn facts, and a daily sudoku. Of step C, the codeword is built. Next: the first facts for the nine subjects, word search, and facts by country.
+Status: Steps A and B are built: the Saturday crossword, Did you know with 140 facts, 90 of them for the nine subjects a new reader can choose, the list of withdrawn facts, and a daily sudoku. Of step C, the codeword is built. Next: word search, more facts, and facts by country.
 Milestone: before the first public beta
 Design: a private page with samples to play, in English, Dutch and Turkish. The look follows the one Deniz chooses for the whole app.
 
@@ -52,7 +52,7 @@ A. The Saturday crossword, and beside it Did you know with the first 50 facts, e
 - [x] Given the year's codewords, then a test proves that each has one answer among all the words of the year. The script that made them checked it among 53,000 words; that list isn't in this repository.
 - [ ] Given the words the paper hides or asks for, then none is on the list of rude or grim words of its language, and a feed in a language without such a list gives no words. A day with fewer than six good headline words prints no word search.
 - [x] Given a 375 x 667 screen, then every square is at least 32 points wide and every key 44 high.
-- [ ] The first story comes as fast as before, every tap answers within 100 ms, and `pnpm budget` passes: the crosswords are part of the code (about 4 KB), and the larger stock ships as files beside it: the sudokus (30 KB a year), the facts (20 KB now, about 1 MB for a year), and the codewords (38 KB a year).
+- [ ] The first story comes as fast as before, every tap answers within 100 ms, and `pnpm budget` passes: the crosswords are part of the code (about 4 KB), and the larger stock ships as files beside it: the sudokus (30 KB a year), the facts (54 KB now, about 1 MB for a year), and the codewords (38 KB a year).
 
 ## States
 
