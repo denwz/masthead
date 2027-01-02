@@ -1,7 +1,9 @@
-import type { BackPagePiece } from "@slowpaper/core";
+import type { BackPagePiece, PrintedFacts } from "@slowpaper/core";
 import { useSyncExternalStore } from "react";
 
-import { type BackPageFile, backPageFile } from "./BackPageFile";
+import type { DocumentFile } from "../app-shell/DocumentFile";
+import type { Log } from "../app-shell/KeptStore";
+import { backPageFile } from "./BackPageFile";
 
 /** What the reader filled in, in the game of one date: one character for each square, a space where there is none. */
 export type FilledGame = {
@@ -13,8 +15,16 @@ export type FilledGame = {
 
 export type Game = Exclude<BackPagePiece, "didYouKnow">;
 
-/** Which pieces papers print, and the last game of each kind that the reader began. */
-export type KeptBackPage = { prints: Record<BackPagePiece, boolean>; filled: Record<Game, FilledGame | null> };
+/** The fact that a paper has: the last one printed in each Paper, by the Paper's id. */
+type FactOfPaper = { date: string; factId: string };
+
+/** Which pieces papers print, the last game of each kind that the reader began, and which facts were printed. */
+export type KeptBackPage = {
+  prints: Record<BackPagePiece, boolean>;
+  filled: Record<Game, FilledGame | null>;
+  facts: PrintedFacts;
+  factOfPaper: Record<string, FactOfPaper>;
+};
 
 export type BackPageStore = {
   current: () => KeptBackPage;
@@ -22,18 +32,20 @@ export type BackPageStore = {
   turn: (piece: BackPagePiece, isOn: boolean) => void;
   /** Keeps what was filled in in this game, in place of an earlier one of its kind. */
   fill: (game: Game, filled: FilledGame) => void;
+  /** Keeps which fact this paper has, so that it stays when it's opened again and the next papers bring others. */
+  keepFact: (paperId: string, fact: FactOfPaper) => void;
   subscribe: (listener: () => void) => () => void;
 };
 
-type Log = (message: string, cause?: unknown) => void;
-
 const atFirst: KeptBackPage = {
-  prints: { crossword: true, sudoku: true, didYouKnow: true },
-  filled: { crossword: null, sudoku: null },
+  prints: { crossword: true, sudoku: true, codeword: false, didYouKnow: true },
+  filled: { crossword: null, sudoku: null, codeword: null },
+  facts: {},
+  factOfPaper: {},
 };
 
 /** What can stand in the squares of each game. */
-const usable: Record<Game, RegExp> = { crossword: /^[A-Z ]*$/, sudoku: /^[1-9 ]*$/ };
+const usable: Record<Game, RegExp> = { crossword: /^[A-Z ]*$/, sudoku: /^[1-9 ]*$/, codeword: /^[A-Z ]*$/ };
 
 function isRecord(json: unknown): json is Record<string, unknown> {
   return typeof json === "object" && json !== null;
@@ -53,25 +65,65 @@ function filledFrom(json: unknown, game: Game): FilledGame | null {
     : null;
 }
 
+function factsFrom(json: unknown): PrintedFacts {
+  return isRecord(json)
+    ? Object.fromEntries(
+        Object.entries(json).filter((entry): entry is [string, string] => /^\d{4}-\d\d-\d\d$/.test(String(entry[1]))),
+      )
+    : {};
+}
+
+function factOfPaperFrom(json: unknown): Record<string, FactOfPaper> {
+  const kept: Record<string, FactOfPaper> = {};
+  for (const [paperId, fact] of Object.entries(isRecord(json) ? json : {})) {
+    if (isRecord(fact) && typeof fact.date === "string" && typeof fact.factId === "string") {
+      kept[paperId] = { date: fact.date, factId: fact.factId };
+    }
+  }
+  return kept;
+}
+
+function jsonFrom(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+/** Null when the text holds no back page at all. */
 function keptFrom(text: string): KeptBackPage | null {
-  const json: unknown = JSON.parse(text);
+  const json = jsonFrom(text);
   if (!isRecord(json) || !isRecord(json.prints)) {
     return null;
   }
-  // A piece that came with a later version of the app is printed until the reader takes it out.
-  const { crossword, sudoku, didYouKnow } = json.prints;
+  const { prints } = json;
+  // A file from before a piece came with the app doesn't name it: then it is as it is at first.
+  const pieces = Object.entries(atFirst.prints).map(([piece, isOnAtFirst]) => {
+    const isOn = prints[piece];
+    return [piece, typeof isOn === "boolean" ? isOn : isOnAtFirst];
+  });
   return {
-    prints: { crossword: crossword !== false, sudoku: sudoku !== false, didYouKnow: didYouKnow !== false },
-    filled: { crossword: filledFrom(json.filled, "crossword"), sudoku: filledFrom(json.filled, "sudoku") },
+    prints: Object.fromEntries(pieces) as KeptBackPage["prints"],
+    filled: {
+      crossword: filledFrom(json.filled, "crossword"),
+      sudoku: filledFrom(json.filled, "sudoku"),
+      codeword: filledFrom(json.filled, "codeword"),
+    },
+    facts: factsFrom(json.facts),
+    factOfPaper: factOfPaperFrom(json.factOfPaper),
   };
 }
 
-export function backPageStoreFrom(file: BackPageFile, log: Log): BackPageStore {
+export function backPageStoreFrom(file: DocumentFile, log: Log): BackPageStore {
+  /** Undefined until the file has been read, found missing or put aside: only then is it safe to write. */
   let kept: KeptBackPage | undefined;
-  let lastWrite: Promise<void> = Promise.resolve();
+  /** What the reader does while the file can't be read: it lasts for this run, and is never written over the file. */
+  let unsaved = atFirst;
   const listeners = new Set<() => void>();
+  const tell = (): void => listeners.forEach((listener) => listener());
 
-  function read(): KeptBackPage {
+  function read(): KeptBackPage | undefined {
     try {
       const text = file.readSync();
       if (text === null) {
@@ -79,30 +131,51 @@ export function backPageStoreFrom(file: BackPageFile, log: Log): BackPageStore {
       }
       const found = keptFrom(text);
       if (found === null) {
-        log("The back page on the phone is unusable");
+        log("The back page on the phone is unusable and was put aside");
+        file.keepAside();
       }
       return found ?? atFirst;
     } catch (cause) {
       log("The back page could not be read", cause);
-      return atFirst;
+      return undefined;
     }
   }
 
-  function set(next: KeptBackPage): void {
-    kept = next;
-    listeners.forEach((listener) => listener());
-    // One after the other: letters typed quickly must not end up on the phone in another order.
-    lastWrite = lastWrite
-      .then(() => file.write(JSON.stringify(next)))
+  /** The reader may have filled in a square in another tab of the browser: what is done here must not undo it. */
+  function takeOver(): void {
+    if (file.otherTabs?.haveWritten() === true) {
+      kept = undefined;
+      tell();
+    }
+  }
+  file.otherTabs?.onWrite(takeOver);
+
+  /** At once for this run, then on the phone. */
+  function change(edit: (page: KeptBackPage) => KeptBackPage): void {
+    takeOver();
+    kept ??= read();
+    if (kept === undefined) {
+      unsaved = edit(unsaved);
+      tell();
+      return;
+    }
+    kept = edit(kept);
+    tell();
+    file
+      .write(JSON.stringify(kept))
       .catch((cause: unknown) => log("The back page could not be kept on the phone", cause));
   }
 
-  const current = (): KeptBackPage => (kept ??= read());
-
   return {
-    current,
-    turn: (piece, isOn) => set({ ...current(), prints: { ...current().prints, [piece]: isOn } }),
-    fill: (game, filled) => set({ ...current(), filled: { ...current().filled, [game]: filled } }),
+    current: () => (kept ??= read()) ?? unsaved,
+    turn: (piece, isOn) => change((page) => ({ ...page, prints: { ...page.prints, [piece]: isOn } })),
+    fill: (game, filled) => change((page) => ({ ...page, filled: { ...page.filled, [game]: filled } })),
+    keepFact: (paperId, fact) =>
+      change((page) => ({
+        ...page,
+        facts: { ...page.facts, [fact.factId]: fact.date },
+        factOfPaper: { ...page.factOfPaper, [paperId]: fact },
+      })),
     subscribe: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);

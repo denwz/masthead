@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { paperOfSubjects, park, waitingLinks } from "@slowpaper/core";
 
+import { type BackPageStore, backPageStoreFrom } from "../back-page/BackPageStore";
 import { ownPaperStoreFrom } from "../own/OwnPaperStore";
 import { parkedStoreFrom, type ParkedStore } from "../parked/ParkedStore";
 import { documentFile } from "./DocumentFile.web";
@@ -81,5 +82,15 @@ describe("Slowpaper open in two tabs", () => {
     await one.start(first);
     await expect(two.start(paperOfSubjects(["arts"]))).rejects.toThrow("has a paper of their own already");
     expect(two.current()).toEqual(one.current());
+  });
+
+  it("keeps the squares filled in in one when the other shows the fact of the day", async () => {
+    const tab = (): BackPageStore => backPageStoreFrom(documentFile("back-page"), noLog);
+    const [one, two] = [tab(), tab()];
+    expect([one.current().filled.sudoku, two.current().filled.sudoku]).toEqual([null, null]);
+    const sudoku = { date: "2027-01-02", letters: "7 ", showsAnswers: false };
+    one.fill("sudoku", sudoku);
+    two.keepFact("morning-brief", { date: "2027-01-02", factId: "snow" });
+    expect(tab().current()).toMatchObject({ filled: { sudoku }, facts: { snow: "2027-01-02" } });
   });
 });

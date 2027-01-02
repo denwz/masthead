@@ -81,8 +81,8 @@ export {
   wordAt,
   wrongSquares,
 } from "./Crossword.ts";
-export type { Fact } from "./DidYouKnow.ts";
-export { factOn } from "./DidYouKnow.ts";
+export type { Fact, PrintedFacts } from "./DidYouKnow.ts";
+export { factOn, withdrawnFacts } from "./DidYouKnow.ts";
 export type { PageToPark, Parked, ParkedLink, ParsedParked, ParsedSharedPage } from "./Parked.ts";
 export {
   keepLink,
@@ -119,6 +119,18 @@ export type {
   YourDayHolds,
 } from "./Layout.ts";
 export { layoutEdition, readingOf, withBackPage } from "./Layout.ts";
+export type { Codeword, CodewordLetters } from "./Codeword.ts";
+export {
+  codewordAnswers,
+  codewordNumbers,
+  codewordSize,
+  isCodewordSolved,
+  isPrintedNumber,
+  printedLetters,
+  putLetter,
+  wrongNumbers,
+} from "./Codeword.ts";
+export { gameOfDay } from "./GameOfDay.ts";
 export type { Sudoku, SudokuDigits } from "./Sudoku.ts";
 export {
   isSharedWith,
@@ -127,7 +139,6 @@ export {
   printedDigit,
   putDigit,
   sudokuAnswers,
-  sudokuOn,
   sudokuSize,
   wrongDigits,
 } from "./Sudoku.ts";

@@ -8,7 +8,6 @@ import {
   printedDigit,
   putDigit,
   sudokuAnswers,
-  sudokuOn,
   wrongDigits,
 } from "./Sudoku.ts";
 
@@ -21,17 +20,6 @@ describe("a sudoku", () => {
     assert.equal(printedDigit(sudoku, 2), "4");
     assert.equal(printedDigit(sudoku, 0), null);
     assert.equal(sudokuAnswers(sudoku), answers);
-  });
-
-  it("is the next one every day, and begins again after the last", () => {
-    const stock = ["a", "b", "c"];
-    const first = "2027-01-02";
-    assert.deepEqual(
-      ["2027-01-02", "2027-01-03", "2027-01-04", "2027-01-05", "2027-01-01"].map((date) =>
-        sudokuOn(date, stock, first),
-      ),
-      ["a", "b", "c", "a", "c"],
-    );
   });
 
   it("knows which squares share a row, a column or a block, and that a square doesn't share with itself", () => {

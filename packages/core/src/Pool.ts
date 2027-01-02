@@ -3,9 +3,10 @@ import { assembleEdition } from "./Assemble.ts";
 import { type EditionBundle, itemsOf, parseArticle, parseTextsPath, toEditionBundle } from "./Bundle.ts";
 import { constants } from "./Constants.ts";
 import { noWholeStories } from "./DeclinedSites.ts";
+import { withdrawnFacts } from "./DidYouKnow.ts";
 import type { Article, Edition, Paper, Story } from "./Domain.ts";
 import { joinEvents } from "./Events.ts";
-import { checked, fail, listAt, nullableText, number, objectAt, sitesAt, text, textAt } from "./Parse.ts";
+import { checked, fail, listAt, nullableText, number, objectAt, namesAt, text, textAt } from "./Parse.ts";
 import { publishersIn } from "./Publishers.ts";
 import { isReaderFeed, type PrintedFeeds, withFeedArticles } from "./ReaderFeeds.ts";
 import { mutedIn } from "./Rules.ts";
@@ -38,6 +39,8 @@ export type StoryPool = {
   declinedSites: readonly string[];
   /** Publishers whose stories open on their own site (spec 024, item 4). */
   noWholeStories: readonly string[];
+  /** Facts that turned out to be wrong, by id (spec 023, item 1). */
+  withdrawnFacts: readonly string[];
   /** Feeds whose pictures the paper leaves out (spec 022, item 6). */
   sitesWithoutPictures: readonly string[];
   /** Names what the lists of suggested sites hold, so the phone fetches them again only when that changed; null when unknown. */
@@ -102,6 +105,7 @@ export function printOwnEdition(
     ...toEditionBundle(printable, shortened, names, feeds.missing),
     textsPath: pool.textsPath,
     noWholeStories: pool.noWholeStories,
+    withdrawnFacts: pool.withdrawnFacts,
   };
 }
 
@@ -141,10 +145,11 @@ export function parseStoryPool(json: unknown): ParsedStoryPool {
       ),
       textsPath: parseTextsPath(fields, path),
       // Pools published before spec 017 have no list.
-      declinedSites: sitesAt(fields, "declinedSites", path, []),
-      noWholeStories: sitesAt(fields, "noWholeStories", path, noWholeStories),
+      declinedSites: namesAt(fields, "declinedSites", path, []),
+      noWholeStories: namesAt(fields, "noWholeStories", path, noWholeStories),
+      withdrawnFacts: namesAt(fields, "withdrawnFacts", path, withdrawnFacts),
       // Pools published before spec 022 have neither.
-      sitesWithoutPictures: sitesAt(fields, "sitesWithoutPictures", path, []),
+      sitesWithoutPictures: namesAt(fields, "sitesWithoutPictures", path, []),
       siteLists: fields.siteLists === undefined ? null : nullableText(fields, "siteLists", path),
     };
   });

@@ -4,9 +4,9 @@ import { singleColumnFontScale, space, sudokuSquare } from "../../tokens/Layout"
 import { usePalette } from "../../tokens/Palette";
 import { typeRoles } from "../../tokens/TypeRoles";
 import { Rule } from "../Rule";
-import { TextLink } from "../TextLink";
 import { Type } from "../Type";
-import { digitKeys, type GameKeyActions, GameKeys } from "./GameKeys";
+import { GameControls, type GameControlsProps } from "./GameControls";
+import { digitKeys } from "./GameKeys";
 import { GameSquare } from "./GameSquare";
 
 export type SudokuSquare = {
@@ -29,15 +29,8 @@ export type SudokuViewProps = {
   note: string;
   /** Row by row, 81 of them. */
   squares: SudokuSquare[];
-  /** How to begin, that the answers are shown, or that it's done. Null while the reader plays. */
-  current: string | null;
-  /** What checking found. */
-  checked: string | null;
-  /** Only while a square is chosen: a reader who doesn't play never sees them. */
-  keys: GameKeyActions | null;
-  actions: { label: string; onPress: () => void }[];
   onSquare: (square: number) => void;
-};
+} & Pick<GameControlsProps, "current" | "checked" | "keys" | "actions">;
 
 const size = 9;
 const block = 3;
@@ -113,28 +106,15 @@ export function SudokuView({
             <BlockLines side={side} />
           </View>
         </View>
-        <View style={[styles.play, { width: playWidth }]}>
-          {current === null ? null : (
-            <View accessibilityLiveRegion="polite">
-              <Type role="headlineBrief" style={styles.centred}>
-                {current}
-              </Type>
-            </View>
-          )}
-          {keys === null ? null : <GameKeys rows={digitKeys} width={Math.min(playWidth, widest * size)} {...keys} />}
-          <View accessibilityLiveRegion="polite">
-            {checked === null ? null : (
-              <Type role="summary" style={styles.centred}>
-                {checked}
-              </Type>
-            )}
-          </View>
-          <View style={styles.actions}>
-            {actions.map((action) => (
-              <TextLink key={action.label} role="button" {...action} />
-            ))}
-          </View>
-        </View>
+        <GameControls
+          width={playWidth}
+          keysWidth={widest * size}
+          rows={digitKeys}
+          current={current}
+          checked={checked}
+          keys={keys}
+          actions={actions}
+        />
       </View>
     </View>
   );
@@ -148,7 +128,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row" },
   untouched: { pointerEvents: "none" },
   line: { position: "absolute" },
-  play: { alignItems: "center", gap: space.m },
-  centred: { textAlign: "center" },
-  actions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: space.xl },
 });
