@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { DiagnosticsScreen } from "./DiagnosticsScreen";
+import type { TapTiming } from "./TapTimings";
 import payload from "./fixtures/MetricPayload.json";
 
 jest.mock("../../modules/slowpaper-metrics", () => ({ readPayloads: jest.fn(async () => []) }));
@@ -14,7 +15,7 @@ const phone = {
 
 async function show(
   read: () => Promise<string[]>,
-  readTimings: () => Promise<number[]> = async () => [],
+  readTimings: () => Promise<TapTiming[]> = async () => [],
 ): Promise<void> {
   await render(
     <SafeAreaProvider initialMetrics={phone}>
@@ -64,12 +65,14 @@ describe("DiagnosticsScreen", () => {
   it("prints how fast stories opened: the count, the median and the 90th percentile", async () => {
     await show(
       async () => [],
-      async () => [90, 70, 110, 80, 100],
+      async () => [90, 70, 110, 80, 100].map((wholeMs) => ({ fingerMs: 60, openingMs: wholeMs - 60 })),
     );
     expect(await screen.findByText("Opening a story")).toBeOnTheScreen();
     expect(screen.getByLabelText("Stories opened: 5. Opening a story.")).toBeOnTheScreen();
     expect(screen.getByLabelText("Tap to story, median: 90 ms. Opening a story.")).toBeOnTheScreen();
     expect(screen.getByLabelText("Tap to story, 90th percentile: 110 ms. Opening a story.")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Finger on the glass, median: 60 ms. Opening a story.")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Finger lifted to story, median: 30 ms. Opening a story.")).toBeOnTheScreen();
   });
 
   it("says no stories have been opened yet", async () => {

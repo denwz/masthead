@@ -51,10 +51,14 @@ describe("the diagnostics screen's words", () => {
 
 describe("the tap-to-article words", () => {
   it("labels the count, and rounds the times to whole milliseconds", () => {
-    expect(tapMeasurements({ count: 20, medianMs: 91.6, p90Ms: 118.2 })).toEqual([
+    expect(
+      tapMeasurements({ count: 20, medianMs: 91.6, p90Ms: 118.2, fingerMedianMs: 60.4, openingMedianMs: 31.5 }),
+    ).toEqual([
       { label: "Stories opened", value: "20" },
       { label: "Tap to story, median", value: "92 ms" },
       { label: "Tap to story, 90th percentile", value: "118 ms" },
+      { label: "Finger on the glass, median", value: "60 ms" },
+      { label: "Finger lifted to story, median", value: "32 ms" },
     ]);
   });
 });

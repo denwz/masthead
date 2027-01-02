@@ -19,6 +19,8 @@ export function tapMeasurements(summary: TimingSummary): Measurement[] {
     { label: "Stories opened", value: String(summary.count) },
     { label: "Tap to story, median", value: `${Math.round(summary.medianMs)} ms` },
     { label: "Tap to story, 90th percentile", value: `${Math.round(summary.p90Ms)} ms` },
+    { label: "Finger on the glass, median", value: `${Math.round(summary.fingerMedianMs)} ms` },
+    { label: "Finger lifted to story, median", value: `${Math.round(summary.openingMedianMs)} ms` },
   ];
 }
 
