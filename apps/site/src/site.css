@@ -13,6 +13,9 @@ body {
   font: var(--body);
   overflow-wrap: break-word;
 }
+body.home {
+  max-width: var(--paper-measure);
+}
 h1,
 h2,
 h3,
@@ -37,8 +40,8 @@ header .nameplate {
 }
 .home header .nameplate {
   font: var(--masthead);
-  font-size: min(20vw, 8rem);
-  line-height: 1.1;
+  font-size: min(20vw, 11rem);
+  line-height: 1.2;
 }
 .dateline {
   display: flex;
@@ -62,7 +65,7 @@ h1 {
 }
 h2 {
   margin-top: var(--space-xxl);
-  border-top: 1px solid var(--rule);
+  border-top: 4px double var(--ink);
   padding-top: var(--space-m);
   font: var(--headline);
   letter-spacing: var(--headline-tracking);
@@ -110,17 +113,41 @@ mark {
   text-wrap: balance;
 }
 .lead {
+  max-width: 38rem;
+  margin-inline: auto;
+  font-size: min(clamp(2rem, 6vw, 3rem), 16.5vw);
+  line-height: 1.1;
+}
+.promise {
   max-width: 34rem;
   margin-inline: auto;
-  font-size: min(clamp(2rem, 6vw, 2.75rem), 16.5vw);
-  line-height: 1.1;
+  text-wrap: balance;
 }
 main .soon {
   font: var(--standfirst);
 }
-figure {
+.papers {
+  display: grid;
+  gap: var(--space-xl);
   max-width: 25rem;
   margin: var(--space-xxl) auto 0;
+}
+/* Beside each other, the two papers are as high as each other. */
+@media (min-width: 48rem) {
+  body.home {
+    padding-inline: 2rem;
+  }
+  .papers {
+    grid-template-columns: 2.954fr 1fr;
+    max-width: none;
+  }
+  .papers picture:first-child {
+    order: 1;
+  }
+  .papers figcaption {
+    order: 2;
+    grid-column: 1 / -1;
+  }
 }
 img {
   display: block;
@@ -129,7 +156,8 @@ img {
   border: 1px solid var(--rule);
 }
 figcaption {
-  margin-top: var(--space-s);
+  max-width: 46rem;
+  margin-inline: auto;
   color: var(--muted);
   font: var(--byline);
   line-height: 1.4;
@@ -137,7 +165,7 @@ figcaption {
 
 footer {
   margin-top: calc(var(--space-xxl) + var(--space-xl));
-  border-top: 4px solid var(--ink);
+  border-top: 4px double var(--ink);
   padding: var(--space-xxl) 0 calc(var(--space-xxl) + var(--space-xl));
   text-align: center;
 }

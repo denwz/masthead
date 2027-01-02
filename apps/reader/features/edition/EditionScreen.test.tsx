@@ -18,6 +18,7 @@ import { articleMeasure, columnGap, paperMeasure, resolveTypeRole, space } from 
 import { router } from "../app-shell/Router";
 import type * as StockFixture from "../back-page/StockFixture";
 import { backPageInMemory } from "../back-page/BackPageFixture";
+import { liftTapTiming, startTapTiming } from "../diagnostics/TapTimer";
 import { deliveryTimeFrom, phoneTimezone } from "../delivery/DeliveryTime";
 import { editingFrom } from "../edit/EditSession";
 import { fileInMemory, storeInMemory } from "../parked/ParkedFixture";
@@ -88,14 +89,24 @@ jest.mock("../app-shell/Router", () => {
   const router = { push: jest.fn() };
   const Link = ({
     href,
+    onPress,
     children,
   }: {
     href: unknown;
-    children: React.ReactElement<{ onPress?: () => void }>;
-  }): React.ReactElement => cloneElement(children, { onPress: () => router.push(href) });
+    onPress?: (event: unknown) => void;
+    children: React.ReactElement<{ onPress?: (event: unknown) => void }>;
+  }): React.ReactElement =>
+    cloneElement(children, {
+      onPress: (event) => {
+        onPress?.(event);
+        router.push(href);
+      },
+    });
   Link.AppleZoom = ({ children }: { children: React.ReactNode }) => children;
   return { router, Link, useIsFocused: () => mockIsInFront };
 });
+
+jest.mock("../diagnostics/TapTimer", () => ({ startTapTiming: jest.fn(), liftTapTiming: jest.fn() }));
 
 /** Whether the Edition is the screen in front, rather than a story or a sheet over it. */
 let mockIsInFront = true;
@@ -187,6 +198,15 @@ describe("EditionScreen", () => {
     await print(today);
     await fireEvent.press(screen.getByRole("link", { name: /^Coastal towns agree a shared plan/ }));
     expect(router.push).toHaveBeenCalledWith({ pathname: "/story/[key]", params: { key: "lead" } });
+  });
+
+  it("times a story from the finger landing on it, and from its lifting", async () => {
+    await print(today);
+    const story = screen.getByRole("link", { name: /^Coastal towns agree a shared plan/ });
+    await fireEvent(story, "pressIn", { nativeEvent: { timestamp: 100 } });
+    expect(startTapTiming).toHaveBeenLastCalledWith(100);
+    await fireEvent.press(story, { nativeEvent: { timestamp: 170 } });
+    expect(liftTapTiming).toHaveBeenLastCalledWith(170);
   });
 
   it("shows only the masthead while the paper is on its way", async () => {
@@ -1324,6 +1344,29 @@ describe("the reader's day (spec 021, step 2)", () => {
     await open(today, true);
     expect(screen.getByRole("header", { name: "Your day" })).toBeOnTheScreen();
     expect(screen.getByLabelText("09:30, Dentist")).toBeOnTheScreen();
+    clock.mockRestore();
+  });
+
+  it("stands in the paper as soon as the calendar is allowed, where it was turned on before iOS was asked", async () => {
+    const clock = jest.spyOn(Date, "now").mockReturnValue(duringToday);
+    let permission: ReturnType<PhoneCalendar["permission"]> = "notAsked";
+    const store = yourDayStoreFrom(fileInMemory());
+    await store.change((current) => ({ ...current, isOn: true }));
+    await render(
+      <SafeAreaProvider initialMetrics={phoneMetrics}>
+        <EditionScreen
+          paper={morningBrief}
+          dependencies={today}
+          parked={storeInMemory()}
+          yourDay={{ store, calendar: { ...calendar, permission: () => permission }, weather: noWeather() }}
+        />
+      </SafeAreaProvider>,
+    );
+    await screen.findByText(/^Good morning\./);
+    expect(screen.queryByText("Dentist")).toBeNull();
+    permission = "allowed";
+    await act(() => store.change((current) => ({ ...current, isOn: true })));
+    expect(await screen.findByText("Dentist")).toBeOnTheScreen();
     clock.mockRestore();
   });
 

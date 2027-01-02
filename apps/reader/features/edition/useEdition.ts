@@ -9,6 +9,7 @@ import {
   type EditionDependencies,
   type EditionState,
   isOutOfDate,
+  type OpenedEdition,
   openEdition,
   type PrintedNow,
   printPaperNow,
@@ -69,12 +70,17 @@ export function useEdition(dependencies: () => EditionDependencies): {
   useEffect(() => {
     let isCurrent = true;
     const cancels: (() => void)[] = [];
+    /**
+     * The reader has left, or printed a newer paper themselves, while this one was on its way. Asked out here, because
+     * React Compiler leaves out a hook with such a choice inside a try, and every story would be handed new functions.
+     */
+    const isOvertaken = ({ state: opened }: OpenedEdition): boolean =>
+      !isCurrent || (opened.kind === "ready" && opened.bundle.edition.cutoff < printedCutoff.current);
     async function load(): Promise<void> {
       const deps = dependencies();
       try {
         const opened = await openEdition(deps);
-        const isReplaced = ({ edition }: EditionBundle): boolean => edition.cutoff < printedCutoff.current;
-        if (!isCurrent || (opened.state.kind === "ready" && isReplaced(opened.state.bundle))) {
+        if (isOvertaken(opened)) {
           return;
         }
         setLatest(opened.state);
@@ -85,7 +91,7 @@ export function useEdition(dependencies: () => EditionDependencies): {
         if (opened.refreshAfter !== null) {
           const shown = opened.refreshAfter;
           const refreshed = await refreshSaved(deps, shown);
-          if (!isCurrent || isReplaced(shown)) {
+          if (isOvertaken(opened)) {
             return;
           }
           if (refreshed.network === "offline") {

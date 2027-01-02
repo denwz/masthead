@@ -14,8 +14,6 @@ const drafts = {
   "support.html":
     'Write to the editor\n<h1>Support</h1>\n<h2>Common questions</h2>\n<h3>Where is it?</h3>\n<p>See <a href="/privacy">privacy</a>.</p>',
   "terms.html": "Last changed 1 January 2027\n<h1>Terms of use</h1>\n<p>Be kind.</p>",
-  "front-page-day.png": "day",
-  "front-page-night.png": "night",
 };
 
 const folders: string[] = [];

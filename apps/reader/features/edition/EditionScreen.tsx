@@ -67,9 +67,17 @@ import {
 } from "@slowpaper/ui";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { Image } from "expo-image";
-import type { ReactElement, ReactNode } from "react";
+import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import {
+  AccessibilityInfo,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { aboutSlowpaper } from "../about/AboutWords";
@@ -89,7 +97,7 @@ import {
 } from "../delivery/DeliveryTime";
 import { changeTheTime } from "../delivery/DeliveryWords";
 import { diagnosticsEnabled } from "../diagnostics/Diagnostics";
-import { startTapTiming } from "../diagnostics/TapTimer";
+import { liftTapTiming, startTapTiming } from "../diagnostics/TapTimer";
 import { beginEditing } from "../edit/EditSession";
 import { editThisPaper, makeItYours } from "../edit/EditWords";
 import { missingLines } from "../edit/SiteWords";
@@ -148,6 +156,17 @@ function Picture({ uri }: { uri: string }): React.JSX.Element {
 /** Where a story stands on the page, which decides how large it is and where its picture goes. */
 type StoryPlace = "lead" | "sectionLead" | "across" | "pictureBeside" | "inBrief";
 
+/** Tells the tap timer when the finger lifts. In a browser a link given any `onPress` loads the whole page anew. */
+const timedLift: Pick<ComponentProps<typeof Link>, "onPress"> = diagnosticsEnabled && Platform.OS !== "web"
+  ? {
+      onPress: ({ nativeEvent }) => {
+        if ("timestamp" in nativeEvent) {
+          liftTapTiming(nativeEvent.timestamp);
+        }
+      },
+    }
+  : {};
+
 /** What every story hands to its component: its words, and how a tap opens its Article view. */
 function openingStory(story: PrintedStory, reduceMotion: boolean) {
   return {
@@ -156,7 +175,7 @@ function openingStory(story: PrintedStory, reduceMotion: boolean) {
     source: story.source,
     onPressIn: startTapTiming,
     wrapLink: (pressable: ReactElement) => (
-      <Link href={storyHref(story)} asChild>
+      <Link href={storyHref(story)} {...timedLift} asChild>
         {pressable}
       </Link>
     ),
@@ -737,6 +756,11 @@ function PrintedEdition({
   const scrollsToTop = useScrollsToTop();
   const reduceMotion = useReduceMotion();
   const page = usePage();
+  const kept = useParked(parked);
+  const dayHolds = useYourDayHolds(yourDay);
+  const settledFor = useSettledFor(yourDay.weather);
+  const { prints } = useBackPage(backPage);
+  // No hook from here to the rows: React Compiler would lay the paper out again each time a story opens over it.
   const layout: LayoutOptions = {
     width: page.width,
     columnGap: page.columnGap,
@@ -747,11 +771,7 @@ function PrintedEdition({
   };
   // A paper that fills in for today's takes nothing new: what waits is for today's.
   const fillsIn = notice === "late" || notice === "offlineOlder";
-  // Without permission there is no day to print, and so no column for it.
-  const dayHolds = useYourDayHolds(yourDay);
-  const settledFor = useSettledFor(yourDay.weather);
-  const laidOut = layoutEdition(bundle, layout, parkedFor(useParked(parked), bundle, fillsIn), dayHolds);
-  const { prints } = useBackPage(backPage);
+  const laidOut = layoutEdition(bundle, layout, parkedFor(kept, bundle, fillsIn), dayHolds);
   const rows = withBackPage(laidOut, [
     ...(prints.crossword && hasCrossword(paperDay(bundle)) ? (["crossword"] as const) : []),
     ...(prints.sudoku ? (["sudoku"] as const) : []),
