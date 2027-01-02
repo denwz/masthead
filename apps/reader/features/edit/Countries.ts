@@ -239,7 +239,7 @@ function bare(text: string): string {
   const letters = text
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[\p{M}.]/gu, "")
+    .replace(/[\u0300-\u036f.]/g, "")
     .replace(/['‘]/g, "’");
   return ` ${letters.trim().replace(/^the /, "")}`;
 }
