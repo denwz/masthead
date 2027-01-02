@@ -366,13 +366,24 @@ describe("the weather on the Your day page", () => {
     expect(store.current()).toEqual({ isOn: true, town: null });
   });
 
-  it("keeps the town when iOS says no to the location", async () => {
+  it("keeps the town when iOS says no to the location, and stops saying so once Settings allow it", async () => {
+    jest.mocked(AppState.addEventListener).mockClear();
     const { phone } = phoneWith("refused");
     const store = await show(phone);
     await typeTown("Utrecht");
     await fireEvent.press(screen.getByRole("button", { name: "Use my location" }));
     expect(store.current()).toEqual({ isOn: true, town: utrecht });
     expect(screen.getByText(/^Slowpaper may not see where you are. You can/)).toBeOnTheScreen();
+    const comeBack = (): Promise<void> =>
+      act(async () =>
+        jest.mocked(AppState.addEventListener).mock.calls.forEach(([, listener]) => listener("active")),
+      );
+    await comeBack();
+    expect(screen.getByText(/^Slowpaper may not see where you are/)).toBeOnTheScreen();
+    phone.permission.mockReturnValue("allowed");
+    await comeBack();
+    expect(screen.queryByText(/^Slowpaper may not see where you are/)).toBeNull();
+    expect(store.current()).toEqual({ isOn: true, town: utrecht });
   });
 
   it("says so when a town isn't found or can't be looked up, and keeps what was typed", async () => {

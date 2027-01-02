@@ -40,7 +40,13 @@ export function WeatherChoice({ phone, store }: { phone: PhoneWeather; store: We
   const [typed, setTyped] = useState<string | null>(null);
   const [isLooking, setLooking] = useState(false);
   // The reader may have been to Settings.
-  useWhenActive(() => setPermission(phone.permission()));
+  useWhenActive(() => {
+    const now = phone.permission();
+    setPermission(now);
+    if (now === "allowed") {
+      setProblem((said) => (said === locationRefused ? null : said));
+    }
+  });
 
   const save = async (weather: Weather): Promise<void> => {
     try {
