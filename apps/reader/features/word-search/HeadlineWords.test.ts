@@ -4,7 +4,7 @@ import { wordSearchSize } from "@slowpaper/core";
 import { textOfAsset } from "../back-page/StockFixture";
 import { listsFrom } from "./HeadlineWords";
 
-const { canHide, neverByChance } = listsFrom(textOfAsset("headline-words-en.txt"));
+const { canHide, neverByChance, grim } = listsFrom(textOfAsset("headline-words-en.txt"));
 
 describe("the words a word search may hide", () => {
   it("are small letters of a length that fits", () => {
@@ -18,8 +18,8 @@ describe("the words a word search may hide", () => {
     expect([...canHide].filter((word) => neverByChance.some((never) => word.includes(never)))).toEqual([]);
   });
 
-  it("are not about war, crime, death or illness", () => {
-    const grim = /attack|blood|cancer|crash|crim|deadl|death|disease|kill|murder|prison|victim|weapon|wound|^wars?$/;
-    expect([...canHide].filter((word) => grim.test(word))).toEqual([]);
+  it("are not about war, crime, death or illness, which a headline gives no words for", () => {
+    expect(grim.has("killed")).toBe(true);
+    expect([...canHide].filter((word) => grim.has(word))).toEqual([]);
   });
 });

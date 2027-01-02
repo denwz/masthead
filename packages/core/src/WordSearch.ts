@@ -17,8 +17,10 @@ export type HiddenWord = { word: string; squares: readonly number[] };
 export type WordSearchLists = {
   /** The only words it may hide. */
   canHide: ReadonlySet<string>;
-  /** What may not stand in the squares by chance. */
+  /** What may not stand in the squares by chance, in any direction. */
   neverByChance: readonly string[];
+  /** A headline with one of these gives no words: calm words from sad news don't belong in a game. */
+  grim: ReadonlySet<string>;
 };
 
 export const wordSearchSize = 9;
@@ -66,19 +68,19 @@ function isInEnglish({ paper: { rules } }: Pick<EditionBundle, "paper">, sourceI
   return feed === undefined || /^en\b/i.test(feed.language ?? "");
 }
 
+/** What isn't a letter, also not one with an accent: "Réunion" doesn't hold "union". */
+const betweenWords = /[^a-z\u00c0-\u024f\u0300-\u036f]+/;
+
 /** The words to hide, in small letters: a word of each headline in turn, in the paper's order. */
 export function headlineWords(
   bundle: Pick<EditionBundle, "edition" | "paper">,
-  canHide: ReadonlySet<string>,
+  { canHide, grim }: Pick<WordSearchLists, "canHide" | "grim">,
 ): string[] {
   const ofHeadlines = itemsOf(bundle.edition)
     .filter(({ article }) => isInEnglish(bundle, article.sourceId))
-    .map(({ article }) =>
-      article.title
-        .toLowerCase()
-        .split(/[^a-z]+/)
-        .filter((word) => word.length <= wordSearchSize && canHide.has(word)),
-    );
+    .map(({ article }) => article.title.toLowerCase().split(betweenWords))
+    .filter((words) => !words.some((word) => grim.has(word)))
+    .map((words) => words.filter((word) => word.length <= wordSearchSize && canHide.has(word)));
   const chosen: string[] = [];
   let before: number;
   do {
@@ -107,13 +109,28 @@ function lineThrough(square: number, { down, right }: Step, back: number, ahead:
   );
 }
 
-/** Whether the letter on this square completes one of these. */
-function completes(letters: readonly string[], square: number, never: readonly string[]): boolean {
+/** Whether the letter on this square completes one of these, other than wholly inside the word it came with. */
+function completes(
+  letters: readonly string[],
+  square: number,
+  never: readonly string[],
+  inWord: readonly number[],
+): boolean {
   return steps.some((step) => {
     const line = lineThrough(square, step, wordSearchSize, wordSearchSize);
     const text = line.map((at) => letters[at]).join("");
     const here = line.indexOf(square);
-    return never.some((word) => text.slice(Math.max(0, here + 1 - word.length), here + word.length).includes(word));
+    return never
+      .filter((word) => text.includes(word))
+      .some((word) =>
+        line.some(
+          (_, start) =>
+            start <= here &&
+            start + word.length > here &&
+            text.startsWith(word, start) &&
+            !line.slice(start, start + word.length).every((one) => inWord.includes(one)),
+        ),
+      );
   });
 }
 
@@ -137,7 +154,8 @@ function roomFor(word: string, letters: readonly string[], never: readonly strin
       line.every((square, index) => letters[square] === empty || letters[square] === word[index]);
     if (fits) {
       const filled = withLetters(letters, line, word);
-      if (!line.some((square) => completes(filled, square, never))) {
+      const added = line.filter((square) => letters[square] === empty);
+      if (!added.some((square) => completes(filled, square, never, line))) {
         return line;
       }
     }
@@ -155,10 +173,13 @@ export function wordSearchOf(
   neverByChance: readonly string[],
 ): WordSearch | null {
   const random = randomFrom(seed);
-  const never = neverByChance.map((word) => word.toUpperCase());
+  const capitals = words.map((word) => word.toUpperCase());
+  const rude = neverByChance.map((word) => word.toUpperCase());
+  // The reader looks backwards too. A hidden word that stood there twice could be found in the wrong place.
+  const never = [...rude, ...rude.map((word) => [...word].reverse().join("")), ...capitals];
   let letters = Array.from({ length: wordSearchSize ** 2 }, () => empty);
   const hidden: HiddenWord[] = [];
-  for (const word of words.map((one) => one.toUpperCase()).sort((a, b) => b.length - a.length)) {
+  for (const word of [...capitals].sort((a, b) => b.length - a.length)) {
     const squares = roomFor(word, letters, never, random);
     if (squares !== null) {
       letters = withLetters(letters, squares, word);
@@ -169,12 +190,10 @@ export function wordSearchOf(
     return null;
   }
   const ownLetters = [...hidden.map(({ word }) => word).join("")];
-  // A word that stood there twice could be found in the wrong place.
-  const neverAgain = [...never, ...hidden.map(({ word }) => word)];
   letters.forEach((letter, square) => {
     if (letter === empty) {
       const fitting = fromAnywhere(ownLetters, random).find(
-        (own) => !completes(withLetters(letters, [square], own), square, neverAgain),
+        (own) => !completes(withLetters(letters, [square], own), square, never, []),
       );
       letters = withLetters(letters, [square], fitting ?? "X");
     }

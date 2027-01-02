@@ -148,16 +148,16 @@ describe("the back page on the phone", () => {
   });
 
   it("keeps the words found in each paper, and leaves out what it can't use", async () => {
-    const morning = { date: "2027-01-02", words: ["OCEAN"], showsAnswers: false };
+    const morning = { letters: "OCEANROBOT", words: ["OCEAN"], showsAnswers: false };
     const { stored, written } = file(
       JSON.stringify({
         prints: {},
-        foundInPaper: { "morning-brief": { ...morning, words: ["OCEAN", 3] }, own: { date: "2027-01-02" } },
+        foundInPaper: { "morning-brief": { ...morning, words: ["OCEAN", 3] }, own: { letters: "OCEANROBOT" } },
       }),
     );
     const store = backPageStoreFrom(stored, jest.fn());
     expect(store.current().foundInPaper).toEqual({ "morning-brief": morning });
-    const world = { date: "2027-01-02", words: ["ROBOT"], showsAnswers: true };
+    const world = { letters: "OCEANROBOT", words: ["ROBOT"], showsAnswers: true };
     store.keepFound("world-desk", world);
     await settled();
     expect(backPageStoreFrom(file(written.at(-1) as string).stored, jest.fn()).current().foundInPaper).toEqual({

@@ -25,6 +25,8 @@ const canHide = new Set([
   "bridge",
 ]);
 
+const lists = { canHide, grim: new Set(["killed"]) };
+
 type Headline = { title: string; sourceId?: string };
 
 /** A paper with these headlines, the first on the Front Page. "site-nl" is in Dutch, "site" doesn't say. */
@@ -69,17 +71,20 @@ describe("headlineWords", () => {
       { title: "War over" },
       { title: "A Garden’s music" },
     ]);
-    assert.deepEqual(headlineWords(bundle, canHide), ["robot", "garden", "ocean", "music", "planet"]);
+    assert.deepEqual(headlineWords(bundle, lists), ["robot", "garden", "ocean", "music", "planet"]);
   });
 
   it("takes no word twice, also not in another form", () => {
     const bundle = paperWith([{ title: "Voters and a voter" }, { title: "Robots" }, { title: "The robot" }]);
-    assert.deepEqual(headlineWords(bundle, canHide), ["voters", "robots"]);
+    assert.deepEqual(headlineWords(bundle, lists), ["voters", "robots"]);
   });
 
   it("stops at eight", () => {
     const title = "Ocean robot garden voter planet music harvest bridge castle";
-    assert.equal(headlineWords(paperWith([{ title }]), new Set([...canHide, "castle"])).length, 8);
+    assert.equal(
+      headlineWords(paperWith([{ title }]), { ...lists, canHide: new Set([...canHide, "castle"]) }).length,
+      8,
+    );
   });
 
   it("leaves out headlines in another language, or from a source that doesn't say which", () => {
@@ -89,11 +94,21 @@ describe("headlineWords", () => {
       { title: "The garden", sourceId: "site-uk" },
       { title: "The ocean" },
     ];
-    assert.deepEqual(headlineWords(paperWith(headlines), canHide), ["garden", "ocean"]);
+    assert.deepEqual(headlineWords(paperWith(headlines), lists), ["garden", "ocean"]);
+  });
+
+  it("takes nothing from a grim headline", () => {
+    const headlines = [{ title: "Two killed near a garden bridge" }, { title: "The ocean" }];
+    assert.deepEqual(headlineWords(paperWith(headlines), lists), ["ocean"]);
+  });
+
+  it("takes no part of a word with an accent for a word", () => {
+    const titles = ["The océan", "Mus\u00edcmusic", "An oce\u0301an robot"].map((title) => ({ title }));
+    assert.deepEqual(headlineWords(paperWith(titles), lists), ["robot"]);
   });
 
   it("reads a paper from before the rules travelled with it", () => {
-    assert.deepEqual(headlineWords(paperWith([{ title: "The ocean" }], false), canHide), ["ocean"]);
+    assert.deepEqual(headlineWords(paperWith([{ title: "The ocean" }], false), lists), ["ocean"]);
   });
 });
 
@@ -150,13 +165,17 @@ describe("wordSearchOf", () => {
     }
   });
 
-  it("never has by chance what may not stand there", () => {
+  it("never has by chance what may not stand there, also not backwards", () => {
     const never = ["ton", "sea", "red", "ant"];
-    const chance = seeds.filter((seed) => linesOf(made(seed)).some((line) => /TON|SEA|RED|ANT/.test(line)));
-    assert.ok(chance.length > 0);
-    for (const seed of seeds) {
-      assert.ok(!linesOf(made(seed, never)).some((line) => /TON|SEA|RED|ANT/.test(line)));
-    }
+    const either = /TON|NOT|SEA|AES|RED|DER|ANT|TNA/;
+    const withChance = (from: string[]): string[] =>
+      seeds.filter((seed) => linesOf(made(seed, from)).some((line) => either.test(line)));
+    assert.ok(withChance([]).length > 0);
+    assert.deepEqual(withChance(never), []);
+  });
+
+  it("still hides a word that holds such letters backwards", () => {
+    assert.ok(made("2027-01-02 paper", ["tsev"]).words.some(({ word }) => word === "HARVEST"));
   });
 
   it("puts an X where none of its own letters may stand", () => {

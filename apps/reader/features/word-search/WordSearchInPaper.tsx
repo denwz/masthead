@@ -46,37 +46,28 @@ export function WordSearchInPaper({
   const paperId = bundle.paper.id;
   const search = useMemo(
     () =>
-      lists === null
-        ? null
-        : wordSearchOf(headlineWords(bundle, lists.canHide), `${date} ${paperId}`, lists.neverByChance),
+      lists === null ? null : wordSearchOf(headlineWords(bundle, lists), `${date} ${paperId}`, lists.neverByChance),
     [lists, bundle, date, paperId],
   );
   return search === null ? null : (
-    <PlayedWordSearch
-      key={`${date} ${paperId}`}
-      date={date}
-      paperId={paperId}
-      search={search}
-      width={width}
-      store={store}
-    />
+    <PlayedWordSearch key={search.letters} paperId={paperId} search={search} width={width} store={store} />
   );
 }
 
 type PlayedWordSearchProps = {
-  date: string;
   paperId: string;
   search: WordSearch;
   width: number;
   store: BackPageStore;
 };
 
-function PlayedWordSearch({ date, paperId, search, width, store }: PlayedWordSearchProps): React.JSX.Element {
+function PlayedWordSearch({ paperId, search, width, store }: PlayedWordSearchProps): React.JSX.Element {
   const kept = useBackPage(store).foundInPaper[paperId];
   /** The square tapped first: one end of a word. */
   const [chosen, setChosen] = useState<number | null>(null);
 
-  const found: FoundWords = kept?.date === date ? kept : { date, words: [], showsAnswers: false };
+  const found: FoundWords =
+    kept?.letters === search.letters ? kept : { letters: search.letters, words: [], showsAnswers: false };
   const isFound = (word: string): boolean => found.words.includes(word);
   const marked = new Set(
     search.words.flatMap(({ word, squares }) => (found.showsAnswers || isFound(word) ? squares : [])),

@@ -8,7 +8,7 @@ import {
   wordSearchOf,
   wordSearchSize,
 } from "@slowpaper/core";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import { backPageInMemory } from "../back-page/BackPageFixture";
 import type { BackPageStore } from "../back-page/BackPageStore";
@@ -16,7 +16,7 @@ import { stockOf } from "../back-page/StockFixture";
 import { WordSearchInPaper } from "./WordSearchInPaper";
 
 const words = ["ocean", "robot", "garden", "planet", "music", "harvest"];
-const lists = { canHide: new Set(words), neverByChance: [] };
+const lists = { canHide: new Set(words), neverByChance: [], grim: new Set<string>() };
 
 /** A paper of 2 January with these words in its headlines. */
 function paperWith(title: string, paperId = "morning-brief"): EditionBundle {
@@ -41,7 +41,7 @@ function paperWith(title: string, paperId = "morning-brief"): EditionBundle {
 }
 
 const bundle = paperWith(`A headline of ${words.join(" ")}`);
-const search = wordSearchOf(headlineWords(bundle, lists.canHide), "2027-01-02 morning-brief", []) as WordSearch;
+const search = wordSearchOf(headlineWords(bundle, lists), "2027-01-02 morning-brief", []) as WordSearch;
 
 const print = (store: BackPageStore = backPageInMemory(), paper = bundle) =>
   render(<WordSearchInPaper bundle={paper} width={343} store={store} stock={stockOf(lists)} />);
@@ -73,7 +73,7 @@ describe("WordSearchInPaper", () => {
     expect(screen.getByLabelText("ocean, found")).toBeOnTheScreen();
     expect(screen.getAllByRole("button", { name: /, found$/ })).toHaveLength(5);
     expect(store.current().foundInPaper).toEqual({
-      "morning-brief": { date: "2027-01-02", words: ["OCEAN"], showsAnswers: false },
+      "morning-brief": { letters: search.letters, words: ["OCEAN"], showsAnswers: false },
     });
     await find("OCEAN");
     expect(store.current().foundInPaper["morning-brief"]?.words).toEqual(["OCEAN"]);
@@ -109,11 +109,29 @@ describe("WordSearchInPaper", () => {
     expect(screen.queryByRole("button", { name: "Show the answers" })).toBeNull();
   });
 
-  it("keeps what was found in another paper apart, and begins afresh the next day", async () => {
+  it("begins anew in another paper, and in one that was printed again the same day", async () => {
     const store = backPageInMemory();
-    await act(() => store.keepFound("world-desk", { date: "2027-01-02", words: ["OCEAN"], showsAnswers: false }));
-    await act(() => store.keepFound("morning-brief", { date: "2027-01-01", words: ["ROBOT"], showsAnswers: true }));
     await print(store);
+    await find("OCEAN");
+    await press("Show the answers");
+    await screen.rerender(
+      <WordSearchInPaper
+        bundle={paperWith(words.toReversed().join(" "))}
+        width={343}
+        store={store}
+        stock={stockOf(lists)}
+      />,
+    );
+    expect(screen.queryByLabelText(/found$/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Show the answers" })).toBeOnTheScreen();
+    await screen.rerender(
+      <WordSearchInPaper
+        bundle={paperWith(words.join(" "), "world-desk")}
+        width={343}
+        store={store}
+        stock={stockOf(lists)}
+      />,
+    );
     expect(screen.queryByLabelText(/found$/)).toBeNull();
   });
 

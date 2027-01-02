@@ -15,9 +15,9 @@ export type FilledGame = {
 
 export type Game = Exclude<BackPagePiece, "wordSearch" | "didYouKnow">;
 
-/** The words that the reader found in a paper of this date. */
+/** The words that the reader found in the word search with these letters: a paper printed again has another. */
 export type FoundWords = {
-  date: string;
+  letters: string;
   words: readonly string[];
   /** Whether all words are marked in the squares. The ones the reader found are kept. */
   showsAnswers: boolean;
@@ -99,9 +99,9 @@ function factOfPaperFrom(json: unknown): Record<string, FactOfPaper> {
 function foundInPaperFrom(json: unknown): Record<string, FoundWords> {
   const kept: Record<string, FoundWords> = {};
   for (const [paperId, found] of Object.entries(isRecord(json) ? json : {})) {
-    if (isRecord(found) && typeof found.date === "string" && Array.isArray(found.words)) {
+    if (isRecord(found) && typeof found.letters === "string" && Array.isArray(found.words)) {
       const words = found.words.filter((word) => typeof word === "string");
-      kept[paperId] = { date: found.date, words, showsAnswers: found.showsAnswers === true };
+      kept[paperId] = { letters: found.letters, words, showsAnswers: found.showsAnswers === true };
     }
   }
   return kept;
