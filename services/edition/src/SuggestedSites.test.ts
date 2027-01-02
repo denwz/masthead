@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { declinedSites, isDeclined, parseSiteLists, sourceNames } from "@slowpaper/core";
+import {
+  declinedSites,
+  isDeclined,
+  noWholeStories,
+  parseSiteLists,
+  sitesWithoutPictures,
+  sourceNames,
+} from "@slowpaper/core";
 
 import { suggestedSites } from "./SuggestedSites.ts";
 
@@ -34,6 +41,19 @@ describe("the sites we suggest (spec 022)", () => {
       all.filter((site) => isDeclined(site.url, declinedSites)),
       [],
     );
+  });
+
+  it("print without pictures, or never whole, where a list of ours says so", () => {
+    const namesOn = (sites: readonly string[]): string[] =>
+      all.filter((site) => isDeclined(site.url, sites)).map((site) => site.name);
+    assert.deepEqual(namesOn(sitesWithoutPictures), ["ProPublica", "The City Reporter", "Voice of San Diego"]);
+    assert.deepEqual(namesOn(noWholeStories), [
+      "bianet",
+      "VTDigger",
+      "ProPublica",
+      "The City Reporter",
+      "Voice of San Diego",
+    ]);
   });
 
   it("name one publisher for one host, so that it has one vote for the main story", () => {
