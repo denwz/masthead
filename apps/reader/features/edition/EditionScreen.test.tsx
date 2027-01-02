@@ -51,6 +51,10 @@ jest.mock("../did-you-know/Facts", () => {
   const { stockOf, textOfAsset } = jest.requireActual<typeof StockFixture>("../back-page/StockFixture");
   return { facts: stockOf(JSON.parse(textOfAsset("facts-en.txt"))) };
 });
+jest.mock("../codeword/Codewords", () => {
+  const { stockOf, textOfAsset } = jest.requireActual<typeof StockFixture>("../back-page/StockFixture");
+  return { firstCodewordDate: "2027-01-01", codewords: stockOf(JSON.parse(textOfAsset("codewords-en.txt"))) };
+});
 jest.mock("../sudoku/Sudokus", () => {
   const { stockOf, textOfAsset } = jest.requireActual<typeof StockFixture>("../back-page/StockFixture");
   return { firstSudokuDate: "2027-01-01", sudokus: stockOf(JSON.parse(textOfAsset("sudokus.txt"))) };
@@ -369,6 +373,9 @@ describe("EditionScreen", () => {
     expect(screen.getByRole("header", { name: "Sudoku" })).toBeOnTheScreen();
     await act(() => backPage.turn("sudoku", false));
     expect(screen.queryByText("Sudoku")).toBeNull();
+    expect(screen.queryByText("Codeword")).toBeNull();
+    await act(() => backPage.turn("codeword", true));
+    expect(screen.getByRole("header", { name: "Codeword" })).toBeOnTheScreen();
     expect(screen.getByRole("header", { name: "Did you know" })).toBeOnTheScreen();
     await act(() => backPage.turn("didYouKnow", false));
     expect(screen.queryByText("Did you know")).toBeNull();

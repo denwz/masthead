@@ -32,14 +32,12 @@ describe("withShortSummary", () => {
     assert.equal(withShortSummary(article({ id: "a", standfirst: `${"word ".repeat(80)}ends.` })).standfirst, null);
   });
 
-  it("leaves a story without a summary, and a publisher's we agreed limits with, as they are", () => {
+  it("leaves a story without a summary, and a capped publisher's, as they are", () => {
     const bare = article({ id: "a" });
     assert.equal(withShortSummary(bare), bare);
-    const agreed = article({
-      id: "b",
-      canonicalUrl: "https://theconversation.com/b",
-      standfirst: `${sentence} `.repeat(6),
-    });
-    assert.equal(withShortSummary(agreed), agreed);
+    for (const site of ["theconversation.com", "bianet.org", "www.evrensel.net"]) {
+      const capped = article({ id: "b", canonicalUrl: `https://${site}/b`, standfirst: `${sentence} `.repeat(6) });
+      assert.equal(withShortSummary(capped), capped);
+    }
   });
 });

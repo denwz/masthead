@@ -22,8 +22,8 @@ function file(text: string | null, write: DocumentFile["write"] = async () => un
 }
 
 const untouched = {
-  prints: { crossword: true, sudoku: true, didYouKnow: true },
-  filled: { crossword: null, sudoku: null },
+  prints: { crossword: true, sudoku: true, codeword: false, didYouKnow: true },
+  filled: { crossword: null, sudoku: null, codeword: null },
   facts: {},
   factOfPaper: {},
 };
@@ -41,16 +41,16 @@ describe("the back page on the phone", () => {
     store.fill("crossword", filled);
     store.turn("crossword", false);
     expect(store.current()).toEqual({
-      prints: { crossword: false, sudoku: true, didYouKnow: true },
-      filled: { crossword: filled, sudoku: null },
+      prints: { crossword: false, sudoku: true, codeword: false, didYouKnow: true },
+      filled: { crossword: filled, sudoku: null, codeword: null },
       facts: {},
       factOfPaper: {},
     });
     expect(listener).toHaveBeenCalledTimes(2);
     await settled();
     expect(backPageStoreFrom(file(written.at(-1) as string).stored, jest.fn()).current()).toEqual({
-      prints: { crossword: false, sudoku: true, didYouKnow: true },
-      filled: { crossword: filled, sudoku: null },
+      prints: { crossword: false, sudoku: true, codeword: false, didYouKnow: true },
+      filled: { crossword: filled, sudoku: null, codeword: null },
       facts: {},
       factOfPaper: {},
     });
@@ -103,18 +103,18 @@ describe("the back page on the phone", () => {
     const digits = { date: "2027-01-03", letters: "7 ", showsAnswers: false };
     store.fill("crossword", filled);
     store.fill("sudoku", digits);
-    expect(store.current().filled).toEqual({ crossword: filled, sudoku: digits });
+    expect(store.current().filled).toEqual({ crossword: filled, sudoku: digits, codeword: null });
   });
 
-  it("keeps the switch and the other game when one game's squares are unusable, and prints a piece it doesn't know of yet", () => {
+  it("keeps the switch and the other game when one game's squares are unusable, and has a piece it doesn't know of yet as it is at first", () => {
     const digits = { ...filled, letters: "7 " };
     const text = JSON.stringify({
       prints: { crossword: false },
       filled: { crossword: { ...filled, letters: "pa?" }, sudoku: digits },
     });
     expect(backPageStoreFrom(file(text).stored, jest.fn()).current()).toEqual({
-      prints: { crossword: false, sudoku: true, didYouKnow: true },
-      filled: { crossword: null, sudoku: digits },
+      prints: { crossword: false, sudoku: true, codeword: false, didYouKnow: true },
+      filled: { crossword: null, sudoku: digits, codeword: null },
       facts: {},
       factOfPaper: {},
     });
