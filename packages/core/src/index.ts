@@ -68,6 +68,21 @@ export {
   toEditionBundle,
 } from "./Bundle.ts";
 export type { MoonDay, MoonPhase, YearDay } from "./Almanac.ts";
+export type { Crossword, CrosswordCursor, CrosswordLetters, CrosswordWord, WordDirection } from "./Crossword.ts";
+export {
+  crosswordOn,
+  crosswordWords,
+  deleteLetter,
+  isSolved,
+  isWordSquare,
+  noLetters,
+  tapSquare,
+  typeLetter,
+  wordAt,
+  wrongSquares,
+} from "./Crossword.ts";
+export type { Fact } from "./DidYouKnow.ts";
+export { factOn } from "./DidYouKnow.ts";
 export type { PageToPark, Parked, ParkedLink, ParsedParked, ParsedSharedPage } from "./Parked.ts";
 export {
   keepLink,
@@ -92,6 +107,7 @@ export {
 export { paperWidth } from "./Columns.ts";
 export type { ColumnStory, HeadlineSize, StoryBlock, StoryMeasures } from "./Columns.ts";
 export type {
+  BackPagePiece,
   IndexedSection,
   LayoutOptions,
   LayoutRow,
@@ -101,7 +117,19 @@ export type {
   Reading,
   StoryTemplate,
 } from "./Layout.ts";
-export { layoutEdition, readingOf } from "./Layout.ts";
+export { layoutEdition, readingOf, withBackPage } from "./Layout.ts";
+export type { Sudoku, SudokuDigits } from "./Sudoku.ts";
+export {
+  isSharedWith,
+  isSudokuSolved,
+  noDigits,
+  printedDigit,
+  putDigit,
+  sudokuAnswers,
+  sudokuOn,
+  sudokuSize,
+  wrongDigits,
+} from "./Sudoku.ts";
 export type { LaidOut, RowInView } from "./Place.ts";
 export { findPlace, placeAt } from "./Place.ts";
 export { namesPerLine } from "./TextFit.ts";

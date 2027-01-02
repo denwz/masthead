@@ -53,6 +53,47 @@ describe("readPage", () => {
     await expect(linesOf(page(article))).resolves.toEqual([...paragraphs, "Read the map."]);
   });
 
+  describe("a main element inside the article", () => {
+    const asks = `<h6>Thank you for donating.</h6><p>${"We could not make this paper without the support of our readers, every day. ".repeat(3)}</p>`;
+    const share = '<ul><li><a href="/share"><i class="fa-brands fa-twitter"></i> Twitter</a></li></ul>';
+    const more = Array.from(
+      { length: 6 },
+      (_, hour) => `The water fell again after hour ${hour}, as the harbour office had said.`,
+    );
+    const moreText = more.map((text) => `<p>${text}</p>`).join("");
+
+    it("is the whole story on a site that asks for donations around it", async () => {
+      const marked = page(`<div>${asks}</div><main>${story}</main>${share}<div>${asks}</div>`);
+      const html = marked.replace("<article>", `<main><div>${asks}</div><article>`);
+      const read = await readPage(html, "https://www.dutchnews.nl/2027/01/harbour/", null);
+      expect(read.kind === "whole" && read.blocks.map(({ runs }) => runs[0]?.text)).toEqual(paragraphs);
+    });
+
+    it.each([
+      ["what stands above it", `${moreText}<main>${story}</main>`, [...more, ...paragraphs]],
+      [
+        "what follows it",
+        `<main>${story}</main><h2>The day after</h2>${moreText}`,
+        [...paragraphs, "The day after", ...more],
+      ],
+    ])("loses nothing of %s on any other site", async (_, article, lines) => {
+      await expect(linesOf(page(article))).resolves.toEqual(lines);
+    });
+
+    it("of a comment is not taken for the story on any other site", async () => {
+      const comment = `<article><main>${moreText}</main></article>`;
+      const read = await readPage(page(story).replace("</article>", `</article>${comment}`), url, null);
+      expect(read.kind === "elsewhere" || read.blocks[0]?.runs[0]?.text === paragraphs[0]).toBe(true);
+    });
+  });
+
+  it("takes an icon for no box that a script fills", async () => {
+    const icon = '<p><a href="/share"><i class="fa fa-twitter"></i> Share</a></p>';
+    await expect(linesOf(page(paragraphs.map((text) => `<p>${text}</p>`).join(icon)))).resolves.toEqual(
+      expect.arrayContaining(paragraphs),
+    );
+  });
+
   it("says that pictures are left out only when some stand between the story's lines", async () => {
     const picture = '<figure><img src="wall.jpg"><figcaption>The wall. Photo: A. Vries</figcaption></figure>';
     const left = async (article: string) => {

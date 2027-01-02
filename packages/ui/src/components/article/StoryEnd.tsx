@@ -8,7 +8,7 @@ import { Type } from "../Type";
 export type StoryEndProps = {
   /** Who wrote the story and where it first appeared, up to the licence's name if there is one. */
   credit: string;
-  /** None for a story that the reader's own phone fetched from its publisher's page. */
+  /** None when the publisher names no licence for its text. */
   licence?: { name: string; onPress: () => void };
   /** What else there is to say about its pictures, a sentence each. */
   notes?: readonly string[];
