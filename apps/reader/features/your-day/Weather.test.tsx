@@ -375,9 +375,7 @@ describe("the weather on the Your day page", () => {
     expect(store.current()).toEqual({ isOn: true, town: utrecht });
     expect(screen.getByText(/^Slowpaper may not see where you are. You can/)).toBeOnTheScreen();
     const comeBack = (): Promise<void> =>
-      act(async () =>
-        jest.mocked(AppState.addEventListener).mock.calls.forEach(([, listener]) => listener("active")),
-      );
+      act(async () => jest.mocked(AppState.addEventListener).mock.calls.forEach(([, listener]) => listener("active")));
     await comeBack();
     expect(screen.getByText(/^Slowpaper may not see where you are/)).toBeOnTheScreen();
     phone.permission.mockReturnValue("allowed");
