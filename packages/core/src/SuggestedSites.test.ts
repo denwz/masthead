@@ -35,11 +35,9 @@ describe("withShortSummary", () => {
   it("leaves a story without a summary, and a capped publisher's, as they are", () => {
     const bare = article({ id: "a" });
     assert.equal(withShortSummary(bare), bare);
-    const capped = article({
-      id: "b",
-      canonicalUrl: "https://theconversation.com/b",
-      standfirst: `${sentence} `.repeat(6),
-    });
-    assert.equal(withShortSummary(capped), capped);
+    for (const site of ["theconversation.com", "bianet.org", "www.evrensel.net"]) {
+      const capped = article({ id: "b", canonicalUrl: `https://${site}/b`, standfirst: `${sentence} `.repeat(6) });
+      assert.equal(withShortSummary(capped), capped);
+    }
   });
 });
