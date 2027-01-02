@@ -26,18 +26,18 @@ struct TownRecord: Record {
 /// the app's JavaScript.
 public class SlowpaperWeatherModule: Module {
   private let place = PhonePlace()
-  private let status = CLLocationManager()
 
   public func definition() -> ModuleDefinition {
     Name("SlowpaperWeather")
 
     Function("permission") {
-      self.permission()
+      // A new one each time: one that is kept can still have the old answer just after iOS asked.
+      Self.permission(CLLocationManager().authorizationStatus)
     }
 
     AsyncFunction("askPermission") { (promise: Promise) in
-      self.place.askPermission {
-        promise.resolve(self.permission())
+      self.place.askPermission { status in
+        promise.resolve(Self.permission(status))
       }
     }.runOnQueue(.main)
 
@@ -91,8 +91,8 @@ public class SlowpaperWeatherModule: Module {
     }
   }
 
-  private func permission() -> String {
-    switch status.authorizationStatus {
+  private static func permission(_ status: CLAuthorizationStatus) -> String {
+    switch status {
     case .notDetermined:
       return "notAsked"
     case .authorizedAlways, .authorizedWhenInUse:

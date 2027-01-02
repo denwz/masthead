@@ -12,13 +12,14 @@ final class PhonePlace: NSObject, CLLocationManagerDelegate, @unchecked Sendable
     manager.desiredAccuracy = kCLLocationAccuracyReduced
     return manager
   }()
-  private var onPermission: [() -> Void] = []
+  private var onPermission: [(CLAuthorizationStatus) -> Void] = []
   private var onPlace: [(Result<CLLocation, Error>) -> Void] = []
 
-  /// Brings up iOS's question if it was never answered.
-  func askPermission(_ done: @escaping () -> Void) {
+  /// Brings up iOS's question if it was never answered. The answer comes from the manager that asked: another one may
+  /// not have heard of it yet.
+  func askPermission(_ done: @escaping (CLAuthorizationStatus) -> Void) {
     if manager.authorizationStatus != .notDetermined {
-      done()
+      done(manager.authorizationStatus)
       return
     }
     onPermission.append(done)
@@ -42,7 +43,7 @@ final class PhonePlace: NSObject, CLLocationManagerDelegate, @unchecked Sendable
     }
     let waiting = onPermission
     onPermission = []
-    waiting.forEach { $0() }
+    waiting.forEach { $0(manager.authorizationStatus) }
   }
 
   func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {

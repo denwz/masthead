@@ -42,7 +42,7 @@ function WeatherLine({ weather, isStacked }: { weather: DayWeather; isStacked: b
         accessibilityRole="link"
         accessibilityLabel={weather.markLabel}
         onPress={isHere ? weather.onOpenSources : undefined}
-        style={isStacked ? null : styles.time}
+        style={isStacked ? null : styles.mark}
       >
         {weather.mark}
       </Type>
@@ -112,6 +112,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: pressedOpacity },
   entry: { flexDirection: "row", alignItems: "baseline", gap: space.m },
   time: { width: ledgerLabelWidth },
+  /** Wider than the column at large text, rather than broken over two lines. */
+  mark: { minWidth: ledgerLabelWidth },
   title: { flex: 1 },
   onItsWay: { opacity: 0 },
 });
