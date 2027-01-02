@@ -7,6 +7,8 @@ import { Linking } from "react-native";
 
 import { backPageInMemory } from "../back-page/BackPageFixture";
 import type { BackPageStore } from "../back-page/BackPageStore";
+import { stockFrom } from "../back-page/Stock";
+import { stockOf } from "../back-page/StockFixture";
 import { DidYouKnowInPaper } from "./DidYouKnowInPaper";
 
 jest.mock("expo-web-browser", () => ({ openBrowserAsync: jest.fn(async () => ({ type: "dismiss" })) }));
@@ -22,7 +24,7 @@ type Printed = Parameters<typeof DidYouKnowInPaper>[0]["bundle"];
 
 async function print(given: Partial<Printed> = {}, store = backPageInMemory()): Promise<BackPageStore> {
   const bundle = { date: "2027-01-02", paper: fixture.paper as Printed["paper"], withdrawnFacts: [], ...given };
-  await render(<DidYouKnowInPaper bundle={bundle} store={store} stock={stock} />);
+  await render(<DidYouKnowInPaper bundle={bundle} store={store} stock={stockOf(stock)} />);
   return store;
 }
 
@@ -89,6 +91,20 @@ describe("DidYouKnowInPaper", () => {
     await act(async () => store.keepFact(fixture.paper.id, { date: "2027-01-03", factId: "steam" }));
     expect(keepFact).toHaveBeenCalledTimes(2);
     expect(screen.getByText("Three hearts")).toBeOnTheScreen();
+  });
+
+  it("waits for the file with the facts before it chooses", async () => {
+    let come = (_text: string): void => undefined;
+    const later = (): Promise<string> => new Promise((resolve) => (come = resolve));
+    const coming = stockFrom<Fact[]>("The facts", { now: () => null, later }, JSON.parse);
+    const store = backPageInMemory();
+    const bundle = { date: "2027-01-02", withdrawnFacts: [], paper: fixture.paper as Printed["paper"], ...withSpace };
+    await render(<DidYouKnowInPaper bundle={bundle} store={store} stock={coming} />);
+    expect(screen.queryByText("Three rings")).toBeNull();
+    expect(store.current().facts).toEqual({});
+    await act(async () => come(JSON.stringify(stock)));
+    expect(await screen.findByText("Three rings")).toBeOnTheScreen();
+    expect(store.current().facts).toEqual({ "three-rings": "2027-01-02" });
   });
 
   it("prints no fact that was withdrawn", async () => {
