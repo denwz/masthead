@@ -13,7 +13,7 @@ export function ParkedInPaper({
   link: ParkedLink;
   store?: ParkedStore;
 }): React.JSX.Element {
-  const { notice, open, keep } = useParkedPages(store);
+  const { notice, open, keep } = useParkedPages(store, "paper");
   const headline = parkedHeadline(link);
   const label = link.isKept ? keptLabel : keepLabel;
   return (

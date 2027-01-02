@@ -81,6 +81,25 @@ describe("what the app's engine lacks", () => {
   });
 });
 
+describe("patterns that make the app larger", () => {
+  const readerConfig = [...base, ...appBoundaries, ...hermes, ...styles];
+
+  it.each([
+    ["the app", readerConfig, appFile],
+    ["packages/ui", [...packageConfig, ...hermes], packageFile],
+    ["packages/core", coreConfig, coreFile],
+  ])("are refused in %s, and accepted when built while it runs", async (_place, config, file) => {
+    for (const literal of ["/\\p{L}/u", "/[^\\p{L}\\p{N}]+/gu", "/\\P{Lu}/u"]) {
+      expect(await ruleIdsFor(config, file, `export const pattern = ${literal};`)).toContain("no-restricted-syntax");
+    }
+    for (const pattern of ['new RegExp(String.raw`\\p{L}`, "u")', "/^p{2}[a-z]+$/u"]) {
+      expect(await ruleIdsFor(config, file, `export const pattern = ${pattern};`)).not.toContain(
+        "no-restricted-syntax",
+      );
+    }
+  });
+});
+
 describe("import boundaries", () => {
   it.each([
     ["an app", 'import { thing } from "../../../apps/reader/thing";'],
