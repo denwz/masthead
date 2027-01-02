@@ -54,6 +54,10 @@ export function feedMemoryStore(paperId: string): SavedEditionStore {
   return savedEditionStore(`${paperId}-feeds`);
 }
 
+export function siteListsStore(): SavedEditionStore {
+  return savedEditionStore("site-lists");
+}
+
 /** The web reader never saved the Edition that is no longer printed. */
 export function removeRetiredSavedEdition(): void {
   return undefined;

@@ -97,3 +97,4 @@ export {
   typeRoles,
 } from "./tokens/TypeRoles";
 export { WordTicks, type WordTicksProps } from "./components/editor/WordTicks";
+export { TickRow, type TickRowProps } from "./components/editor/TickRow";

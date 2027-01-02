@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { Paper } from "./Domain.ts";
+import type { Paper, ReaderFeed } from "./Domain.ts";
 import {
   editPaper,
   maxSectionBudget,
@@ -135,6 +135,29 @@ describe("editPaper", () => {
       editPaper(from, { kind: "addFeed", sectionId: "quiet", feed: { ...feed, url: `${feed.url}/${number}` } });
     const full = Array.from({ length: mostReaderFeeds }, (_, number) => number).reduce(addAnother, base);
     assert.throws(() => addAnother(full, mostReaderFeeds), /at most 20/);
+  });
+
+  it("adds the sites a reader ticked for a country to a Section of its own, and more of them to the same one", () => {
+    const site = (name: string): ReaderFeed => ({
+      url: `https://${name}.example/rss`,
+      name,
+      language: "tr",
+      suggested: true,
+      publisher: name,
+    });
+    const added = editPaper(base, { kind: "addSites", section: "Turkey", feeds: [site("one"), site("two")] });
+    const section = added.sections.at(-1);
+    assert.deepEqual([added.sections.length, section?.name], [base.sections.length + 1, "Turkey"]);
+    const again = editPaper(added, { kind: "addSites", section: "Turkey", feeds: [site("three")] });
+    assert.deepEqual(again.sections, added.sections);
+    assert.deepEqual(
+      again.sources.filter((source) => source.sectionId === section?.id).map((source) => source.feed),
+      [site("one"), site("two"), site("three")],
+    );
+    assert.throws(
+      () => editPaper(added, { kind: "addSites", section: "Turkey", feeds: [site("one")] }),
+      /already in the paper/,
+    );
   });
 
   it("corrects the language of a feed, and of nothing else", () => {

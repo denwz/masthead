@@ -6,6 +6,7 @@ import {
   type Reason,
   type TrustTier,
   paperDay,
+  type PrintedFeed,
 } from "@slowpaper/core";
 import type { LedgerLine, PaperRulesViewProps } from "@slowpaper/ui";
 
@@ -51,10 +52,9 @@ function sourceName(bundle: EditionBundle, sourceId: string): string | null {
   );
 }
 
-function isAddedByReader(bundle: EditionBundle, sourceId: string): boolean {
-  return (
-    bundle.paper.rules?.sources.some((source) => source.sourceId === sourceId && source.feed !== undefined) ?? false
-  );
+/** The feed the reader brought in themselves: typed in, or ticked on one of our lists. */
+function readersFeed(bundle: EditionBundle, sourceId: string): PrintedFeed | undefined {
+  return bundle.paper.rules?.sources.find((source) => source.sourceId === sourceId)?.feed;
 }
 
 /**
@@ -110,8 +110,25 @@ function sectionLine(bundle: EditionBundle, reason: Extract<Reason, { kind: "sec
     : `In ${section}, because ${whose(bundle)} ${section} section takes stories from ${source}.`;
 }
 
+/** Who has the event, which isn't only who has something new about it (spec 022, item 7). */
+function eventLine(
+  bundle: EditionBundle,
+  item: EditionItem,
+  { alsoIn, leads }: Extract<Reason, { kind: "event" }>,
+): string | null {
+  const names = [item.article.sourceId, ...alsoIn].map((sourceId) => sourceName(bundle, sourceId));
+  if (!names.every((name) => name !== null)) {
+    return null;
+  }
+  const list = `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+  return `${names.length} publishers in ${paperNamed(bundle)} have this: ${list}.${leads === true ? " This is the newest report." : ""}`;
+}
+
 function placeLine(bundle: EditionBundle, item: EditionItem): string | null {
   const front = reasonOf(item, "front_page");
+  if (front !== undefined && reasonOf(item, "event")?.leads === true) {
+    return `It leads the front page, because, of the new stories from the last 24 hours, none has more publishers in ${paperNamed(bundle)}. Between equals, the higher score leads.`;
+  }
   if (front !== undefined) {
     return (
       `On the front page, ${ordinal(front.rank)} of ${bundle.edition.frontPage.length}. ` +
@@ -144,13 +161,22 @@ export function explanation(bundle: EditionBundle, item: EditionItem): LedgerLin
   const shown = sourceName(bundle, item.article.sourceId);
   const section = reasonOf(item, "section");
   add("Section", section === undefined ? null : sectionLine(bundle, section));
-  if (shown !== null && isAddedByReader(bundle, item.article.sourceId)) {
-    add("Added by you", `You added ${shown} by its address. Slowpaper hasn’t checked it.`);
+  const feed = readersFeed(bundle, item.article.sourceId);
+  if (shown !== null && feed !== undefined) {
+    add(
+      "Added by you",
+      feed.suggested === true
+        ? `You added ${shown} from one of our lists.`
+        : `You added ${shown} by its address. Slowpaper hasn’t checked it.`,
+    );
   }
   add("Place", placeLine(bundle, item));
 
+  const event = reasonOf(item, "event");
   const coverage = reasonOf(item, "coverage");
-  if (coverage !== undefined) {
+  if (event !== undefined) {
+    add("Reported by", eventLine(bundle, item, event));
+  } else if (coverage !== undefined) {
     add(
       "Reported by",
       coverage.sources === 1
@@ -165,9 +191,8 @@ export function explanation(bundle: EditionBundle, item: EditionItem): LedgerLin
   if (recency !== undefined) {
     // A site the reader added is asked when the paper is printed, and may bring a story from after its hour. Such a
     // story counts as no newer than the paper, but its own time is the one to print.
-    const at = isAddedByReader(bundle, item.article.sourceId)
-      ? Math.max(recency.newestPublishedAt, item.article.publishedAt)
-      : recency.newestPublishedAt;
+    const at =
+      feed !== undefined ? Math.max(recency.newestPublishedAt, item.article.publishedAt) : recency.newestPublishedAt;
     const time = published(at, { date: paperDay(bundle), timezone: bundle.paper.timezone });
     add("Published", `${time}. Newer stories count for more: a story’s weight halves every ${halfLifeHours} hours.`);
   }
@@ -263,9 +288,15 @@ export function rulesWords(bundle: EditionBundle): PaperRulesViewProps | null {
     sharedHeading: "Every section",
     shared: [
       `At most ${storiesPerSourcePerSection} stories from one source in a section.`,
-      ...(rules.sources.some((source) => source.feed !== undefined)
+      ...(rules.sources.some(({ feed }) => feed !== undefined && feed.suggested !== true)
         ? [
             `A site you added yourself can also fill places that would stay empty. Some sources stay at ${storiesPerSourcePerSection}.`,
+          ]
+        : []),
+      ...(rules.sources.some(({ feed }) => feed?.suggested === true)
+        ? [
+            `A site you added from our lists gets no place in a section where its publisher already has ${storiesPerSourcePerSection} stories.`,
+            "The front page leads with the new story of the last 24 hours that most publishers in the paper have, when two or more do. Between equals, the higher score leads. It shows the newest report.",
           ]
         : []),
       `New stories come first. Places they leave go to stories from the last ${fillDays} days that the paper hadn’t printed.`,

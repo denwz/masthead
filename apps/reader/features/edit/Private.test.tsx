@@ -34,6 +34,11 @@ const everyEdit: PaperEdit[] = [
     sectionId: "space",
     feed: { url: "https://comet.example/rss", name: "Comet", language: null },
   },
+  {
+    kind: "addSites",
+    section: "Turkey",
+    feeds: [{ url: "https://vapur.example/rss", name: "Vapur", language: "tr", suggested: true, publisher: "Vapur" }],
+  },
   { kind: "setLanguage", sourceId: "feed:https://comet.example/rss", language: "tr" },
   { kind: "addSectionWord", sectionId: "space", word: "comet" },
   { kind: "removeSectionWord", sectionId: "space", word: "comet" },

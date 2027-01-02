@@ -85,8 +85,11 @@ export type Reason =
   | { kind: "section"; sectionId: string; via: "keyword"; keyword: string }
   | { kind: "trust"; sourceId: string; tier: TrustTier }
   | { kind: "coverage"; sources: number }
-  /** Other publishers in the Paper that have the event, a source of each (spec 022, item 7). */
-  | { kind: "event"; alsoIn: string[] }
+  /**
+   * Other publishers in the Paper that have the event, a source of each. `leads` when that made it the main story,
+   * which also shows its newest report (spec 022, item 7).
+   */
+  | { kind: "event"; alsoIn: string[]; leads?: true }
   /** The newest article's time, never later than when it was first seen. */
   | { kind: "recency"; newestPublishedAt: number }
   /** The best source already had its 2 Stories in this Section, so another source's article is shown. */

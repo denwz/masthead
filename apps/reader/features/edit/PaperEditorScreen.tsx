@@ -6,6 +6,7 @@ import { router } from "../app-shell/Router";
 import { type BackPageStore, backPageStore, useBackPage } from "../back-page/BackPageStore";
 import { backPageHeading, backPageLine, pieceSwitches, switchWords } from "../back-page/BackPageWords";
 import { knownNames, nameOf } from "./Catalogue";
+import { newsFromACountry } from "./CountryWords";
 import { EditorPage, NoPaper } from "./EditorPage";
 import { editingFrom, makeEdit, useEditedPaper } from "./EditSession";
 import {
@@ -99,6 +100,7 @@ export function PaperEditor({
         role="button"
         onPress={() => router.push({ pathname: "/edit/field", params: { kind: "addSection" } })}
       />
+      <TextLink label={newsFromACountry} role="button" onPress={() => router.push("/edit/country")} />
       <EditorHeading title={leftOutHeading} />
       {leftOut.map(({ rule, text }) => (
         <EditorRow

@@ -16,6 +16,7 @@ const everyReason: Reason[] = [
   { kind: "source_cap", sourceId: "normal-world" },
   { kind: "filled" },
   { kind: "event", alsoIn: ["normal-world"] },
+  { kind: "event", alsoIn: ["normal-world"], leads: true },
   { kind: "front_page", rank: 1 },
 ];
 
@@ -157,6 +158,23 @@ describe("parseEditionBundle", () => {
     const bundle = toEditionBundle(paper(), edition(), names);
     const result = parseEditionBundle(JSON.parse(JSON.stringify(bundle)));
     assert.deepEqual(result, { ok: true, bundle, unknownReasons: [] });
+  });
+
+  it("keeps whether the reader ticked a source on a list of ours or typed it in (spec 022)", () => {
+    const own = paper();
+    const feed = { url: "https://liman.example/rss", name: "Liman", language: "tr" };
+    const [first, second, ...rest] = own.sources;
+    assert.ok(first && second);
+    const sources = [
+      { ...first, feed: { ...feed, suggested: true as const, publisher: "Liman" } },
+      { ...second, feed },
+    ];
+    const bundle = toEditionBundle({ ...own, sources: [...sources, ...rest] }, edition(), names);
+    const result = parseEditionBundle(JSON.parse(JSON.stringify(bundle)));
+    assert.deepEqual(result.ok && result.bundle.paper.rules?.sources.slice(0, 2).map((source) => source.feed), [
+      { language: "tr", missing: null, suggested: true },
+      { language: "tr", missing: null },
+    ]);
   });
 
   it("reads a bundle from before the Paper's rules travelled with it, without them", () => {

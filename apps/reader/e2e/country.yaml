@@ -1,0 +1,43 @@
+appId: app.slowpaper.reader
+name: A reader picks a country, ticks a site more, and it becomes a Section of their paper (spec 022)
+# The fixture's list has four made-up sites for the Netherlands. They bring no stories: this flow ends in the editor.
+---
+- launchApp:
+    clearState: true
+- openLink: "slowpaper://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081"
+- tapOn:
+    text: "Open"
+    optional: true
+- tapOn: "Print my paper"
+- scrollUntilVisible:
+    element: "Edit (this|your) paper"
+    direction: DOWN
+    centerElement: true
+    speed: 80
+    timeout: 60000
+- waitForAnimationToEnd
+- tapOn: "Edit (this|your) paper"
+- scrollUntilVisible:
+    element: "News from a country"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- waitForAnimationToEnd
+- tapOn: "News from a country"
+- tapOn:
+    id: "editor-field"
+- inputText: "holl"
+- tapOn: "Netherlands\\. 4 sites"
+- assertVisible: "We found four sites for the Netherlands\\. We ticked two .*"
+- tapOn: "Het Eiland\\. Dutch\\. Regional, the islands"
+- scrollUntilVisible:
+    element: "Add the Netherlands, 3 sites"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- waitForAnimationToEnd
+- tapOn: "Add the Netherlands, 3 sites"
+- scrollUntilVisible:
+    element: "Netherlands\\. Up to \\d+ stories\\. Havenpost, De Dijk, Het Eiland"
+    direction: DOWN
+    timeout: 20000

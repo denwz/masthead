@@ -29,8 +29,11 @@ export type PrintedRules = {
   sources: { sourceId: string; name: string; trust: TrustTier; feed?: PrintedFeed }[];
 };
 
-/** What the paper says of a source the reader added: its language, and why today's paper has nothing from it. */
-export type PrintedFeed = { language: string | null; missing: MissingFeed | null };
+/**
+ * What the paper says of a source the reader added: its language, why today's paper has nothing from it, and whether
+ * it was ticked on a list of ours (spec 022) instead of typed in.
+ */
+export type PrintedFeed = { language: string | null; missing: MissingFeed | null; suggested?: true };
 
 /**
  * The JSON an Edition travels in (docs/specs/004-reader-edition.md, item 1): the Edition itself, with its
@@ -129,7 +132,13 @@ export function toEditionBundle(
       trust: entry.trust,
       ...(entry.feed === undefined
         ? {}
-        : { feed: { language: entry.feed.language, missing: missing[entry.sourceId] ?? null } }),
+        : {
+            feed: {
+              language: entry.feed.language,
+              missing: missing[entry.sourceId] ?? null,
+              ...(entry.feed.suggested === true ? { suggested: true } : {}),
+            },
+          }),
     })),
   };
   return {
@@ -185,6 +194,7 @@ function parseReason(value: unknown, path: string): Reason | string {
         alsoIn: listAt(fields.alsoIn, `${path}.alsoIn`).map((entry, index) =>
           textAt(entry, `${path}.alsoIn[${index}]`),
         ),
+        ...(fields.leads === true ? { leads: true } : {}),
       };
     case "recency":
       return { kind, newestPublishedAt: number(fields, "newestPublishedAt", path) };
@@ -252,6 +262,7 @@ function parsePrintedFeed(value: unknown, path: string): PrintedFeed {
         ? null
         : (missingFeedKinds.find((kind) => kind === missing) ??
           fail(`${path}.missing ${missing}`, "is not a reason a feed is missing")),
+    ...(fields.suggested === true ? { suggested: true } : {}),
   };
 }
 

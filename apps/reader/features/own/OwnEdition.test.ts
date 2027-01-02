@@ -77,6 +77,7 @@ function dependencies(
         earlierStore: nothingKept,
       }),
       feeds: noFeeds,
+      renewSiteLists: jest.fn(),
       readerClock: () => london,
       clock: () => (time += 4),
       note: (message: string) => notes.push(message),
@@ -102,6 +103,12 @@ describe("printing the reader's own Paper", () => {
     );
     expect([...sources].sort()).toEqual(["harbour-courier", "meridian-weekly"]);
     expect(notes[0]).toMatch(/^Printed your paper for 2026-12-1\d in 4 ms: \d+ stories from 23\.$/);
+  });
+
+  it("hands on what the pool calls the lists of suggested sites, so they can be renewed beside it", async () => {
+    const { deps } = dependencies({ kind: "fetched", json: { ...fixturePool(), siteLists: "1f2e" } });
+    await ownEditionSource(deps)(delivery);
+    expect(deps.renewSiteLists.mock.calls).toEqual([["1f2e"]]);
   });
 
   it("gives back the Edition already printed from this pool, not an empty reprint of it", async () => {

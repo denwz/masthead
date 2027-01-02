@@ -26,7 +26,7 @@ jest.mock("../own/OwnPaperFile", () => ({
 jest.mock("../shelf/ChosenPaperFile", () => ({
   chosenPaperFile: { readSync: () => null, write: async () => undefined },
 }));
-jest.mock("../app-shell/Router", () => ({ router: { push: jest.fn(), back: jest.fn() } }));
+jest.mock("../app-shell/Router", () => ({ router: { push: jest.fn(), back: jest.fn(), dismissTo: jest.fn() } }));
 
 const phone = { frame: { x: 0, y: 0, width: 402, height: 874 }, insets: { top: 0, left: 0, right: 0, bottom: 34 } };
 const url = "https://liman.example/rss";
@@ -110,6 +110,32 @@ describe("adding a site", () => {
       feed: { url, name: "Liman Haber", language: "tr" },
     });
     expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("adds it to a country's Section, which the reader may not have yet (spec 022, item 10)", async () => {
+    look.mockResolvedValue(four);
+    await show(
+      <AddSource
+        paper={paper}
+        sectionId="TR"
+        country="Turkey"
+        catalogue={{ kind: "ready", names: { liman: "Checked" } }}
+        retry={jest.fn()}
+        edit={edit}
+        look={look}
+      />,
+    );
+    expect(screen.getByRole("header", { name: "Add a source to Turkey" })).toBeOnTheScreen();
+    expect(screen.queryByText("Or one we have checked")).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText("Web address"), "liman.example");
+    await press("Look for its stories");
+    await press("Add to Turkey");
+    expect(edit).toHaveBeenCalledWith({
+      kind: "addSites",
+      section: "Turkey",
+      feeds: [{ url, name: "Liman Haber", language: "tr" }],
+    });
+    expect(router.dismissTo).toHaveBeenCalledWith("/edit");
   });
 
   it("adds it under the name and language the reader corrects", async () => {
